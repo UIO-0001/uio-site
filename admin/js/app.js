@@ -20,6 +20,7 @@ import { preparerConnexion, demarrerConnexion } from './connexion.js';
 import { installer, quandInstallChange } from './installer.js';
 import { ouvrirRecherche, viderRecherche, rechercheOuverte } from './recherche.js';
 import { reprendreNotifications, brancherNotifications } from './notifications.js';
+import { chargerMots, viderMots, motOuvert, ouvrirMots } from './mots.js';
 import { ouvrirAssistant, fermerAssistant, viderAssistant, assistantOuvert, brancherAssistant, chargerReglagesAssistant } from './assistant.js';
 
 const CACHE_DEPUIS = 'uio-admin-cache-depuis';     // l'heure où l'admin est passé en arrière-plan
@@ -38,6 +39,8 @@ function entrer() {
   rendreTout();
   chargerTout();
   planifier();
+  // Les mots de l'autre associé : ils s'ouvrent par-dessus le CRM dès l'entrée
+  E.minuteries.push(setTimeout(() => { if (sessionActuelle()) chargerMots({ forcer: location.hash === '#mots' }); }, 900));
   // L'argent se lit un peu après l'entrée : le tableau de bord peut alors signaler une facture en retard ou un crédit bas
   E.minuteries.push(setTimeout(() => { if (sessionActuelle() && !E.argent) chargerArgent(); }, 1500));
   // L'équipe aussi : « 2 tâches pour toi » et le chrono qui tourne, dès le tableau de bord
@@ -82,6 +85,7 @@ function remettreAZero() {
   viderArgent();
   viderAppels();
   viderEquipe();
+  viderMots();
   viderProspects();
   viderAssistant();
 }
@@ -105,6 +109,7 @@ function chargerTout(frais = false) {
   if (E.vue === 'appels' || appelsLus()) travaux.push(chargerAppels({ frais }));
   if (E.vue === 'equipe' || E.equipe) travaux.push(chargerEquipe({ frais }));
   if (E.vue === 'equipe') travaux.push(chargerEnCours({ frais }));
+  if (E.mots && !motOuvert()) travaux.push(chargerMots());
   if ((E.vue === 'clients' && sousVue() === 'prospects') || E.prospects) travaux.push(chargerProspects({ frais }));
   return Promise.allSettled(travaux);
 }
@@ -215,7 +220,7 @@ function fermerAide() {
 }
 
 document.addEventListener('keydown', e => {
-  if (!sessionActuelle() || $('#appli').hidden) return;
+  if (!sessionActuelle() || $('#appli').hidden || motOuvert()) return;
   if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 's' && E.panneau) { e.preventDefault(); if (E.panneau.enregistrer) E.panneau.enregistrer(); return; }
   // ⌘K (Ctrl+K) : chercher partout, même depuis un champ ; jamais par-dessus un panneau ouvert
   if ((e.metaKey || e.ctrlKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === 'k') {
@@ -357,6 +362,7 @@ function demarrer() {
     if (history.replaceState) history.replaceState(null, '', lien);
     if (!sessionActuelle() || $('#appli').hidden) return;
     if (lien === '#prospects') choisirSousVue('prospects');
+    if (lien === '#mots') { chargerMots({ forcer: true }); return; }
     allerAuLien();
   });
   const s = relireSession();
@@ -368,3 +374,6 @@ function demarrer() {
 }
 
 if (!document.documentElement.classList.contains('encadre')) demarrer();
+
+// Le lien d'une notification « Un mot de … » (#mots) : la fenêtre s'ouvre, même déjà dans le CRM
+window.addEventListener('hashchange', () => { if (location.hash === '#mots' && sessionActuelle() && !$('#appli').hidden) chargerMots({ forcer: true }); });
