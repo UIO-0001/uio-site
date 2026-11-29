@@ -15,6 +15,7 @@ import { fr, el, Invalide, nouvelleCle, dureeHM, badge, rangee, confirmations, c
   panneauFormulaire as panneauBase } from './formes.js';
 import { suivreDocuments } from './fiche.js';
 import { chargerEnCours, rendreEnCours, viderEnCours } from './encours.js';
+import { rendreCarteMots, ouvrirEcrireMot } from './mots.js';
 
 const ui = { construit: false, charge: null, confirmer: '', filtre: 'moi', plusTaches: false, recapsMontres: 6,
   emoji: '', note: '', chrono: false, brouillons: new Map(), clesNotes: new Map(), trouve: '', trouveJusqua: 0 };
@@ -156,6 +157,7 @@ function construire() {
         el('button', { class: 'btn btn--contour btn--petit', type: 'button', onclick: () => ouvrirTache() }, icone('i-plus'), 'Tâche'))),
     el('div', { class: 'grille' },
       carte('carte--encours l12', 'encours', 'En cours maintenant'),
+      carte('carte--mots l12', 'mots', 'Un mot pour ton associé', el('button', { class: 'btn btn--petit', type: 'button', id: 'mots-ecrire', hidden: true, onclick: () => ouvrirEcrireMot() }, icone('i-plus'), 'Écrire un mot')),
       carte('carte--taches l7', 'taches', 'Tâches'),
       carte('carte--heures l5', 'heures', 'Heures', lien('Mes heures', () => ouvrirHeures())),
       carte('carte--recaps l7', 'recaps', 'Qui a fait quoi'),
@@ -165,7 +167,7 @@ function construire() {
 export function rendreEquipe() {
   if (!$('#vue-equipe')) return;                 // une page d'une version plus ancienne (mise à jour en cours)
   construire();
-  garderFocus(() => { rendreEnCours(); rendreTete(); rendreChrono(); rendreTaches(); rendreHeures(); rendreRecaps(); rendreDocuments(); rendreClaude(); });
+  garderFocus(() => { rendreEnCours(); rendreTete(); rendreChrono(); rendreTaches(); rendreHeures(); rendreRecaps(); rendreDocuments(); rendreClaude(); rendreCarteMots(); });
 }
 
 const ouvertes = () => (E.equipe ? E.equipe.taches.filter(t => t.statut === 'a_faire' || t.statut === 'en_cours') : []);
@@ -856,6 +858,11 @@ export function modeEmploi() {
     poste('/portal/claude/tache', `{"pour": "${autre}", "titre": "…", "details": "…", "priorite": "normale", "echeance": "2026-11-12"}`),
     `- pour : un prénom, « moi » ou « tous ». priorite : normale ou urgente. echeance, details et lien (https://…) sont facultatifs.`,
     `- Une tâche pour quelqu’un d’autre envoie aussi un courriel à la boîte de l’agence.`,
+    ``,
+    `## Un mot pour ${autre} (il s’ouvre dès sa connexion au CRM, jusqu’à « C’est lu »)`,
+    `Seulement quand ${nom} te demande que ${autre} voie quelque chose en entrant dans le CRM (un guide, une décision, un lien).`,
+    poste('/portal/claude/mot', `{"pour": "${autre}", "titre": "…", "message": "…", "lien": "https://… (facultatif)", "marque": "a_faire", "piece": {"nom": "guide.pdf", "donnees": "<le fichier en base64>"}}`),
+    `- marque : lire, a_faire ou important. piece (facultative) : PDF, image, texte, Word, Excel ou PowerPoint, 3 Mo au plus. GET /portal/claude/mots dit s’il a été lu.`,
     ``,
     `## Quand une tâche avance`,
     `Le plus souvent, rien à faire : une tâche liée à ton travail « En cours » se coche toute seule. Sinon :`,

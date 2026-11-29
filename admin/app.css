@@ -1479,3 +1479,56 @@ html[data-theme="sombre"] { --bulle-nous: #2F6BD8; }
 .encours__corps > * { min-width: 0; }
 .encours__taches { display: flex; gap: .375rem; align-items: baseline; font-size: .875rem; color: var(--texte-2); overflow-wrap: anywhere; }
 .encours__taches svg { width: 1rem; height: 1rem; flex: none; align-self: center; color: var(--texto-fonce); }
+
+/* ─── « Un mot de … » : le message d'un associé, par-dessus le CRM dès l'entrée ─── */
+dialog.mot { width: min(560px, calc(100% - 32px)); max-width: none; max-height: calc(100dvh - 48px); margin: auto; overflow: auto; display: grid; gap: 18px; padding: 26px 26px 22px; border-radius: 28px; background: var(--carte); color: var(--encre); border: 1px solid var(--trait); box-shadow: var(--ombre-flotte); overscroll-behavior: contain; }
+dialog.mot:not([open]) { display: none; }
+dialog.mot::backdrop { background: rgba(15, 20, 32, .38); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+html[data-theme="sombre"] dialog.mot::backdrop { background: rgba(4, 8, 16, .6); }
+@media (prefers-reduced-motion: no-preference) {
+  dialog.mot[open] { animation: mot-entre .45s var(--sortie); }
+  @keyframes mot-entre { from { opacity: 0; transform: translateY(14px) scale(.98); } }
+}
+body.avec-mot { overflow: hidden; }
+.mot__haut { display: flex; align-items: center; gap: 12px; }
+.mot__avatar { display: grid; place-items: center; width: 44px; height: 44px; flex: none; border-radius: 50%; background: linear-gradient(160deg, #FF9D5C, #E2691A); color: #1F2937; font-weight: 750; font-size: 1.125rem; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .5); }
+.mot__qui { display: grid; gap: 1px; line-height: 1.25; min-width: 0; }
+.mot__qui b { font-weight: 700; }
+.mot__qui span { font-size: .875rem; color: var(--texte-3); }
+.mot__compte { margin-left: auto; padding: 4px 10px; border-radius: 999px; background: var(--survol); color: var(--texte-2); font-size: .8125rem; font-weight: 650; white-space: nowrap; }
+.mot__marque { display: inline-flex; align-items: center; gap: 6px; width: fit-content; padding: 4px 11px; border-radius: 999px; background: var(--centre-teinte); color: var(--centre-fonce); font-size: .75rem; font-weight: 750; letter-spacing: .03em; text-transform: uppercase; }
+.mot__marque::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+.mot__marque--a-faire { background: var(--voix-teinte); color: var(--voix-fonce); }
+.mot__marque--important { background: var(--urgence-teinte); color: var(--urgence); }
+.mot h2 { font-size: clamp(1.375rem, 1.2rem + .8vw, 1.75rem); line-height: 1.15; font-weight: 700; letter-spacing: -.025em; overflow-wrap: anywhere; }
+.mot h2:focus { outline: none; }
+.mot__texte { display: grid; gap: 10px; color: var(--texte-2); line-height: 1.55; overflow-wrap: anywhere; white-space: pre-line; }
+.mot__pieces { display: grid; gap: 8px; }
+.mot__piece { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px; width: 100%; padding: 11px 14px; border-radius: 16px; border: 1px solid var(--trait); background: var(--carte-2); color: var(--encre); font: inherit; text-align: left; text-decoration: none; cursor: pointer; }
+.mot__piece:hover { background: var(--survol); }
+.mot__piece-icone { display: grid; place-items: center; width: 38px; height: 38px; border-radius: 11px; background: var(--centre-teinte); color: var(--centre-fonce); font-size: .6875rem; font-weight: 800; letter-spacing: .02em; }
+.mot__piece-icone--pdf { background: var(--urgence-teinte); color: var(--urgence); }
+.mot__piece-icone svg { width: 19px; height: 19px; }
+.mot__piece-texte { min-width: 0; }
+.mot__piece b { display: block; font-weight: 650; line-height: 1.3; overflow-wrap: anywhere; }
+.mot__piece small, .mots__texte small { display: block; font-size: .8125rem; color: var(--texte-3); overflow-wrap: anywhere; text-transform: none; letter-spacing: 0; font-weight: 400; }
+.mot__piece-action { font-size: .875rem; font-weight: 650; color: var(--centre-fonce); white-space: nowrap; }
+.mot__bas { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 10px; padding-top: 4px; }
+.mot__note { margin-right: auto; max-width: 30ch; font-size: .8125rem; line-height: 1.4; color: var(--texte-3); }
+@media (max-width: 600px) {
+  dialog.mot { width: 100%; max-height: 92dvh; margin: auto 0 0; border-radius: 28px 28px 0 0; padding: 22px 18px calc(18px + env(safe-area-inset-bottom)); }
+  .mot__bas { flex-direction: column-reverse; align-items: stretch; }
+  .mot__bas .btn { width: 100%; }
+  .mot__note { margin: 0; max-width: none; text-align: center; }
+}
+/* Onglet Équipe : les mots envoyés */
+.mots__recus { margin: 0 0 4px; font-weight: 650; }
+.mots__liste { display: grid; gap: 8px; }
+.mots__ligne { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 4px 12px; padding: 10px 12px 10px 14px; border-radius: 16px; background: var(--carte-2); border: 1px solid var(--trait); }
+.mots__texte { display: grid; gap: 2px; min-width: 0; }
+.mots__texte b { font-weight: 650; overflow-wrap: anywhere; }
+.mots__texte small { font-size: .8125rem; color: var(--texte-3); }
+.mots__etat { padding: 4px 10px; border-radius: 999px; background: var(--survol); color: var(--texte-2); font-size: .75rem; font-weight: 700; white-space: nowrap; }
+.mots__etat--lu { background: var(--texto-teinte); color: var(--texto-fonce); }
+.mots__etat--attente { background: var(--voix-teinte); color: var(--voix-fonce); }
+@media (max-width: 600px) { .mots__ligne { grid-template-columns: minmax(0, 1fr) auto; } .mots__ligne .mots__etat { grid-row: 1; grid-column: 2; } .mots__ligne > :last-child:not(.mots__etat) { grid-column: 1 / -1; justify-self: start; } }
