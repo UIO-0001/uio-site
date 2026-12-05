@@ -160,6 +160,7 @@ html[data-theme="sombre"] .skip, html[data-theme="sombre"] .retour:hover { color
 html[data-theme="sombre"] .icone-uio { background-image: url("assets/logo/uio-icone-sombre.png"); box-shadow: 0 0 0 1px rgba(255, 255, 255, .16); }
 </style>
   <script defer src="https://uio-backend.onrender.com/visites.js" data-client="uio"></script>
+  <script defer src="assets/consentement.js?v=2"></script>
 </head>
 <body>
 <a class="skip" href="#contenu">Aller au contenu</a>
@@ -187,7 +188,7 @@ html[data-theme="sombre"] .icone-uio { background-image: url("assets/logo/uio-ic
   <div class="wrap page">
     <header class="page__tete">
       <h1>Politique de confidentialité</h1>
-      <p class="meta">Dernière mise à jour : <time datetime="2026-11-16">16 novembre 2026</time></p>
+      <p class="meta">Dernière mise à jour : <time datetime="2026-12-05">5 décembre 2026</time></p>
     </header>
     <div class="page__corps">
       <nav class="sommaire" aria-label="Sommaire de la politique">
@@ -217,7 +218,7 @@ html[data-theme="sombre"] .icone-uio { background-image: url("assets/logo/uio-ic
         <li>Les réponses du chatbot sont rédigées par une intelligence artificielle. Notre serveur ne garde pas la conversation : elle nous est envoyée seulement si vous nous laissez vos coordonnées, réservez votre audit ou donnez votre avis.</li>
         <li>Quand notre agent répondeur, une intelligence artificielle, répond au téléphone, un court message annonce d’abord que l’appel est enregistré. Si vous lui demandez s’il est une personne, l’agent confirme toujours qu’il est virtuel. L’enregistrement et sa transcription sont effacés après 30 jours (section 4).</li>
         <li>Nous ne vendons ni ne louons vos renseignements, à personne.</li>
-        <li>La page d’accueil et cette politique n’utilisent aucun témoin (cookie), aucune publicité, et aucune police ou bibliothèque d’un autre fournisseur. Le chatbot de la page d’accueil et notre compteur de visites se chargent depuis notre propre serveur, hébergé chez Render. L’espace client, réservé à nos clients, est décrit à la section 3.</li>
+        <li>Le site n’utilise qu’un seul type de témoin (cookie), et seulement si vous l’acceptez : celui de Google Analytics, qui compte les visites. Aucune publicité, et aucune police ou bibliothèque d’un autre fournisseur sans votre accord. Le chatbot de la page d’accueil et notre compteur de visites se chargent depuis notre propre serveur, hébergé chez Render. L’espace client, réservé à nos clients, est décrit à la section 3.</li>
         <li>Vous pouvez demander l’accès, la correction ou la suppression de vos renseignements, sous réserve des obligations légales applicables : il suffit de nous écrire.</li>
       </ul>
     </section>
@@ -249,7 +250,7 @@ html[data-theme="sombre"] .icone-uio { background-image: url("assets/logo/uio-ic
       </ul>
       <p><strong>Comment fonctionne le chatbot :</strong> vos messages passent par notre serveur, hébergé chez Render, qui les transmet à OpenAI pour rédiger la réponse. Ces réponses sont produites par une intelligence artificielle et peuvent contenir des erreurs : nos prix et nos conditions sont ceux écrits sur le site. Notre serveur ne conserve pas la conversation. Elle nous est envoyée par courriel seulement si vous nous laissez vos coordonnées, réservez votre audit ou donnez votre avis. Vos coordonnées et un résumé de votre demande s’ajoutent alors à notre liste de demandes (Google Sheets), et un rendez-vous s’inscrit dans notre agenda (Google Agenda).</p>
       <p>Votre navigateur garde la conversation dans son stockage de session jusqu’à ce que vous fermiez l’onglet, pour que vous la retrouviez si vous rechargez la page. Ce n’est pas un témoin : elle reste sur votre appareil et ne sert pas à vous suivre. Pour limiter les abus, notre serveur garde aussi en mémoire votre adresse IP et le nombre de messages envoyés, au plus 24 heures.</p>
-      <p>Le site n’utilise <strong>aucun témoin (cookie)</strong>, aucun outil de mesure d’audience comme Google Analytics, aucune publicité ciblée et aucun profilage.</p>
+      <p id="temoins"><strong>Témoins (cookies) et Google Analytics :</strong> à votre première visite, un bandeau vous demande si vous acceptez Google Analytics. Si vous refusez, rien de Google n’est chargé et aucun témoin n’est déposé. Si vous acceptez, Google Analytics dépose ses témoins (<code>_ga</code> et <code>_ga_…</code>, gardés au plus 13 mois) pour compter les visites, les pages vues et le site d’où vous arrivez. Nous avons désactivé les fonctions publicitaires et le croisement avec votre compte Google : aucune publicité ciblée, aucun profilage. Votre choix est gardé 13 mois dans votre navigateur ; vous pouvez le changer en tout temps avec le lien « Témoins » en bas de chaque page.</p>
       <p>Notre propre serveur compte les visites du site sans témoins : pour chaque page vue, il note seulement le site d’où vous arrivez (par exemple Google, sans l’adresse complète) et si vous êtes sur un téléphone ou un ordinateur. Aucun visiteur n’est gardé, seulement des totaux par jour ; votre adresse IP reste seulement en mémoire, au plus 24 heures, pour limiter les abus. Rien n’est écrit sur votre appareil.</p>
       <p class="note">Merci de ne pas nous transmettre de renseignements sensibles dans le formulaire ni dans le chatbot (santé, numéros d’identité, renseignements bancaires).</p>
     </section>
@@ -301,6 +302,7 @@ html[data-theme="sombre"] .icone-uio { background-image: url("assets/logo/uio-ic
         <li><strong>ImprovMX</strong> fait suivre les courriels envoyés à nos adresses @agenceuio.ca vers notre boîte de réception.</li>
         <li><strong>Google</strong> héberge notre boîte de réception (Gmail), où arrivent vos demandes, notre agenda (Google Agenda), où s’inscrivent les rendez-vous réservés dans le chatbot, et nos feuilles de calcul (Google Sheets) : la liste des demandes reçues par le chatbot, les comptes des clients, le suivi des textos automatiques et la liste des numéros qui ont répondu ARRÊT. Les rendez-vous pris par l’agent répondeur s’inscrivent dans l’agenda Google de l’entreprise cliente.</li>
         <li><strong>GitHub Pages</strong> (GitHub) héberge et affiche le site.</li>
+        <li><strong>Google Analytics</strong> (Google) mesure l’audience du site, seulement si vous l’avez accepté (section 3).</li>
         <li><strong>Render</strong> héberge notre serveur, qui fait fonctionner le chatbot, l’espace client et l’agent répondeur (rendez-vous, textos et courriels après l’appel).</li>
         <li><strong>OpenAI</strong> rédige les réponses du chatbot à partir de vos messages, et celles de l’agent répondeur.</li>
         <li><strong>Resend</strong> envoie nos courriels : votre demande ou votre avis laissé dans le chatbot, qui nous parvient, la confirmation de votre rendez-vous, qui vous est envoyée, et le résumé d’un appel, envoyé à l’entreprise appelée.</li>
@@ -325,6 +327,7 @@ html[data-theme="sombre"] .icone-uio { background-image: url("assets/logo/uio-ic
         <li><strong>Adresse IP (limites du chatbot) :</strong> au plus 24 heures, dans la mémoire de notre serveur.</li>
         <li><strong>Enregistrement et transcription d’un appel :</strong> effacés automatiquement après 30 jours.</li>
         <li><strong>Journal des textos chez Twilio :</strong> jusqu’à 13 mois.</li>
+        <li><strong>Mesure d’audience (Google Analytics, si vous l’avez acceptée) :</strong> témoins gardés au plus 13 mois dans votre navigateur ; statistiques gardées au plus 14 mois chez Google.</li>
         <li><strong>Numéros qui ont répondu ARRÊT :</strong> gardés tant que l’entreprise est notre cliente, pour ne plus vous écrire.</li>
         <li><strong>Demande prise au téléphone ou par texto :</strong> pour Agence UIO, les mêmes règles que les autres demandes. Pour une entreprise cliente, nous la gardons pour elle pendant son contrat avec nous ; à la fin du contrat, nous lui remettons ses données si elle le demande, puis nous les effaçons de nos outils.</li>
       </ul>
@@ -367,6 +370,7 @@ html[data-theme="sombre"] .icone-uio { background-image: url("assets/logo/uio-ic
 <footer class="pied">
   <div class="wrap">
     <span>© 2026 Agence UIO</span>
+    <a href="#temoins" data-temoins>Témoins</a>
     <a href="./">Retour à l’accueil</a>
   </div>
 </footer>

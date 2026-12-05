@@ -161,6 +161,7 @@ html[data-theme="sombre"] .skip, html[data-theme="sombre"] .retour:hover { color
 html[data-theme="sombre"] .icone-uio { background-image: url("../assets/logo/uio-icone-sombre.png"); box-shadow: 0 0 0 1px rgba(255, 255, 255, .16); }
 </style>
   <script defer src="https://uio-backend.onrender.com/visites.js" data-client="uio"></script>
+  <script defer src="../assets/consentement.js?v=2"></script>
 </head>
 <body>
 <a class="skip" href="#contenu">Skip to content</a>
@@ -188,7 +189,7 @@ html[data-theme="sombre"] .icone-uio { background-image: url("../assets/logo/uio
   <div class="wrap page">
     <header class="page__tete">
       <h1>Privacy policy</h1>
-      <p class="meta">Last updated: <time datetime="2026-11-16">November 16, 2026</time></p>
+      <p class="meta">Last updated: <time datetime="2026-12-05">December 5, 2026</time></p>
       <p class="meta">This is a translation. If the two versions differ, the <a href="../confidentialite.html" hreflang="fr">French version</a> prevails.</p>
     </header>
     <div class="page__corps">
@@ -219,7 +220,7 @@ html[data-theme="sombre"] .icone-uio { background-image: url("../assets/logo/uio
         <li>The chatbot’s answers are written by artificial intelligence. Our server does not keep the conversation: it is sent to us only if you leave your contact details, book your audit or give your feedback.</li>
         <li>When our answering agent, an artificial intelligence, answers the phone, a short message first announces that the call is recorded. If you ask whether it is a person, the agent always confirms that it is virtual. The recording and its transcript are deleted after 30 days (section 4).</li>
         <li>We do not sell or rent your information to anyone.</li>
-        <li>The home page and this policy use no cookies, no advertising, and no font or library from another provider. The chatbot on the home page and our visit counter load from our own server, hosted by Render. The client area, reserved for our clients, is described in section 3.</li>
+        <li>The site uses only one type of cookie, and only if you accept it: the one from Google Analytics, which counts visits. No advertising, and no font or library from another provider without your consent. The chatbot on the home page and our visit counter load from our own server, hosted by Render. The client area, reserved for our clients, is described in section 3.</li>
         <li>You can ask to access, correct or delete your information, subject to applicable legal obligations: just write to us.</li>
       </ul>
     </section>
@@ -251,7 +252,7 @@ html[data-theme="sombre"] .icone-uio { background-image: url("../assets/logo/uio
       </ul>
       <p><strong>How the chatbot works:</strong> your messages go through our server, hosted by Render, which sends them to OpenAI to write the answer. These answers are produced by artificial intelligence and may contain errors: our prices and terms are the ones written on the website. Our server does not keep the conversation. It is emailed to us only if you leave your contact details, book your audit or give your feedback. Your contact details and a summary of your request are then added to our list of requests (Google Sheets), and an appointment is added to our calendar (Google Calendar).</p>
       <p>Your browser keeps the conversation in its session storage until you close the tab, so you find it again if you reload the page. This is not a cookie: it stays on your device and is not used to track you. To limit abuse, our server also keeps your IP address and the number of messages sent in memory, for 24 hours at most.</p>
-      <p>The site uses <strong>no cookies</strong>, no audience measurement tool such as Google Analytics, no targeted advertising and no profiling.</p>
+      <p id="temoins"><strong>Cookies and Google Analytics:</strong> on your first visit, a banner asks whether you accept Google Analytics. If you decline, nothing from Google is loaded and no cookie is set. If you accept, Google Analytics sets its cookies (<code>_ga</code> and <code>_ga_…</code>, kept for 13 months at most) to count visits, pages viewed and the site you came from. We have turned off advertising features and the link with your Google account: no targeted advertising, no profiling. Your choice is kept for 13 months in your browser; you can change it at any time with the “Cookies” link at the bottom of each page.</p>
       <p>Our own server counts visits to the site without cookies: for each page viewed, it only notes the site you came from (for example Google, without the full address) and whether you are on a phone or a computer. No visitor is kept, only daily totals; your IP address stays only in memory, for 24 hours at most, to limit abuse. Nothing is written on your device.</p>
       <p class="note">Please do not send us sensitive information in the form or in the chatbot (health, ID numbers, banking information).</p>
     </section>
@@ -303,6 +304,7 @@ html[data-theme="sombre"] .icone-uio { background-image: url("../assets/logo/uio
         <li><strong>ImprovMX</strong> forwards emails sent to our @agenceuio.ca addresses to our inbox.</li>
         <li><strong>Google</strong> hosts our inbox (Gmail), where your requests arrive, our calendar (Google Calendar), where appointments booked in the chatbot are added, and our spreadsheets (Google Sheets): the list of requests received by the chatbot, the client accounts, the tracking of automatic texts and the list of numbers that replied STOP. Appointments booked by the voice agent are added to the client business’s Google Calendar.</li>
         <li><strong>GitHub Pages</strong> (GitHub) hosts and serves the website.</li>
+        <li><strong>Google Analytics</strong> (Google) measures the site's audience, only if you have accepted it (section 3).</li>
         <li><strong>Render</strong> hosts our server, which runs the chatbot, the client area and the voice agent (appointments, texts and emails after the call).</li>
         <li><strong>OpenAI</strong> writes the chatbot’s answers based on your messages, and those of the voice agent.</li>
         <li><strong>Resend</strong> sends our emails: your request or feedback left in the chatbot, which reaches us, your appointment confirmation, which is sent to you, and the summary of a call, sent to the business you called.</li>
@@ -327,6 +329,7 @@ html[data-theme="sombre"] .icone-uio { background-image: url("../assets/logo/uio
         <li><strong>IP address (chatbot limits):</strong> 24 hours at most, in our server’s memory.</li>
         <li><strong>Call recording and transcript:</strong> deleted automatically after 30 days.</li>
         <li><strong>Text message log at Twilio:</strong> up to 13 months.</li>
+        <li><strong>Audience measurement (Google Analytics, if you accepted it):</strong> cookies kept for 13 months at most in your browser; statistics kept for 14 months at most by Google.</li>
         <li><strong>Numbers that replied STOP:</strong> kept as long as the business is our client, so we never text you again.</li>
         <li><strong>Request taken by phone or text:</strong> for Agence UIO, the same rules as other requests. For a client business, we keep it for that business during its contract with us; at the end of the contract, we give it its data if it asks, then delete it from our tools.</li>
       </ul>
@@ -368,7 +371,7 @@ html[data-theme="sombre"] .icone-uio { background-image: url("../assets/logo/uio
 
 <footer class="pied">
   <div class="wrap">
-    <span>© 2026 Agence UIO</span> <a href="./">Back to home</a>
+    <span>© 2026 Agence UIO</span> <a href="#temoins" data-temoins>Cookies</a> <a href="./">Back to home</a>
   </div>
 </footer>
 <script>
