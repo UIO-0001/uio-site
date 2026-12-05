@@ -158,88 +158,9 @@ html[data-theme="sombre"] { --blanc: #0E1420; --gris: #151C2C; --encre: #EEF2F7;
 html[data-theme="sombre"] .nav { background: rgba(14, 20, 32, .86); border-bottom-color: rgba(255, 255, 255, .08); }
 html[data-theme="sombre"] .skip, html[data-theme="sombre"] .retour:hover { color: #1F2937; }
 html[data-theme="sombre"] .icone-uio { background-image: url("assets/logo/uio-icone-sombre.png"); box-shadow: 0 0 0 1px rgba(255, 255, 255, .16); }
-/* >>> v14 : le style sobre */
-/* v14 : le style sobre (2026-12-05). Moins de rondeurs, plus de verre ni de lueurs : des surfaces pleines, des filets fins,
-   une seule ombre discrète pour les écrans d'exemple. Le contenu et la mise en page ne changent pas. */
-:root { --r-tuile: 10px; --r-carte: 8px; --r-champ: 6px; --r-bouton: 6px; --r-puce: 4px;
-  --ombre-flotte: 0 1px 2px rgba(31, 41, 55, .06), 0 8px 24px -12px rgba(31, 41, 55, .16);
-  --ombre-douce: 0 1px 2px rgba(31, 41, 55, .08); --coule: var(--sortie); }
-
-/* Boutons et petites étiquettes : des rectangles, plus des pilules */
-.btn, .skip, .retour { border-radius: var(--r-bouton); }
-.btn:active { transform: none; }
-.btn:not(.btn--contour) { box-shadow: none; overflow: visible; }
-.btn:not(.btn--contour)::after { content: none; }
-.etiquette, .script__statut, .bord__statut, .photo-note { border-radius: var(--r-puce); }
-.nav__tel, .langue, .theme, .carte__chevron, .nav .nav__liens a { border-radius: var(--r-bouton); }
-.form__forfait, .roi, .module__image { border-radius: var(--r-carte); }
-.bord__appels li { border-radius: var(--r-puce); }
-
-/* Choix (métiers, onglets, forfaits) : un sélecteur droit, sans goutte qui s'étire */
-.metiers button, .onglets button, .choix-forfait button, .lentille { border-radius: var(--r-puce); }
-.js .onglets, .js .choix-forfait, .js .metiers { border-radius: var(--r-bouton); }
-.js .metiers { background: rgba(255, 255, 255, .92); -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: inset 0 0 0 1px rgba(31, 41, 55, .1); }
-@container (max-width: 399px) { .js .metiers { border-radius: var(--r-bouton); } }
-.lentille { background: var(--blanc); box-shadow: inset 0 0 0 1px rgba(31, 41, 55, .08), var(--ombre-douce); transition: transform .35s var(--sortie), width .35s var(--sortie), height .35s var(--sortie); }
-.lentille.goutte { animation: none; }
-.metiers .lentille { background: var(--encre); box-shadow: none; }
-.onglets button::before { border-radius: 2px; }
-
-/* Les surfaces : pleines, plus de verre, plus de rebord de lumière ni de reflet qui suit la souris */
-.appel, .resume__carte, .bord, .fil { -webkit-backdrop-filter: none; backdrop-filter: none; background: var(--blanc); box-shadow: inset 0 0 0 1px rgba(31, 41, 55, .08), var(--ombre-flotte); }
-.appel::before, .resume__carte::before, .bord::before, .fil::before, .forfait--vedette::before, .manques li::after, .reflet::after, .nav .nav__rangee::before { content: none; }
-.forfait--vedette.reflet::after { content: none; }
-
-/* Plus de lueurs ni de taches de couleur qui bougent : des fonds unis */
-.aurore, .nuit .orbe { display: none; }
-.nuit::before, .nuit::after, .panneau__scene::before, .panneau__scene::after, .scene__fond::before, .scene__fond::after { content: none; }
-.scene__fond { background: #F1F2F5; box-shadow: inset 0 0 0 1px var(--trait); }
-.script__fond { background: #F7F1EC; }
-.calcul { background: var(--gris); }
-.confiance { background: var(--blanc); box-shadow: inset 0 0 0 1px var(--trait); }
-.forfait--vedette { border-radius: var(--r-tuile); background: var(--nuit); box-shadow: none; }
-.parcours .parcours__ensuite { background: var(--nuit); }
-.panneau--centre .panneau__scene { background: #EEF2F8; } .panneau--texto .panneau__scene { background: #EDF5F0; } .panneau--site .panneau__scene { background: #F8F3E6; }
-
-/* Les bandes sombres : d'un bord à l'autre, droites, sans carte qui s'ouvre */
-.js .nuit.ouvre { clip-path: none; }
-.manques li { border-radius: var(--r-carte); -webkit-backdrop-filter: none; backdrop-filter: none; background: rgba(255, 255, 255, .05); box-shadow: inset 0 0 0 1px var(--nuit-trait); filter: none; }
-.js .manques.attente li { filter: none; transform: translateX(12px); }
-
-/* Les étapes : le numéro en chiffres, sans pastille ronde */
-.etapes li::before, .parcours li::before { display: block; width: auto; height: auto; margin-top: 0; border-radius: 0; background: none; color: var(--voix-fonce); font-size: 1rem; font-weight: 650; letter-spacing: 0; line-height: 1.9; }
-.etapes li::before { content: counter(etape, decimal-leading-zero); }
-.parcours li::before { content: counter(parcours, decimal-leading-zero); }
-.etapes li.vu::before { background: none; color: var(--voix-fonce); animation: none; }
-.parcours .parcours__ensuite::before { background: none; color: var(--lampe); }
-.js .parcours.attente li::before { transform: none; }
-.points i { border-radius: 1px; }
-
-/* Les puces : de petits carrés, plus des pastilles */
-.faits li::before, .transcription .selon::before, .audit li::before, .forfait li::before, .modules b::before, .fil .bord__quoi b::before, .manques li::before, .repondus li::before { border-radius: 1px; }
-.repondus li { border-radius: 0 var(--r-carte) var(--r-carte) 0; }
-
-/* La barre du haut : une barre pleine sur toute la largeur, avec un filet, au lieu d'une pilule de verre qui flotte */
-.nav { padding-top: 0; pointer-events: auto; background: rgba(255, 255, 255, .96); border-bottom: 1px solid var(--trait); }
-.nav .nav__rangee { width: calc(100% - 2 * var(--m)); max-width: calc(var(--largeur) - 2 * var(--m)); height: 64px; padding-inline: 0; border-radius: 0; background: none; -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: none; transition: none; }
-.nav.defile .nav__rangee { box-shadow: none; max-width: calc(var(--largeur) - 2 * var(--m)); }
-@media (max-width: 639px) { .nav { padding-top: 0; } .nav .nav__rangee { width: calc(100% - 2 * var(--m)); height: 56px; padding-inline: 0; } }
-
-/* Mode sombre : les mêmes règles */
-html[data-theme="sombre"] .nav { background: rgba(14, 20, 32, .96); border-bottom-color: rgba(255, 255, 255, .08); }
-html[data-theme="sombre"] .nav .nav__rangee, html[data-theme="sombre"] .nav.defile .nav__rangee { background: none; box-shadow: none; }
-html[data-theme="sombre"] .appel, html[data-theme="sombre"] .resume__carte, html[data-theme="sombre"] .bord, html[data-theme="sombre"] .fil { background: var(--blanc); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .08), 0 8px 24px -12px rgba(0, 0, 0, .6); }
-html[data-theme="sombre"] .scene__fond { background: #161E2C; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .06); }
-html[data-theme="sombre"] .script__fond { background: #1E1914; }
-html[data-theme="sombre"] .panneau__scene { background: #161E2C; }
-html[data-theme="sombre"] .confiance { box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .06); }
-html[data-theme="sombre"] .lentille { background: rgba(255, 255, 255, .12); box-shadow: none; }
-html[data-theme="sombre"] .metiers .lentille { background: #EEF2F7; box-shadow: none; }
-html.js[data-theme="sombre"] .metiers { background: rgba(255, 255, 255, .06); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .1); }
-/* <<< v14 */
 </style>
   <script defer src="https://uio-backend.onrender.com/visites.js" data-client="uio"></script>
-  <script defer src="assets/consentement.js?v=3"></script>
+  <script defer src="assets/consentement.js?v=2"></script>
 </head>
 <body>
 <a class="skip" href="#contenu">Aller au contenu</a>

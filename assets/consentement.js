@@ -65,13 +65,13 @@
   var style = '' +
     '#bandeau-temoins{position:fixed;z-index:2147483002;left:max(12px,env(safe-area-inset-left,0px));right:max(12px,env(safe-area-inset-right,0px));' +
     'bottom:calc(12px + env(safe-area-inset-bottom,0px));margin:0 auto;max-width:560px;box-sizing:border-box;padding:18px 18px 16px;' +
-    'background:var(--blanc,#fff);color:var(--encre,#1F2937);border:1px solid var(--trait,#E3E5E8);border-radius:10px;' +
+    'background:var(--blanc,#fff);color:var(--encre,#1F2937);border:1px solid var(--trait,#E3E5E8);border-radius:20px;' +
     'box-shadow:var(--ombre-flotte,0 12px 28px -10px rgba(31,41,55,.25));font-family:var(--police,Arial,sans-serif);font-size:16px;line-height:1.45}' +
     '#bandeau-temoins h2{margin:0 0 4px;font-size:17px;font-weight:700;letter-spacing:0}' +
     '#bandeau-temoins p{margin:0 0 14px;color:var(--texte-2,#5B6472)}' +
     '#bandeau-temoins p a{color:inherit;text-decoration:underline;text-underline-offset:2px}' +
     '#bandeau-temoins .temoins__choix{display:flex;gap:10px}' +
-    '#bandeau-temoins button{flex:1;min-height:48px;padding:0 16px;border-radius:6px;font:inherit;font-weight:700;cursor:pointer;' +
+    '#bandeau-temoins button{flex:1;min-height:48px;padding:0 16px;border-radius:12px;font:inherit;font-weight:700;cursor:pointer;' +
     'background:var(--blanc,#fff);color:var(--encre,#1F2937);border:1.5px solid var(--contour,#868D98)}' +
     '#bandeau-temoins button:hover{background:var(--gris,#F4F5F8)}' +
     '#bandeau-temoins button:focus-visible{outline:3px solid var(--anneau,#1F2937);outline-offset:2px}';
