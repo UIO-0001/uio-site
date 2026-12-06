@@ -29,6 +29,19 @@ export function rafraichir(zone, args, vivant) {
   redessiner(zone, () => construire(zone, dernier.r, { garder: true, vivant }));
 }
 
+// Après « Annuler » d'un « Traité » (actions.js) : la fiche relit le serveur, brouillons gardés ; le focus
+// perdu avec le message du bas revient sur « Traité ».
+export function relire(zone, args, vivant, focus = '') {
+  if (!dernier || !dernier.r.client || dernier.r.client.id !== (args[0] || '')) return undefined;
+  return dernier.recharger().then(() => {
+    const actif = document.activeElement;
+    if (focus && focus === args[0] && (!actif || actif === document.body)) {
+      const b = zone.querySelector('[data-garde="traite"]');
+      if (b) b.focus({ preventScroll: true });
+    }
+  });
+}
+
 // Un nouveau dessin de la fiche (après un geste, ou au changement de largeur) ne perd jamais ce
 // qu'on est en train d'écrire : le texto et la note restent, avec le focus et la position du curseur.
 // Une note restée différente de celle du serveur est enregistrée (tout de suite si on a quitté le champ).
@@ -134,8 +147,9 @@ function construire(zone, r, { versReponse = false, garder = false, vivant }) {
       el('button', {
         type: 'button', class: 'bt', dataset: { garde: 'traite' }, on: {
           click: async e => {
-            boutonOccupe(e.currentTarget, true);
-            try { await traiter(c.id); annoncer(`Demande traitée : ${c.nom}.`); recharger(); } catch (x) { annoncer(x.message, { erreur: true }); boutonOccupe(e.currentTarget, false); }
+            const b = e.currentTarget;
+            boutonOccupe(b, true);
+            try { await traiter(c); recharger(); } catch (x) { annoncer(x.message, { erreur: true }); boutonOccupe(b, false); }
           },
         },
       }, icone('check'), 'Traité'))

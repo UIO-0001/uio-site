@@ -297,17 +297,44 @@ export function avecExposant(texte) {
 }
 
 // ─── Annonces ──────────────────────────────────────────────────────────────
+// Avec une action (« Annuler ») : une barre montre le temps qui reste, et le message attend tant que
+// le doigt, la souris ou le clavier est dessus.
 export function annoncer(message, { erreur = false, action = null, duree: ms = 4500 } = {}) {
   const zone = $('#annonces');
   if (!zone) return;
-  let id = 0;
-  const t = el('div', { class: 'toast' + (erreur ? ' err' : ''), role: erreur ? 'alert' : null },
-    el('span', null, message),
-    action ? el('button', { type: 'button', on: { click: () => { fermer(); action.fn(); } } }, action.libelle) : null);
-  function fermer() { clearTimeout(id); t.remove(); }
+  let id = 0, reste = ms, depuis = 0;
+  const t = el('div', {
+    class: 'toast' + (erreur ? ' err' : '') + (action ? ' avec-action' : ''), role: erreur ? 'alert' : null,
+    style: action ? { '--duree': ms + 'ms' } : null,
+  },
+  el('span', null, message),
+  action ? el('button', { type: 'button', on: { click: () => { fermer(); action.fn(); } } }, action.icone ? icone(action.icone) : null, action.libelle) : null,
+  action ? el('i', { class: 'toast__temps', 'aria-hidden': 'true' }) : null);
+  function fermer() { clearTimeout(id); id = 0; t.remove(); }
+  function partir() { depuis = Date.now(); id = setTimeout(fermer, reste); }
+  if (action) {
+    let souris = false, clavier = false;
+    const maj = () => {
+      if (!t.isConnected) return;
+      if (souris || clavier) {
+        if (!id) return;
+        clearTimeout(id);
+        id = 0;
+        reste = Math.max(1500, reste - (Date.now() - depuis));
+        t.classList.add('pause');
+      } else if (!id) {
+        t.classList.remove('pause');
+        partir();
+      }
+    };
+    t.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') { souris = true; maj(); } });
+    t.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') { souris = false; maj(); } });
+    t.addEventListener('focusin', () => { clavier = true; maj(); });
+    t.addEventListener('focusout', e => { if (!t.contains(e.relatedTarget)) { clavier = false; maj(); } });
+  }
   zone.append(t);
   while (zone.children.length > 3) zone.firstElementChild.remove();
-  id = setTimeout(fermer, ms);
+  partir();
 }
 
 // ─── Feuilles (une seule à la fois, <dialog id="feuille">) ─────────────────

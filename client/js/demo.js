@@ -847,7 +847,13 @@ function ecrire(methode, chemin, corps, q) {
     case '/portal/espace/deconnexion': return { ok: true };
     case '/portal/espace/client/traite':
       if (!p) return erreur(404, 'Introuvable.', 'introuvable');
-      return deja(c.cle, () => { p.ev.push(traite(maintenantIso())); return { ok: true, client: clientComplet(p).client }; });
+      return deja(c.cle, () => { p.ev.push({ ...traite(maintenantIso()), cle: c.cle }); return { ok: true, client: clientComplet(p).client }; });
+    case '/portal/espace/client/traite/annuler': {          // « Annuler » : ce « Traité » ne compte plus
+      if (!p) return erreur(404, 'Introuvable.', 'introuvable');
+      const i = c.cle ? p.ev.findIndex(e => e.sorte === 'traite' && e.cle === c.cle) : -1;
+      if (i >= 0) p.ev.splice(i, 1);
+      return { ok: true, deja: i < 0, client: clientComplet(p).client };
+    }
     case '/portal/espace/client/appel':
       if (!p) return erreur(404, 'Introuvable.', 'introuvable');
       p.ev.push(sortant(maintenantIso()));

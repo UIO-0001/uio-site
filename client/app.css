@@ -831,6 +831,20 @@ dialog.feuille[open] { animation: monte .22s cubic-bezier(.16, 1, .3, 1); }
 .toast.err { background: var(--urg); color: var(--sur-urg); }
 .toast button { background: none; border: 0; color: inherit; font-weight: 700; text-decoration: underline; text-underline-offset: 2px; min-height: 32px; padding: 0 4px; }
 @keyframes toast { from { transform: translateY(8px); opacity: 0; } }
+/* Avec « Annuler » : un vrai bouton, et une barre qui montre le temps qui reste (arrêtée sous la souris) */
+.toast.avec-action { position: relative; overflow: hidden; padding: 8px 8px 10px 16px; gap: 16px; }
+.toast.avec-action button {
+  display: inline-flex; align-items: center; gap: 6px; text-decoration: none; min-height: 36px; padding: 0 12px;
+  border-radius: 8px; background: color-mix(in srgb, currentColor 14%, transparent); white-space: nowrap;
+}
+.toast.avec-action button:hover { background: color-mix(in srgb, currentColor 22%, transparent); }
+.toast.avec-action button:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+.toast__temps {
+  position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: currentColor; opacity: .4;
+  transform-origin: left; animation: toast-temps var(--duree, 10s) linear forwards;
+}
+.toast.pause .toast__temps { animation-play-state: paused; }
+@keyframes toast-temps { to { transform: scaleX(0); } }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }

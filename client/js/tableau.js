@@ -30,10 +30,18 @@ export function rafraichir(zone, args, vivant) {
   if (etat.accueil && vivant()) construire(zone, etat.accueil);
 }
 
-async function relire(zone) {
+// Relit l'accueil et redessine : après « Traité », et après « Annuler » (`focus` : la personne revenue,
+// qui reprend le focus s'il s'est perdu avec le message du bas).
+export async function relire(zone, args = [], vivant = () => true, focus = '') {
   try {
     const a = await chargerAccueil();
-    if (etat.route.nom === 'tableau') construire(zone, a);
+    if (etat.route.nom !== 'tableau' || !vivant()) return;
+    construire(zone, a);
+    const actif = document.activeElement;
+    if (focus && (!actif || actif === document.body)) {
+      const n = zone.querySelector(`[data-garde="n-${focus}"]`);
+      if (n) n.focus();
+    }
   } catch (e) { /* l'écran garde ce qu'il montre */ }
 }
 

@@ -234,6 +234,18 @@ async function seDeconnecter(partout = false) {
 }
 etat.seDeconnecter = seDeconnecter;
 
+// Après « Annuler » d'un « Traité » (actions.js) : l'écran courant relit le serveur, sans squelette pour
+// le tableau de bord et la fiche (jamais pendant une saisie, sauf la fiche qui garde ses brouillons).
+// `focus` : l'id pe_… de la personne revenue, qui reprend le focus perdu avec le message du bas.
+etat.rafraichirEcran = (focus = '') => {
+  if (!entre) return;
+  const route = etat.route;
+  const def = ECRANS[route.nom];
+  if (!def || !def.module.relire || (route.nom !== 'client' && occupe())) return;
+  const jeton = rendu;
+  def.module.relire($('#ecran'), route.args, () => entre && jeton === rendu, focus);
+};
+
 // ─── Rafraîchissement doux ─────────────────────────────────────────────────
 function occupe() {
   const a = document.activeElement;

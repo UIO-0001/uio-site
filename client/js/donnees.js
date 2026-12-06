@@ -5,20 +5,26 @@ import { lire } from './api.js';
 import { maintenant } from './ui.js';
 
 let accueilEnCours = null;
+let version = 0;          // monte à chaque écriture (invalider) : une lecture partie avant ne compte plus
 
 export function chargerAccueil() {
   if (accueilEnCours) return accueilEnCours;
-  accueilEnCours = lire('/portal/espace/accueil')
-    .then(a => {
-      etat.accueil = a;
-      etat.accueilLu = Date.now();
-      etat.drapeaux = a.drapeaux || {};
-      if (a.compte) etat.compte = a.compte;
-      try { etat.surAccueil(a); } catch (e) { /* la coquille se remettra au prochain passage */ }
-      return a;
-    })
-    .finally(() => { accueilEnCours = null; });
-  return accueilEnCours;
+  const v = version;
+  const p = lire('/portal/espace/accueil').then(a => {
+    if (accueilEnCours === p) accueilEnCours = null;
+    if (v !== version) return chargerAccueil();      // un geste est arrivé pendant la lecture : on relit
+    etat.accueil = a;
+    etat.accueilLu = Date.now();
+    etat.drapeaux = a.drapeaux || {};
+    if (a.compte) etat.compte = a.compte;
+    try { etat.surAccueil(a); } catch (e) { /* la coquille se remettra au prochain passage */ }
+    return a;
+  }, e => {
+    if (accueilEnCours === p) accueilEnCours = null;
+    throw e;
+  });
+  accueilEnCours = p;
+  return p;
 }
 
 export async function chargerParametres(frais = false) {
@@ -44,4 +50,6 @@ export async function demandes30Jours() {
 // Une écriture a changé l'état du commerce : l'accueil sera relu au prochain écran
 export function invalider() {
   etat.accueil = null;
+  version += 1;
+  accueilEnCours = null;
 }

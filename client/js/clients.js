@@ -58,6 +58,7 @@ export async function afficher(zone, args, vivant) {
 }
 
 export const rafraichir = afficher;
+export const relire = afficher;     // après « Annuler » (compteurs et liste)
 
 function contact(c) {
   return c.tel || c.courriel || '';

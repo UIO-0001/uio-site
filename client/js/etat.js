@@ -14,6 +14,7 @@ export const etat = {
   surAccueil: () => {},  // la coquille se met à jour (pastilles, onglet Agenda)
   surPerte: () => {},    // la session est terminée : retour à la connexion
   seDeconnecter: async () => {},  // posé par app.js (Paramètres → Session)
+  rafraichirEcran: () => {},      // posé par app.js : l'écran courant relit le serveur (après « Annuler »)
 };
 
 // Les écrans d'où l'on ouvre une fiche (lien de retour « ‹ Clients », onglet allumé)

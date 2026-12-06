@@ -1,8 +1,9 @@
 // Gestes partagés entre le Tableau de bord, Clients et la fiche : appeler (l'heure de l'appel est
-// notée juste avant d'ouvrir tel:), écrire, « Traité ».
+// notée juste avant d'ouvrir tel:), écrire, « Traité » (avec « Annuler »).
 import { envoyer } from './api.js';
 import { el, icone, hex, heure, jourMois, ecartJours, annoncer } from './ui.js';
-import { invalider } from './donnees.js';
+import { invalider, chargerAccueil } from './donnees.js';
+import { etat } from './etat.js';
 
 // « Appelé à 9 h 48 », « Appelé hier à 16 h 18 », « Appelé le 3 déc. »
 export function appeleTexte(iso) {
@@ -30,10 +31,31 @@ export function boutonCourriel(p, { libelle = 'Courriel', classe = 'bt', sujet =
   return el('a', { class: classe, href, 'aria-label': `${libelle} à ${p.nom || p.courriel}` }, icone('courriel'), libelle);
 }
 
-export async function traiter(id) {
-  const r = await envoyer('/portal/espace/client/traite', { id, cle: hex(8) });
+// « Traité », puis le message du bas avec « Annuler » pendant 10 s : le serveur remet tout comme avant
+// (la personne revient dans « À traiter », sa demande redevient nouvelle) et l'écran se redessine.
+export const ANNULER_MS = 10000;
+
+export async function traiter(p) {
+  const cle = hex(8);
+  const r = await envoyer('/portal/espace/client/traite', { id: p.id, cle });
   invalider();
+  annoncer(p.nom ? `Demande traitée : ${p.nom}.` : 'Demande traitée.', {
+    duree: ANNULER_MS,
+    action: { libelle: 'Annuler', icone: 'defaire', fn: () => annulerTraite(p, cle) },
+  });
   return r;
+}
+
+async function annulerTraite(p, cle) {
+  try {
+    await envoyer('/portal/espace/client/traite/annuler', { id: p.id, cle });
+    invalider();
+    annoncer(p.nom ? `De retour dans « À traiter » : ${p.nom}.` : 'De retour dans « À traiter ».');
+    chargerAccueil().catch(() => { /* les pastilles attendront */ });
+    etat.rafraichirEcran(p.id);
+  } catch (e) {
+    annoncer(e.message, { erreur: true });
+  }
 }
 
 export function boutonTraite(p, { classe = 'bt', apres }) {
@@ -42,8 +64,7 @@ export function boutonTraite(p, { classe = 'bt', apres }) {
     b.disabled = true;
     b.classList.add('occupe');
     try {
-      const r = await traiter(p.id);
-      annoncer(p.nom ? `Demande traitée : ${p.nom}.` : 'Demande traitée.');
+      const r = await traiter(p);
       if (apres) apres(r);
     } catch (e) {
       annoncer(e.message, { erreur: true });
