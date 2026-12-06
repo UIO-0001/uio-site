@@ -1,0 +1,44 @@
+// « Plus » (téléphone) : le compte, Rapport mensuel, Paramètres, Aide. « Aide » : les gestes de l'app
+// en quelques lignes, et l'adresse de l'agence.
+import { etat } from './etat.js';
+import { el, vider, icone, carte, enteteEcran, initiales } from './ui.js';
+
+export function afficher(zone) {
+  const compte = etat.compte || {};
+  const service = compte.service || null;
+  const entrees = [
+    ['#rapport', 'rapport', 'Rapport mensuel', 'Demandes, travaux, paiements et visites du mois'],
+    ['#parametres', 'reglages', 'Paramètres', 'Paiements, résumé du soir, notifications, apparence'],
+    ['#aide', 'aide', 'Aide', 'Les gestes de l’app, nous joindre'],
+  ];
+  vider(zone,
+    enteteEcran('Plus'),
+    el('div', { class: 'pile' },
+      el('div', { class: 'carte compte-carte' },
+        el('div', { class: 'compte' },
+          el('i', { 'aria-hidden': 'true' }, initiales(compte.entreprise || '')),
+          el('div', null, el('b', null, compte.entreprise || 'Votre entreprise'),
+            el('span', null, service && service.forfait ? `Forfait ${service.forfait}` : 'Espace client')))),
+      el('nav', { class: 'carte', 'aria-label': 'Plus' }, entrees.map(([href, ic, titre, sous]) => el('a', { class: 'menu-l', href },
+        icone(ic), el('div', null, el('b', null, titre), el('span', null, sous)), icone('chev', 'ch'))))));
+}
+
+const AIDE = [
+  ['Demandes à traiter', 'Une demande quitte la liste avec « Traité », une réponse par texto, un rendez-vous ou une demande de paiement. « Appeler » note l’heure de l’appel ; la demande reste dans la liste jusqu’à la suite.'],
+  ['Statut d’un client', 'Calculé automatiquement : demande reçue, soumission envoyée, travaux acceptés (rendez-vous ou demande de paiement), refusée après 30 jours sans réponse. « Modifier le statut » corrige au besoin.'],
+  ['Demande de paiement', 'Le montant, puis « Envoyer ». Le client paie par carte ou par virement Interac, avec la référence du message. Les relances partent automatiquement à 10 h quand le commerce a son numéro de textos.'],
+  ['Virement Interac', 'Un avis de virement transféré à l’adresse des Paramètres arrive dans « À confirmer ». Rien n’est marqué payé sans « Confirmer ».'],
+  ['Comptant ou chèque', 'Sur la fiche du client : « Marquer comme payé », puis le moyen.'],
+  ['Exporter', 'Clients, puis « Exporter (Excel) » : la liste du filtre choisi, prête pour Excel.'],
+];
+
+export function afficherAide(zone) {
+  vider(zone,
+    enteteEcran('Aide'),
+    el('div', { class: 'reg' },
+      carte('Les gestes de l’app', { id: 'ai-gestes' }, el('dl', { class: 'aide-l' }, AIDE.map(([t, d]) => [el('dt', null, t), el('dd', null, d)]))),
+      carte('Nous joindre', { id: 'ai-joindre' }, el('div', { class: 'reg-l' },
+        el('div', { class: 'ligne' },
+          el('div', null, el('b', null, 'Agence UIO'), el('small', null, 'Soutien de l’espace client')),
+          el('a', { class: 'bt', href: 'mailto:info@agenceuio.ca' }, icone('courriel'), 'info@agenceuio.ca'))))));
+}

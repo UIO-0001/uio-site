@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="fr-CA">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src https://uio-backend.onrender.com; base-uri 'none'; form-action 'none'; require-trusted-types-for 'script'; trusted-types 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex, nofollow">
+<title>Paiement</title>
+<meta name="theme-color" content="#F4F5F7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0F1419" media="(prefers-color-scheme: dark)">
+<meta name="color-scheme" content="light dark">
+<meta name="format-detection" content="telephone=no">
+<link rel="icon" type="image/svg+xml" href="../assets/logo/uio-icone.svg?v=3">
+<link rel="icon" type="image/png" sizes="32x32" href="../assets/favicon-32.png?v=3">
+<link rel="preload" href="../assets/fonts/hanken-grotesk.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="payer.css?v=2026-12-07-1">
+<script src="payer.js?v=2026-12-07-1" defer></script>
+</head>
+<body>
+<main class="page">
+  <section class="carte" aria-labelledby="commerce">
+    <header class="tete">
+      <p class="sur-titre" data-t="demande">Demande de paiement</p>
+      <h1 class="commerce" id="commerce"></h1>
+    </header>
+
+    <div class="etat-page" id="etat-chargement" role="status">
+      <span class="roue" aria-hidden="true"></span>
+      <p class="etat-titre" data-t="chargement">Chargement…</p>
+      <p class="aide" id="reveil" data-t="reveil" hidden>Le serveur se réveille. Cela peut prendre jusqu’à une minute.</p>
+    </div>
+
+    <div class="etat-page" id="etat-erreur" role="alert" hidden>
+      <p class="etat-titre" id="erreur-titre"></p>
+      <p class="aide" id="erreur-texte"></p>
+      <button type="button" class="bouton secondaire" id="reessayer" data-t="reessayer" hidden>Réessayer</button>
+    </div>
+
+    <div id="contenu" hidden>
+      <div class="montant-bloc">
+        <p class="etiquette" id="montant-etiquette" data-t="montant">Montant à payer</p>
+        <p class="montant" id="montant"></p>
+        <p class="description" id="description" hidden></p>
+        <p class="reference"><span data-t="reference">Référence</span> <span class="ref-valeur" id="reference"></span></p>
+      </div>
+
+      <div class="statut" id="statut" role="status" hidden>
+        <span class="statut-icone" aria-hidden="true">
+          <svg class="i-ok" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>
+          <svg class="i-attente" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>
+          <svg class="i-annule" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M8.5 15.5l7-7"/></svg>
+        </span>
+        <div>
+          <p class="statut-titre" id="statut-titre"></p>
+          <p class="aide" id="statut-aide"></p>
+        </div>
+      </div>
+
+      <div id="moyens" hidden>
+        <div class="boutons" id="boutons" hidden>
+          <button type="button" class="bouton principal" id="payer-carte">
+            <svg class="i-bouton" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5.5" width="18" height="13" rx="2"/><path d="M3 10h18M7 15h3"/></svg>
+            <span data-t="carte">Payer par carte</span>
+          </button>
+          <button type="button" class="bouton secondaire" id="payer-debit" hidden>
+            <svg class="i-bouton" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5L12 5l8 4.5M5.5 10.5v6M10 10.5v6M14 10.5v6M18.5 10.5v6M4 19h16"/></svg>
+            <span data-t="debit">Payer par débit bancaire</span>
+          </button>
+          <p class="message-erreur" id="payer-erreur" role="alert" hidden></p>
+        </div>
+
+        <p class="ou" id="ou" hidden><span data-t="ou">ou</span></p>
+
+        <section class="interac" id="interac" aria-labelledby="interac-titre" hidden>
+          <h2 class="interac-titre" id="interac-titre" data-t="interac">Virement Interac</h2>
+          <p class="aide" data-t="interac-aide">Envoyez le virement à ce courriel et écrivez la référence dans le message.</p>
+          <div class="ligne-copie">
+            <div class="ligne-texte">
+              <p class="etiquette" data-t="courriel">Courriel</p>
+              <p class="valeur" id="interac-courriel"></p>
+            </div>
+            <button type="button" class="copier" data-copier="interac-courriel" data-t="copier">Copier</button>
+          </div>
+          <div class="ligne-copie">
+            <div class="ligne-texte">
+              <p class="etiquette" data-t="reference">Référence</p>
+              <p class="valeur" id="interac-reference"></p>
+            </div>
+            <button type="button" class="copier" data-copier="interac-reference" data-t="copier">Copier</button>
+          </div>
+        </section>
+
+        <p class="aide aucun" id="aucun" hidden></p>
+      </div>
+
+      <p class="securite" id="securite" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/></svg>
+        <span data-t="securite">Paiement sécurisé par Stripe.</span>
+      </p>
+    </div>
+  </section>
+
+  <footer class="pied">
+    <p class="question" id="question" hidden><span data-t="question">Une question?</span> <a id="telephone" href="tel:"></a></p>
+    <button type="button" class="langue" id="langue" lang="en">English</button>
+    <p class="annonce" id="annonce" aria-live="polite"></p>
+  </footer>
+</main>
+<noscript><p class="sans-js">Activez JavaScript pour payer. · Turn on JavaScript to pay.</p></noscript>
+</body>
+</html>

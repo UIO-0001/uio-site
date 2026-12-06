@@ -1,0 +1,188 @@
+/* Page publique de paiement d'Agence UIO (agenceuio.ca/payer/#<jeton>).
+   Jetons et police de l'aperçu v5 (comme client/app.css) ; clair et sombre selon l'appareil. */
+
+@font-face {
+  font-family: "Hanken Grotesk";
+  src: url("../assets/fonts/hanken-grotesk.woff2") format("woff2");
+  font-weight: 100 900; font-style: normal; font-display: swap;
+}
+
+:root {
+  color-scheme: light;
+  --page: #F4F5F7; --surf: #FFFFFF; --surf-2: #F9FAFB; --surf-3: #F2F4F7;
+  --encre: #101828; --t2: #475467; --t3: #667085;
+  --trait: #E4E7EC; --trait2: #D0D5DD;
+  --action: #1D4ED8; --action-survol: #1E40AF; --lien: #1D4ED8; --action-t: #EEF3FF;
+  --urg: #B42318; --urg-t: #FEF0EE;
+  --ok: #067647; --ok-t: #E8F6EE;
+  --att: #8A5300; --att-t: #FFF4E0;
+  --gris-t: #F0F2F5;
+  --ombre-b: 0 1px 2px rgba(16, 24, 40, .05);
+  --focus: #1D4ED8;
+  --police: "Hanken Grotesk", "Helvetica Neue", Arial, sans-serif;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --page: #0F1419; --surf: #161B22; --surf-2: #1B212A; --surf-3: #1E252F;
+    --encre: #E6EAF0; --t2: #A9B3C1; --t3: #8D98A8;
+    --trait: #2A313C; --trait2: #3A4350;
+    --action: #2F62E8; --action-survol: #4474F0; --lien: #8EB1FF; --action-t: #172440;
+    --urg: #FF8D80; --urg-t: #3B1B18;
+    --ok: #63D295; --ok-t: #10291D;
+    --att: #F2B661; --att-t: #33250E;
+    --gris-t: #222934;
+    --ombre-b: none;
+    --focus: #8EB1FF;
+  }
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+html.encadre body { display: none; }
+body {
+  margin: 0; min-height: 100vh; min-height: 100dvh;
+  background: var(--page); color: var(--encre);
+  font: 400 16px/1.5 var(--police);
+  -webkit-font-smoothing: antialiased;
+}
+[hidden] { display: none !important; }
+p, h1, h2 { margin: 0; }
+button { font: inherit; color: inherit; }
+a { color: var(--lien); }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+
+.page {
+  display: flex; flex-direction: column; align-items: center;
+  min-height: 100vh; min-height: 100dvh;
+  padding: max(40px, env(safe-area-inset-top)) 16px max(24px, env(safe-area-inset-bottom));
+}
+.carte {
+  width: 100%; max-width: 440px;
+  background: var(--surf); border: 1px solid var(--trait); border-radius: 16px;
+  box-shadow: var(--ombre-b);
+  padding: 28px 24px 24px;
+}
+
+.tete { padding-bottom: 20px; border-bottom: 1px solid var(--trait); margin-bottom: 20px; }
+.sur-titre { color: var(--t3); font-size: 14px; font-weight: 500; }
+.commerce { font-size: 22px; line-height: 1.25; font-weight: 650; letter-spacing: -.01em; margin-top: 2px; overflow-wrap: anywhere; }
+.commerce:empty { display: none; }
+
+/* ─── États de la page (chargement, erreur) ─────────────────────────────── */
+.etat-page { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; padding: 4px 0 8px; }
+.etat-titre { font-size: 18px; font-weight: 600; }
+.aide { color: var(--t2); font-size: 15px; }
+.roue {
+  width: 22px; height: 22px; border-radius: 50%;
+  border: 2.5px solid var(--trait2); border-top-color: var(--action);
+  animation: tourner .9s linear infinite;
+}
+@keyframes tourner { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .roue { animation: none; } }
+#reessayer { margin-top: 8px; }
+
+/* ─── Montant ────────────────────────────────────────────────────────────── */
+.etiquette { color: var(--t3); font-size: 14px; font-weight: 500; }
+.montant {
+  font-size: clamp(34px, 10vw, 44px); line-height: 1.1; font-weight: 650; letter-spacing: -.02em;
+  font-variant-numeric: tabular-nums; margin: 4px 0 8px; overflow-wrap: anywhere;
+}
+.description { font-size: 16px; color: var(--encre); margin-bottom: 4px; overflow-wrap: anywhere; }
+.reference { color: var(--t2); font-size: 15px; }
+.ref-valeur { font-weight: 600; color: var(--encre); font-variant-numeric: tabular-nums; }
+
+/* ─── Statut (payé, en attente, annulé) ─────────────────────────────────── */
+.statut {
+  display: flex; gap: 12px; align-items: flex-start;
+  margin-top: 20px; padding: 14px 16px; border-radius: 12px;
+  background: var(--gris-t);
+}
+.statut-icone {
+  flex: none; width: 32px; height: 32px; border-radius: 50%;
+  display: grid; place-items: center; background: var(--surf); color: var(--t2);
+}
+.statut-icone svg { display: none; width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.statut-titre { font-weight: 600; font-size: 16px; }
+.statut.ok { background: var(--ok-t); }
+.statut.ok .statut-icone { color: var(--ok); }
+.statut.ok .i-ok { display: block; }
+.statut.attente { background: var(--att-t); }
+.statut.attente .statut-icone { color: var(--att); }
+.statut.attente .i-attente { display: block; }
+.statut.annule .i-annule { display: block; }
+
+/* ─── Moyens de paiement ─────────────────────────────────────────────────── */
+#moyens { margin-top: 24px; }
+.boutons { display: flex; flex-direction: column; gap: 10px; }
+.bouton {
+  display: inline-flex; align-items: center; justify-content: center; gap: 10px;
+  width: 100%; min-height: 50px; padding: 12px 18px;
+  border-radius: 10px; border: 1px solid transparent;
+  font-size: 16px; font-weight: 600; cursor: pointer;
+  transition: background-color .15s ease, border-color .15s ease;
+}
+.bouton:disabled { cursor: progress; opacity: .75; }
+.principal { background: var(--action); color: #FFFFFF; }
+.principal:hover:not(:disabled) { background: var(--action-survol); }
+.secondaire { background: var(--surf); border-color: var(--trait2); color: var(--encre); }
+.secondaire:hover:not(:disabled) { background: var(--surf-3); }
+#etat-erreur .secondaire { width: auto; }
+.i-bouton { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+.message-erreur { color: var(--urg); background: var(--urg-t); border-radius: 8px; padding: 10px 12px; font-size: 15px; }
+
+.ou {
+  display: flex; align-items: center; gap: 12px; margin: 20px 0;
+  color: var(--t3); font-size: 14px;
+}
+.ou::before, .ou::after { content: ""; flex: 1; height: 1px; background: var(--trait); }
+
+.interac { background: var(--surf-2); border: 1px solid var(--trait); border-radius: 12px; padding: 16px; }
+.interac-titre { font-size: 16px; font-weight: 650; }
+.interac > .aide { margin: 4px 0 8px; font-size: 14px; }
+.ligne-copie {
+  display: flex; align-items: center; gap: 12px; justify-content: space-between;
+  padding: 10px 0; border-top: 1px solid var(--trait);
+}
+.ligne-copie:first-of-type { border-top: 0; }
+.ligne-texte { min-width: 0; }
+.valeur { font-weight: 600; font-size: 16px; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+.copier {
+  flex: none; min-height: 44px; min-width: 76px; padding: 0 14px;
+  border-radius: 8px; border: 1px solid var(--trait2); background: var(--surf);
+  font-size: 15px; font-weight: 600; cursor: pointer;
+}
+.copier:hover { background: var(--surf-3); }
+.copier.copie { color: var(--ok); border-color: var(--ok); }
+.aucun { margin-top: 4px; }
+
+.securite {
+  display: flex; align-items: center; justify-content: center; gap: 6px;
+  margin-top: 20px; color: var(--t3); font-size: 14px;
+}
+.securite svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+
+/* ─── Pied ──────────────────────────────────────────────────────────────── */
+.pied {
+  width: 100%; max-width: 440px; margin-top: 16px;
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 16px;
+  color: var(--t2); font-size: 15px;
+}
+.question { display: flex; flex-wrap: wrap; align-items: center; gap: 0 6px; }
+.question a { display: inline-flex; align-items: center; min-height: 44px; font-weight: 600; white-space: nowrap; }
+.langue {
+  min-height: 44px; padding: 0 4px; margin-left: auto;
+  background: none; border: 0; color: var(--lien);
+  text-decoration: underline; text-underline-offset: 3px; cursor: pointer; font-size: 15px;
+}
+.annonce { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.sans-js { text-align: center; padding: 16px; color: var(--t2); }
+
+@media (max-width: 380px) {
+  .page { padding-top: 16px; }
+  .carte { padding: 22px 16px 18px; border-radius: 14px; }
+  .ligne-copie { align-items: flex-start; flex-direction: column; gap: 6px; }
+  .copier { width: 100%; }
+}
+.presse-papiers { position: fixed; top: 0; left: -9999px; opacity: 0; }
