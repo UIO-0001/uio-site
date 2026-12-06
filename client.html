@@ -1602,10 +1602,12 @@ function rendreVisites(v) {
     tuiles.push(el('li', { class: 'chiffre' }, el('span', { class: 'chiffre__nom' }, 'Visites → demandes'),
       el('span', { class: 'chiffre__valeur' }, (dem / t.visites * 100).toLocaleString('fr-CA', { maximumFractionDigits: 1 }), el('small', null, '%')),
       el('span', { class: 'chiffre__detail' }, `${nombre(dem)} demande${dem > 1 ? 's' : ''} reçue${dem > 1 ? 's' : ''} en 30 jours pour ${visitesTxt(t.visites)}.`)));
-  } else if (ga && v.evenements_cles) {
-    tuiles.push(el('li', { class: 'chiffre' }, el('span', { class: 'chiffre__nom' }, 'Actions clés'),
-      el('span', { class: 'chiffre__valeur' }, nombre(v.evenements_cles)),
-      el('span', { class: 'chiffre__detail' }, 'Formulaires envoyés, clics sur le téléphone… (événements clés de Google Analytics).')));
+  }
+  if (ga && (v.evenements || []).length) {
+    const appels = v.evenements.find(e => e.cle === 'clic_appel');
+    tuiles.push(el('li', { class: 'chiffre' }, el('span', { class: 'chiffre__nom' }, appels ? 'Clics sur « Appeler »' : 'Contacts depuis le site'),
+      el('span', { class: 'chiffre__valeur' }, nombre(appels ? appels.nombre : v.evenements_cles)),
+      el('span', { class: 'chiffre__detail' }, v.evenements.map(e => `${e.nom} : ${nombre(e.nombre)}`).join(' · ') + '.')));
   }
   vider($('#visites-chiffres'), tuiles);
   rendreExtrasVisites(ga ? v : null, t);
