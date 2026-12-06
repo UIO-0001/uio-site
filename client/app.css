@@ -768,6 +768,26 @@ details.marche ol { list-style: decimal; padding-left: 20px; font-size: 15px; co
 .menu-l b { display: block; font-weight: 600; font-size: 16px; }
 .menu-l span { display: block; font-size: 14px; color: var(--t2); }
 .menu-l .ch { color: var(--t4); width: 20px; height: 20px; }
+button.menu-l { width: 100%; background: none; border: 0; border-top: 1px solid var(--trait); font: inherit; text-align: left; cursor: pointer; }
+button.menu-l:first-child { border-top: 0; }
+
+/* « Installer l’app » (installer.js) : bandeau du tableau de bord, gestes à faire */
+.inst-bandeau { display: flex; align-items: stretch; margin-bottom: 16px; }
+.inst-l {
+  flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; min-height: 64px; padding: 10px 4px 10px 14px;
+  background: none; border: 0; border-radius: 11px 0 0 11px; font: inherit; color: var(--encre); text-align: left; cursor: pointer;
+}
+.inst-l:hover { background: var(--survol); }
+.inst-l > span:last-child { min-width: 0; }
+.inst-l b { display: block; font-weight: 600; color: var(--lien); }
+.inst-l small { display: block; font-size: 14px; color: var(--t2); }
+.inst-ic { width: 36px; height: 36px; border-radius: 8px; background: var(--action-t); color: var(--lien); display: grid; place-items: center; flex: none; }
+.inst-ic svg.i { width: 20px; height: 20px; }
+.inst-bandeau .inst-x { align-self: center; min-width: 44px; margin-right: 4px; color: var(--t3); }
+.inst-bandeau .inst-x:hover { color: var(--encre); background: var(--surf-3); }
+.inst-etapes { list-style: decimal; padding-left: 22px; display: flex; flex-direction: column; gap: 10px; font-size: 16px; }
+.inst-etapes li::marker { font-weight: 700; color: var(--t2); }
+.inst-etapes svg.i { display: inline-block; vertical-align: -3px; color: var(--lien); }
 .aide-l dt { font-weight: 600; padding: 12px 16px 0; }
 .aide-l dd { padding: 2px 16px 12px; color: var(--t2); font-size: 15px; border-bottom: 1px solid var(--trait); }
 .aide-l dd:last-child { border-bottom: 0; }

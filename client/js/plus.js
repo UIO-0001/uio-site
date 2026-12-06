@@ -1,7 +1,9 @@
-// « Plus » (téléphone) : le compte, Rapport mensuel, Paramètres, Aide. « Aide » : les gestes de l'app
+// « Plus » (téléphone) : le compte, Rapport mensuel, Paramètres, Aide, « Installer l’app » (installer.js,
+// tant que l’app n’est pas installée). « Aide » : les gestes de l'app
 // en quelques lignes, et l'adresse de l'agence.
 import { etat } from './etat.js';
 import { el, vider, icone, carte, enteteEcran, initiales } from './ui.js';
+import { ligneInstallation } from './installer.js';
 
 export function afficher(zone) {
   const compte = etat.compte || {};
@@ -20,7 +22,8 @@ export function afficher(zone) {
           el('div', null, el('b', null, compte.entreprise || 'Votre entreprise'),
             el('span', null, service && service.forfait ? `Forfait ${service.forfait}` : 'Espace client')))),
       el('nav', { class: 'carte', 'aria-label': 'Plus' }, entrees.map(([href, ic, titre, sous]) => el('a', { class: 'menu-l', href },
-        icone(ic), el('div', null, el('b', null, titre), el('span', null, sous)), icone('chev', 'ch'))))));
+        icone(ic), el('div', null, el('b', null, titre), el('span', null, sous)), icone('chev', 'ch'))),
+        ligneInstallation())));
 }
 
 const AIDE = [
@@ -30,6 +33,7 @@ const AIDE = [
   ['Virement Interac', 'Un avis de virement transféré à l’adresse des Paramètres arrive dans « À confirmer ». Rien n’est marqué payé sans « Confirmer ».'],
   ['Comptant ou chèque', 'Sur la fiche du client : « Marquer comme payé », puis le moyen.'],
   ['Exporter', 'Clients, puis « Exporter (Excel) » : la liste du filtre choisi, prête pour Excel.'],
+  ['L’app sur le téléphone', 'Plus, puis « Installer l’app » : une icône « Mon espace » sur l’écran d’accueil. Sur iPhone, les notifications passent par l’app installée.'],
 ];
 
 export function afficherAide(zone) {
