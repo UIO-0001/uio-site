@@ -79,7 +79,8 @@ function coquille() {
   const visibles = liste => liste.filter(n => !n.si || n.si());
   const compte = etat.compte || {};
   const service = compte.service || null;
-  const nomCompte = (etat.session && etat.session.nom) || entreprise();
+  const contact = compte.contact || ((etat.session && etat.session.compte) || {}).contact;
+  const nomCompte = contact || (etat.session && etat.session.nom) || entreprise();
   vider($('#cote'),
     el('div', { class: 'marque' }, el('i', { 'aria-hidden': 'true' }, initiales(entreprise())),
       el('div', null, el('b', null, entreprise()), el('span', null, 'Espace client'))),

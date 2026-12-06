@@ -1,6 +1,6 @@
-// Les feuilles (contrat §11) : « Demande de paiement », « Marquer comme payé », « Virement Interac
-// reçu », « Modifier le statut », « Nouveau client », et les messages que le téléphone du patron
-// envoie lui-même (relance et demande d'avis d'un commerce sans textos).
+// Les feuilles (contrat §11) : « Demande de paiement », « Marquer comme payé », « Noter un paiement
+// reçu », « Virement Interac reçu », « Modifier le statut », « Nouveau client », et les messages que le
+// téléphone du patron envoie lui-même (relance et demande d'avis d'un commerce sans textos).
 import { etat } from './etat.js';
 import {
   el, vider, icone, ouvrirFeuille, annoncer, argent, lireMontant, telephone, hex, attendre, estOrdi,
@@ -248,6 +248,72 @@ export function marquerPaye({ dp, nom = '', apres = null }) {
           },
         }, el('span', null, libelle), icone('chev'))));
       corps.append(liste, err);
+    },
+  });
+}
+
+// ─── Noter un paiement reçu sans demande (comptant le jour même, chèque…) ──
+// Rien ne part au client. Le montant d'abord, puis un toucher sur le moyen de paiement.
+export function noterPaiement({ personne, apres = null }) {
+  const cle = hex(8);
+  let resultat = null;
+  ouvrirFeuille({
+    titre: 'Noter un paiement reçu',
+    sous: personne.nom || '',
+    apres: () => { if (resultat && apres) apres(resultat); },
+    construire(corps, f) {
+      const montant = el('input', {
+        class: 'entree', id: 'np-montant', inputmode: 'decimal', autocomplete: 'off', placeholder: '0,00', 'aria-describedby': 'np-err',
+      });
+      const description = el('input', { class: 'entree', id: 'np-desc', maxlength: '80', autocomplete: 'off' });
+      const err = erreurBloc();
+      err.id = 'np-err';
+      const lireCents = () => {
+        const c = lireMontant(montant.value);
+        return c !== null && c >= 100 && c <= 10000000 ? c : null;
+      };
+      montant.addEventListener('blur', () => {
+        const c = lireCents();
+        if (c !== null) montant.value = argent(c).replace(/ \$$/, '');
+      });
+      montant.addEventListener('input', () => { montant.removeAttribute('aria-invalid'); montrerErreur(err, ''); });
+      const liste = el('div', { class: 'choix-liste', role: 'group', 'aria-labelledby': 'np-moyen-l' },
+        CHOIX_PAYE.map(([moyen, libelle]) => el('button', {
+          type: 'button', class: 'choix', on: {
+            click: async e => {
+              const cents = lireCents();
+              if (cents === null) {
+                montant.setAttribute('aria-invalid', 'true');
+                montrerErreur(err, 'Inscrivez un montant entre 1,00 $ et 100 000,00 $.');
+                montant.focus();
+                return;
+              }
+              const b = e.currentTarget;
+              for (const x of liste.querySelectorAll('button')) x.disabled = true;
+              b.classList.add('occupe');
+              try {
+                const r = await envoyer('/portal/espace/paiement/noter', {
+                  id: personne.id, montant_cents: cents, moyen, description: description.value.trim(), cle,
+                });
+                resultat = r;
+                invalider();
+                const avis = { envoye: ' Demande d’avis Google envoyée.', prevu: ' Demande d’avis Google prévue demain, 10 h.' }[r.avis] || '';
+                annoncer(`Paiement noté : ${argent(cents)} · ${MOYEN_TEXTE[moyen]}.${avis}`, { duree: 6000 });
+                f.fermer();
+              } catch (x) {
+                montrerErreur(err, x.message);
+                for (const y of liste.querySelectorAll('button')) y.disabled = false;
+                b.classList.remove('occupe');
+              }
+            },
+          },
+        }, el('span', null, libelle), icone('chev'))));
+      corps.append(
+        el('p', { class: 'paie-d' }, 'Un paiement reçu sans demande, par exemple en argent comptant le jour des travaux. Rien n’est envoyé au client.'),
+        champ('np-montant', 'Montant', el('div', { class: 'montant-entree' }, montant, el('span', { 'aria-hidden': 'true' }, '$'))),
+        champ('np-desc', 'Description (facultatif)', description),
+        el('div', { class: 'champ' }, el('span', { class: 'lb', id: 'np-moyen-l' }, 'Reçu en'), liste),
+        err);
     },
   });
 }

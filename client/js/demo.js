@@ -304,7 +304,7 @@ export function session() {
   const agent = D.agent;
   return {
     jeton: 'demo', expire: iso(maintenant() + 30 * JOUR), nom: agent ? 'Sylvain Paquette' : 'Karim Benali',
-    compte: { client_id: agent ? 'demo-plomberie' : 'demo-demenagement', entreprise: D.commerce, service: { statut: 'en_service', depuis: '2026-09-01', forfait: agent ? 'Répondeur' : 'Complet' } },
+    compte: { client_id: agent ? 'demo-plomberie' : 'demo-demenagement', entreprise: D.commerce, service: { statut: 'en_service', depuis: '2026-09-01', forfait: agent ? 'Répondeur' : 'Complet' }, contact: agent ? 'Sylvain Paquette' : 'Karim Benali' },
   };
 }
 
@@ -600,8 +600,11 @@ function clients(q) {
 
 function clientComplet(p) {
   const a = analyser(p);
-  const fil = a.ev.map(e => {
+  // Un paiement noté sans demande : seulement « Paiement noté » au fil, avec sa description
+  const notes = new Map(a.ev.filter(e => e.sorte === 'paiement_demande' && e.envoi === 'aucun').map(e => [e.id, e.description || '']));
+  const fil = a.ev.filter(e => !(e.sorte === 'paiement_demande' && e.envoi === 'aucun')).map(e => {
     const x = { ...e };
+    if (x.sorte === 'paiement_recu' && notes.has(x.id)) { x.sans_demande = true; x.description = notes.get(x.id); }
     if (x.sorte === 'suivi') {
       delete x.lien;
       if (x.etat === 'envoye' || x.etat === 'echec') x.quand = x.du;     // au fil : l'heure où il est parti
@@ -632,6 +635,7 @@ function clientComplet(p) {
     peut: {
       appeler: !!p.numero, texto: peutTexter(p), repondre: peutTexter(p) && fil_conv, courriel: !!p.courriel, itineraire: !!p.adresse,
       demander_paiement: (D.drapeaux.carte || !!D.parametres.courriel_interac) && !!(p.numero || p.courriel) && !(dp && ouverte(dp)),
+      noter_paiement: true,
       avis: textos && !!D.parametres.lien_avis_google && !!p.numero && !p.arret && !avisRecent && !!(dp && dp.etat === 'paye'),
       avis_auto: textos && D.parametres.avis_apres_paiement,
     },
@@ -936,6 +940,26 @@ function ecrire(methode, chemin, corps, q) {
       if (dp.etat === 'annule') return erreur(400, 'Cette demande a été annulée.', 'refus');
       if (dp.etat === 'paye') return { ok: true, demande: dpPublic(dp), avis: null };
       return { ok: true, ...payer(dp, ['comptant', 'cheque', 'interac', 'carte', 'autre'].includes(c.moyen) ? c.moyen : 'autre', 'espace client') };
+    });
+    case '/portal/espace/paiement/noter': return deja(c.cle, () => {
+      const p = parId(c.id);
+      if (!p) return erreur(404, 'Introuvable.', 'introuvable');
+      const cents = Math.round(Number(c.montant_cents));
+      if (!Number.isFinite(cents) || cents < 100 || cents > 10000000) return erreur(400, 'Le montant doit être entre 1,00 $ et 100 000,00 $.', 'refus');
+      if (!['comptant', 'cheque', 'interac', 'carte', 'autre'].includes(c.moyen)) return erreur(400, 'Mode de paiement inconnu.', 'refus');
+      // Une demande encore due du même montant : c'est elle qui est payée (ses relances s'arrêtent)
+      const due = D.dp.find(x => x.personne === p.id && x.etat === 'demande' && x.montant_cents === cents);
+      if (due) return { ok: true, deja: false, ...payer(due, c.moyen, 'espace client') };
+      const quand = maintenantIso();
+      const fin4 = (p.numero || '').slice(-4) || p.id.slice(3, 7).toUpperCase();
+      const dp = {
+        id: nouvelId('dp_'), client: 'demo', personne: p.id, numero: p.numero, courriel: p.courriel, nom: p.nom, quand,
+        montant_cents: cents, description: String(c.description || '').trim().slice(0, 80), reference: `${fin4}-${quand.slice(8, 10)}${quand.slice(5, 7)}`,
+        langue: p.langue, etat: 'demande', moyen: '', paye_le: '', envoi: 'aucun', par: 'espace client', jeton: idDe('', 'jeton' + p.id + quand) + 'Qm7x',
+      };
+      D.dp.push(dp);
+      p.ev.push({ sorte: 'paiement_demande', quand, id: dp.id, montant_cents: cents, description: dp.description, reference: dp.reference, envoi: 'aucun' });
+      return { ok: true, deja: false, ...payer(dp, c.moyen, 'espace client') };
     });
     case '/portal/espace/paiement/impaye': return deja(c.cle, () => {
       const dp = D.dp.find(x => x.id === c.id);
