@@ -1544,7 +1544,7 @@ function rendreExtrasVisites(v, t) {
       })));
   };
   vider(boite, [
-    bloc('Les pages les plus vues', pages, p => [p.titre, el('small', null, p.chemin)], p => p.vues, () => ' vues'),
+    bloc('Les pages les plus vues', pages, p => [p.titre, el('small', null, p.chemin)], p => p.vues, p => p.vues > 1 ? ' vues' : ' vue'),
     bloc('D’où sont vos visiteurs', villes, x => x.nom, x => x.visites, x => ` · ${pourcent(x.visites, t.visites)} %`),
   ].filter(Boolean));
 }
