@@ -1599,9 +1599,15 @@ function rendreVisites(v) {
   }
   const dem = demandesDuMois();
   if (dem !== null && t.visites) {
-    tuiles.push(el('li', { class: 'chiffre' }, el('span', { class: 'chiffre__nom' }, 'Visites → demandes'),
-      el('span', { class: 'chiffre__valeur' }, (dem / t.visites * 100).toLocaleString('fr-CA', { maximumFractionDigits: 1 }), el('small', null, '%')),
-      el('span', { class: 'chiffre__detail' }, `${nombre(dem)} demande${dem > 1 ? 's' : ''} reçue${dem > 1 ? 's' : ''} en 30 jours pour ${visitesTxt(t.visites)}.`)));
+    // Les clics « Appeler » et « Courriel » comptent aussi (un déménageur reçoit surtout des appels) ;
+    // les formulaires (generate_lead) sont déjà dans les demandes : pas de double compte.
+    const clics = ga ? (v.evenements || []).filter(e => e.cle !== 'generate_lead').reduce((s, e) => s + (e.nombre || 0), 0) : 0;
+    const contacts = dem + clics;
+    const parts = [`${nombre(dem)} demande${dem > 1 ? 's' : ''}`];
+    if (clics) parts.push(`${nombre(clics)} clic${clics > 1 ? 's' : ''} pour appeler ou écrire`);
+    tuiles.push(el('li', { class: 'chiffre' }, el('span', { class: 'chiffre__nom' }, ga ? 'Visites → contacts' : 'Visites → demandes'),
+      el('span', { class: 'chiffre__valeur' }, Math.min(100, contacts / t.visites * 100).toLocaleString('fr-CA', { maximumFractionDigits: 1 }), el('small', null, '%')),
+      el('span', { class: 'chiffre__detail' }, `${parts.join(' + ')} en 30 jours pour ${visitesTxt(t.visites)}.`)));
   }
   if (ga && (v.evenements || []).length) {
     const appels = v.evenements.find(e => e.cle === 'clic_appel');
