@@ -8,6 +8,7 @@ import {
 import { chargerAccueil } from './donnees.js';
 import { boutonAppeler, boutonCourriel, boutonTraite, appeleTexte } from './actions.js';
 import { virementInterac } from './feuilles.js';
+import { bandeauInstallation } from './installer.js';
 
 export async function afficher(zone, args, vivant) {
   if (etat.accueil && Date.now() - etat.accueilLu < 15000) {
@@ -15,6 +16,7 @@ export async function afficher(zone, args, vivant) {
     return;
   }
   vider(zone, enteteEcran('Tableau de bord', { sous: dateLongue(maintenant()) }),
+    bandeauInstallation(),
     el('div', { class: 'tdb' },
       el('div', { class: 'pile' }, squelette(4), squelette(3)),
       el('div', { class: 'pile' }, squelette(3), squelette(3))));
@@ -50,6 +52,7 @@ function construire(zone, a) {
     ? document.activeElement.closest('[data-garde]').dataset.garde : '';
   vider(zone,
     enteteEcran('Tableau de bord', { sous: dateLongue(maintenant()) }),
+    bandeauInstallation(),                              // téléphone : « Installer l’app », masquable
     el('div', { class: 'tdb' },
       el('div', { class: 'pile' }, blocTraiter(zone, a), blocAujourdhui(a)),
       el('div', { class: 'pile' }, blocComptes(zone, a), blocResultats(a))));

@@ -1,11 +1,12 @@
 // Paramètres : Paiements (Stripe, Interac, taxes, signature), Résumé quotidien, Relances et avis,
-// Notifications de cet appareil, Apparence, Session (contrat §6.8, §8, §9, §11).
+// Application (installer.js), Notifications de cet appareil, Apparence, Session (contrat §6.8, §8, §9, §11).
 import { etat } from './etat.js';
 import {
   el, vider, icone, carte, enteteEcran, squelette, erreurEcran, annoncer, copier, confirmer, heure, quand, boutonOccupe,
 } from './ui.js';
 import { lire, envoyer } from './api.js';
 import { chargerParametres } from './donnees.js';
+import { carteInstallation, installer, dansLApp, surIos } from './installer.js';
 
 export async function afficher(zone, args, vivant) {
   vider(zone, enteteEcran('Paramètres'), el('div', { class: 'reg' }, squelette(4), squelette(3)));
@@ -69,7 +70,7 @@ function interrupteur({ id, titre, sous = null, coche, changer, desactive = fals
 
 function construire(zone, p, vivant) {
   const d = etat.drapeaux || {};
-  const cartes = [cartePaiements(p, d), carteResume(p, d), carteRelances(p, d), carteNotifications(vivant), carteApparence(), carteSession()].filter(Boolean);
+  const cartes = [cartePaiements(p, d), carteResume(p, d), carteRelances(p, d), carteInstallation(), carteNotifications(vivant), carteApparence(), carteSession()].filter(Boolean);
   vider(zone, enteteEcran('Paramètres'), el('div', { class: 'reg' }, cartes));
 }
 
@@ -240,9 +241,10 @@ function carteNotifications(vivant) {
     const n = appareils.length;
     const resume = el('small', null, `Nouvelles demandes et paiements · appareils activés : ${n} sur ${e.max || 5}`);
     if (!possible && !etat.demo) {
-      const iphone = /iPhone|iPad/.test(navigator.userAgent);
+      const iphone = surIos() && !dansLApp();          // iPhone, iPad : les notifications passent par l’app installée
       vider(corps, el('div', { class: 'ligne' }, el('div', null, el('b', null, 'Cet appareil'),
-        el('small', null, iphone ? 'Ajoutez d’abord l’espace client à l’écran d’accueil (Partager, puis « Sur l’écran d’accueil »).' : 'Ce navigateur ne reçoit pas de notifications.')), resume));
+        el('small', null, iphone ? 'Sur iPhone et iPad, les notifications passent par l’app installée.' : 'Ce navigateur ne reçoit pas de notifications.'), resume),
+        iphone ? el('button', { type: 'button', class: 'bt', on: { click: installer } }, icone('installer'), 'Installer l’app') : null));
       return;
     }
     const b = el('button', { type: 'button', class: 'bt' }, icone('cloche'), ici ? 'Désactiver sur cet appareil' : 'Activer les notifications sur cet appareil');
