@@ -10,6 +10,7 @@ export const etat = {
   parametres: null,      // GET /portal/espace/parametres (gardé tant que l'app est ouverte)
   centre: null,          // { t, donnees } : GET /portal/centre (visites du site), gardé 10 min
   fusion: null,          // GET /portal/espace/fusion : { agenda, mot, conversations } (version fusion)
+  jourGoogle: null,      // fusion : { t, r } agenda Google d'aujourd'hui et demain (tableau de bord)
   route: { nom: 'tableau', args: [] },
   precedente: null,      // la route d'avant (lien de retour de la fiche)
   surAccueil: () => {},  // la coquille se met à jour (pastilles, onglet Agenda)

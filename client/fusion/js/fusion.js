@@ -203,6 +203,20 @@ export function planifier({ personne = null, apres = null } = {}) {
       const duree = el('select', { class: 'entree', id: 'rv-duree' }, DUREES.map(([v, t]) => el('option', { value: String(v), selected: v === 60 }, t)));
       const motif = el('input', { class: 'entree', id: 'rv-motif', maxlength: '120', autocomplete: 'off', placeholder: 'Ex. : Soumission, visite, travaux' });
       const adresse = el('input', { class: 'entree', id: 'rv-adresse', maxlength: '200', autocomplete: 'street-address', value: (personne && personne.adresse) || '' });
+      // Rappel par courriel au client la veille : coché par défaut (le dernier choix est retenu)
+      const courrielConnu = (personne && personne.courriel) || '';
+      const rappel = el('input', { type: 'checkbox', role: 'switch', id: 'rv-rappel', checked: localStorage.getItem('fusion.rappel') !== '0' });
+      const courriel = el('input', { class: 'entree', id: 'rv-courriel', type: 'email', maxlength: '254', autocomplete: 'off', inputmode: 'email', value: courrielConnu, placeholder: 'client@exemple.ca' });
+      const champCourriel = el('div', { class: 'champ', hidden: !rappel.checked }, el('label', { for: 'rv-courriel' }, 'Courriel du client'), courriel);
+      const note = el('p', { class: 'paie-d' });
+      const majRappel = () => {
+        champCourriel.hidden = !rappel.checked;
+        note.textContent = rappel.checked
+          ? 'Le rendez-vous s’ajoute à votre agenda Google. Le client reçoit un courriel de rappel la veille ; s’il est déplacé ou retiré dans Google, le rappel suit.'
+          : 'Le rendez-vous s’ajoute à votre agenda Google, avec le rappel habituel de Google. Rien n’est envoyé au client.';
+      };
+      rappel.addEventListener('change', () => { localStorage.setItem('fusion.rappel', rappel.checked ? '1' : '0'); majRappel(); });
+      majRappel();
       const err = el('p', { class: 'erreur-champ', role: 'alert', hidden: true });
       const champ = (id, libelle, entree) => el('div', { class: 'champ' }, el('label', { for: id }, libelle), entree);
       const bouton = el('button', { type: 'submit', class: 'bt p plein' }, icone('agenda'), 'Ajouter à mon agenda');
@@ -212,6 +226,12 @@ export function planifier({ personne = null, apres = null } = {}) {
             e.preventDefault();
             err.hidden = true;
             if (!jour.value || !hh.value) { err.textContent = 'Choisissez le jour et l’heure.'; err.hidden = false; return; }
+            if (rappel.checked && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(courriel.value.trim())) {
+              err.textContent = 'Écrivez le courriel du client pour lui envoyer un rappel, ou décochez la case.';
+              err.hidden = false;
+              courriel.focus();
+              return;
+            }
             bouton.disabled = true;
             bouton.classList.add('occupe');
             try {
@@ -219,6 +239,7 @@ export function planifier({ personne = null, apres = null } = {}) {
                 id: personne ? personne.id : undefined, nom: nom ? nom.value.trim() : undefined,
                 date: jour.value, heure: hh.value, duree: Number(duree.value),
                 motif: motif.value.trim(), adresse: adresse.value.trim(), cle,
+                rappel: rappel.checked, courriel: rappel.checked ? courriel.value.trim() : undefined,
               });
               resultat = r;
               invalider();
@@ -238,7 +259,10 @@ export function planifier({ personne = null, apres = null } = {}) {
       el('div', { class: 'rv-ligne' }, champ('rv-date', 'Jour', jour), champ('rv-heure', 'Heure', hh), champ('rv-duree', 'Durée', duree)),
       champ('rv-motif', 'Motif (facultatif)', motif),
       champ('rv-adresse', 'Adresse (facultatif)', adresse),
-      el('p', { class: 'paie-d' }, 'Le rendez-vous s’ajoute à votre agenda Google, avec le rappel habituel de Google. Rien n’est envoyé au client.'),
+      el('label', { class: 'inter', for: 'rv-rappel' }, el('span', null, el('b', null, 'Rappel par courriel la veille'),
+        el('small', null, 'Un courriel automatique au client, au nom de votre entreprise.')), rappel),
+      champCourriel,
+      note,
       err, bouton);
       corps.append(formulaire);
     },
@@ -250,6 +274,7 @@ export async function annulerRdv(rv, apres) {
   if (!oui) return;
   try {
     await envoyer('/portal/espace/fusion/rdv/annuler', { evenement: rv.evenement });
+    invalider();
     annoncer('Rendez-vous retiré de votre agenda.');
     if (apres) apres();
   } catch (x) {

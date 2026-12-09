@@ -677,7 +677,7 @@ let GOOGLE_DEMO = false;                // « Connecter mon agenda Google » tou
 function vueRdvApp(r) {
   return { evenement: r.evenement, heure: iso(ms(r.debut)).slice(11, 16), fin: iso(ms(r.fin)).slice(11, 16), journee: false,
     titre: `RDV — ${r.nom}`, nom: r.nom, id: r.personne, motif: r.motif, adresse: r.adresse,
-    itineraire: r.adresse ? itin(r.adresse) : null, source: 'app', annulable: true };
+    itineraire: r.adresse ? itin(r.adresse) : null, source: 'app', annulable: true, rappel: r.rappel ? { etat: 'courriel' } : null };
 }
 function agendaFusion(q) {
   const base = D.drapeaux.agenda ? agenda(q) : agenda(q, true);
@@ -871,7 +871,9 @@ function ecrire(methode, chemin, corps, q) {
       const debut = `${c.date}T${c.heure}:00-05:00`;
       if (ms(debut) < maintenant() - 5 * 60e3) return erreur(400, 'Ce moment est déjà passé.', 'refus');
       const fin = iso(ms(debut) + (Number(c.duree) || 60) * 60e3);
-      const r = { evenement: nouvelId('ev_'), debut, fin, personne: p ? p.id : null, nom: p ? p.nom : (c.nom || 'Client'), motif: c.motif || '', adresse: c.adresse || (p && p.adresse) || '' };
+      const courriel = c.rappel ? String(c.courriel || (p && p.courriel) || '').trim().toLowerCase() : '';
+      if (c.rappel && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(courriel)) return erreur(400, 'Écrivez le courriel du client pour lui envoyer un rappel la veille.', 'refus');
+      const r = { evenement: nouvelId('ev_'), debut, fin, personne: p ? p.id : null, nom: p ? p.nom : (c.nom || 'Client'), motif: c.motif || '', adresse: c.adresse || (p && p.adresse) || '', rappel: courriel };
       RDV_APP.push(r);
       if (p) p.ev.push(rdv(maintenantIso(), debut, fin, r.motif, r.adresse));
       return { ok: true, date: c.date, rendez_vous: vueRdvApp(r) };

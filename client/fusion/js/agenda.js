@@ -7,8 +7,8 @@ import { lire } from './api.js';
 import { etat } from './etat.js';
 import { agendaRelie, planifier, annulerRdv, chargerFusion, carteGoogle, google } from './fusion.js';
 
-const JOURS = 14;
-const RAPPELS = { prevu: 'Rappel par texto prévu', envoye: 'Rappel envoyé', annule: 'Rappel annulé', echec: 'Rappel non envoyé' };
+const JOURS = 30;
+const RAPPELS = { prevu: 'Rappel par texto prévu', envoye: 'Rappel envoyé', annule: 'Rappel annulé', echec: 'Rappel non envoyé', courriel: 'Rappel par courriel la veille' };
 const SOURCES = { agent: 'Pris par l’agent répondeur', app: 'Planifié dans l’app', agenda: 'Dans Google Agenda' };
 
 export async function afficher(zone, args, vivant) {
