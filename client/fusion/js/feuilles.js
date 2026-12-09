@@ -1,0 +1,519 @@
+// Les feuilles (contrat §11) : « Demande de paiement », « Marquer comme payé », « Noter un paiement
+// reçu », « Virement Interac reçu », « Modifier le statut », « Nouveau client », et les messages que le
+// téléphone du patron envoie lui-même (relance et demande d'avis d'un commerce sans textos).
+import { etat } from './etat.js';
+import {
+  el, vider, icone, ouvrirFeuille, annoncer, argent, lireMontant, telephone, hex, attendre, estOrdi,
+  quand, jourMois, copier, ouvrirLien, STATUTS, prenom, boutonOccupe,
+} from './ui.js';
+import { lire, envoyer } from './api.js';
+import { chargerParametres, invalider } from './donnees.js';
+import { texteRelance, texteAvis, lienSms, lienCourriel } from './textes.js';
+
+const commerce = () => (etat.compte && etat.compte.entreprise) || '';
+
+function champ(id, libelle, entree, aide = null) {
+  return el('div', { class: 'champ' }, el('label', { for: id }, libelle), entree, aide);
+}
+
+function segment(nom, choix, valeur, libelle) {
+  return el('fieldset', { class: 'champ seg-champ' },
+    el('legend', { class: 'lb' }, libelle),
+    el('div', { class: 'seg' }, choix.map(([v, t]) => el('label', null,
+      el('input', { type: 'radio', name: nom, value: v, checked: v === valeur }), t))));
+}
+
+const valeurSeg = (racine, nom) => {
+  const c = racine.querySelector(`input[name="${nom}"]:checked`);
+  return c ? c.value : '';
+};
+
+function erreurBloc() {
+  return el('p', { class: 'erreur-champ', role: 'alert', hidden: true });
+}
+function montrerErreur(n, message) {
+  n.textContent = message;
+  n.hidden = !message;
+}
+
+// ─── Demande de paiement ───────────────────────────────────────────────────
+export async function demandePaiement({ personne, apres = null }) {
+  const d = etat.drapeaux || {};
+  const parTexto = !!(d.textos && personne.numero && !personne.arret);
+  let parametres = null;
+  try { parametres = await chargerParametres(); } catch (e) { parametres = null; }
+  const aucunMoyen = parametres && !d.carte && !parametres.courriel_interac;
+  const cle = hex(8);
+  let fait = null;
+
+  ouvrirFeuille({
+    titre: 'Demande de paiement',
+    apres: () => { if (fait && apres) apres(fait); },
+    construire(corps, f) {
+      const montant = el('input', {
+        class: 'entree', id: 'dp-montant', inputmode: 'decimal', autocomplete: 'off', placeholder: '0,00', 'aria-describedby': 'dp-montant-err',
+      });
+      const description = el('input', { class: 'entree', id: 'dp-desc', maxlength: '80', autocomplete: 'off' });
+      const langue = segment('dp-langue', [['fr', 'Français'], ['en', 'English']], personne.langue === 'en' ? 'en' : 'fr', 'Langue du message');
+      const apercu = el('div', { class: 'apercu-sms charge', id: 'dp-apercu', 'aria-live': 'polite' }, 'Inscrivez le montant.');
+      const piedApercu = el('div', { class: 'apercu-pied' });
+      const err = erreurBloc();
+      err.id = 'dp-montant-err';
+      const zoneBoutons = el('div', { class: 'rangee-bt' });
+      let dernierTexte = '';
+      let demandeNo = 0;
+
+      const lireCents = () => {
+        const c = lireMontant(montant.value);
+        return c !== null && c >= 100 && c <= 10000000 ? c : null;
+      };
+      const corpsDemande = () => ({
+        id: personne.id, montant_cents: lireCents(), description: description.value.trim(), langue: valeurSeg(corps, 'dp-langue') || 'fr',
+      });
+
+      const majApercu = attendre(async () => {
+        const cents = lireCents();
+        montant.removeAttribute('aria-invalid');
+        if (cents === null) {
+          dernierTexte = '';
+          apercu.classList.add('charge');
+          apercu.textContent = montant.value.trim() ? 'Montant entre 1,00 $ et 100 000,00 $.' : 'Inscrivez le montant.';
+          if (montant.value.trim()) montant.setAttribute('aria-invalid', 'true');
+          vider(piedApercu);
+          return;
+        }
+        const no = ++demandeNo;
+        try {
+          const r = await envoyer('/portal/espace/paiement/apercu', corpsDemande());
+          if (no !== demandeNo) return;
+          dernierTexte = r.texte || '';
+          apercu.classList.remove('charge');
+          apercu.textContent = dernierTexte;
+          vider(piedApercu,
+            el('span', null, r.envoi === 'texto_commerce' ? 'Part du numéro du commerce' : (estOrdi() ? 'À copier ou à envoyer par courriel' : 'S’ouvre dans Messages')),
+            el('span', { class: 'num' }, `${dernierTexte.length} caractères`));
+          montrerErreur(err, '');
+        } catch (e) {
+          if (no !== demandeNo) return;
+          apercu.classList.add('charge');
+          apercu.textContent = e.code === 'moyens' ? 'Aucun mode de paiement configuré.' : 'Aperçu indisponible.';
+          montrerErreur(err, e.message);
+        }
+      }, 350);
+      montant.addEventListener('input', majApercu);
+      montant.addEventListener('blur', () => {
+        const c = lireCents();
+        if (c !== null) montant.value = argent(c).replace(/ \$$/, '');
+      });
+      description.addEventListener('input', majApercu);
+      langue.addEventListener('change', majApercu);
+
+      const creer = async (bouton, envoyerTexto) => {
+        const cents = lireCents();
+        if (cents === null) {
+          montant.setAttribute('aria-invalid', 'true');
+          montrerErreur(err, 'Inscrivez un montant entre 1,00 $ et 100 000,00 $.');
+          montant.focus();
+          return null;
+        }
+        boutonOccupe(bouton, true);
+        try {
+          const r = await envoyer('/portal/espace/paiement/demande', { ...corpsDemande(), envoyer: envoyerTexto, cle });
+          fait = r;
+          invalider();
+          return r;
+        } catch (e) {
+          montrerErreur(err, e.message);
+          return null;
+        } finally {
+          boutonOccupe(bouton, false);
+        }
+      };
+
+      const termine = (r, message, suite = []) => {
+        f.titre('Demande de paiement');
+        vider(corps,
+          el('div', { class: 'fait', role: 'status' }, icone('check'),
+            el('div', null, el('b', null, message), el('span', null, `${argent(r.demande.montant_cents)} · ${personne.nom} · référence ${r.demande.reference || ''}`.trim()))),
+          r.texte ? el('div', { class: 'apercu-sms' }, r.texte) : null,
+          el('div', { class: 'rangee-bt' }, ...suite, el('button', { type: 'button', class: 'bt plein', on: { click: () => f.fermer() } }, 'Fermer')));
+      };
+
+      if (parTexto) {
+        zoneBoutons.append(el('button', {
+          type: 'button', class: 'bt p plein', on: {
+            click: async e => {
+              const r = await creer(e.currentTarget, true);
+              if (r) termine(r, r.deja ? 'Demande déjà envoyée.' : 'Demande envoyée par texto.');
+            },
+          },
+        }, icone('envoyer'), 'Envoyer'));
+      } else if (!estOrdi() && personne.numero) {
+        zoneBoutons.append(el('button', {
+          type: 'button', class: 'bt p plein', on: {
+            click: async e => {
+              const r = await creer(e.currentTarget, false);
+              if (!r) return;
+              if (r.sms_url) ouvrirLien(r.sms_url);
+              termine(r, 'Demande prête dans Messages.', [
+                r.sms_url ? el('a', { class: 'bt t plein', href: r.sms_url }, icone('sms'), 'Ouvrir dans Messages') : null,
+                el('button', { type: 'button', class: 'bt plein', on: { click: async () => annoncer(await copier(r.texte) ? 'Message copié.' : 'Copie impossible.') } }, icone('copier'), 'Copier le message'),
+              ]);
+            },
+          },
+        }, icone('sms'), 'Ouvrir dans Messages'));
+      } else {
+        zoneBoutons.append(el('button', {
+          type: 'button', class: 'bt p plein', on: {
+            click: async e => {
+              const r = await creer(e.currentTarget, false);
+              if (!r) return;
+              const ok = await copier(r.texte);
+              termine(r, ok ? 'Message copié.' : 'Demande créée.', [
+                r.mailto_url ? el('a', { class: 'bt t plein', href: r.mailto_url }, icone('courriel'), 'Envoyer par courriel') : null,
+                ok ? null : el('button', { type: 'button', class: 'bt plein', on: { click: async () => annoncer(await copier(r.texte) ? 'Message copié.' : 'Copie impossible.') } }, icone('copier'), 'Copier le message'),
+              ]);
+            },
+          },
+        }, icone('copier'), 'Copier le message'));
+        if (personne.courriel) {
+          zoneBoutons.append(el('button', {
+            type: 'button', class: 'bt plein', on: {
+              click: async e => {
+                const r = await creer(e.currentTarget, false);
+                if (!r) return;
+                if (r.mailto_url) ouvrirLien(r.mailto_url);
+                termine(r, 'Demande prête dans votre courriel.', [
+                  r.mailto_url ? el('a', { class: 'bt t plein', href: r.mailto_url }, icone('courriel'), 'Ouvrir le courriel') : null,
+                ]);
+              },
+            },
+          }, icone('courriel'), 'Envoyer par courriel'));
+        }
+      }
+
+      corps.append(
+        el('div', { class: 'champ' }, el('span', { class: 'lb', id: 'dp-dest-l' }, 'Destinataire'),
+          el('div', { class: 'destinataire', 'aria-labelledby': 'dp-dest-l' }, [personne.nom, personne.tel || telephone(personne.numero) || personne.courriel].filter(Boolean).join(' · '))),
+        champ('dp-montant', 'Montant', el('div', { class: 'montant-entree' }, montant, el('span', { 'aria-hidden': 'true' }, '$'))),
+        champ('dp-desc', 'Description (facultatif)', description),
+        langue,
+        el('div', { class: 'champ' }, el('span', { class: 'lb', id: 'dp-apercu-l' }, parTexto ? 'Aperçu du texto' : 'Aperçu du message'), apercu, piedApercu),
+        err);
+      if (aucunMoyen) {
+        corps.append(el('div', { class: 'encart' },
+          el('div', { class: 'lb' }, 'Aucun mode de paiement configuré'),
+          el('a', { class: 'bt t', href: '#parametres', on: { click: () => f.fermer() } }, 'Configurer les modes de paiement')));
+        for (const b of zoneBoutons.querySelectorAll('button')) b.disabled = true;
+      }
+      apercu.setAttribute('aria-labelledby', 'dp-apercu-l');
+      corps.append(zoneBoutons);
+    },
+  });
+}
+
+// ─── Marquer comme payé (un toucher) ───────────────────────────────────────
+const CHOIX_PAYE = [['comptant', 'Comptant'], ['cheque', 'Chèque'], ['interac', 'Virement Interac'], ['carte', 'Carte'], ['autre', 'Autre']];
+const MOYEN_TEXTE = { comptant: 'comptant', cheque: 'chèque', interac: 'virement Interac', carte: 'carte', debit: 'débit bancaire', autre: 'autre moyen' };
+
+export function marquerPaye({ dp, nom = '', apres = null }) {
+  const cle = hex(8);
+  let resultat = null;
+  ouvrirFeuille({
+    titre: 'Marquer comme payé',
+    sous: `${argent(dp.montant_cents)} · ${nom || dp.nom || ''}`.replace(/ · $/, ''),
+    apres: () => { if (resultat && apres) apres(resultat); },
+    construire(corps, f) {
+      const err = erreurBloc();
+      const liste = el('div', { class: 'choix-liste', role: 'group', 'aria-label': 'Moyen de paiement' },
+        CHOIX_PAYE.map(([moyen, libelle]) => el('button', {
+          type: 'button', class: 'choix', on: {
+            click: async e => {
+              const b = e.currentTarget;
+              for (const x of liste.querySelectorAll('button')) x.disabled = true;
+              b.classList.add('occupe');
+              try {
+                const r = await envoyer('/portal/espace/paiement/paye', { id: dp.id, moyen, cle });
+                resultat = r;
+                invalider();
+                const avis = { envoye: ' Demande d’avis Google envoyée.', prevu: ' Demande d’avis Google prévue demain, 10 h.' }[r.avis] || '';
+                annoncer(`Paiement noté : ${argent(dp.montant_cents)} · ${MOYEN_TEXTE[moyen]}.${avis}`, { duree: 6000 });
+                f.fermer();
+              } catch (x) {
+                montrerErreur(err, x.message);
+                for (const y of liste.querySelectorAll('button')) y.disabled = false;
+                b.classList.remove('occupe');
+              }
+            },
+          },
+        }, el('span', null, libelle), icone('chev'))));
+      corps.append(liste, err);
+    },
+  });
+}
+
+// ─── Noter un paiement reçu sans demande (comptant le jour même, chèque…) ──
+// Rien ne part au client. Le montant d'abord, puis un toucher sur le moyen de paiement.
+export function noterPaiement({ personne, apres = null }) {
+  const cle = hex(8);
+  let resultat = null;
+  ouvrirFeuille({
+    titre: 'Noter un paiement reçu',
+    sous: personne.nom || '',
+    apres: () => { if (resultat && apres) apres(resultat); },
+    construire(corps, f) {
+      const montant = el('input', {
+        class: 'entree', id: 'np-montant', inputmode: 'decimal', autocomplete: 'off', placeholder: '0,00', 'aria-describedby': 'np-err',
+      });
+      const description = el('input', { class: 'entree', id: 'np-desc', maxlength: '80', autocomplete: 'off' });
+      const err = erreurBloc();
+      err.id = 'np-err';
+      const lireCents = () => {
+        const c = lireMontant(montant.value);
+        return c !== null && c >= 100 && c <= 10000000 ? c : null;
+      };
+      montant.addEventListener('blur', () => {
+        const c = lireCents();
+        if (c !== null) montant.value = argent(c).replace(/ \$$/, '');
+      });
+      montant.addEventListener('input', () => { montant.removeAttribute('aria-invalid'); montrerErreur(err, ''); });
+      const liste = el('div', { class: 'choix-liste', role: 'group', 'aria-labelledby': 'np-moyen-l' },
+        CHOIX_PAYE.map(([moyen, libelle]) => el('button', {
+          type: 'button', class: 'choix', on: {
+            click: async e => {
+              const cents = lireCents();
+              if (cents === null) {
+                montant.setAttribute('aria-invalid', 'true');
+                montrerErreur(err, 'Inscrivez un montant entre 1,00 $ et 100 000,00 $.');
+                montant.focus();
+                return;
+              }
+              const b = e.currentTarget;
+              for (const x of liste.querySelectorAll('button')) x.disabled = true;
+              b.classList.add('occupe');
+              try {
+                const r = await envoyer('/portal/espace/paiement/noter', {
+                  id: personne.id, montant_cents: cents, moyen, description: description.value.trim(), cle,
+                });
+                resultat = r;
+                invalider();
+                const avis = { envoye: ' Demande d’avis Google envoyée.', prevu: ' Demande d’avis Google prévue demain, 10 h.' }[r.avis] || '';
+                annoncer(`Paiement noté : ${argent(cents)} · ${MOYEN_TEXTE[moyen]}.${avis}`, { duree: 6000 });
+                f.fermer();
+              } catch (x) {
+                montrerErreur(err, x.message);
+                for (const y of liste.querySelectorAll('button')) y.disabled = false;
+                b.classList.remove('occupe');
+              }
+            },
+          },
+        }, el('span', null, libelle), icone('chev'))));
+      corps.append(
+        el('p', { class: 'paie-d' }, 'Un paiement reçu sans demande, par exemple en argent comptant le jour des travaux. Rien n’est envoyé au client.'),
+        champ('np-montant', 'Montant', el('div', { class: 'montant-entree' }, montant, el('span', { 'aria-hidden': 'true' }, '$'))),
+        champ('np-desc', 'Description (facultatif)', description),
+        el('div', { class: 'champ' }, el('span', { class: 'lb', id: 'np-moyen-l' }, 'Reçu en'), liste),
+        err);
+    },
+  });
+}
+
+// ─── Virement Interac reçu ─────────────────────────────────────────────────
+export function virementInterac({ ip, apres = null }) {
+  const cle = hex(8);
+  let change = false;
+  ouvrirFeuille({
+    titre: 'Virement Interac reçu',
+    apres: () => { if (change && apres) apres(); },
+    construire(corps, f) {
+      const err = erreurBloc();
+      let choisie = ip.demande ? ip.demande.id : '';
+      const recap = el('div', { class: 'recap' },
+        el('div', null, el('span', null, 'Montant'), el('b', { class: 'num' }, argent(ip.montant_cents))),
+        el('div', null, el('span', null, 'De'), el('b', null, ip.de || '—')),
+        el('div', null, el('span', null, 'Reçu'), el('b', null, quand(ip.quand))),
+        ip.message ? el('div', null, el('span', null, 'Message'), el('b', null, ip.message)) : null,
+        ip.reference_interac ? el('div', null, el('span', null, 'Référence Interac'), el('b', null, ip.reference_interac)) : null,
+        el('div', null, el('span', null, 'Demande'), el('b', { id: 'ip-demande' },
+          ip.demande ? `${ip.demande.nom} · ${argent(ip.demande.montant_cents)} · ${jourMois(ip.demande.quand)}` : 'Aucune demande correspondante')));
+      const confirmerBt = el('button', { type: 'button', class: 'bt p plein', disabled: !choisie }, icone('check'), 'Confirmer');
+      const associer = el('div', { class: 'associer', hidden: true });
+      const associerBt = el('button', { type: 'button', class: 'bt plein', 'aria-expanded': 'false' }, 'Associer à une autre demande');
+      const ignorerBt = el('button', { type: 'button', class: 'bt q plein danger' }, 'Ignorer');
+
+      confirmerBt.addEventListener('click', async () => {
+        if (!choisie) return;
+        boutonOccupe(confirmerBt, true);
+        try {
+          await envoyer('/portal/espace/interac/confirmer', { id: ip.id, demande: choisie, cle });
+          change = true;
+          invalider();
+          annoncer(`Virement confirmé : ${argent(ip.montant_cents)} · ${ip.de}.`);
+          f.fermer();
+        } catch (e) {
+          montrerErreur(err, e.message);
+          boutonOccupe(confirmerBt, false);
+        }
+      });
+      associerBt.addEventListener('click', async () => {
+        const ouvert = associer.hidden;
+        associer.hidden = !ouvert;
+        associerBt.setAttribute('aria-expanded', String(ouvert));
+        if (!ouvert || associer.dataset.charge) return;
+        associer.dataset.charge = '1';
+        vider(associer, el('p', { class: 'aide-champ' }, 'Chargement…'));
+        try {
+          const r = await lire('/portal/espace/paiements?vue=a_recevoir');
+          const ouvertes = (r.demandes || []).filter(x => ['demande', 'retard', 'a_confirmer', 'attente'].includes(x.etat));
+          ouvertes.sort((a, b) => (Math.abs(a.montant_cents - ip.montant_cents) - Math.abs(b.montant_cents - ip.montant_cents)) || (Date.parse(b.quand) - Date.parse(a.quand)));
+          if (!ouvertes.length) { vider(associer, el('p', { class: 'aide-champ' }, 'Aucune demande de paiement ouverte.')); return; }
+          vider(associer, el('fieldset', { class: 'champ' }, el('legend', { class: 'lb' }, 'Demandes ouvertes'),
+            el('div', { class: 'choix-liste radios' }, ouvertes.map(x => el('label', null,
+              el('input', {
+                type: 'radio', name: 'ip-dp', value: x.id, checked: x.id === choisie,
+                on: { change: () => { choisie = x.id; confirmerBt.disabled = false; document.getElementById('ip-demande').textContent = `${x.nom} · ${argent(x.montant_cents)} · ${jourMois(x.quand)}`; } },
+              }),
+              el('span', null, x.nom), el('small', { class: 'num' }, `${argent(x.montant_cents)} · ${jourMois(x.quand)}`))))));
+        } catch (e) {
+          delete associer.dataset.charge;
+          vider(associer, el('p', { class: 'erreur-champ' }, e.message));
+        }
+      });
+      ignorerBt.addEventListener('click', async () => {
+        boutonOccupe(ignorerBt, true);
+        try {
+          await envoyer('/portal/espace/interac/ignorer', { id: ip.id, cle });
+          change = true;
+          invalider();
+          annoncer('Virement ignoré.');
+          f.fermer();
+        } catch (e) {
+          montrerErreur(err, e.message);
+          boutonOccupe(ignorerBt, false);
+        }
+      });
+      corps.append(recap, err, el('div', { class: 'rangee-bt' }, confirmerBt, associerBt, associer, ignorerBt));
+    },
+  });
+}
+
+// ─── Modifier le statut (un toucher) ───────────────────────────────────────
+export function modifierStatut({ client, apres = null }) {
+  const cle = hex(8);
+  let resultat = null;
+  ouvrirFeuille({
+    titre: 'Modifier le statut',
+    sous: client.nom,
+    apres: () => { if (resultat && apres) apres(resultat); },
+    construire(corps, f) {
+      const err = erreurBloc();
+      const liste = el('div', { class: 'choix-liste', role: 'group', 'aria-label': 'Statut' },
+        Object.entries(STATUTS).map(([k, s]) => el('button', {
+          type: 'button', class: 'choix', 'aria-current': k === client.statut ? 'true' : null, on: {
+            click: async e => {
+              if (k === client.statut) { f.fermer(); return; }
+              const b = e.currentTarget;
+              for (const x of liste.querySelectorAll('button')) x.disabled = true;
+              b.classList.add('occupe');
+              try {
+                resultat = await envoyer('/portal/espace/client/statut', { id: client.id, statut: k, cle });
+                invalider();
+                annoncer(`Statut modifié : ${s.long}.`);
+                f.fermer();
+              } catch (x) {
+                montrerErreur(err, x.message);
+                for (const y of liste.querySelectorAll('button')) y.disabled = false;
+                b.classList.remove('occupe');
+              }
+            },
+          },
+        }, el('span', { class: 'st ' + s.cls }, s.long), k === client.statut ? el('small', null, 'Statut actuel') : icone('chev'))));
+      corps.append(liste, err);
+    },
+  });
+}
+
+// ─── Nouveau client ────────────────────────────────────────────────────────
+export function nouveauClient({ apres = null }) {
+  const cle = 'aj_' + hex(8);
+  let resultat = null;
+  ouvrirFeuille({
+    titre: 'Nouveau client',
+    apres: () => { if (resultat && apres) apres(resultat); },
+    construire(corps, f) {
+      const nom = el('input', { class: 'entree', id: 'nc-nom', maxlength: '120', autocomplete: 'off', required: true, autocapitalize: 'words' });
+      const contact = el('input', { class: 'entree', id: 'nc-contact', maxlength: '254', autocomplete: 'off', required: true, inputmode: 'email', autocapitalize: 'none', spellcheck: 'false' });
+      const besoin = el('input', { class: 'entree', id: 'nc-besoin', maxlength: '120', autocomplete: 'off' });
+      const err = erreurBloc();
+      const bouton = el('button', { type: 'submit', class: 'bt p plein' }, 'Enregistrer');
+      const form = el('form', { class: 'pile', novalidate: true },
+        champ('nc-nom', 'Nom', nom),
+        champ('nc-contact', 'Téléphone ou courriel', contact),
+        champ('nc-besoin', 'Travaux (facultatif)', besoin),
+        err, bouton);
+      form.addEventListener('submit', async e => {
+        e.preventDefault();
+        nom.removeAttribute('aria-invalid');
+        contact.removeAttribute('aria-invalid');
+        if (!nom.value.trim()) { nom.setAttribute('aria-invalid', 'true'); montrerErreur(err, 'Écrivez le nom du client.'); nom.focus(); return; }
+        if (!contact.value.trim()) { contact.setAttribute('aria-invalid', 'true'); montrerErreur(err, 'Écrivez un numéro de téléphone ou un courriel.'); contact.focus(); return; }
+        boutonOccupe(bouton, true);
+        try {
+          resultat = await envoyer('/portal/espace/client/ajouter', {
+            nom: nom.value.trim(), contact: contact.value.trim(), besoin: besoin.value.trim(), cle,
+          });
+          invalider();
+          annoncer(resultat.deja ? 'Ce client existe déjà.' : 'Client ajouté.');
+          f.fermer();
+        } catch (x) {
+          montrerErreur(err, x.message);
+          boutonOccupe(bouton, false);
+        }
+      });
+      corps.append(form);
+    },
+  });
+}
+
+// ─── Messages envoyés par le téléphone du patron (commerce sans textos) ────
+function feuilleMessage({ titre, sous, texte, numero, courriel, sujet }) {
+  ouvrirFeuille({
+    titre, sous,
+    construire(corps) {
+      const bts = el('div', { class: 'rangee-bt' });
+      if (!estOrdi() && numero) bts.append(el('a', { class: 'bt p plein', href: lienSms(numero, texte) }, icone('sms'), 'Ouvrir dans Messages'));
+      bts.append(el('button', {
+        type: 'button', class: 'bt plein' + (estOrdi() || !numero ? ' p' : ''),
+        on: { click: async () => annoncer(await copier(texte) ? 'Message copié.' : 'Copie impossible.') },
+      }, icone('copier'), 'Copier le message'));
+      if (courriel && estOrdi()) bts.append(el('a', { class: 'bt plein', href: lienCourriel(courriel, sujet, texte) }, icone('courriel'), 'Envoyer par courriel'));
+      corps.append(el('div', { class: 'champ' }, el('span', { class: 'lb' }, 'Message'), el('div', { class: 'apercu-sms' }, texte)), bts);
+    },
+  });
+}
+
+export async function relanceManuelle({ dp, client }) {
+  let p = null;
+  try { p = await chargerParametres(); } catch (e) { annoncer(e.message, { erreur: true }); return; }
+  const texte = texteRelance({
+    commerce: commerce(), montant_cents: dp.montant_cents, quand: dp.quand,
+    lien: (etat.drapeaux || {}).carte ? dp.lien || '' : '', courriel_interac: p.courriel_interac || '',
+    reference: dp.reference || '', langue: dp.langue || client.langue || 'fr',
+  });
+  feuilleMessage({
+    titre: 'Relancer', sous: `${argent(dp.montant_cents)} · ${client.nom}`, texte,
+    numero: client.numero, courriel: client.courriel, sujet: `Rappel de paiement - ${commerce()}`,
+  });
+}
+
+export async function avisManuel({ client }) {
+  let p = null;
+  try { p = await chargerParametres(); } catch (e) { annoncer(e.message, { erreur: true }); return; }
+  if (!p.lien_avis_google) { annoncer('Aucun lien d’avis Google dans Paramètres.', { erreur: true }); return; }
+  const texte = texteAvis({ prenom: prenom(client.nom), lien: p.lien_avis_google, signature: p.signature || commerce(), langue: client.langue });
+  feuilleMessage({
+    titre: 'Demander un avis Google', sous: client.nom, texte,
+    numero: client.numero, courriel: client.courriel, sujet: commerce(),
+  });
+}
+

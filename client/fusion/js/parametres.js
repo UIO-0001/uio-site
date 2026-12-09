@@ -1,0 +1,327 @@
+// Paramètres : Paiements (Stripe, Interac, taxes, signature), Résumé quotidien, Relances et avis,
+// Application (installer.js), Notifications de cet appareil, Apparence, Session (contrat §6.8, §8, §9, §11).
+import { etat } from './etat.js';
+import {
+  el, vider, icone, carte, enteteEcran, squelette, erreurEcran, annoncer, copier, confirmer, heure, quand, boutonOccupe,
+} from './ui.js';
+import { lire, envoyer } from './api.js';
+import { chargerParametres } from './donnees.js';
+import { carteInstallation, installer, dansLApp, surIos } from './installer.js';
+
+export async function afficher(zone, args, vivant) {
+  vider(zone, enteteEcran('Paramètres'), el('div', { class: 'reg' }, squelette(4), squelette(3)));
+  const charger = async () => {
+    try {
+      const p = await chargerParametres(true);
+      if (!vivant()) return;
+      construire(zone, p, vivant);
+    } catch (e) {
+      if (vivant()) erreurEcran(zone, e, charger);
+    }
+  };
+  await charger();
+}
+
+export const rafraichir = afficher;
+
+// Enregistre un ou plusieurs champs ; l'état sous le champ dit le résultat
+async function enregistrer(changement, etatChamp) {
+  if (etatChamp) { etatChamp.className = 'etat-champ'; etatChamp.textContent = 'Enregistrement…'; }
+  try {
+    const r = await envoyer('/portal/espace/parametres', changement);
+    etat.parametres = r && typeof r === 'object' && 'signature' in r ? r : { ...etat.parametres, ...changement };
+    if (etatChamp) { etatChamp.className = 'etat-champ ok'; etatChamp.textContent = 'Enregistré.'; }
+    return true;
+  } catch (e) {
+    if (etatChamp) { etatChamp.className = 'etat-champ err'; etatChamp.textContent = e.message; }
+    else annoncer(e.message, { erreur: true });
+    return false;
+  }
+}
+
+function champTexte({ id, libelle, valeur, type = 'text', max = 254, cle, transformer = v => ({ [cle]: v }), attributs = {} }) {
+  const entree = el('input', { class: 'entree', id, type, maxlength: String(max), value: valeur || '', autocomplete: 'off', spellcheck: 'false', ...attributs });
+  const etatC = el('p', { class: 'etat-champ', id: id + '-etat', 'aria-live': 'polite' });
+  entree.setAttribute('aria-describedby', id + '-etat');
+  let derniere = valeur || '';
+  const sauver = async () => {
+    const v = entree.value.trim();
+    if (v === derniere) return;
+    if (await enregistrer(transformer(v), etatC)) derniere = v;
+  };
+  entree.addEventListener('change', sauver);
+  entree.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); sauver(); } });
+  return el('div', { class: 'champ' }, el('label', { for: id }, libelle), entree, etatC);
+}
+
+function interrupteur({ id, titre, sous = null, coche, changer, desactive = false }) {
+  const entree = el('input', { type: 'checkbox', role: 'switch', id, checked: !!coche, disabled: desactive });
+  const etatC = el('p', { class: 'etat-champ', 'aria-live': 'polite' });
+  entree.addEventListener('change', async () => {
+    entree.disabled = true;
+    const ok = await changer(entree.checked, etatC);
+    if (!ok) entree.checked = !entree.checked;
+    entree.disabled = false;
+  });
+  return el('div', null,
+    el('label', { class: 'inter', for: id }, el('span', null, el('b', null, titre), sous ? el('small', null, sous) : null), entree),
+    etatC);
+}
+
+function construire(zone, p, vivant) {
+  const d = etat.drapeaux || {};
+  const cartes = [cartePaiements(p, d), carteResume(p, d), carteRelances(p, d), carteInstallation(), carteNotifications(vivant), carteApparence(), carteSession()].filter(Boolean);
+  vider(zone, enteteEcran('Paramètres'), el('div', { class: 'reg' }, cartes));
+}
+
+// ─── Paiements ─────────────────────────────────────────────────────────────
+function cartePaiements(p, d) {
+  const lignes = [];
+  const s = p.stripe;
+  if (s && s.disponible) {
+    let statut, bouton = null;
+    if (!s.relie) {
+      statut = el('small', null, 'Aucun compte relié');
+      bouton = 'Relier un compte Stripe';
+    } else if (s.actif) {
+      statut = el('span', { class: 'st ac' }, 'Compte relié');
+    } else {
+      statut = el('span', { class: 'st so' }, 'Vérification en cours');
+      bouton = s.soumis ? null : 'Continuer la vérification';
+    }
+    const b = bouton ? el('button', { type: 'button', class: 'bt' }, icone('carte'), bouton) : null;
+    if (b) {
+      b.addEventListener('click', async () => {
+        if (etat.demo) { annoncer('Non disponible en démonstration.'); return; }
+        boutonOccupe(b, true);
+        try {
+          const r = await envoyer('/portal/espace/stripe/relier', {});
+          if (r.url && /^https:\/\/connect\.stripe\.com\//.test(r.url)) window.location.assign(r.url);
+          else throw new Error('Lien de Stripe illisible.');
+        } catch (e) {
+          annoncer(e.message, { erreur: true });
+          boutonOccupe(b, false);
+        }
+      });
+    }
+    lignes.push(el('div', { class: 'reg-l' }, el('div', { class: 'ligne' },
+      el('div', null, el('b', null, 'Paiement par carte'), el('small', null, 'Stripe')), statut), b));
+  }
+
+  lignes.push(el('div', { class: 'reg-l' }, champTexte({
+    id: 'pa-interac', libelle: 'Courriel pour les virements Interac', valeur: p.courriel_interac, type: 'email', cle: 'courriel_interac',
+    attributs: { inputmode: 'email', autocapitalize: 'none' },
+  })));
+
+  const ix = p.interac;
+  if (ix && ix.disponible && ix.adresse) {
+    const bloc = el('div', { class: 'reg-l' },
+      el('div', { class: 'champ' }, el('span', { class: 'lb', id: 'pa-transfert-l' }, 'Adresse de transfert des avis Interac'),
+        el('div', { class: 'copie' }, el('code', { 'aria-labelledby': 'pa-transfert-l' }, ix.adresse),
+          el('button', { type: 'button', class: 'bt', on: { click: async () => annoncer(await copier(ix.adresse) ? 'Adresse copiée.' : 'Copie impossible.') } }, icone('copier'), 'Copier'))),
+      el('details', { class: 'marche' }, el('summary', null, 'Marche à suivre (Gmail)'),
+        el('ol', null,
+          el('li', null, 'Dans Gmail sur un ordinateur : Paramètres, puis « Transfert et POP/IMAP ».'),
+          el('li', null, '« Ajouter une adresse de transfert » : collez l’adresse ci-dessus.'),
+          el('li', null, 'Entrez le code de confirmation affiché ici dès qu’il arrive.'),
+          el('li', null, 'Créez un filtre : De « notify@payments.interac.ca », action « Transférer à » cette adresse.'))));
+    const conf = ix.confirmation_gmail;
+    if (conf && conf.code) {
+      bloc.append(el('div', { class: 'encart' },
+        el('div', { class: 'lb' }, `Code de confirmation Gmail · reçu ${quand(conf.quand).toLowerCase()}`),
+        el('div', { class: 'copie' }, el('code', null, conf.code),
+          el('button', { type: 'button', class: 'bt', on: { click: async () => annoncer(await copier(conf.code) ? 'Code copié.' : 'Copie impossible.') } }, icone('copier'), 'Copier')),
+        conf.lien && /^https:\/\/(mail-settings|mail)\.google\.com\//.test(conf.lien)
+          ? el('a', { class: 'bt t', href: conf.lien, target: '_blank', rel: 'noopener noreferrer' }, 'Confirmer dans Gmail') : null));
+    }
+    lignes.push(bloc);
+  }
+
+  lignes.push(el('div', { class: 'reg-l' }, interrupteur({
+    id: 'pa-taxes', titre: 'Montants taxes incluses', sous: '« (taxes incluses) » après le montant',
+    coche: p.mention_taxes === 'incluses', changer: (oui, e) => enregistrer({ mention_taxes: oui ? 'incluses' : '' }, e),
+  })));
+  lignes.push(el('div', { class: 'reg-l' }, champTexte({ id: 'pa-signature', libelle: 'Signature des messages', valeur: p.signature, max: 60, cle: 'signature' })));
+  if (s && s.actif) {
+    lignes.push(el('div', { class: 'reg-l' }, interrupteur({
+      id: 'pa-debit', titre: 'Débit bancaire préautorisé', sous: 'Offert à partir de 500,00 $',
+      coche: p.debit_preautorise, changer: (oui, e) => enregistrer({ debit_preautorise: oui }, e),
+    })));
+  }
+  return carte('Paiements', { id: 'pr-paiements' }, lignes);
+}
+
+// ─── Résumé quotidien ──────────────────────────────────────────────────────
+function carteResume(p) {
+  const r = p.resume || {};
+  const heures = [];
+  for (let m = 16 * 60; m <= 21 * 60; m += 30) heures.push(`${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`);
+  const choix = el('select', { class: 'entree', id: 'rs-heure' }, heures.map(h => el('option', { value: h, selected: h === (r.heure || '18:00') }, heure(h))));
+  const etatH = el('p', { class: 'etat-champ', 'aria-live': 'polite' });
+  choix.addEventListener('change', () => enregistrer({ resume: { heure: choix.value } }, etatH));
+  const lignes = [
+    el('div', { class: 'reg-l' }, interrupteur({
+      id: 'rs-actif', titre: 'Résumé du soir par texto', sous: 'À traiter, à recevoir, reçu, demain',
+      coche: r.actif, changer: (oui, e) => enregistrer({ resume: { actif: oui } }, e),
+    })),
+    el('div', { class: 'reg-l' }, el('div', { class: 'champ' }, el('label', { for: 'rs-heure' }, 'Heure d’envoi'), choix, etatH)),
+  ];
+  if (r.destination === 'cellulaires') {
+    lignes.push(el('div', { class: 'reg-l' }, el('div', { class: 'ligne' }, el('div', null, el('b', null, 'Destinataires'), el('small', null, 'Cellulaires du commerce')))));
+  } else {
+    lignes.push(el('div', { class: 'reg-l' }, champTexte({
+      id: 'rs-cell', libelle: 'Cellulaire', valeur: r.cellulaire, type: 'tel', max: 20, cle: 'cellulaire',
+      transformer: v => ({ resume: { cellulaire: v } }), attributs: { inputmode: 'tel', autocomplete: 'tel' },
+    })));
+  }
+  return carte('Résumé quotidien', { id: 'pr-resume' }, lignes);
+}
+
+// ─── Relances et avis ──────────────────────────────────────────────────────
+function carteRelances(p, d) {
+  const lignes = [];
+  if (d.textos) {
+    lignes.push(el('div', { class: 'reg-l' }, interrupteur({
+      id: 'ra-relances', titre: 'Relances de paiement par texto', sous: 'Au plus deux, à 10 h',
+      coche: p.relances_paiement, changer: (oui, e) => enregistrer({ relances_paiement: oui }, e),
+    })));
+    lignes.push(el('div', { class: 'reg-l' }, interrupteur({
+      id: 'ra-avis', titre: 'Demande d’avis Google après le paiement', sous: 'Une fois par client par 90 jours',
+      coche: p.avis_apres_paiement, changer: (oui, e) => enregistrer({ avis_apres_paiement: oui }, e),
+    })));
+  }
+  lignes.push(el('div', { class: 'reg-l' }, champTexte({
+    id: 'ra-lien', libelle: 'Lien d’avis Google', valeur: p.lien_avis_google, type: 'url', max: 300, cle: 'lien_avis_google',
+    attributs: { inputmode: 'url', autocapitalize: 'none', placeholder: 'https://g.page/r/…' },
+  })));
+  return carte('Relances et avis', { id: 'pr-relances' }, lignes);
+}
+
+// ─── Notifications de cet appareil ─────────────────────────────────────────
+const b64uEnOctets = t => {
+  const s = atob(String(t).replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((String(t).length + 3) % 4));
+  return Uint8Array.from(s, c => c.charCodeAt(0));
+};
+async function empreinte(adresse) {
+  const h = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(adresse));
+  return Array.from(new Uint8Array(h), b => b.toString(16).padStart(2, '0')).join('').slice(0, 32);
+}
+async function inscription() {
+  if (!('serviceWorker' in navigator)) return null;
+  const reg = await Promise.race([navigator.serviceWorker.ready, new Promise(r => setTimeout(() => r(null), 4000))]);
+  return reg;
+}
+
+function carteNotifications(vivant) {
+  const corps = el('div', { class: 'reg-l' }, el('p', { class: 'aide-champ' }, 'Chargement…'));
+  const c = carte('Notifications', { id: 'pr-notifs' }, corps);
+  const possible = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+  const montrer = async () => {
+    let e;
+    try {
+      e = await lire('/portal/centre/notifications');
+    } catch (x) {
+      if (vivant()) vider(corps, el('p', { class: 'etat-champ err' }, x.message));
+      return;
+    }
+    if (!vivant()) return;
+    if (!e.actif) { c.remove(); return; }
+    const appareils = e.appareils || [];
+    let ici = false, sub = null;
+    if (etat.demo) {
+      ici = appareils.includes('demo-cet-appareil');
+    } else if (possible) {
+      try {
+        const reg = await inscription();
+        sub = reg ? await reg.pushManager.getSubscription() : null;
+        ici = !!(sub && appareils.includes(await empreinte(sub.endpoint)));
+      } catch (x) { ici = false; }
+    }
+    if (!vivant()) return;
+    const n = appareils.length;
+    const resume = el('small', null, `Nouvelles demandes et paiements · appareils activés : ${n} sur ${e.max || 5}`);
+    if (!possible && !etat.demo) {
+      const iphone = surIos() && !dansLApp();          // iPhone, iPad : les notifications passent par l’app installée
+      vider(corps, el('div', { class: 'ligne' }, el('div', null, el('b', null, 'Cet appareil'),
+        el('small', null, iphone ? 'Sur iPhone et iPad, les notifications passent par l’app installée.' : 'Ce navigateur ne reçoit pas de notifications.'), resume),
+        iphone ? el('button', { type: 'button', class: 'bt', on: { click: installer } }, icone('installer'), 'Installer l’app') : null));
+      return;
+    }
+    const b = el('button', { type: 'button', class: 'bt' }, icone('cloche'), ici ? 'Désactiver sur cet appareil' : 'Activer les notifications sur cet appareil');
+    b.addEventListener('click', async () => {
+      boutonOccupe(b, true);
+      try {
+        if (etat.demo) {
+          await envoyer(ici ? '/portal/centre/notifications/desactiver' : '/portal/centre/notifications/activer',
+            ici ? { empreinte: 'demo-cet-appareil' } : { abonnement: { endpoint: 'demo-cet-appareil' } });
+          annoncer(ici ? 'Notifications désactivées sur cet appareil.' : 'Notifications activées sur cet appareil.');
+        } else if (ici) {
+          const em = await empreinte(sub.endpoint);
+          await envoyer('/portal/centre/notifications/desactiver', { empreinte: em });
+          try { await sub.unsubscribe(); } catch (x) { /* déjà retiré */ }
+          annoncer('Notifications désactivées sur cet appareil.');
+        } else {
+          const permis = await Notification.requestPermission();
+          if (permis !== 'granted') throw new Error('Les notifications sont bloquées pour ce site dans les réglages du navigateur.');
+          const reg = await inscription();
+          if (!reg) throw new Error('L’app n’est pas prête. Rechargez la page.');
+          const s = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64uEnOctets(e.cle) });
+          await envoyer('/portal/centre/notifications/activer', { abonnement: s.toJSON() });
+          annoncer('Notifications activées sur cet appareil.');
+        }
+      } catch (x) {
+        annoncer(x.message || 'Activation impossible.', { erreur: true });
+      }
+      if (vivant()) montrer();
+    });
+    vider(corps, el('div', { class: 'ligne' }, el('div', null, el('b', null, ici ? 'Activées sur cet appareil' : 'Cet appareil'), resume)), b);
+  };
+  montrer();
+  return c;
+}
+
+// ─── Apparence ─────────────────────────────────────────────────────────────
+function lireTheme() {
+  try { return localStorage.getItem('uio-theme') || ''; } catch (e) { return ''; }
+}
+
+export function appliquerTheme(choix) {
+  const racine = document.documentElement;
+  try {
+    if (choix) localStorage.setItem('uio-theme', choix); else localStorage.removeItem('uio-theme');
+  } catch (e) { /* choix de cette visite seulement */ }
+  if (choix) racine.setAttribute('data-theme', choix); else racine.removeAttribute('data-theme');
+  const sombre = choix === 'sombre' || (!choix && window.matchMedia('(prefers-color-scheme: dark)').matches);
+  const meta = document.querySelector('meta[name="theme-color"]');
+  if (meta) meta.setAttribute('content', sombre ? '#0F1419' : '#F4F5F7');
+}
+
+function carteApparence() {
+  const actuel = lireTheme();
+  const choix = [['clair', 'Clair'], ['sombre', 'Sombre'], ['', 'Automatique']];
+  const groupe = el('fieldset', { class: 'champ' },
+    el('legend', { class: 'sr' }, 'Thème'),
+    el('div', { class: 'seg seg-3' }, choix.map(([v, t]) => el('label', null,
+      el('input', { type: 'radio', name: 'theme', value: v, checked: v === actuel, on: { change: () => appliquerTheme(v) } }), t))));
+  return carte('Apparence', { id: 'pr-apparence' }, el('div', { class: 'reg-l' }, groupe));
+}
+
+// ─── Session ───────────────────────────────────────────────────────────────
+function carteSession() {
+  const sortir = el('button', { type: 'button', class: 'bt' }, icone('sortie'), 'Se déconnecter');
+  sortir.addEventListener('click', async () => {
+    boutonOccupe(sortir, true);
+    try { await etat.seDeconnecter(false); } catch (e) { annoncer(e.message, { erreur: true }); boutonOccupe(sortir, false); }
+  });
+  const partout = el('button', { type: 'button', class: 'bt q danger' }, 'Se déconnecter de tous les appareils');
+  partout.addEventListener('click', async () => {
+    const oui = await confirmer({ titre: 'Se déconnecter de tous les appareils', texte: 'Chaque appareil devra se reconnecter avec le mot de passe.', oui: 'Se déconnecter de tous les appareils', danger: true });
+    if (!oui) return;
+    boutonOccupe(partout, true);
+    try { await etat.seDeconnecter(true); } catch (e) { annoncer(e.message, { erreur: true }); boutonOccupe(partout, false); }
+  });
+  const nom = (etat.session && etat.session.nom) || '';
+  return carte('Session', { id: 'pr-session' }, el('div', { class: 'reg-l' },
+    nom ? el('div', { class: 'ligne' }, el('div', null, el('b', null, nom), el('small', null, (etat.compte && etat.compte.entreprise) || ''))) : null,
+    el('div', { class: 'rangee-session' }, sortir, partout)));
+}
