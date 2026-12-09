@@ -50,6 +50,7 @@ export async function demandes30Jours() {
 // Une écriture a changé l'état du commerce : l'accueil sera relu au prochain écran
 export function invalider() {
   etat.accueil = null;
+  etat.jourGoogle = null;                // fusion : l'agenda du jour du tableau de bord
   version += 1;
   accueilEnCours = null;
 }
