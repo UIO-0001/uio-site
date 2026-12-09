@@ -1,0 +1,258 @@
+// Version fusion (agenceuio.ca/client/fusion/) : ce que l'app de base n'a pas.
+// - l'agenda Google du commerce relié à l'app : lire ses rendez-vous et en planifier (GET/POST /portal/espace/fusion*) ;
+// - le mot de l'équipe (venu de l'ancien espace client.html) en haut du tableau de bord ;
+// - la raison quand une demande de paiement n'est pas possible (au lieu d'un bouton absent) ;
+// - « Connecter mon agenda Google » : le patron relie SON agenda d'un bouton (une permission à accepter chez Google).
+import { etat } from './etat.js';
+import { el, icone, ouvrirFeuille, annoncer, hex, maintenant, cleJour, prenom, confirmer } from './ui.js';
+import { lire, envoyer } from './api.js';
+import { invalider } from './donnees.js';
+
+let enCours = null;
+
+export function chargerFusion() {
+  if (etat.fusion) return Promise.resolve(etat.fusion);
+  if (enCours) return enCours;
+  enCours = lire('/portal/espace/fusion').then(f => {
+    etat.fusion = f || {};
+    enCours = null;
+    return etat.fusion;
+  }, () => {
+    enCours = null;
+    etat.fusion = { agenda: false, mot: '', conversations: false };
+    return etat.fusion;
+  });
+  return enCours;
+}
+
+export const agendaRelie = () => !!(etat.fusion && etat.fusion.agenda);
+export const google = () => (etat.fusion && etat.fusion.google) || {};
+// Le bouton « Connecter mon agenda Google » est offert (serveur prêt, pas encore relié)
+export const googleOffert = () => !!(google().disponible && !google().relie);
+
+// ─── Connecter son agenda Google (OAuth) ──────────────────────────────────
+// Le serveur donne l'adresse de Google ; le patron y accepte la permission, puis Google le ramène à
+// agenceuio.ca/client/fusion/?code=…&state=… : retourGoogle lit ces valeurs au démarrage et les efface de
+// l'adresse, finirGoogle les envoie au serveur une fois le patron connecté (POST …/google/finir).
+export async function connecterGoogle(apres = null) {
+  try {
+    const r = await envoyer('/portal/espace/fusion/google/relier', {});
+    if (r && r.url) { location.assign(r.url); return; }
+    etat.fusion = null;                     // démo : relié sur place
+    await chargerFusion();
+    annoncer('Votre agenda Google est connecté.');
+    if (apres) apres();
+  } catch (x) {
+    annoncer(x.message, { erreur: true, duree: 7000 });
+  }
+}
+
+async function deconnecterGoogle(apres) {
+  const g = google();
+  const oui = await confirmer({
+    titre: 'Déconnecter votre agenda Google ?',
+    texte: `L’app ne verra plus l’agenda${g.courriel ? ' de ' + g.courriel : ''}. Les rendez-vous déjà dans Google y restent.`,
+    oui: 'Déconnecter', non: 'Garder', danger: true,
+  });
+  if (!oui) return;
+  try {
+    await envoyer('/portal/espace/fusion/google/retirer', {});
+    etat.fusion = null;
+    await chargerFusion();
+    annoncer('Agenda Google déconnecté.');
+    if (apres) apres();
+  } catch (x) {
+    annoncer(x.message, { erreur: true });
+  }
+}
+
+const RETOURS = {
+  ok: 'Votre agenda Google est connecté. Vos rendez-vous apparaissent dans l’Agenda.',
+  refus: 'Connexion annulée : votre agenda Google n’a pas été relié.',
+  permission: 'Google n’a pas donné l’accès à l’agenda : cochez la case de l’agenda, puis réessayez.',
+  erreur: 'La connexion à Google n’a pas fonctionné. Réessayez dans un instant.',
+};
+let retourEnAttente = null;
+
+// Au démarrage : Google vient-il de ramener le patron ? (?code&state, ou ?error=access_denied)
+export function retourGoogle() {
+  const q = new URLSearchParams(location.search);
+  if (!q.get('state') || !(q.get('code') || q.get('error'))) return;
+  retourEnAttente = { code: q.get('code') || '', state: q.get('state'), error: q.get('error') || '' };
+  for (const k of ['code', 'state', 'scope', 'error', 'authuser', 'prompt', 'hd', 'iss']) q.delete(k);
+  const reste = q.toString();
+  history.replaceState(null, '', location.pathname + (reste ? '?' + reste : '') + '#agenda');
+}
+
+// Une fois connecté : finir le lien avec Google. apres() redessine l'app.
+export async function finirGoogle(apres = null) {
+  if (!retourEnAttente) return;
+  const corps = retourEnAttente;
+  retourEnAttente = null;
+  let r = 'erreur';
+  try {
+    r = ((await envoyer('/portal/espace/fusion/google/finir', corps)) || {}).resultat || 'erreur';
+  } catch (x) { /* message d'erreur ci-dessous */ }
+  annoncer(RETOURS[r] || RETOURS.erreur, { erreur: r !== 'ok', duree: 8000 });
+  etat.fusion = null;
+  await chargerFusion();
+  if (apres) apres();
+}
+
+// La carte de l'agenda Google : offrir de le connecter, ou dire lequel est connecté
+export function carteGoogle(apres = null) {
+  const g = google();
+  if (!g.disponible) return null;
+  if (g.relie) {
+    return el('section', { class: 'carte g-agenda lie', 'aria-label': 'Agenda Google' },
+      el('div', { class: 'g-i', 'aria-hidden': 'true' }, icone('agenda')),
+      el('div', { class: 'g-c' }, el('b', null, 'Agenda Google connecté'), g.courriel ? el('small', null, g.courriel) : null),
+      el('button', { type: 'button', class: 'bt', on: { click: () => deconnecterGoogle(apres) } }, 'Déconnecter'));
+  }
+  const bouton = el('button', { type: 'button', class: 'bt p', on: { click: () => { bouton.disabled = true; bouton.classList.add('occupe'); connecterGoogle(apres).finally(() => { bouton.disabled = false; bouton.classList.remove('occupe'); }); } } },
+    icone('agenda'), 'Connecter mon agenda Google');
+  return el('section', { class: 'carte g-agenda', 'aria-labelledby': 'g-t' },
+    el('div', { class: 'g-i', 'aria-hidden': 'true' }, icone('agenda')),
+    el('div', { class: 'g-c' },
+      el('h2', { id: 'g-t' }, 'Connectez votre agenda Google'),
+      el('p', null, g.agenda_agence
+        ? 'Ajoutez votre agenda personnel : vous verrez tous vos rendez-vous au même endroit, et ceux que vous planifiez ici s’y ajoutent.'
+        : 'Voyez vos rendez-vous dans l’app et planifiez vos rencontres avec vos clients : elles s’ajoutent directement à votre agenda Google.'),
+      el('small', null, 'Google vous demandera une seule permission : voir et ajouter des événements dans votre agenda. Vous pouvez la retirer quand vous voulez.'),
+      bouton));
+}
+
+// ─── Le mot de l'équipe ────────────────────────────────────────────────────
+export function carteMot() {
+  const mot = etat.fusion && etat.fusion.mot;
+  if (!mot) return null;
+  return el('section', { class: 'carte mot-equipe', 'aria-labelledby': 'mot-t' },
+    el('div', { class: 'mot-i', 'aria-hidden': 'true' }, 'U'),
+    el('div', { class: 'mot-c' },
+      el('h2', { id: 'mot-t' }, 'Le mot de l’équipe'),
+      el('p', { class: 'mot-x' }, mot),
+      el('small', null, 'L’équipe d’Agence UIO')));
+}
+
+// ─── Demande de paiement impossible : dire pourquoi, et où régler ─────────
+export function boutonPaiementBloque(c) {
+  // Le serveur ne permet la demande que si : un moyen de paiement (carte ou courriel Interac), un numéro ou
+  // un courriel, et aucune demande ouverte (ce cas n'arrive pas ici). Avec un contact, c'est donc le moyen.
+  const sansContact = !(c.numero || c.courriel);
+  const sansMoyen = !sansContact;
+  return el('button', {
+    type: 'button', class: 'bt p', on: {
+      click: async () => {
+        if (sansContact) {
+          annoncer('Ce client n’a ni numéro ni courriel : ajoutez-en un pour lui envoyer une demande de paiement.', { erreur: true, duree: 7000 });
+          return;
+        }
+        const oui = await confirmer({
+          titre: 'Choisissez d’abord comment être payé',
+          texte: sansMoyen
+            ? 'Inscrivez votre courriel Interac dans Paramètres › Paiements (le client paiera par virement avec la référence du message). Le paiement par carte s’ajoute quand Stripe est relié.'
+            : 'Une demande est déjà ouverte pour ce client, ou ce service n’est pas encore activé. Écrivez-nous au besoin.',
+          oui: sansMoyen ? 'Aller aux Paramètres' : 'Compris', non: 'Retour',
+        });
+        if (oui && sansMoyen) location.hash = '#parametres';
+      },
+    },
+  }, icone('argent'), 'Envoyer une demande de paiement');
+}
+
+// ─── Planifier un rendez-vous (agenda Google) ─────────────────────────────
+const DUREES = [[30, '30 min'], [60, '1 h'], [90, '1 h 30'], [120, '2 h'], [180, '3 h'], [240, 'Demi-journée'], [480, 'Journée']];
+
+export function boutonRendezVous(c, { classe = 'bt', apres = null } = {}) {
+  if (!agendaRelie() && googleOffert()) {
+    return el('button', {
+      type: 'button', class: classe, on: {
+        click: async () => {
+          const oui = await confirmer({
+            titre: 'Connectez d’abord votre agenda Google',
+            texte: 'Le rendez-vous s’ajoutera directement à votre agenda. Google vous demandera une seule permission.',
+            oui: 'Connecter mon agenda', non: 'Plus tard',
+          });
+          if (oui) connecterGoogle(apres);
+        },
+      },
+    }, icone('agenda'), 'Rendez-vous');
+  }
+  if (!agendaRelie()) return null;
+  return el('button', { type: 'button', class: classe, on: { click: () => planifier({ personne: c, apres }) } },
+    icone('agenda'), 'Rendez-vous');
+}
+
+function demainDix() {
+  const d = new Date(maintenant().getTime() + 864e5);
+  return { date: cleJour(d), heure: '10:00' };
+}
+
+export function planifier({ personne = null, apres = null } = {}) {
+  const cle = hex(8);
+  let resultat = null;
+  ouvrirFeuille({
+    titre: 'Planifier un rendez-vous',
+    sous: personne ? personne.nom : 'Dans votre agenda Google',
+    apres: () => { if (resultat && apres) apres(resultat); },
+    construire(corps, f) {
+      const defaut = demainDix();
+      const nom = personne ? null : el('input', { class: 'entree', id: 'rv-nom', maxlength: '60', autocomplete: 'off', placeholder: 'Ex. : Karine Lefebvre' });
+      const jour = el('input', { class: 'entree', id: 'rv-date', type: 'date', value: defaut.date, min: cleJour(maintenant()) });
+      const hh = el('input', { class: 'entree', id: 'rv-heure', type: 'time', value: defaut.heure, step: '900' });
+      const duree = el('select', { class: 'entree', id: 'rv-duree' }, DUREES.map(([v, t]) => el('option', { value: String(v), selected: v === 60 }, t)));
+      const motif = el('input', { class: 'entree', id: 'rv-motif', maxlength: '120', autocomplete: 'off', placeholder: 'Ex. : Soumission, visite, travaux' });
+      const adresse = el('input', { class: 'entree', id: 'rv-adresse', maxlength: '200', autocomplete: 'street-address', value: (personne && personne.adresse) || '' });
+      const err = el('p', { class: 'erreur-champ', role: 'alert', hidden: true });
+      const champ = (id, libelle, entree) => el('div', { class: 'champ' }, el('label', { for: id }, libelle), entree);
+      const bouton = el('button', { type: 'submit', class: 'bt p plein' }, icone('agenda'), 'Ajouter à mon agenda');
+      const formulaire = el('form', {
+        class: 'pile-f', novalidate: true, on: {
+          submit: async e => {
+            e.preventDefault();
+            err.hidden = true;
+            if (!jour.value || !hh.value) { err.textContent = 'Choisissez le jour et l’heure.'; err.hidden = false; return; }
+            bouton.disabled = true;
+            bouton.classList.add('occupe');
+            try {
+              const r = await envoyer('/portal/espace/fusion/rdv', {
+                id: personne ? personne.id : undefined, nom: nom ? nom.value.trim() : undefined,
+                date: jour.value, heure: hh.value, duree: Number(duree.value),
+                motif: motif.value.trim(), adresse: adresse.value.trim(), cle,
+              });
+              resultat = r;
+              invalider();
+              const qui = personne ? prenom(personne.nom) : (nom && nom.value.trim());
+              annoncer(`Rendez-vous ajouté à votre agenda${qui ? ' : ' + qui : ''}, ${jour.value.split('-').reverse().slice(0, 2).join('/')} à ${hh.value.replace(':', ' h ')}.`, { duree: 6000 });
+              f.fermer();
+            } catch (x) {
+              err.textContent = x.message;
+              err.hidden = false;
+              bouton.disabled = false;
+              bouton.classList.remove('occupe');
+            }
+          },
+        },
+      },
+      nom ? champ('rv-nom', 'Client', nom) : null,
+      el('div', { class: 'rv-ligne' }, champ('rv-date', 'Jour', jour), champ('rv-heure', 'Heure', hh), champ('rv-duree', 'Durée', duree)),
+      champ('rv-motif', 'Motif (facultatif)', motif),
+      champ('rv-adresse', 'Adresse (facultatif)', adresse),
+      el('p', { class: 'paie-d' }, 'Le rendez-vous s’ajoute à votre agenda Google, avec le rappel habituel de Google. Rien n’est envoyé au client.'),
+      err, bouton);
+      corps.append(formulaire);
+    },
+  });
+}
+
+export async function annulerRdv(rv, apres) {
+  const oui = await confirmer({ titre: 'Retirer ce rendez-vous de l’agenda ?', texte: `${rv.heure || ''} ${rv.nom || rv.titre}`.trim(), oui: 'Retirer', non: 'Garder', danger: true });
+  if (!oui) return;
+  try {
+    await envoyer('/portal/espace/fusion/rdv/annuler', { evenement: rv.evenement });
+    annoncer('Rendez-vous retiré de votre agenda.');
+    if (apres) apres();
+  } catch (x) {
+    annoncer(x.message, { erreur: true });
+  }
+}
