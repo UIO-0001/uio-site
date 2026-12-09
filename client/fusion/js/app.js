@@ -14,9 +14,9 @@ import * as agenda from './agenda.js';
 import * as rapport from './rapport.js';
 import * as parametres from './parametres.js';
 import * as plus from './plus.js';
-import { chargerFusion, agendaRelie } from './fusion.js';
+import { chargerFusion, agendaRelie, googleOffert, retourGoogle } from './fusion.js';
 
-const avecAgenda = () => !!(etat.drapeaux.agenda || agendaRelie());   // fusion : agenda de l'agent OU agenda Google relié
+const avecAgenda = () => !!(etat.drapeaux.agenda || agendaRelie() || googleOffert());   // fusion : agenda de l'agent, agenda Google relié, ou à connecter
 
 // ─── Trusted Types : la seule adresse de script permise, celle du service worker ─────────
 let politique = null;
@@ -147,6 +147,7 @@ async function router() {
   if (!entre) return;
   const route = lireRoute();
   const def = ECRANS[route.nom];
+  if (!etat.fusion) await chargerFusion();          // fusion : agenda et bouton « Rendez-vous » de la fiche
   if (def.si && !def.si()) {
     if (!etat.accueil) { try { await chargerAccueil(); } catch (e) { /* l'écran dira l'erreur */ } }
     await chargerFusion();
@@ -289,6 +290,7 @@ function serviceWorker() {
 async function demarrer() {
   initialiserFeuille();
   serviceWorker();
+  retourGoogle();                                   // fusion : retour de Google après « Connecter mon agenda »
   const mode = new URLSearchParams(location.search).get('demo');
   if (mode === '1' || mode === 'agent') {
     const demo = await import('./demo.js');

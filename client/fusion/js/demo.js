@@ -673,6 +673,7 @@ function paiements(q) {
 
 // Version fusion : l'agenda Google (rendez-vous de l'agent + ceux planifiés dans l'app)
 const RDV_APP = [];
+let GOOGLE_DEMO = false;                // « Connecter mon agenda Google » touché dans la démo
 function vueRdvApp(r) {
   return { evenement: r.evenement, heure: iso(ms(r.debut)).slice(11, 16), fin: iso(ms(r.fin)).slice(11, 16), journee: false,
     titre: `RDV — ${r.nom}`, nom: r.nom, id: r.personne, motif: r.motif, adresse: r.adresse,
@@ -683,6 +684,10 @@ function agendaFusion(q) {
   for (const j of base.jours) {
     j.rendez_vous = j.rendez_vous.map(r => ({ ...r, source: 'agent', annulable: false, journee: false, titre: r.nom }));
     for (const r of RDV_APP.filter(x => jourDe(x.debut) === j.date)) j.rendez_vous.push(vueRdvApp(r));
+    if (GOOGLE_DEMO && j.date === plusJours(aujourdhui(), 2)) {
+      j.rendez_vous.push({ evenement: 'gperso1', heure: '16:30', fin: '17:15', journee: false, titre: 'Dentiste', nom: '', id: null,
+        motif: '', adresse: '', itineraire: null, source: 'agenda', annulable: false });
+    }
     j.rendez_vous.sort((a, b) => a.heure.localeCompare(b.heure));
   }
   return base;
@@ -871,6 +876,8 @@ function ecrire(methode, chemin, corps, q) {
       if (p) p.ev.push(rdv(maintenantIso(), debut, fin, r.motif, r.adresse));
       return { ok: true, date: c.date, rendez_vous: vueRdvApp(r) };
     });
+    case '/portal/espace/fusion/google/relier': GOOGLE_DEMO = true; return {};
+    case '/portal/espace/fusion/google/retirer': GOOGLE_DEMO = false; return { ok: true };
     case '/portal/espace/fusion/rdv/annuler': {
       const i = RDV_APP.findIndex(r => r.evenement === c.evenement);
       if (i < 0) return erreur(404, 'Ce rendez-vous n’a pas été planifié dans l’app : retirez-le dans Google Agenda.', 'introuvable');
@@ -1105,7 +1112,11 @@ export function repondre(methode, adresse, corps) {
     }
     case '/portal/espace/paiements': return paiements(q);
     case '/portal/espace/agenda': return D.drapeaux.agenda ? agenda(q) : erreur(403, 'Ce service n’est pas activé pour votre entreprise.', 'inactif');
-    case '/portal/espace/fusion': return { agenda: true, conversations: !!D.drapeaux.agent, mot: 'Bonjour ! Votre agenda Google est maintenant relié à votre espace : planifiez vos rencontres directement depuis la fiche d’un client. Bonne semaine, l’équipe UIO.' };
+    case '/portal/espace/fusion': return {
+      agenda: GOOGLE_DEMO || !!D.drapeaux.agenda, conversations: !!D.drapeaux.agent,
+      google: { disponible: true, relie: GOOGLE_DEMO, courriel: GOOGLE_DEMO ? 'patron.demo@gmail.com' : '', agenda_agence: !!D.drapeaux.agenda },
+      mot: 'Bonjour ! Nouveau : connectez votre agenda Google (onglet Agenda) pour planifier vos rencontres directement depuis la fiche d’un client. Bonne semaine, l’équipe UIO.',
+    };
     case '/portal/espace/fusion/agenda': return agendaFusion(q);
     case '/portal/espace/mois': return mois(q);
     case '/portal/espace/parametres': return { ...D.parametres, resume: { ...D.parametres.resume } };

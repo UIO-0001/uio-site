@@ -886,3 +886,10 @@ dialog.feuille[open] { animation: monte .22s cubic-bezier(.16, 1, .3, 1); }
 .rv-ligne { display: grid; grid-template-columns: 1.4fr 1fr 1fr; gap: 10px; }
 @media (max-width: 420px) { .rv-ligne { grid-template-columns: 1fr 1fr; } .rv-ligne > :first-child { grid-column: 1 / -1; } }
 .pile-f { display: grid; gap: 14px; }
+.g-agenda { display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: 14px; align-items: start; margin-bottom: 16px; }
+.g-agenda .g-i { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; color: var(--action); background: var(--action-t); }
+.g-agenda h2 { font-size: 15px; margin: 0 0 6px; }
+.g-agenda p { margin: 0 0 6px; line-height: 1.5; }
+.g-agenda small { display: block; color: var(--t2); font-size: 13px; margin-bottom: 12px; line-height: 1.45; }
+.g-agenda.lie { grid-template-columns: 40px minmax(0, 1fr) auto; align-items: center; margin-top: 16px; }
+.g-agenda.lie small { margin: 2px 0 0; overflow-wrap: anywhere; }

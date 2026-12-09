@@ -4,6 +4,7 @@ import { etat } from './etat.js';
 import {
   el, vider, icone, carte, enteteEcran, squelette, erreurEcran, annoncer, copier, confirmer, heure, quand, boutonOccupe,
 } from './ui.js';
+import { chargerFusion, carteGoogle } from './fusion.js';
 import { lire, envoyer } from './api.js';
 import { chargerParametres } from './donnees.js';
 import { carteInstallation, installer, dansLApp, surIos } from './installer.js';
@@ -12,7 +13,7 @@ export async function afficher(zone, args, vivant) {
   vider(zone, enteteEcran('Paramètres'), el('div', { class: 'reg' }, squelette(4), squelette(3)));
   const charger = async () => {
     try {
-      const p = await chargerParametres(true);
+      const [p] = await Promise.all([chargerParametres(true), chargerFusion()]);
       if (!vivant()) return;
       construire(zone, p, vivant);
     } catch (e) {
@@ -70,7 +71,7 @@ function interrupteur({ id, titre, sous = null, coche, changer, desactive = fals
 
 function construire(zone, p, vivant) {
   const d = etat.drapeaux || {};
-  const cartes = [cartePaiements(p, d), carteResume(p, d), carteRelances(p, d), carteInstallation(), carteNotifications(vivant), carteApparence(), carteSession()].filter(Boolean);
+  const cartes = [cartePaiements(p, d), carteGoogle(() => construire(zone, p, vivant)), carteResume(p, d), carteRelances(p, d), carteInstallation(), carteNotifications(vivant), carteApparence(), carteSession()].filter(Boolean);
   vider(zone, enteteEcran('Paramètres'), el('div', { class: 'reg' }, cartes));
 }
 
