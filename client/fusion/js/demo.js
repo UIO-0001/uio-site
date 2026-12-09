@@ -876,7 +876,11 @@ function ecrire(methode, chemin, corps, q) {
       if (p) p.ev.push(rdv(maintenantIso(), debut, fin, r.motif, r.adresse));
       return { ok: true, date: c.date, rendez_vous: vueRdvApp(r) };
     });
-    case '/portal/espace/fusion/google/relier': GOOGLE_DEMO = true; return {};
+    case '/portal/espace/fusion/google/relier': {      // comme Google : retour à l'app avec ?code&state
+      const q = new URLSearchParams(location.search);
+      return { url: `${location.pathname}?demo=${encodeURIComponent(q.get('demo') || '1')}&state=demo&code=demo&scope=calendar` };
+    }
+    case '/portal/espace/fusion/google/finir': GOOGLE_DEMO = c.code === 'demo'; return { resultat: c.error ? 'refus' : 'ok' };
     case '/portal/espace/fusion/google/retirer': GOOGLE_DEMO = false; return { ok: true };
     case '/portal/espace/fusion/rdv/annuler': {
       const i = RDV_APP.findIndex(r => r.evenement === c.evenement);

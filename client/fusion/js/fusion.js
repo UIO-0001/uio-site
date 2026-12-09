@@ -32,7 +32,8 @@ export const googleOffert = () => !!(google().disponible && !google().relie);
 
 // ─── Connecter son agenda Google (OAuth) ──────────────────────────────────
 // Le serveur donne l'adresse de Google ; le patron y accepte la permission, puis Google le ramène à
-// /client/fusion/?google=ok#agenda (retourGoogle lit ce mot et l'efface de l'adresse).
+// agenceuio.ca/client/fusion/?code=…&state=… : retourGoogle lit ces valeurs au démarrage et les efface de
+// l'adresse, finirGoogle les envoie au serveur une fois le patron connecté (POST …/google/finir).
 export async function connecterGoogle(apres = null) {
   try {
     const r = await envoyer('/portal/espace/fusion/google/relier', {});
@@ -71,15 +72,31 @@ const RETOURS = {
   permission: 'Google n’a pas donné l’accès à l’agenda : cochez la case de l’agenda, puis réessayez.',
   erreur: 'La connexion à Google n’a pas fonctionné. Réessayez dans un instant.',
 };
+let retourEnAttente = null;
 
+// Au démarrage : Google vient-il de ramener le patron ? (?code&state, ou ?error=access_denied)
 export function retourGoogle() {
   const q = new URLSearchParams(location.search);
-  const r = q.get('google');
-  if (!r) return;
-  q.delete('google');
+  if (!q.get('state') || !(q.get('code') || q.get('error'))) return;
+  retourEnAttente = { code: q.get('code') || '', state: q.get('state'), error: q.get('error') || '' };
+  for (const k of ['code', 'state', 'scope', 'error', 'authuser', 'prompt', 'hd', 'iss']) q.delete(k);
   const reste = q.toString();
-  history.replaceState(null, '', location.pathname + (reste ? '?' + reste : '') + location.hash);
+  history.replaceState(null, '', location.pathname + (reste ? '?' + reste : '') + '#agenda');
+}
+
+// Une fois connecté : finir le lien avec Google. apres() redessine l'app.
+export async function finirGoogle(apres = null) {
+  if (!retourEnAttente) return;
+  const corps = retourEnAttente;
+  retourEnAttente = null;
+  let r = 'erreur';
+  try {
+    r = ((await envoyer('/portal/espace/fusion/google/finir', corps)) || {}).resultat || 'erreur';
+  } catch (x) { /* message d'erreur ci-dessous */ }
   annoncer(RETOURS[r] || RETOURS.erreur, { erreur: r !== 'ok', duree: 8000 });
+  etat.fusion = null;
+  await chargerFusion();
+  if (apres) apres();
 }
 
 // La carte de l'agenda Google : offrir de le connecter, ou dire lequel est connecté

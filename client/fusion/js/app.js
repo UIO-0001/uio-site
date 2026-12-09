@@ -14,7 +14,7 @@ import * as agenda from './agenda.js';
 import * as rapport from './rapport.js';
 import * as parametres from './parametres.js';
 import * as plus from './plus.js';
-import { chargerFusion, agendaRelie, googleOffert, retourGoogle } from './fusion.js';
+import { chargerFusion, agendaRelie, googleOffert, retourGoogle, finirGoogle } from './fusion.js';
 
 const avecAgenda = () => !!(etat.drapeaux.agenda || agendaRelie() || googleOffert());   // fusion : agenda de l'agent, agenda Google relié, ou à connecter
 
@@ -199,6 +199,7 @@ function entrer() {
   if (!etat.demo) session.renouveler().catch(() => { /* le jeton actuel reste bon */ });
   chargerAccueil().catch(() => { /* les pastilles attendront */ });
   chargerFusion().then(() => { if (entre) { coquille(); if (etat.route.nom === 'tableau') rafraichir(); } });
+  finirGoogle(() => { if (entre) { coquille(); aller('#agenda'); } });   // retour de Google (agenda)
   dernierRafraichi = Date.now();
 }
 
@@ -290,7 +291,7 @@ function serviceWorker() {
 async function demarrer() {
   initialiserFeuille();
   serviceWorker();
-  retourGoogle();                                   // fusion : retour de Google après « Connecter mon agenda »
+  retourGoogle();                                   // fusion : Google ramène le patron (?code&state) après « Connecter mon agenda »
   const mode = new URLSearchParams(location.search).get('demo');
   if (mode === '1' || mode === 'agent') {
     const demo = await import('./demo.js');
