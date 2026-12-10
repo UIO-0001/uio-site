@@ -422,7 +422,7 @@ function relancesDe(dp) {
 
 function dpPublic(dp) {
   return {
-    id: dp.id, personne: dp.personne, nom: dp.nom, montant_cents: dp.montant_cents, description: dp.description, reference: dp.reference,
+    id: dp.id, personne: dp.personne, nom: dp.nom, numero: (parId(dp.personne) || {}).numero || '', courriel: (parId(dp.personne) || {}).courriel || '', montant_cents: dp.montant_cents, description: dp.description, reference: dp.reference,
     quand: dp.quand, etat: etatAffiche(dp), moyen: dp.moyen, paye_le: dp.paye_le || null, envoi: dp.envoi, langue: dp.langue,
     relances: relancesDe(dp), lien: D.drapeaux.carte ? lienDe(dp) : '',
   };
@@ -1068,6 +1068,9 @@ function ecrire(methode, chemin, corps, q) {
       pe.ev.push({ ...suivi(q2, 'paiement_rappel', 'envoye', q2), lien: dp.id });
       return { ok: true, demande: dpPublic(dp) };
     });
+    case '/portal/espace/fusion/avis/chercher': return { resultats: [
+      { nom: 'Déménagements Exemple', adresse: '1234, boul. Exemple, Montréal', note: 4.8, avis: 37, lien: 'https://search.google.com/local/writereview?placeid=ChIJdemoExemple123' },
+      { nom: 'Déménagements Exemple Laval', adresse: '55, rue Démo, Laval', note: 4.2, avis: 9, lien: 'https://search.google.com/local/writereview?placeid=ChIJdemoExemple456' }] };
     case '/portal/espace/parametres': {
       const n = { ...D.parametres };
       for (const [k, v] of Object.entries(c)) {

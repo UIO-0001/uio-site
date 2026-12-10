@@ -22,7 +22,7 @@ import { rendreEquipe } from './equipe.js';
 
 const STATUTS = { mise_en_place: 'Mise en place', en_service: 'En service', termine: 'Terminé' };
 const GENRES = { mise_en_place: 'attente', en_service: '', termine: 'neutre' };
-const CHAMPS = ['contact', 'courriel', 'telephone', 'adresse', 'site', 'metier', 'langue', 'statut', 'depuis', 'rapport_auto', 'notes_internes'];
+const CHAMPS = ['contact', 'courriel', 'telephone', 'adresse', 'site', 'metier', 'langue', 'statut', 'depuis', 'rapport_auto', 'notes_internes', 'ga4'];
 const COURRIEL_RE = /^[^\s@<>"'(),;:]{1,64}@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}$/;
 const SITE_RE = /^(?:https?:\/\/)?(?:[A-Za-z0-9-]+\.)+[A-Za-z]{2,}(?::\d{2,5})?(?:[/?#][^\s<>"']*)?$/;
 const NOTES_MAX = 2000, NOTE_CLIENT_MAX = 1000;
@@ -41,7 +41,7 @@ export function ficheDe(c) {
   const pct = parseInt(c.progress, 10) || 0;
   return { client: id, contact: '', courriel: '', telephone: '', adresse: '', site: '', metier: '', langue: 'fr',
     statut: pct >= 100 ? 'en_service' : 'mise_en_place', depuis: '', rapport_auto: false, rapport_auto_depuis: '',
-    notes_internes: '', ecrite: false, depuis_prospect: false, courriels: [], abonnements: [], prospect: null };
+    notes_internes: '', ga4: '', ecrite: false, depuis_prospect: false, courriels: [], abonnements: [], prospect: null };
 }
 export const documentsDe = id => ((E.fiches && E.fiches.documents) || []).filter(d => d.client === String(id));
 export const abonnementDe = f => (f.abonnements || [])[0] || null;
@@ -230,7 +230,8 @@ export function ouvrirFiche(c, { section = '', rappel = null } = {}) {
     const infos = [info('Personne-contact', d.contact), info('Métier', d.metier),
       info('Courriel', d.courriel, lienCourriel(d.courriel)), info('Téléphone', d.telephone, lienTel(d.telephone)),
       info('Site web', site ? hote(site) || d.site : d.site, site, true), info('Adresse', d.adresse),
-      info('Ses courriels', d.langue === 'en' ? 'En anglais' : 'En français')].filter(Boolean);
+      info('Ses courriels', d.langue === 'en' ? 'En anglais' : 'En français'),
+      info('Google Analytics', d.ga4 ? `Relié (propriété ${d.ga4})` : '')].filter(Boolean);
     const manque = [!d.courriel && 'son courriel', !d.telephone && 'son téléphone'].filter(Boolean);
     vider(lecture.coord, el('dl', { class: 'fiche__infos' }, infos),
       manque.length ? el('p', { class: 'note' }, `Il manque ${manque.join(' et ')}. `,
@@ -254,6 +255,27 @@ export function ouvrirFiche(c, { section = '', rappel = null } = {}) {
       'Les rappels et les rapports partent seulement à cette adresse.');
     const telephone = champ(v.fiche, 'telephone', 'Téléphone', { type: 'tel', inputmode: 'tel', maxlength: 40, placeholder: 'Ex. : 819 555-0142' });
     const site = champ(v.fiche, 'site', 'Site web', { type: 'url', inputmode: 'url', maxlength: 200, spellcheck: 'false', autocapitalize: 'none', placeholder: 'Ex. : plomberiecote.ca' }, '', 'facultatif');
+    const ga4 = champ(v.fiche, 'ga4', 'Google Analytics : ID de propriété', { inputmode: 'numeric', maxlength: 20, spellcheck: 'false', autocapitalize: 'none', placeholder: 'Ex. : 533638367' },
+      '', 'facultatif');
+    const compteGa4 = (E.fiches && E.fiches.compte_service_ga4) || 'le compte de service du serveur';
+    const etatGa4 = el('p', { class: 'note', 'aria-live': 'polite' });
+    const boutonGa4 = el('button', { class: 'btn btn--contour btn--petit', type: 'button' }, 'Vérifier');
+    boutonGa4.addEventListener('click', async () => {
+      const id = ga4.input.value.trim();
+      if (!id) { etatGa4.textContent = 'Écris d’abord l’ID de propriété.'; return; }
+      const liberer = occuper(boutonGa4, 'Vérification…');
+      try {
+        const r = await api('/portal/admin/analytics/verifier', { methode: 'POST', corps: { ga4: id }, delai: 60000 });
+        etatGa4.textContent = r.ok ? `Ça marche : ${r.visites} visites ces 7 derniers jours. Enregistre la fiche pour l’activer.` : r.message;
+      } catch (e) { if (e.statut !== 401) etatGa4.textContent = fr(e.message || 'La vérification n’a pas marché.'); }
+      finally { liberer(); }
+    });
+    const ligneGa4 = el('div', { class: 'champ__ligne' });
+    ga4.input.before(ligneGa4);
+    ligneGa4.append(ga4.input, boutonGa4);
+    ga4.boite.append(el('p', { class: 'note' }, 'Le nombre d’environ 9 chiffres dans Google Analytics › Admin › Détails de la propriété (pas le « G-… »). ',
+      'Avant, dans Admin › Gestion des accès à la propriété, ajoute ', el('b', null, compteGa4), ' comme « Lecteur ». ',
+      'Le client voit ensuite l’onglet « Votre site » dans son espace.'), etatGa4);
     const adresse = champ(v.fiche, 'adresse', 'Adresse', { maxlength: 160, placeholder: 'Ex. : 12, rue des Érables' }, '', 'facultatif');
     const langue = pilules('Langue de ses courriels', [['fr', 'Français'], ['en', 'English']], v.fiche.langue, x => { v.fiche.langue = x; change(); },
       { aide: 'Le rappel de paiement et le rapport par courriel partent dans cette langue.', petit: true });
@@ -282,7 +304,7 @@ export function ouvrirFiche(c, { section = '', rappel = null } = {}) {
       bloc('coordonnees', 'Coordonnées', nom.boite, el('div', { class: 'deux' }, contact.boite, metier.boite),
         el('div', { class: 'deux' }, courriel.boite, telephone.boite), el('div', { class: 'deux' }, site.boite, adresse.boite), langue.boite,
         f0.depuis_prospect ? el('p', { class: 'note' }, 'Courriel, téléphone et site repris de sa fiche de prospect : enregistre pour les garder ici.') : null),
-      bloc('service', 'Service', statut.boite, depuis.boite),
+      bloc('service', 'Service', statut.boite, depuis.boite, ga4.boite),
       bloc('notes', 'Notes internes', notes.boite),
       bloc('espace', 'Son espace client', noteClient.boite, demo.boite,
         fonctions.length ? el('div', { class: 'bloc' }, el('h4', null, 'Fonctionnalités'), fonctions) : null));
@@ -644,6 +666,7 @@ export function ouvrirFiche(c, { section = '', rappel = null } = {}) {
     if (fiche.courriel && (fiche.courriel.length > 120 || !COURRIEL_RE.test(fiche.courriel))) throw new Invalide('Le courriel est illisible (ex. : marc@plomberiecote.ca).', champDe('courriel'));
     const n = chiffresTel(fiche.telephone).length;
     if (fiche.telephone && (n < 10 || n > 15)) throw new Invalide('Le téléphone est illisible (ex. : 819 555-0142).', champDe('telephone'));
+    if (fiche.ga4 && !/^(properties\/)?\d{6,12}$/.test(fiche.ga4.replace(/\s/g, ''))) throw new Invalide('L’ID Google Analytics est un nombre d’environ 9 chiffres, pas le « G-… ».', champDe('ga4'));
     if (fiche.site && !SITE_RE.test(fiche.site)) throw new Invalide('Le site est illisible (ex. : plomberiecote.ca).', champDe('site'));
     if (fiche.rapport_auto && !fiche.courriel) throw new Invalide('Le rapport par courriel a besoin de son courriel.', champDe('courriel'));
     if (fiche.notes_internes.length > NOTES_MAX) throw new Invalide(`Les notes internes : ${NOTES_MAX} caractères au plus.`, champDe('notes_internes'));

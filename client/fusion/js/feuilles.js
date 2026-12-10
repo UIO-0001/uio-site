@@ -330,7 +330,7 @@ export function marquerPaye({ dp, nom = '', apres = null }) {
                 resultat = r;
                 invalider();
                 const avis = { envoye: ' Demande d’avis Google envoyée.', prevu: ' Demande d’avis Google prévue demain, 10 h.' }[r.avis] || '';
-                annoncer(`Paiement noté : ${argent(dp.montant_cents)} · ${MOYEN_TEXTE[moyen]}.${avis}`, { duree: 6000 });
+                annoncer(`Paiement noté : ${argent(dp.montant_cents)} · ${MOYEN_TEXTE[moyen]}.${avis}`, avisApres(r));
                 f.fermer();
               } catch (x) {
                 montrerErreur(err, x.message);
@@ -391,7 +391,7 @@ export function noterPaiement({ personne, apres = null }) {
                 resultat = r;
                 invalider();
                 const avis = { envoye: ' Demande d’avis Google envoyée.', prevu: ' Demande d’avis Google prévue demain, 10 h.' }[r.avis] || '';
-                annoncer(`Paiement noté : ${argent(cents)} · ${MOYEN_TEXTE[moyen]}.${avis}`, { duree: 6000 });
+                annoncer(`Paiement noté : ${argent(cents)} · ${MOYEN_TEXTE[moyen]}.${avis}`, avisApres(r));
                 f.fermer();
               } catch (x) {
                 montrerErreur(err, x.message);
@@ -597,6 +597,16 @@ export async function relanceManuelle({ dp, client }) {
     titre: 'Relancer', sous: `${argent(dp.montant_cents)} · ${client.nom}`, texte,
     numero: client.numero, courriel: client.courriel, sujet: `Rappel de paiement - ${commerce()}`,
   });
+}
+
+// Sans textos du commerce : après un paiement, un bouton prépare le texto d'avis dans Messages
+function avisApres(r) {
+  const dp = (r && r.demande) || {};
+  if (r && r.avis === 'manuel' && (dp.numero || dp.courriel)) {
+    return { duree: 12000, action: { libelle: 'Demander un avis', icone: 'etoile',
+      fn: () => avisManuel({ client: { nom: dp.nom, numero: dp.numero, courriel: dp.courriel, langue: dp.langue } }) } };
+  }
+  return { duree: 6000 };
 }
 
 export async function avisManuel({ client }) {
