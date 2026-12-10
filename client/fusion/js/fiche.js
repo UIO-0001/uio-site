@@ -12,6 +12,7 @@ import { invalider } from './donnees.js';
 import { boutonAppeler, appeleTexte, traiter } from './actions.js';
 import { boutonPaiementBloque, boutonRendezVous } from './fusion.js';
 import { demandePaiement, marquerPaye, noterPaiement, virementInterac, modifierStatut, relanceManuelle, avisManuel } from './feuilles.js';
+import { ouvrirConversation } from './chatbot.js';
 
 const TEXTE_MAX = 600;
 
@@ -232,6 +233,7 @@ function evenement(e) {
     case 'demande':
       ic = e.source === 'chatbot' ? 'chatbot' : (e.source === 'manuel' ? 'ajout' : 'formulaire'); ton = 'nv';
       titre = 'Demande reçue'; detail = SOURCES[e.source] || null;
+      if (e.conversation) texte = el('button', { type: 'button', class: 'ev__lien', on: { click: () => ouvrirConversation(e.id) } }, 'Voir la conversation avec l’assistant');
       break;
     case 'appel':
       ic = 'tel'; ton = e.urgence ? 'ur' : '';
