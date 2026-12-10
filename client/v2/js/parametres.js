@@ -237,7 +237,7 @@ function carteRelances(p, d) {
   }
   lignes.push(el('div', { class: 'reg-l' }, interrupteur({
     id: 'ra-avis', titre: 'Demande d’avis Google après le paiement',
-    sous: d.textos ? 'Par texto, une fois par client par 90 jours' : 'On vous propose le texto à envoyer de votre téléphone',
+    sous: d.textos ? 'Par texto, une fois par client par 90 jours' : 'Texto prêt à envoyer de votre téléphone',
     coche: p.avis_apres_paiement, changer: (oui, e) => enregistrer({ avis_apres_paiement: oui }, e),
   })));
   const lien = champTexte({
@@ -373,7 +373,7 @@ export function appliquerTheme(choix) {
   if (choix) racine.setAttribute('data-theme', choix); else racine.removeAttribute('data-theme');
   const sombre = choix === 'sombre' || (!choix && window.matchMedia('(prefers-color-scheme: dark)').matches);
   const meta = document.querySelector('meta[name="theme-color"]');
-  if (meta) meta.setAttribute('content', sombre ? '#0F1419' : '#F4F5F7');
+  if (meta) meta.setAttribute('content', sombre ? '#0E1013' : '#F5F6F8');
 }
 
 function carteApparence() {
@@ -384,7 +384,7 @@ function carteApparence() {
     el('div', { class: 'seg seg-3' }, choix.map(([v, t]) => el('label', null,
       el('input', { type: 'radio', name: 'theme', value: v, checked: v === actuel, on: { change: () => appliquerTheme(v) } }), t))));
   const sons = el('div', { class: 'reg-l' }, interrupteur({
-    id: 'pr-sons', titre: 'Sons', sous: 'Un petit son quand une action réussit, sur cet appareil.', coche: sonsActifs(),
+    id: 'pr-sons', titre: 'Activer les sons', coche: sonsActifs(),
     changer: async oui => { reglerSons(oui); return true; },
   }));
   return carte('Apparence', { id: 'pr-apparence' }, el('div', { class: 'reg-l' }, groupe), sons);

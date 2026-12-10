@@ -1,9 +1,8 @@
-// Retour au toucher (v2) : quand une action réussit, un crochet qui se dessine, un petit « cling » et une
-// vibration courte ; quand elle échoue, une secousse et une vibration plus sèche. Rien d'autre ne sonne.
-// - Son synthétisé (Web Audio, aucun fichier) ; réglage « Sons » de l'appareil (Paramètres, Profil) ;
-//   sur iPhone, la session audio « ambient » respecte le bouton silencieux.
-// - Vibration : l'API Vibration (Android) ; sur iPhone, un interrupteur caché touché par le code donne le petit
-//   choc du système (iOS 17.4 à 26.4 ; Apple l'a fermé en 26.5 : rien ne se passe, le son et le crochet restent).
+// Retour d'action (v2) : quand une action réussit, l'annonce porte un crochet, et un son bref joue si
+// « Activer les sons » est choisi (Paramètres, Compte) ; une vibration courte sur Android. Une erreur ne fait
+// que vibrer. Aucune animation : le bouton touché dit ce qui est fait, sans changer de couleur.
+// - Son synthétisé (Web Audio, aucun fichier) ; sur iPhone, la session audio « ambient » respecte le bouton
+//   silencieux.
 // - Aucun import : ui.js l'importe, et rien ici ne dépend de l'écran.
 const CLE = 'uio-sons';
 const NS = 'http://www.w3.org/2000/svg';
@@ -132,7 +131,7 @@ export function echec() {
   vibrer('erreur');
 }
 
-// Le crochet qui se dessine (cercle qui éclot, trait qui se trace). Classe « crochet » dans app.css.
+// Le crochet des annonces réussies (classe « crochet » dans app.css).
 export function crochet(classe = '') {
   const rond = document.createElement('span');
   rond.className = 'crochet' + (classe ? ' ' + classe : '');
@@ -148,8 +147,8 @@ export function crochet(classe = '') {
   return rond;
 }
 
-// Un bouton qui a réussi : son contenu devient « ✓ libellé » en vert pendant un instant, puis revient.
-// Rend une promesse résolue après l'animation (pour fermer une feuille juste après).
+// Un bouton qui a réussi : « ✓ libellé » pendant un instant, puis son texte revient (sans couleur ni rebond).
+// Rend une promesse résolue tout de suite après (pour fermer une feuille juste après).
 export function reussir(bouton, libelle = '', { duree = 1400, son: avecSon = true } = {}) {
   succes({ silencieux: !avecSon });
   if (!bouton || !bouton.isConnected) return Promise.resolve();
@@ -158,23 +157,16 @@ export function reussir(bouton, libelle = '', { duree = 1400, son: avecSon = tru
   if (largeur) bouton.style.setProperty('min-width', Math.round(largeur) + 'px');
   bouton.classList.add('reussi');
   bouton.replaceChildren(crochet('petit'), document.createTextNode(libelle || 'Fait'));
-  return new Promise(resolve => {
-    setTimeout(resolve, 520);
-    setTimeout(() => {
-      if (!bouton.isConnected) return;
-      bouton.classList.remove('reussi');
-      bouton.style.removeProperty('min-width');
-      bouton.replaceChildren(...avant);
-    }, duree);
-  });
+  setTimeout(() => {
+    if (!bouton.isConnected) return;
+    bouton.classList.remove('reussi');
+    bouton.style.removeProperty('min-width');
+    bouton.replaceChildren(...avant);
+  }, duree);
+  return new Promise(resolve => setTimeout(resolve, 300));
 }
 
-// Un champ ou un bloc refusé : une secousse brève (pas pour les lecteurs d'écran : le message suffit).
-export function secouer(n) {
+// Un champ ou un bloc refusé : une vibration brève (le message dit ce qui ne va pas ; rien ne bouge).
+export function secouer() {
   echec();
-  if (!n) return;
-  n.classList.remove('secoue');
-  void n.offsetWidth;
-  n.classList.add('secoue');
-  setTimeout(() => n.classList.remove('secoue'), 500);
 }

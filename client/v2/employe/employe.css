@@ -1,121 +1,160 @@
-/* « Mon horaire » (app des employés) : les jetons et composants de ../app.css, plus ce qui suit. */
-.emp-ecran { max-width: 560px; padding-top: calc(8px + var(--haut)); display: flex; flex-direction: column; gap: 14px; }
-@media (min-width: 1024px) { .emp-ecran { max-width: 560px; margin: 0 auto; padding: 24px 16px 120px; } #onglets { display: flex !important; max-width: 560px; margin: 0 auto 16px; left: 0; right: 0; border-radius: 18px; border: 1px solid var(--verre-trait); bottom: 16px; } }
-.emp-tete { display: flex; align-items: center; gap: 12px; padding: 16px 2px 4px; flex-wrap: wrap; }
-.emp-tete .em-av { width: 42px; height: 42px; font-size: 14px; }
-.emp-tete small { display: block; font-size: 13px; color: var(--t2); font-weight: 600; }
-.emp-tete h1 { font-size: 26px; font-weight: 700; letter-spacing: -.01em; line-height: 1.15; }
-.emp-sous { width: 100%; font-size: 15px; color: var(--t2); }
-.emp-prochain { overflow: hidden; border: 0; background: linear-gradient(160deg, var(--action) 0%, color-mix(in srgb, var(--action) 70%, #6D28D9) 100%); color: #fff; box-shadow: 0 18px 40px -18px color-mix(in srgb, var(--action) 70%, transparent); }
-.emp-prochain.en-cours { background: linear-gradient(160deg, var(--ok) 0%, color-mix(in srgb, var(--ok) 70%, #0E7490) 100%); }
-.emp-p-haut { padding: 18px 18px 14px; display: flex; flex-direction: column; gap: 2px; }
-.emp-p-haut small { font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; opacity: .8; }
-.emp-p-haut b { font-size: 20px; }
-.emp-p-h { font-size: 34px; font-weight: 750; letter-spacing: -.02em; line-height: 1.1; margin-top: 2px; }
-.emp-p-haut span { opacity: .85; font-size: 15px; }
-.emp-p-detail { margin: 0 10px; padding: 12px 12px; border-radius: 12px; background: rgba(255, 255, 255, .14); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); display: flex; flex-direction: column; gap: 4px; }
-.emp-p-detail a { color: #fff; display: inline-flex; align-items: center; gap: 6px; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: rgba(255, 255, 255, .5); }
-.emp-p-detail p { font-size: 15px; opacity: .92; white-space: pre-line; }
-.emp-p-bts { padding: 12px 10px 12px; display: flex; flex-direction: column; gap: 8px; }
-.emp-prochain .bt { min-height: 52px; font-size: 16px; background: rgba(255, 255, 255, .16); color: #fff; border-color: rgba(255, 255, 255, .28); box-shadow: none; }
-.emp-prochain .bt.p { background: #fff; color: var(--action); border-color: #fff; }
-.emp-prochain.en-cours .bt.p { color: var(--ok); }
-:root[data-theme="sombre"] .emp-prochain .bt.p { color: #1D4ED8; }
-.emp-pointe { display: inline-flex; align-items: center; justify-content: center; gap: 6px; font-size: 14px; font-weight: 600; opacity: .9; padding: 2px 0 4px; }
-.emp-pointe svg.i { width: 16px; height: 16px; }
-.emp-date { width: 44px; flex: none; display: flex; flex-direction: column; align-items: center; line-height: 1.1; }
-.emp-date span { font-size: 12px; color: var(--t2); font-weight: 600; }
-.emp-date b { font-size: 20px; }
+/* « Mon horaire » (app des employés) : les jetons et composants de ../app.css, plus ce qui suit.
+   Téléphone : un écran à la fois, barre d'onglets en bas. Ordinateur (1024 px et plus) : barre du haut avec la
+   navigation, contenu sur 1040 px au plus, quarts et congés en tableau. Encre et gris : la couleur ne sert
+   qu'aux états (confirmé, en attente). */
+.emp-ecran { padding-top: var(--haut); display: flex; flex-direction: column; gap: 16px; }
+@media (min-width: 1024px) {
+  .emp-ecran { max-width: 1040px; margin: 0 auto; padding: 0 32px 56px; }
+}
+.emp .bandeau-demo { position: sticky; top: 0; z-index: 35; }
+
+/* ─── Barre du haut (ordinateur) ──────────────────────────────────────── */
+.emp-barre { display: none; }
+.emp-logo {
+  width: 30px; height: 30px; border-radius: 8px; flex: none; display: inline-flex; align-items: center; justify-content: center;
+  background: var(--marque); color: var(--sur-marque);
+}
+.emp-logo svg.i { width: 17px; height: 17px; stroke-width: 1.9; }
+@media (min-width: 1024px) {
+  .emp-barre { display: block; position: sticky; top: 0; z-index: 30; background: var(--surf); border-bottom: 1px solid var(--trait); }
+  .emp-barre[hidden] { display: none; }
+  .emp .bandeau-demo + .emp-barre { top: 32px; }
+  .emp-barre-in { max-width: 1040px; height: 60px; margin: 0 auto; padding: 0 32px; display: flex; align-items: stretch; gap: 36px; }
+  .emp-id { display: flex; align-items: center; gap: 10px; min-width: 0; }
+  .emp-id b { display: block; font-size: 15px; font-weight: 700; line-height: 1.2; white-space: nowrap; }
+  .emp-id span:not(.emp-logo) { display: block; font-size: 13px; color: var(--t2); line-height: 1.2; }
+  .emp-nav { display: flex; gap: 4px; }
+  .emp-nav a {
+    display: flex; align-items: center; padding: 0 12px; font-size: 15px; font-weight: 600; color: var(--t2); text-decoration: none;
+    border-bottom: 2px solid transparent; margin-bottom: -1px;
+  }
+  .emp-nav a:hover { color: var(--encre); }
+  .emp-nav a[aria-current="page"] { color: var(--encre); border-bottom-color: var(--encre); }
+  .emp-qui { margin-left: auto; align-self: center; font-size: 14px; color: var(--t2); white-space: nowrap; }
+}
+
+/* ─── En-tête d'écran ─────────────────────────────────────────────────── */
+.emp-tete { display: flex; align-items: flex-end; flex-wrap: wrap; gap: 2px 12px; padding: 18px 0 0; }
+.emp-tete .emp-co { width: 100%; font-size: 13px; font-weight: 600; color: var(--t2); }
+.emp-tete h1 { font-size: 26px; font-weight: 700; letter-spacing: -.01em; line-height: 1.2; }
+.emp-tete .actions { margin-left: auto; }
+.emp-tete .sous { width: 100%; font-size: 15px; color: var(--t2); }
+@media (min-width: 1024px) {
+  .emp-tete { align-items: center; flex-wrap: nowrap; padding: 28px 0 2px; }
+  .emp-tete .emp-co { display: none; }
+  .emp-tete h1 { font-size: 24px; }
+  .emp-tete .sous { width: auto; order: 0; padding-top: 3px; }
+  .emp-tete .actions { order: 3; }
+}
+
+/* ─── Horaire ─────────────────────────────────────────────────────────── */
+.emp-avis {
+  display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 10px 12px 10px 16px; min-height: 56px;
+  background: var(--surf); border: 1px solid var(--trait); border-radius: 12px;
+}
+.emp-avis > i { width: 8px; height: 8px; border-radius: 50%; background: var(--att); flex: none; }
+.emp-avis > span { flex: 1; min-width: 150px; font-weight: 600; }
+.carte > .th .droite.num { font-weight: 600; color: var(--t2); }
+.emp-l { display: flex; align-items: center; gap: 8px; padding-right: 12px; border-top: 1px solid var(--trait); }
+.cl-liste > div > .emp-l:first-child { border-top: 0; }
+.emp-l-main {
+  flex: 1; min-width: 0; display: flex; align-items: center; gap: 14px; padding: 12px 4px 12px 16px; min-height: 68px;
+  background: none; border: 0; color: inherit; font: inherit; text-align: left; cursor: pointer;
+}
+.emp-l > .bt { flex: none; min-height: 40px; padding: 0 14px; font-size: 15px; }
+.emp-date { width: 38px; flex: none; display: flex; flex-direction: column; align-items: center; gap: 1px; line-height: 1.15; }
+.emp-date > span { font-size: 12px; font-weight: 600; color: var(--t2); }
+.emp-date b { font-size: 18px; font-weight: 650; padding: 0 5px; border-radius: 6px; }
+.emp-date.auj b { background: var(--action); color: var(--sur-action); }
+.emp-l .tx { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.emp-l .tx b { font-size: 16px; font-weight: 600; }
+.emp-l .tx span { font-size: 14px; color: var(--t2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.emp-l .tx .sb { font-size: 13px; color: var(--t3); }
+.emp-jour-b { background: none; border: 0; padding: 0; font: inherit; font-weight: 600; color: var(--encre); cursor: pointer; text-align: left; min-height: 28px; }
+.emp-jour-b:hover { text-decoration: underline; text-underline-offset: 2px; }
+.tab td > .bt { min-height: 36px; padding: 0 14px; font-size: 14px; }
+.tab td a { color: var(--encre); }
 .emp-passes summary { cursor: pointer; list-style: none; }
 .emp-passes summary::-webkit-details-marker { display: none; }
-.emp-passes[open] summary { border-bottom: 1px solid var(--trait); }
-.emp-passes .em-ql:first-of-type { border-top: 0; }
-.emp-dl { display: grid; grid-template-columns: auto 1fr; gap: 8px 16px; margin: 0; }
-.emp-dl dt { color: var(--t2); font-weight: 600; font-size: 15px; }
-.emp-dl dd { margin: 0; font-size: 16px; }
-.emp-dis { padding: 4px 0; }
-.emp-di { padding: 10px 16px; border-top: 1px solid var(--trait); display: flex; flex-direction: column; gap: 8px; }
-.emp-di:first-child { border-top: 0; }
-.emp-di label { display: flex; align-items: center; justify-content: space-between; min-height: 40px; cursor: pointer; }
-.emp-di label b { font-size: 16px; }
-.emp-di-h { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 8px; animation: arrive .3s var(--doux); }
-.emp-di-h span { color: var(--t3); }
-.emp-di input[type="checkbox"][role="switch"] {
-  appearance: none; -webkit-appearance: none; width: 50px; height: 30px; border-radius: 999px; background: var(--trait2); position: relative; margin: 0;
-  transition: background-color .22s var(--doux); cursor: pointer; flex: none;
+.emp-passes summary svg.ch { width: 18px; height: 18px; color: var(--t3); transition: transform .15s var(--doux); }
+.emp-passes summary .droite { margin-left: auto; }
+.emp-passes[open] summary svg.ch { transform: rotate(90deg); }
+.emp-passes:not([open]) > summary { border-bottom: 0; }
+.emp-p {
+  display: grid; grid-template-columns: 92px auto minmax(0, 1fr) auto; align-items: center; gap: 12px; width: 100%; min-height: 52px;
+  padding: 8px 16px; background: none; border: 0; border-top: 1px solid var(--trait); color: var(--t2); font: inherit; font-size: 14px; text-align: left; cursor: pointer;
 }
-.emp-di input[type="checkbox"][role="switch"]::after {
-  content: ""; position: absolute; top: 3px; left: 3px; width: 24px; height: 24px; border-radius: 50%; background: #fff;
-  box-shadow: 0 1px 3px rgba(16, 24, 40, .3); transition: transform .3s var(--ressort);
-}
-.emp-di input[type="checkbox"][role="switch"]:checked { background: var(--ok); }
-.emp-di input[type="checkbox"][role="switch"]:checked::after { transform: translateX(20px); }
+.emp-p:first-of-type { border-top: 0; }
+.emp-p:hover { background: var(--survol); }
+.emp-p .tr { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.emp-p .dr { color: var(--encre); font-weight: 600; }
+@media (max-width: 480px) { .emp-p { grid-template-columns: 84px minmax(0, 1fr) auto; } .emp-p .tr { display: none; } }
+.emp-l-main:hover, .emp-p:hover { background: var(--survol); }
+.emp-dl { display: grid; grid-template-columns: auto 1fr; gap: 10px 20px; margin: 0; align-items: baseline; }
+.emp-dl dt { color: var(--t2); font-weight: 600; font-size: 14px; }
+.emp-dl dd { margin: 0; font-size: 16px; min-width: 0; overflow-wrap: anywhere; }
+.emp-dl .emp-note { white-space: pre-line; }
 .emp-install { display: flex; align-items: center; gap: 12px; padding: 14px 16px; }
-.emp-install > svg.i { width: 26px; height: 26px; color: var(--lien); }
 .emp-install div { flex: 1; min-width: 0; }
-.emp-install b { display: block; }
+.emp-install b { display: block; font-size: 15px; }
 .emp-install small { display: block; color: var(--t2); font-size: 14px; }
-.emp-accueil { min-height: 80vh; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 14px; padding: 24px; }
-.emp-accueil h1 { font-size: 28px; }
-.emp-accueil p { color: var(--t2); max-width: 340px; font-size: 16px; }
-.emp-logo { width: 72px; height: 72px; border-radius: 22px; display: flex; align-items: center; justify-content: center; color: #fff; background: linear-gradient(160deg, var(--action), color-mix(in srgb, var(--action) 70%, #6D28D9)); box-shadow: 0 18px 40px -18px var(--action); animation: pop .5s var(--ressort) both; }
-.emp-logo svg.i { width: 34px; height: 34px; }
-.emp .bandeau-demo { position: sticky; top: 0; z-index: 30; }
+
+/* ─── Disponibilités ──────────────────────────────────────────────────── */
+.emp-di { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; padding: 6px 16px 10px; border-top: 1px solid var(--trait); }
+.emp-di:first-child { border-top: 0; }
+.emp-di .inter { min-height: 48px; }
+.emp-di .inter b { font-size: 16px; }
+.emp-di-h { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 10px; }
+.emp-di-h[hidden], .emp-di-off[hidden] { display: none; }
+.emp-di-h > span { color: var(--t3); font-size: 14px; }
+.emp-di-off { font-size: 14px; color: var(--t3); padding-bottom: 4px; }
+@media (min-width: 720px) {
+  .emp-di { grid-template-columns: 220px minmax(0, 380px); align-items: center; column-gap: 32px; padding: 8px 16px; min-height: 64px; }
+  .emp-di-off { padding: 0; }
+}
+
+/* ─── Boutons de pied, compte ─────────────────────────────────────────── */
+.emp-pied { display: flex; flex-direction: column; gap: 8px; }
+@media (min-width: 720px) { .emp-pied { flex-direction: row; } }
+@media (max-width: 719.98px) { .emp-pied .bt { width: 100%; } }
+.emp-form { padding: 16px; }
+.emp-2 { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+@media (min-width: 720px) { .emp-2 { grid-template-columns: 1fr 1fr; gap: 12px; } }
+.emp-reglages { overflow: hidden; }
+.emp-r { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 60px; padding: 8px 16px; border-top: 1px solid var(--trait); }
+.carte > .th + .emp-r { border-top: 0; }
+.emp-r b { font-weight: 600; font-size: 15px; }
+.emp-r .bt { min-height: 40px; }
 
 /* ─── Connexion, création du compte, nouveau mot de passe ─────────────── */
-body.emp-seul .emp-ecran { padding-bottom: 40px; }
-body.emp-seul { background: radial-gradient(120% 60% at 50% -10%, color-mix(in srgb, var(--action) 14%, var(--page)) 0%, var(--page) 60%); background-attachment: fixed; }
-.emp-accueil { justify-content: flex-start; padding-top: 7vh; gap: 18px; }
-.emp-marque { display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center; max-width: 360px; }
-.emp-marque h1 { font-size: 27px; font-weight: 750; letter-spacing: -.015em; line-height: 1.15; margin-top: 6px; }
-.emp-marque p { color: var(--t2); font-size: 16px; line-height: 1.45; }
-.emp-form {
-  width: 100%; max-width: 400px; text-align: left; padding: 20px; border-radius: 20px;
-  background: var(--verre-fort); -webkit-backdrop-filter: var(--flou); backdrop-filter: var(--flou);
-  border: 1px solid var(--verre-trait); box-shadow: 0 24px 60px -32px color-mix(in srgb, var(--encre) 45%, transparent);
-}
-.emp-form .bt.p { min-height: 52px; font-size: 16.5px; border-radius: 12px; }
-.emp-form .entree { min-height: 50px; font-size: 17px; border-radius: 12px; }
+body.emp-seul .emp-ecran { padding-bottom: 32px; }
+.emp-accueil { min-height: calc(100vh - 64px); min-height: calc(100dvh - 64px); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; padding: 28px 0 40px; }
+.emp-carte { width: 100%; max-width: 420px; display: flex; flex-direction: column; gap: 20px; padding: 24px; background: var(--surf); border: 1px solid var(--trait); border-radius: 12px; }
+@media (max-width: 420px) { .emp-carte { padding: 20px 16px; } }
+.emp-marque { display: flex; align-items: center; gap: 12px; }
+.emp-marque .emp-logo { width: 40px; height: 40px; border-radius: 10px; }
+.emp-marque .emp-logo svg.i { width: 22px; height: 22px; }
+.emp-marque h1 { font-size: 20px; font-weight: 700; line-height: 1.2; }
+.emp-marque p { font-size: 14px; color: var(--t2); }
+.emp-carte .bt.p { min-height: 48px; }
+.emp-carte .squelette { min-height: 120px; }
+.emp-aide { width: 100%; max-width: 420px; display: flex; flex-direction: column; gap: 6px; padding: 0 4px; font-size: 14px; line-height: 1.5; color: var(--t2); }
+.emp-aide a { font-weight: 600; color: var(--encre); }
+.emp-message { padding: 10px 12px; border-radius: 8px; background: var(--att-t); color: var(--att); font-size: 14.5px; font-weight: 600; }
 .emp-mdp { position: relative; }
 .emp-mdp .entree { width: 100%; padding-right: 52px; }
 .emp-voir {
-  position: absolute; right: 4px; top: 50%; transform: translateY(-50%); width: 44px; height: 44px; border: 0; border-radius: 10px;
-  background: transparent; color: var(--t3); display: flex; align-items: center; justify-content: center;
+  position: absolute; right: 4px; top: 50%; transform: translateY(-50%); width: 44px; height: 44px; border: 0; border-radius: 8px;
+  background: transparent; color: var(--t3); display: flex; align-items: center; justify-content: center; cursor: pointer;
 }
-.emp-voir[aria-pressed="true"] { color: var(--lien); }
-.emp-voir:active { background: var(--gris-t); }
-.emp-regles { list-style: none; margin: 2px 0 0; padding: 0; display: flex; gap: 14px; flex-wrap: wrap; font-size: 13.5px; color: var(--t3); font-weight: 600; }
-.emp-regles li { display: inline-flex; align-items: center; gap: 6px; transition: color .2s var(--doux); }
-.emp-regles i { width: 18px; height: 18px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; background: var(--gris-t); color: transparent; transition: background-color .22s var(--doux), color .22s var(--doux), transform .34s var(--ressort); }
-.emp-regles svg.i { width: 12px; height: 12px; stroke-width: 2.6; }
+.emp-voir:hover, .emp-voir[aria-pressed="true"] { color: var(--encre); }
+.emp-regles { list-style: none; margin: 2px 0 0; padding: 0; display: flex; gap: 6px 16px; flex-wrap: wrap; font-size: 13.5px; color: var(--t3); font-weight: 600; }
+.emp-regles li { display: inline-flex; align-items: center; gap: 6px; }
+.emp-regles i {
+  width: 16px; height: 16px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center;
+  border: 1.5px solid var(--trait2); color: transparent;
+}
+.emp-regles svg.i { width: 10px; height: 10px; stroke-width: 3; }
 .emp-regles li.ok { color: var(--ok); }
-.emp-regles li.ok i { background: var(--crochet); color: #fff; transform: scale(1.08); }
-.emp-aide { max-width: 400px; display: flex; flex-direction: column; gap: 8px; color: var(--t2); font-size: 14.5px; line-height: 1.45; text-align: left; padding: 0 6px; }
-.emp-aide b { color: var(--encre); }
-.emp-accueil .erreur-champ { color: var(--urg); font-size: 14.5px; max-width: none; }
-.emp-accueil .emp-message { max-width: 400px; width: 100%; padding: 12px 14px; border-radius: 12px; background: var(--att-t); color: var(--att); font-weight: 600; font-size: 15px; text-align: left; }
-.emp-sq { width: 100%; max-width: 400px; }
-.emp-bienvenue { min-height: 60vh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; text-align: center; }
-.emp-bienvenue h1 { font-size: 28px; font-weight: 750; letter-spacing: -.015em; animation: arrive .5s .25s var(--doux) both; }
-.emp-bienvenue p { color: var(--t2); font-size: 16px; animation: arrive .5s .35s var(--doux) both; }
-
-/* ─── Horaire : collègues, quarts à combler ───────────────────────────── */
-.emp-avec { display: inline-flex; align-items: center; gap: 6px; font-size: 15px; font-weight: 600; opacity: .95; }
-.emp-avec svg.i { width: 16px; height: 16px; }
-.emp-vide { padding: 22px 18px; display: flex; flex-direction: column; gap: 4px; }
-.emp-vide p { color: var(--t2); font-size: 15px; }
-.emp-ouverts .emp-note { padding: 0 16px 10px; color: var(--t2); font-size: 14.5px; }
-.emp-ouvert { display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-top: 1px solid var(--trait); }
-.emp-ouvert .tx { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; align-items: flex-start; }
-.emp-ouvert .tx b { font-size: 16px; }
-.emp-ouvert .tx > span:not(.pst) { font-size: 14px; color: var(--t2); }
-.emp-ouvert .bt { flex: none; min-height: 42px; }
-.emp-motifs { margin-bottom: 4px; flex-wrap: wrap; overflow: visible; }
-
-/* ─── Profil ──────────────────────────────────────────────────────────── */
-.emp-carte-form { padding: 4px 16px 16px; }
-.emp-reglages { padding: 4px 0; }
-.emp-reglages .menu-l { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 56px; padding: 0 16px; background: transparent; border: 0; color: inherit; font-size: 16px; font-weight: 600; text-align: left; }
-.emp-reglages .menu-l > span { flex: 1; }
-.emp-reglages .menu-l svg.ch { color: var(--t4); }
-.emp-reglages .emp-sons { padding: 8px 16px; border-top: 1px solid var(--trait); min-height: 60px; }
+.emp-regles li.ok i { background: var(--ok); border-color: var(--ok); color: var(--surf); }
+.emp-accueil .erreur-champ { color: var(--urg); font-size: 14.5px; }

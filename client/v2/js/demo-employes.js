@@ -78,15 +78,9 @@ export function initialiser(h) {
   ajout(4, 'em_c3', '13:00', '18:00', 'Désencombrement', '', 'brouillon', false);
   ajout(4, 'em_e5', '13:00', '18:00', 'Désencombrement', '', 'brouillon', false);
   ajout(5, '', '08:00', '14:00', 'Déménagement Morin', '310 ch. du Lac', 'publie', false);
-  const ouvert = Q[Q.length - 1];
-  const P = {};
-  for (const q of Q) if (q.date < auj && q.etat === 'publie') {
-    const [a, b] = intervalle(q);
-    const decal = (q.id.charCodeAt(q.id.length - 1) % 3) * 5;
-    P[q.id] = { entree: `${q.date}T${pad(Math.floor((a + decal) / 60))}:${pad((a + decal) % 60)}:00`, sortie: `${q.date}T${pad(Math.floor((b + decal) / 60) % 24)}:${pad((b + decal) % 60)}:00` };
-  }
+  // Aucun pointage ni « Je peux le faire » : l'app des employés ne les offre plus (la paie suit l'horaire)
   D = {
-    emp, Q, P, I: [{ quart: ouvert.id, employe: 'em_e5', etat: 'oui', quand: plusJours(L, -1) + 'T18:02:00' }], C: [
+    emp, Q, P: {}, I: [], C: [
       { id: 'co_0000000001', employe: 'em_c3', du: plusJours(L, 5), au: plusJours(L, 6), motif: 'Mariage de ma sœur', etat: 'demande', quand: plusJours(L, -1) + 'T19:40:00' },
       { id: 'co_0000000002', employe: 'em_e5', du: plusJours(L, 9), au: plusJours(L, 9), motif: 'Examen', etat: 'accepte', quand: plusJours(L, -5) + 'T10:00:00' },
     ],
