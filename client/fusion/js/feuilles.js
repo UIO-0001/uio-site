@@ -73,8 +73,34 @@ export async function demandePaiement({ personne, apres = null }) {
       const canal = () => valeurSeg(corps, 'dp-canal') || canal0;
       const etiquetteApercu = el('span', { class: 'lb', id: 'dp-apercu-l' }, 'Aperçu du message');
       const sujetCourriel = el('div', { class: 'ac-sujet' });
-      const cadreCourriel = el('iframe', { class: 'ac-cadre', sandbox: '', title: 'Aperçu du courriel', loading: 'lazy' });
+      const cadreCourriel = el('div', { class: 'ac-cadre' });
       const apercuCourriel = el('div', { class: 'apercu-courriel', hidden: true }, sujetCourriel, cadreCourriel);
+      // Le courriel tel que le client le verra, dessiné par l'app (aucun HTML injecté)
+      const dessinerCourriel = x => {
+        if (!x) { vider(cadreCourriel); return; }
+        const tete = el('div', { class: 'ac-tete' }, x.commerce);
+        tete.style.background = x.couleur;
+        const bouton = x.carte ? el('span', { class: 'ac-bouton' }, x.carte) : null;
+        if (bouton) bouton.style.background = x.couleur;
+        const ix = x.interac;
+        vider(cadreCourriel, el('div', { class: 'ac-page' },
+          tete,
+          el('div', { class: 'ac-corps' },
+            el('p', null, x.bonjour), el('p', null, x.intro),
+            el('div', { class: 'ac-montant' },
+              el('div', { class: 'ac-lib' }, x.montant_libelle), el('div', { class: 'ac-somme' }, x.montant),
+              x.taxes ? el('div', { class: 'ac-petit' }, x.taxes) : null,
+              x.description ? el('div', { class: 'ac-desc' }, x.description) : null),
+            bouton ? el('div', { class: 'ac-centre' }, bouton, el('div', { class: 'ac-petit' }, x.securise)) : null,
+            ix ? el('div', { class: 'ac-interac' },
+              el('div', { class: 'ac-lib' }, ix.titre),
+              el('div', { class: 'ac-boite' },
+                el('div', null, el('span', null, ix.a), el('b', null, ix.adresse)),
+                el('div', null, el('span', null, ix.ref), el('b', null, ix.reference))),
+              el('div', { class: 'ac-petit' }, ix.note)) : null,
+            el('p', { class: 'ac-question' }, x.question),
+            el('p', null, x.merci, el('br'), el('b', null, x.signature)))));
+      };
       let majCanal = () => {};
       let dernierTexte = '';
       let demandeNo = 0;
@@ -96,7 +122,7 @@ export async function demandePaiement({ personne, apres = null }) {
           apercu.textContent = montant.value.trim() ? 'Montant entre 1,00 $ et 100 000,00 $.' : 'Inscrivez le montant.';
           if (montant.value.trim()) montant.setAttribute('aria-invalid', 'true');
           sujetCourriel.textContent = apercu.textContent;
-          cadreCourriel.srcdoc = '';
+          dessinerCourriel(null);
           vider(piedApercu);
           return;
         }
@@ -106,14 +132,14 @@ export async function demandePaiement({ personne, apres = null }) {
             const r = await envoyer('/portal/espace/fusion/paiement/courriel/apercu', corpsDemande());
             if (no !== demandeNo) return;
             sujetCourriel.textContent = 'Objet : ' + (r.sujet || '');
-            cadreCourriel.srcdoc = r.html || '';
+            dessinerCourriel(r.parties);
             apercuCourriel.classList.remove('charge');
             vider(piedApercu, el('span', null, `De « ${commerce()} » · les réponses du client vous arrivent`));
             montrerErreur(err, '');
           } catch (e) {
             if (no !== demandeNo) return;
             sujetCourriel.textContent = e.code === 'moyens' ? 'Aucun mode de paiement configuré.' : 'Aperçu indisponible.';
-            cadreCourriel.srcdoc = '';
+            dessinerCourriel(null);
             montrerErreur(err, e.message);
           }
           return;
