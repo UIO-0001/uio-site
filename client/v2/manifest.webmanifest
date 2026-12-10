@@ -1,0 +1,26 @@
+{
+  "id": "/client/v2/",
+  "name": "Agence UIO · Espace client (v2)",
+  "short_name": "Mon espace",
+  "description": "Demandes à traiter, clients, paiements, agenda et rapport du mois.",
+  "lang": "fr-CA",
+  "dir": "ltr",
+  "start_url": "/client/v2/",
+  "scope": "/client/v2/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#F4F5F7",
+  "theme_color": "#F4F5F7",
+  "categories": ["business", "productivity"],
+  "prefer_related_applications": false,
+  "related_applications": [{ "platform": "webapp", "url": "https://agenceuio.ca/client/v2/manifest.webmanifest" }],
+  "icons": [
+    { "src": "../../assets/app/icone-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "../../assets/app/icone-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "../../assets/app/icone-masquable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Demandes à traiter", "short_name": "À traiter", "url": "/client/v2/#tableau", "icons": [{ "src": "../../assets/app/icone-192.png", "sizes": "192x192", "type": "image/png" }] },
+    { "name": "Paiements", "short_name": "Paiements", "url": "/client/v2/#paiements", "icons": [{ "src": "../../assets/app/icone-192.png", "sizes": "192x192", "type": "image/png" }] }
+  ]
+}

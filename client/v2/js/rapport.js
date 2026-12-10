@@ -1,0 +1,170 @@
+// Rapport mensuel : l'activité du mois (demandes, soumissions, travaux acceptés, paiements), les
+// demandes par source, l'agent répondeur (appels, hors des heures d'ouverture, urgences, minutes du
+// forfait) et les visites du site (30 derniers jours, lues en différé : jamais bloquantes).
+import { etat } from './etat.js';
+import {
+  el, vider, carte, enteteEcran, squelette, erreurEcran, argent, nombre, pluriel, moisTitre, cleMois, maintenant,
+  jourMois, versDate, duree, SOURCES,
+} from './ui.js';
+import { lire } from './api.js';
+import { chargerCentre, demandes30Jours } from './donnees.js';
+
+const EVENEMENTS = { clic_appel: 'Clics sur « Appeler »', clic_courriel: 'Clics sur « Courriel »', generate_lead: 'Formulaires envoyés' };
+
+export async function afficher(zone, args, vivant) {
+  const demande = /^\d{4}-\d{2}$/.test(args[0] || '') ? args[0] : '';
+  const mois = demande || cleMois(maintenant());
+  vider(zone, enteteEcran('Rapport mensuel', { sous: moisTitre(mois) }),
+    el('div', { class: 'rap-grille' }, el('div', { class: 'pile' }, squelette(5)), el('div', { class: 'pile' }, squelette(4))));
+  const charger = async () => {
+    try {
+      const [m, rap] = await Promise.all([
+        lire('/portal/espace/mois?mois=' + mois),
+        etat.drapeaux.agent ? lire('/portal/rapport?mois=' + mois).catch(() => null) : Promise.resolve(null),
+      ]);
+      if (!vivant()) return;
+      montrer(zone, m, rap, vivant);
+    } catch (e) {
+      if (vivant()) erreurEcran(zone, e, charger);
+    }
+  };
+  await charger();
+}
+
+export const rafraichir = afficher;
+
+function ligneChiffre(n, titre, sous = null, moyen = false) {
+  return el('div', null, el('span', { class: 'lb' }, titre), el('span', { class: 'n num' + (moyen ? ' moyen' : '') }, n),
+    sous ? el('span', { class: 'sd' }, sous) : null);
+}
+
+function navigation(m) {
+  const dispo = (m.mois_disponibles || []).map(x => x.mois).sort();
+  const i = dispo.indexOf(m.mois);
+  const avant = i > 0 ? dispo[i - 1] : null;
+  const apres = i >= 0 && i < dispo.length - 1 ? dispo[i + 1] : null;
+  return el('div', { class: 'mois-nav' },
+    el('button', { type: 'button', class: 'bt', disabled: !avant, on: { click: () => { location.hash = '#rapport/' + avant; } } }, 'Mois précédent'),
+    el('button', { type: 'button', class: 'bt', disabled: !apres, on: { click: () => { location.hash = '#rapport/' + apres; } } }, 'Mois suivant'));
+}
+
+function montrer(zone, m, rap, vivant) {
+  const enCours = m.mois === cleMois(maintenant());
+  const titreMois = moisTitre(m.mois);
+  const prec = m.mois_precedent;
+  const pay = m.paiements || { nombre: 0, total_cents: 0 };
+
+  const activite = carte('Activité du mois', { id: 'ra-activite' }, el('div', { class: 'chiffres-l' },
+    ligneChiffre(nombre(m.demandes || 0), 'Demandes reçues', prec ? `contre ${nombre(prec.demandes || 0)} en ${String(prec.titre || '').toLowerCase()}` : null),
+    ligneChiffre(nombre(m.soumissions || 0), 'Soumissions envoyées'),
+    ligneChiffre(nombre(m.acceptees || 0), 'Travaux acceptés', m.refusees ? pluriel(m.refusees, 'soumission refusée', 'soumissions refusées') : null),
+    ligneChiffre(argent(pay.total_cents), 'Paiements reçus', pluriel(pay.nombre, 'paiement', 'paiements'), true),
+    m.a_recevoir_fin_cents !== undefined && m.a_recevoir_fin_cents !== null
+      ? ligneChiffre(argent(m.a_recevoir_fin_cents), enCours ? 'À recevoir aujourd’hui' : 'À recevoir à la fin du mois', null, true) : null));
+
+  const sources = m.demandes_par_source || m.par_source || {};
+  const cles = ['formulaire', 'chatbot', 'manuel', 'appel', 'texto'].filter(k => sources[k]);
+  const max = Math.max(1, ...cles.map(k => sources[k]));
+  const parSource = carte('Demandes par source', { id: 'ra-sources' }, cles.length
+    ? el('div', { class: 'vis-bloc sans-trait' }, el('div', { class: 'barres' }, cles.map(k => el('div', { class: 'b' },
+      el('span', null, SOURCES[k]),
+      el('i', { class: sources[k] === max ? 'f' : '', style: { '--part': `${Math.max(2, Math.round(sources[k] / max * 100))}%` } }),
+      el('b', { class: 'num' }, nombre(sources[k]))))))
+    : el('p', { class: 'vide' }, 'Aucune demande ce mois-ci.'));
+
+  // Gauche : l'activité et les sources ; droite : l'agent répondeur et les visites (sinon les sources)
+  const gauche = el('div', { class: 'pile' }, activite);
+  const droite = el('div', { class: 'pile' });
+
+  // L'agent répondeur : chiffres de /portal/espace/mois, minutes du forfait de /portal/rapport
+  const ap = m.appels || (rap && rap.appels && rap.appels.disponible !== false ? rap.appels : null);
+  if (ap) {
+    const total = ap.total !== undefined ? ap.total : ap.repondus;
+    const morceaux = [el('div', { class: 'chiffres-l' },
+      ligneChiffre(nombre(total || 0), 'Appels répondus', ap.mois_precedent !== undefined && ap.mois_precedent !== null && typeof ap.mois_precedent === 'number' ? `contre ${nombre(ap.mois_precedent)} le mois précédent` : null),
+      ligneChiffre(nombre(ap.hors_heures || 0), 'Hors des heures d’ouverture', rap && rap.heures_bureau ? `Heures de bureau : ${rap.heures_bureau}` : null),
+      ligneChiffre(nombre(ap.urgences || 0), 'Urgences transférées'),
+      ap.rendez_vous !== undefined ? ligneChiffre(nombre(ap.rendez_vous || 0), 'Rendez-vous pris par l’agent') : null)];
+    const f = rap && rap.forfait;
+    if (f && f.incluses) {
+      const part = Math.min(100, Math.round((f.minutes || 0) / f.incluses * 100));
+      const renouvellement = versDate(f.cycle_au);
+      renouvellement.setDate(renouvellement.getDate() + 1);
+      morceaux.push(el('div', { class: 'forfait' },
+        el('div', { class: 'l1' }, 'Minutes du forfait'),
+        el('div', {
+          class: 'jauge' + (part >= 100 ? ' plein' : ''), role: 'meter', 'aria-valuemin': '0', 'aria-valuemax': String(f.incluses),
+          'aria-valuenow': String(Math.round(f.minutes || 0)), 'aria-label': 'Minutes utilisées',
+        }, el('i', { style: { '--part': `${part}%` } })),
+        el('div', { class: 'l2' }, `${nombre(Math.round(f.minutes || 0))} min sur ${nombre(f.incluses)} · renouvellement le ${jourMois(renouvellement)}`)));
+    }
+    droite.append(carte('L’agent répondeur', { id: 'ra-agent' }, morceaux));
+  }
+
+  const d = etat.drapeaux || {};
+  let visites = null;
+  if (d.visites || d.ga4) {
+    visites = carte('Visites du site', { id: 'ra-visites', droite: el('a', { href: '#site' }, 'Tout voir') }, el('div', { class: 'squelette' }, el('i'), el('i'), el('i')));
+    droite.append(visites);
+  }
+  if (droite.children.length) gauche.append(parSource); else droite.append(parSource);
+
+  vider(zone, enteteEcran('Rapport mensuel', { sous: titreMois, actions: navigation(m) }), el('div', { class: 'rap-grille' }, gauche, droite));
+  if (visites) chargerVisites(visites, vivant);
+}
+
+async function chargerVisites(c, vivant) {
+  let centre = null, demandes = null;
+  try {
+    [centre, demandes] = await Promise.all([chargerCentre(), demandes30Jours().catch(() => null)]);
+  } catch (e) {
+    centre = null;
+  }
+  if (!vivant() || !document.contains(c)) return;
+  const v = centre && centre.visites;
+  if (!v || v.disponible === false) { c.remove(); return; }
+  const t = (v.total && v.total.visites) || 0;
+  const avant = v.avant && v.avant.visites;
+  const corps = [el('div', { class: 'vis-tete' }, el('b', { class: 'num' }, nombre(t)), el('span', null, t > 1 ? 'visites' : 'visite'))];
+  if (avant) {
+    const ecart = Math.round((t - avant) / avant * 100);
+    corps.push(el('p', { class: 'vis-ecart' }, `contre ${nombre(avant)} les 30 jours d’avant `,
+      el('b', { class: ecart < 0 ? 'baisse' : '' }, `(${ecart > 0 ? '+' : ''}${nombre(ecart)} %)`)));
+  }
+  const tuiles = [];
+  for (const e of v.evenements || []) if (EVENEMENTS[e.cle]) tuiles.push([EVENEMENTS[e.cle], nombre(e.nombre)]);
+  if (demandes !== null && t) {
+    const clics = (v.evenements || []).filter(e => e.cle !== 'generate_lead').reduce((s, e) => s + (e.nombre || 0), 0);
+    const taux = Math.min(100, (demandes + clics) / t * 100);
+    tuiles.push(['Visites → contacts', `${taux.toLocaleString('fr-CA', { maximumFractionDigits: 1 })} %`]);
+  }
+  if (v.source === 'ga4' && v.duree_moyenne_s) tuiles.push(['Temps moyen', duree(v.duree_moyenne_s)]);
+  if (tuiles.length) {
+    corps.push(el('div', { class: 'res-grille vis-tuiles' }, tuiles.map(([lb, vl]) => el('div', null, el('div', { class: 'lb' }, lb), el('div', { class: 'vl num moyen' }, vl)))));
+  }
+  const prov = (v.provenance || []).filter(p => p.visites).slice(0, 5);
+  if (prov.length) {
+    const max = Math.max(1, ...prov.map(p => p.visites));
+    corps.push(el('div', { class: 'vis-bloc' }, el('h3', { class: 'petit-titre' }, 'Provenance'),
+      el('div', { class: 'barres' }, prov.map((p, i) => el('div', { class: 'b large' },
+        el('span', { title: p.libelle }, p.libelle),
+        el('i', { class: i === 0 ? 'f' : '', style: { '--part': `${Math.max(2, Math.round(p.visites / max * 100))}%` } }),
+        el('b', { class: 'num' }, nombre(p.visites)))))));
+  }
+  const app = v.appareils || {};
+  const somme = (app.telephone || 0) + (app.ordinateur || 0);
+  if (somme) {
+    const tel = Math.round((app.telephone || 0) / somme * 100);
+    corps.push(el('div', { class: 'vis-bloc' }, el('h3', { class: 'petit-titre' }, 'Appareils'),
+      el('div', { class: 'barres' },
+        el('div', { class: 'b' }, el('span', null, 'Téléphone'), el('i', { class: 'f', style: { '--part': `${Math.max(2, tel)}%` } }), el('b', { class: 'num' }, `${tel} %`)),
+        el('div', { class: 'b' }, el('span', null, 'Ordinateur'), el('i', { style: { '--part': `${Math.max(2, 100 - tel)}%` } }), el('b', { class: 'num' }, `${100 - tel} %`)))));
+  }
+  const pages = (v.pages_populaires || []).slice(0, 5);
+  if (pages.length) {
+    corps.push(el('div', { class: 'vis-bloc' }, el('h3', { class: 'petit-titre' }, 'Pages les plus vues'),
+      el('ul', { class: 'pages-l' }, pages.map(p => el('li', null, el('span', { title: p.chemin || p.titre }, p.titre || p.chemin), el('b', { class: 'num' }, nombre(p.vues)))))));
+  }
+  const tete = c.querySelector('.th');
+  vider(c, tete, ...corps);
+}

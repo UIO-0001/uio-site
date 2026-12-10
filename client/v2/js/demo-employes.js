@@ -1,0 +1,507 @@
+// Démonstration des employés (aucune requête) : les mêmes formes JSON que employes.py du serveur,
+// avec une petite équipe de déménageurs fictive. Partagé par l'espace client (?demo=1) et
+// l'espace employé (employe/?demo=1), chacun avec sa propre copie en mémoire.
+const NOMS = [
+  ['em_a1', 'Samuel Gagnon', 'Chef d’équipe', 2600, 'bleu', '+18195550111'],
+  ['em_b2', 'Olivier Roy', 'Déménageur', 2200, 'vert', '+18195550122'],
+  ['em_c3', 'Félix Bouchard', 'Déménageur', 2200, 'ambre', '+18195550133'],
+  ['em_d4', 'Maxime Côté', 'Chauffeur', 2400, 'violet', '+18195550144'],
+  ['em_e5', 'Jérémie Pelletier', 'Déménageur', 2000, 'rose', '+18195550155'],
+];
+const SEMAINE = { 0: ['07:00-18:00'], 1: ['07:00-18:00'], 2: ['07:00-18:00'], 3: ['07:00-18:00'], 4: ['07:00-18:00'] };
+
+const ENTREPRISE = 'Déménagements Exemple';
+let D = null;
+let horloge = () => new Date(Date.parse('2026-12-07T10:05:00-05:00'));
+
+const pad = n => String(n).padStart(2, '0');
+export const isoJour = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+export function plusJours(iso, n) {
+  const [a, m, j] = iso.split('-').map(Number);
+  const d = new Date(Date.UTC(a, m - 1, j + n));
+  return `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())}`;
+}
+export function lundiDe(iso) {
+  const [a, m, j] = iso.split('-').map(Number);
+  const js = new Date(Date.UTC(a, m - 1, j)).getUTCDay();
+  return plusJours(iso, -((js + 6) % 7));
+}
+const jourSem = iso => { const [a, m, j] = iso.split('-').map(Number); return (new Date(Date.UTC(a, m - 1, j)).getUTCDay() + 6) % 7; };
+const minutes = h => Number(h.slice(0, 2)) * 60 + Number(h.slice(3, 5));
+const intervalle = q => { const a = minutes(q.debut), b = minutes(q.fin); return [a, b > a ? b : b + 1440]; };
+const JOURS = ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi'];
+const MOIS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
+const MOIS_C = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juill.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
+const JOURS_C = ['lun.', 'mar.', 'mer.', 'jeu.', 'ven.', 'sam.', 'dim.'];
+function titreJour(iso) {
+  const [a, m, j] = iso.split('-').map(Number);
+  const d = new Date(Date.UTC(a, m - 1, j));
+  const t = JOURS[d.getUTCDay()];
+  return `${t[0].toUpperCase()}${t.slice(1)} ${j === 1 ? '1er' : j} ${MOIS[m - 1]}`;
+}
+const jourCourt = iso => { const [, m, j] = iso.split('-').map(Number); return `${JOURS_C[jourSem(iso)]} ${j} ${MOIS_C[m - 1]}`; };
+const heureTexte = h => `${Number(h.slice(0, 2))} h${h.slice(3) === '00' ? '' : ' ' + h.slice(3)}`;
+let compteur = 100;
+const id = p => `${p}_${(compteur++).toString(16).padStart(10, '0')}`;
+const erreur = (statut, error, code) => ({ __erreur: true, statut, error, code });
+const quandIso = () => { const d = horloge(); return `${isoJour(d)}T${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`; };
+
+export function initialiser(h) {
+  if (h) horloge = h;
+  const auj = isoJour(horloge());
+  const L = lundiDe(auj);
+  const COMPTES = ['actif', 'actif', 'invite', 'actif', 'aucun'];
+  const emp = NOMS.map(([i, nom, poste, taux, couleur, tel], k) => ({
+    id: i, nom, poste, taux_cents: taux, couleur, telephone: tel, courriel: k === 0 ? 'samuel.g@exemple.ca' : '', actif: true,
+    compte: COMPTES[k], acces: COMPTES[k] !== 'aucun', invite_le: COMPTES[k] === 'aucun' ? '' : COMPTES[k] === 'invite' ? plusJours(auj, -2) + 'T16:20:00' : plusJours(L, -12) + 'T16:20:00',
+    compte_le: COMPTES[k] === 'actif' ? plusJours(L, -11 + k) + 'T19:05:00' : '',
+    dispos: k === 4 ? { 4: ['12:00-20:00'], 5: ['07:00-18:00'], 6: ['07:00-18:00'] } : k === 3 ? { ...SEMAINE, 5: ['08:00-16:00'] } : { ...SEMAINE },
+  }));
+  const Q = [];
+  const ajout = (j, e, debut, fin, travail, adresse, etat = 'publie', confirme = true, pause = 30) => Q.push({
+    id: id('qu'), employe: e, date: plusJours(L, j), debut, fin, pause, travail, adresse, note: '', etat,
+    publie_le: etat === 'publie' ? plusJours(L, -3) + 'T15:00:00' : '', confirme_le: confirme && etat === 'publie' ? plusJours(L, -2) + 'T08:12:00' : '',
+  });
+  // Semaine passée (pour la paie)
+  for (let j = -7; j < -2; j++) for (const e of ['em_a1', 'em_b2', 'em_c3', 'em_d4']) ajout(j, e, '08:00', j === -3 && e === 'em_a1' ? '19:00' : '16:30', 'Déménagements', '', 'publie', true);
+  ajout(-3, 'em_e5', '12:00', '20:00', 'Débarras garage', '', 'publie', true);
+  // Cette semaine
+  ajout(0, 'em_a1', '08:00', '16:00', 'Déménagement Tremblay', '45 rue Laurier', 'publie', true);
+  ajout(0, 'em_b2', '08:00', '16:00', 'Déménagement Tremblay', '45 rue Laurier', 'publie', true);
+  ajout(0, 'em_d4', '08:00', '16:00', 'Déménagement Tremblay', '45 rue Laurier', 'publie', true);
+  ajout(1, 'em_a1', '07:30', '15:30', 'Déménagement Lefebvre', '1200 boul. des Érables', 'publie', true);
+  ajout(1, 'em_c3', '07:30', '15:30', 'Déménagement Lefebvre', '1200 boul. des Érables', 'publie', false);
+  ajout(2, 'em_b2', '09:00', '13:00', 'Petite livraison', '', 'publie', true, 0);
+  ajout(3, 'em_a1', '08:00', '17:00', 'Déménagement Bédard', '88 rue Principale', 'publie', true);
+  ajout(3, 'em_b2', '08:00', '17:00', 'Déménagement Bédard', '88 rue Principale', 'publie', false);
+  ajout(3, 'em_d4', '08:00', '17:00', 'Déménagement Bédard', '88 rue Principale', 'publie', true);
+  ajout(4, 'em_c3', '13:00', '18:00', 'Désencombrement', '', 'brouillon', false);
+  ajout(4, 'em_e5', '13:00', '18:00', 'Désencombrement', '', 'brouillon', false);
+  ajout(5, '', '08:00', '14:00', 'Déménagement Morin', '310 ch. du Lac', 'publie', false);
+  const ouvert = Q[Q.length - 1];
+  const P = {};
+  for (const q of Q) if (q.date < auj && q.etat === 'publie') {
+    const [a, b] = intervalle(q);
+    const decal = (q.id.charCodeAt(q.id.length - 1) % 3) * 5;
+    P[q.id] = { entree: `${q.date}T${pad(Math.floor((a + decal) / 60))}:${pad((a + decal) % 60)}:00`, sortie: `${q.date}T${pad(Math.floor((b + decal) / 60) % 24)}:${pad((b + decal) % 60)}:00` };
+  }
+  D = {
+    emp, Q, P, I: [{ quart: ouvert.id, employe: 'em_e5', etat: 'oui', quand: plusJours(L, -1) + 'T18:02:00' }], C: [
+      { id: 'co_0000000001', employe: 'em_c3', du: plusJours(L, 5), au: plusJours(L, 6), motif: 'Mariage de ma sœur', etat: 'demande', quand: plusJours(L, -1) + 'T19:40:00' },
+      { id: 'co_0000000002', employe: 'em_e5', du: plusJours(L, 9), au: plusJours(L, 9), motif: 'Examen', etat: 'accepte', quand: plusJours(L, -5) + 'T10:00:00' },
+    ],
+  };
+}
+
+const actifs = () => D.emp.filter(e => e.actif);
+const parId = i => actifs().find(e => e.id === i);
+const enConge = (eid, iso) => D.C.some(c => c.employe === eid && c.etat === 'accepte' && c.du <= iso && iso <= c.au);
+const congeDemande = (eid, iso) => D.C.some(c => c.employe === eid && c.etat === 'demande' && c.du <= iso && iso <= c.au);
+function couvre(dispos, iso, a = null, b = null) {
+  if (!dispos) return true;
+  const plages = dispos[jourSem(iso)] || [];
+  if (!plages.length) return false;
+  if (a === null) return true;
+  return plages.some(p => minutes(p.slice(0, 5)) <= a && Math.min(b, 1440) <= (p.slice(6) === '24:00' ? 1440 : minutes(p.slice(6))));
+}
+function chevauche(eid, iso, a, b, sauf = '') {
+  return D.Q.find(q => {
+    if (q.employe !== eid || q.id === sauf || q.etat === 'retire') return false;
+    const ecart = (Date.parse(q.date) - Date.parse(iso)) / 60000;
+    if (Math.abs(ecart) > 1440) return false;
+    const [x, y] = intervalle(q);
+    return x + ecart < b && a < y + ecart;
+  });
+}
+function duree(q) {
+  const p = D.P[q.id];
+  if (p && p.entree && p.sortie) {
+    const m = Math.round((Date.parse(p.sortie) - Date.parse(p.entree)) / 60000);
+    if (m > 0) return [Math.max(0, m - (q.pause || 0)), 'pointe'];
+  }
+  const [a, b] = intervalle(q);
+  return [Math.max(0, b - a - (q.pause || 0)), 'prevu'];
+}
+function vueQuart(q) {
+  const [m, s] = duree(q);
+  const [, b] = intervalle(q);
+  const p = D.P[q.id] || {};
+  return { ...q, nuit: b > 1440, minutes: m, source: s, entree: p.entree || '', sortie: p.sortie || '' };
+}
+const quarts = () => D.Q.filter(q => q.etat !== 'retire');
+function journee(iso, besoin = 0, a = null, b = null) {
+  const du = quarts().filter(q => q.date === iso);
+  const places = [], libres = [], indispos = [];
+  for (const e of [...actifs()].sort((x, y) => x.nom.localeCompare(y.nom))) {
+    if (enConge(e.id, iso)) indispos.push({ id: e.id, nom: e.nom, raison: 'conge' });
+    else if (a !== null) {
+      if (chevauche(e.id, iso, a, b)) places.push({ id: e.id, nom: e.nom });
+      else if (couvre(e.dispos, iso, a, b)) libres.push({ id: e.id, nom: e.nom, poste: e.poste, precise: !!e.dispos });
+      else indispos.push({ id: e.id, nom: e.nom, raison: 'dispos' });
+    } else if (du.some(q => q.employe === e.id)) places.push({ id: e.id, nom: e.nom });
+    else if (couvre(e.dispos, iso)) libres.push({ id: e.id, nom: e.nom, poste: e.poste, precise: !!e.dispos });
+    else indispos.push({ id: e.id, nom: e.nom, raison: 'dispos' });
+  }
+  const r = { date: iso, titre: titreJour(iso), equipe: actifs().length, places, libres, indisponibles: indispos, a_combler: du.filter(q => !q.employe).length, quarts: du.length };
+  if (besoin) Object.assign(r, { besoin, possible: libres.length >= besoin, manque: Math.max(0, besoin - libres.length) });
+  return r;
+}
+function texteHoraire(e, L) {
+  const isos = Array.from({ length: 7 }, (_, i) => plusJours(L, i));
+  const siens = quarts().filter(q => q.employe === e.id && isos.includes(q.date) && q.etat === 'publie').sort((x, y) => (x.date + x.debut < y.date + y.debut ? -1 : 1));
+  const l = [`${ENTREPRISE} - votre horaire, semaine du ${jourCourt(L)} :`];
+  for (const q of siens) l.push(`${jourCourt(q.date)} : ${heureTexte(q.debut)} à ${heureTexte(q.fin)}${q.travail ? ` (${q.travail})` : ''}`);
+  if (!siens.length) l.push('Aucun quart cette semaine.');
+  l.push('Détails et confirmation : https://agenceuio.ca/client/v2/employe/');
+  return l.join('\n');
+}
+const envoi = (e, texte) => ({ employe: e.id, nom: e.nom, envoi: 'messages_patron', texte, sms_url: e.telephone ? `sms:${e.telephone}?&body=${encodeURIComponent(texte)}` : null });
+
+// ─── Espace client ───────────────────────────────────────────────────────
+export function repondre(methode, chemin, corps, q) {
+  if (!D) initialiser();
+  if (methode === 'GET') {
+    if (chemin === '/portal/espace/employes') {
+      const L = lundiDe(q.get('semaine') || isoJour(horloge()));
+      const isos = Array.from({ length: 7 }, (_, i) => plusJours(L, i));
+      const sem = quarts().filter(x => isos.includes(x.date)).map(vueQuart).sort((a, b) => (a.date + a.debut < b.date + b.debut ? -1 : 1));
+      const min = {};
+      for (const x of sem) if (x.employe) min[x.employe] = (min[x.employe] || 0) + x.minutes;
+      for (const x of sem) if (!x.employe) x.interesses = D.I.filter(i => i.quart === x.id && i.etat === 'oui' && parId(i.employe)).map(i => ({ id: i.employe, nom: parId(i.employe).nom }));
+      const cout = paie(L, isos[6], true).total;
+      const assignes = sem.filter(x => x.employe);
+      return {
+        resume: {
+          minutes: cout.minutes, minutes_sup: cout.minutes_sup, cout_cents: cout.brut_cents, a_combler: sem.filter(x => !x.employe).length,
+          publies: assignes.filter(x => x.etat === 'publie').length, confirmes: assignes.filter(x => x.etat === 'publie' && x.confirme_le).length,
+        },
+        semaine: L, jours: isos.map(i => journee(i)), quarts: sem, a_publier: sem.filter(x => x.etat === 'brouillon').length,
+        employes: [...actifs()].sort((a, b) => a.nom.localeCompare(b.nom)).map(e => ({ ...e, minutes_semaine: min[e.id] || 0 })),
+        conges: D.C.filter(c => c.etat === 'demande' || (c.etat !== 'retire' && c.au >= L && c.du <= isos[6])), textos: false,
+        lien_app: 'https://agenceuio.ca/client/v2/employe/',
+      };
+    }
+    if (chemin === '/portal/espace/employes/journee') {
+      const iso = q.get('date');
+      if (!iso) return erreur(400, 'Choisissez une date.', 'refus');
+      const besoin = Number(q.get('besoin')) || 0;
+      if (q.get('debut') && q.get('fin')) { const [a, b] = intervalle({ debut: q.get('debut'), fin: q.get('fin') }); return journee(iso, besoin, a, b); }
+      return journee(iso, besoin);
+    }
+    if (chemin === '/portal/espace/employes/paie') return paie(q.get('du'), q.get('au'));
+    return erreur(404, 'Introuvable.', 'introuvable');
+  }
+  return repondrePost(chemin, corps || {});
+}
+
+function paie(du, au, brouillons = false) {
+  const lignes = {};
+  for (const x of quarts()) {
+    if (!(x.etat === 'publie' || (brouillons && x.etat === 'brouillon')) || !x.employe || x.date < du || x.date > au) continue;
+    const e = D.emp.find(y => y.id === x.employe);
+    const [m, s] = duree(x);
+    const l = lignes[e.id] || (lignes[e.id] = { employe: e.id, nom: e.nom, poste: e.poste, taux_cents: e.taux_cents, quarts: 0, pointes: 0, sem: {} });
+    l.quarts += 1; l.pointes += s === 'pointe' ? 1 : 0;
+    const L = lundiDe(x.date); l.sem[L] = (l.sem[L] || 0) + m;
+  }
+  const total = { minutes: 0, minutes_sup: 0, brut_cents: 0 };
+  const sortie = Object.values(lignes).map(l => {
+    const n = Object.values(l.sem).reduce((s, m) => s + Math.min(m, 2400), 0);
+    const sup = Object.values(l.sem).reduce((s, m) => s + Math.max(0, m - 2400), 0);
+    const brut = Math.round(l.taux_cents * n / 60 + l.taux_cents * 1.5 * sup / 60);
+    delete l.sem;
+    total.minutes += n + sup; total.minutes_sup += sup; total.brut_cents += brut;
+    return { ...l, minutes: n + sup, minutes_sup: sup, brut_cents: brut };
+  }).sort((a, b) => a.nom.localeCompare(b.nom));
+  return { du, au, employes: sortie, total };
+}
+
+function repondrePost(chemin, c) {
+  switch (chemin) {
+    case '/portal/espace/employe': {
+      if (!String(c.nom || '').trim()) return erreur(400, 'Écrivez le nom de l’employé.', 'refus');
+      const ancien = c.id ? D.emp.find(e => e.id === c.id && e.actif) : null;
+      if (c.id && !ancien) return erreur(404, 'Cet employé est introuvable.', 'introuvable');
+      const chiffres = String(c.telephone || '').replace(/\D/g, '');
+      if (chiffres && !(chiffres.length === 10 || (chiffres.length === 11 && chiffres[0] === '1'))) return erreur(400, 'Ce numéro de téléphone n’est pas valide.', 'refus');
+      const tel = chiffres ? '+' + (chiffres.length === 10 ? '1' + chiffres : chiffres) : '';
+      if (tel && actifs().some(y => y.telephone === tel && y !== ancien)) return erreur(400, 'Ce cellulaire est déjà celui d’un autre employé.', 'refus');
+      const e = Object.assign(ancien || { id: id('em'), actif: true, acces: false, compte: 'aucun', invite_le: '', compte_le: '', couleur: ['bleu', 'vert', 'ambre', 'violet', 'rose', 'turquoise', 'orange', 'gris'][D.emp.length % 8], dispos: null }, {
+        nom: c.nom.trim(), telephone: tel, courriel: c.courriel || '', poste: c.poste || '', taux_cents: Number(c.taux_cents) || 0,
+      });
+      if ('dispos' in c) e.dispos = c.dispos;
+      if (!ancien) D.emp.push(e);
+      return { ok: true, employe: e };
+    }
+    case '/portal/espace/employe/retirer': {
+      const e = parId(c.id);
+      if (!e) return erreur(404, 'Cet employé est introuvable.', 'introuvable');
+      e.actif = false; e.acces = false;
+      const auj = isoJour(horloge());
+      let n = 0;
+      for (const x of D.Q) if (x.employe === e.id && x.date >= auj && x.etat !== 'retire') { x.etat = 'retire'; n++; }
+      return { ok: true, quarts_retires: n };
+    }
+    case '/portal/espace/employe/invitation': {
+      const e = parId(c.id);
+      if (!e) return erreur(404, 'Cet employé est introuvable.', 'introuvable');
+      e.acces = true;
+      if (e.compte === 'aucun' || e.compte === 'coupe') e.compte = e.compte_le ? 'actif' : 'invite';
+      if (!e.invite_le || c.nouveau === '1' || e.compte === 'invite') e.invite_le = quandIso();
+      const lien = 'https://agenceuio.ca/client/v2/employe/?demo=1#invitation=demo-invitation-employe-' + e.id.slice(3) + (c.nouveau === '1' ? '-' + (compteur++) : '');
+      const texte = e.compte === 'actif'
+        ? `${ENTREPRISE} : voici un lien pour choisir un nouveau mot de passe (valable 7 jours).\n${lien}`
+        : `${ENTREPRISE} vous invite à créer votre compte pour voir votre horaire et demander vos congés. Ouvrez ce lien sur votre téléphone (valable 7 jours) :\n${lien}`;
+      const r = envoi(e, texte);
+      if (c.envoyer !== '1') r.envoi = 'aucun';
+      return { ok: true, lien, expire: new Date(horloge().getTime() + 7 * 864e5).toISOString(), compte: e.compte, employe: e, ...r };
+    }
+    case '/portal/espace/employe/acces/couper': {
+      const e = parId(c.id);
+      if (!e) return erreur(404, 'Cet employé est introuvable.', 'introuvable');
+      e.acces = false;
+      e.compte = 'coupe';
+      return { ok: true };
+    }
+    case '/portal/espace/quart/attribuer': {
+      const x = quarts().find(y => y.id === c.id);
+      if (!x) return erreur(404, 'Ce quart est introuvable.', 'introuvable');
+      if (x.employe) return erreur(400, 'Ce quart a déjà un employé.', 'refus');
+      const e = parId(c.employe);
+      if (!e) return erreur(404, 'Cet employé est introuvable.', 'introuvable');
+      if (enConge(e.id, x.date)) return erreur(400, 'Cet employé est en congé ce jour-là.', 'refus');
+      const [a, b] = intervalle(x);
+      const autre = chevauche(e.id, x.date, a, b, x.id);
+      if (autre) return erreur(400, `Cet employé travaille déjà de ${heureTexte(autre.debut)} à ${heureTexte(autre.fin)} ce jour-là.`, 'refus');
+      x.employe = e.id;
+      x.confirme_le = '';
+      if (x.etat === 'publie') x.publie_le = quandIso();
+      const texte = `${ENTREPRISE} : le quart du ${jourCourt(x.date)}, ${heureTexte(x.debut)} à ${heureTexte(x.fin)}${x.travail ? ` (${x.travail})` : ''}, est à vous. Détails et confirmation : https://agenceuio.ca/client/v2/employe/`;
+      return { ok: true, quart: vueQuart(x), envoi: x.etat === 'publie' ? envoi(e, texte) : null };
+    }
+    case '/portal/espace/quart': {
+      const ancien = c.id ? quarts().find(x => x.id === c.id) : null;
+      if (c.id && !ancien) return erreur(404, 'Ce quart est introuvable.', 'introuvable');
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(c.date || '')) return erreur(400, 'Choisissez une date.', 'refus');
+      if (!/^\d{2}:\d{2}$/.test(c.debut || '') || !/^\d{2}:\d{2}$/.test(c.fin || '')) return erreur(400, 'Choisissez l’heure de début et de fin.', 'refus');
+      const [a, b] = intervalle(c);
+      const pause = Number(c.pause) || 0;
+      if (b - a - pause < 15) return erreur(400, 'Le quart doit durer au moins 15 minutes, pause comprise.', 'refus');
+      if (c.employe) {
+        if (!parId(c.employe)) return erreur(404, 'Cet employé est introuvable.', 'introuvable');
+        if (enConge(c.employe, c.date)) return erreur(400, 'Cet employé est en congé ce jour-là.', 'refus');
+        const autre = chevauche(c.employe, c.date, a, b, ancien ? ancien.id : '');
+        if (autre) return erreur(400, `Cet employé travaille déjà de ${heureTexte(autre.debut)} à ${heureTexte(autre.fin)} ce jour-là.`, 'refus');
+      }
+      const champs = { employe: c.employe || '', date: c.date, debut: c.debut, fin: c.fin, pause, travail: c.travail || '', adresse: c.adresse || '', note: c.note || '' };
+      const change = !ancien || ['employe', 'date', 'debut', 'fin', 'pause', 'travail', 'adresse'].some(k => String(ancien[k]) !== String(champs[k]));
+      const x = ancien || { id: id('qu'), publie_le: '', confirme_le: '' };
+      Object.assign(x, champs, { etat: change ? 'brouillon' : x.etat, confirme_le: change ? '' : x.confirme_le });
+      if (!ancien) D.Q.push(x);
+      const e = c.employe ? parId(c.employe) : null;
+      const avert = e && !couvre(e.dispos, c.date, a, b) ? [`${e.nom} n’a pas indiqué être disponible à ce moment.`] : [];
+      return { ok: true, quart: vueQuart(x), avertissements: avert };
+    }
+    case '/portal/espace/quart/retirer': {
+      const x = quarts().find(y => y.id === c.id);
+      if (!x) return erreur(404, 'Ce quart est introuvable.', 'introuvable');
+      const publie = x.etat === 'publie';
+      x.etat = 'retire';
+      const e = publie && x.employe ? parId(x.employe) : null;
+      const texte = e ? `${ENTREPRISE} : votre quart du ${jourCourt(x.date)}, ${heureTexte(x.debut)} à ${heureTexte(x.fin)}, est annulé.` : '';
+      return { ok: true, prevenir: e ? { texte, sms_url: `sms:${e.telephone}?&body=${encodeURIComponent(texte)}` } : null };
+    }
+    case '/portal/espace/quarts/copier': {
+      const de = lundiDe(c.de), vers = lundiDe(c.vers);
+      const ecart = Math.round((Date.parse(vers) - Date.parse(de)) / 864e5);
+      let copies = 0, sautes = 0;
+      for (const x of quarts().filter(y => y.date >= de && y.date <= plusJours(de, 6))) {
+        const iso = plusJours(x.date, ecart);
+        const [a, b] = intervalle(x);
+        const eid = parId(x.employe) ? x.employe : '';
+        if (eid && (enConge(eid, iso) || chevauche(eid, iso, a, b))) { sautes++; continue; }
+        D.Q.push({ ...x, id: id('qu'), employe: eid, date: iso, etat: 'brouillon', publie_le: '', confirme_le: '' });
+        copies++;
+      }
+      return { ok: true, copies, sautes };
+    }
+    case '/portal/espace/quarts/publier': {
+      const L = lundiDe(c.semaine);
+      const isos = Array.from({ length: 7 }, (_, i) => plusJours(L, i));
+      const a = quarts().filter(x => isos.includes(x.date) && x.etat === 'brouillon');
+      if (!a.length) return erreur(400, 'Aucun changement à envoyer pour cette semaine.', 'refus');
+      const touches = new Set();
+      for (const x of a) { x.etat = 'publie'; x.publie_le = quandIso(); if (x.employe) touches.add(x.employe); }
+      const envois = [...touches].map(parId).filter(Boolean).sort((x, y) => x.nom.localeCompare(y.nom)).map(e => envoi(e, texteHoraire(e, L)));
+      return { ok: true, publies: a.length, a_combler: a.filter(x => !x.employe).length, envois };
+    }
+    case '/portal/espace/conge/decider': {
+      const x = D.C.find(y => y.id === c.id);
+      if (!x) return erreur(404, 'Cette demande de congé est introuvable.', 'introuvable');
+      x.etat = c.decision;
+      return { ok: true, quarts_a_revoir: c.decision === 'accepte' ? quarts().filter(y => y.employe === x.employe && x.du <= y.date && y.date <= x.au).map(vueQuart) : [] };
+    }
+    default: return erreur(404, 'Introuvable.', 'introuvable');
+  }
+}
+
+// ─── Espace employé (Olivier Roy, ou l'employé dont la démo a ouvert le lien) ───
+export const EMPLOYE_DEMO = 'em_b2';
+const MOTS_FACILES = ['12345678', '123456789', '87654321', '11111111', '00000000', 'abcd1234', 'abcdefgh', 'password', 'motdepasse', 'azertyui', 'qwertyui', 'bonjour1', 'soleil12', 'iloveyou'];
+function problemeMdp(mdp, tel) {
+  mdp = String(mdp || '');
+  if (mdp.length < 8) return 'Le mot de passe doit avoir au moins 8 caractères.';
+  if (new Set(mdp).size < 4) return 'Ce mot de passe est trop simple : mélangez plus de caractères.';
+  if (MOTS_FACILES.some(m => mdp.toLowerCase().includes(m))) return 'Ce mot de passe est trop facile à deviner.';
+  const ch = String(tel || '').replace(/\D/g, '').slice(-7);
+  if (ch.length === 7 && mdp.replace(/\D/g, '').includes(ch)) return 'Le mot de passe ne doit pas contenir votre numéro de cellulaire.';
+  return '';
+}
+function versTel(t) {
+  const c = String(t || '').replace(/\D/g, '');
+  if (!c) return '';
+  if (c.length === 10) return '+1' + c;
+  if (c.length === 11 && c[0] === '1') return '+' + c;
+  return null;
+}
+const profilDe = e => ({ nom: e.nom, telephone: e.telephone, courriel: e.courriel || '', poste: e.poste });
+function avecQui(q) {
+  const [a, b] = intervalle(q);
+  return [...new Set(quarts().filter(x => x.id !== q.id && x.etat === 'publie' && x.employe && x.employe !== q.employe && x.date === q.date && (() => { const [c, d] = intervalle(x); return c < b && a < d; })())
+    .map(x => (parId(x.employe) || { nom: '' }).nom.split(' ')[0]).filter(Boolean))].sort();
+}
+function aCombler(e) {
+  const t = horloge().getTime();
+  const fin = plusJours(isoJour(horloge()), 35);
+  return quarts().filter(q => {
+    if (q.etat !== 'publie' || q.employe || q.date > fin) return false;
+    const [a0] = intervalle(q);
+    const [an, mo, jo] = q.date.split('-').map(Number);
+    if (new Date(an, mo - 1, jo).getTime() + a0 * 60000 <= t) return false;
+    const [a, b] = intervalle(q);
+    return !enConge(e.id, q.date) && !congeDemande(e.id, q.date) && !chevauche(e.id, q.date, a, b);
+  }).map(q => ({ ...vueQuart(q), interesse: D.I.some(i => i.quart === q.id && i.employe === e.id && i.etat === 'oui') }))
+    .sort((x, y) => (x.date + x.debut < y.date + y.debut ? -1 : 1));
+}
+function session(e) {
+  return { ok: true, jeton: 'demo', expire: new Date(horloge().getTime() + 90 * 864e5).toISOString(), entreprise: ENTREPRISE, client: 'demo',
+    employe: { id: e.id, nom: e.nom, poste: e.poste, couleur: e.couleur, dispos: e.dispos }, profil: profilDe(e) };
+}
+function invite(c) {
+  const m = /^demo-invitation-employe-([0-9a-z]{2,12})/.exec(String(c.invitation || ''));
+  const e = m ? parId('em_' + m[1]) : null;
+  return e && !(D.utilisees || []).includes(c.invitation) ? e : null;
+}
+
+export function repondreEmploye(methode, chemin, corps) {
+  if (!D) initialiser();
+  const c = corps || {};
+  if (chemin === '/portal/employe/invitation') {
+    const x = invite(c);
+    if (!x) return erreur(401, 'Ce lien a déjà servi ou a été remplacé. Connectez-vous avec votre mot de passe, ou demandez un nouveau lien à votre employeur.', 'invitation');
+    return { ok: true, entreprise: ENTREPRISE, client: 'demo', compte: x.compte === 'actif', profil: profilDe(x) };
+  }
+  if (chemin === '/portal/employe/compte') {
+    const x = invite(c);
+    if (!x) return erreur(401, 'Ce lien a déjà servi ou a été remplacé. Connectez-vous avec votre mot de passe, ou demandez un nouveau lien à votre employeur.', 'invitation');
+    const nouveau = x.compte !== 'actif';
+    if (nouveau) {
+      const tel = versTel(c.telephone);
+      if (tel === null) return erreur(400, 'Ce numéro de cellulaire n’est pas valide.', 'refus');
+      const courriel = String(c.courriel || '').trim().toLowerCase();
+      if (courriel && !/^[^@\s]+@[^@\s]+\.[a-z]{2,}$/.test(courriel)) return erreur(400, 'Ce courriel n’est pas valide.', 'refus');
+      if (!tel && !courriel) return erreur(400, 'Écrivez votre cellulaire ou votre courriel : il servira à vous connecter.', 'refus');
+      const p = problemeMdp(c.mot_de_passe, tel);
+      if (p) return erreur(400, p, 'refus');
+      Object.assign(x, { nom: String(c.nom || '').trim() || x.nom, telephone: tel, courriel });
+    } else {
+      const p = problemeMdp(c.mot_de_passe, x.telephone);
+      if (p) return erreur(400, p, 'refus');
+    }
+    x.mdp = c.mot_de_passe;
+    x.compte = 'actif';
+    x.acces = true;
+    x.compte_le = quandIso();
+    (D.utilisees ||= []).push(c.invitation);
+    D.moi = x.id;
+    return session(x);
+  }
+  if (chemin === '/portal/employe/connexion') {
+    const brut = String(c.identifiant || '').trim();
+    if (!brut || !c.mot_de_passe) return erreur(400, 'Écrivez votre courriel ou votre cellulaire, et votre mot de passe.', 'champs');
+    const tel = brut.includes('@') ? '' : versTel(brut);
+    const x = actifs().find(y => y.compte === 'actif' && ((tel && y.telephone === tel) || (brut.includes('@') && y.courriel === brut.toLowerCase())));
+    const bon = x && (x.mdp ? x.mdp === c.mot_de_passe : String(c.mot_de_passe).length >= 8);
+    if (!bon) return erreur(401, 'Courriel, cellulaire ou mot de passe incorrect.', 'identifiants');
+    D.moi = x.id;
+    return session(x);
+  }
+  const e = parId(D.moi || EMPLOYE_DEMO);
+  if (!e) return erreur(401, 'Votre accès a été retiré ou a expiré. Demandez un nouveau lien à votre employeur.', 'jeton');
+  if (methode === 'GET' && chemin === '/portal/employe/moi') {
+    const auj = isoJour(horloge());
+    const siens = quarts().filter(q => q.employe === e.id && q.etat === 'publie' && q.date >= plusJours(auj, -7) && q.date <= plusJours(auj, 35)).map(q => ({ ...vueQuart(q), avec: avecQui(q) })).sort((a, b) => (a.date + a.debut < b.date + b.debut ? -1 : 1));
+    const L = lundiDe(auj);
+    return {
+      employe: { id: e.id, nom: e.nom, poste: e.poste, couleur: e.couleur, dispos: e.dispos }, entreprise: ENTREPRISE, client: 'demo', profil: profilDe(e),
+      quarts: siens, a_combler: aCombler(e),
+      conges: D.C.filter(x => x.employe === e.id && x.etat !== 'retire'),
+      minutes_semaine: siens.filter(q => q.date >= L && q.date <= plusJours(L, 6)).reduce((s, q) => s + q.minutes, 0), lu_le: quandIso(),
+    };
+  }
+  const q = quarts().find(x => x.id === (c.id || c.quart) && x.employe === e.id && x.etat === 'publie');
+  switch (chemin) {
+    case '/portal/employe/quart/confirmer':
+      if (!q) return erreur(400, 'Ce quart n’est plus à votre horaire.', 'refus');
+      q.confirme_le = q.confirme_le || quandIso();
+      return { ok: true, quart: vueQuart(q) };
+    case '/portal/employe/pointer': {
+      if (!q) return erreur(400, 'Ce quart n’est plus à votre horaire.', 'refus');
+      const p = D.P[q.id] || (D.P[q.id] = { entree: '', sortie: '' });
+      if (c.sens === 'entree' && p.entree) return erreur(400, 'Votre arrivée est déjà notée.', 'refus');
+      if (c.sens === 'sortie' && !p.entree) return erreur(400, 'Notez d’abord votre arrivée.', 'refus');
+      p[c.sens] = quandIso();
+      return { ok: true, quart: vueQuart(q) };
+    }
+    case '/portal/employe/dispos': e.dispos = c.dispos || {}; return { ok: true, dispos: e.dispos };
+    case '/portal/employe/conge': {
+      if (!c.du) return erreur(400, 'Choisissez une date.', 'refus');
+      if ((c.au || c.du) < c.du || c.du < isoJour(horloge())) return erreur(400, 'Choisissez des dates à venir, 60 jours au plus.', 'refus');
+      const x = { id: id('co'), employe: e.id, du: c.du, au: c.au || c.du, motif: c.motif || '', etat: 'demande', quand: quandIso() };
+      D.C.push(x);
+      return { ok: true, conge: x };
+    }
+    case '/portal/employe/conge/retirer': {
+      const x = D.C.find(y => y.id === c.id && y.employe === e.id && y.etat === 'demande');
+      if (!x) return erreur(400, 'Cette demande ne peut plus être retirée.', 'refus');
+      x.etat = 'retire';
+      return { ok: true };
+    }
+    case '/portal/employe/profil': {
+      const tel = versTel(c.telephone);
+      if (tel === null) return erreur(400, 'Ce numéro de cellulaire n’est pas valide.', 'refus');
+      const courriel = String(c.courriel || '').trim().toLowerCase();
+      if (!tel && !courriel) return erreur(400, 'Écrivez votre cellulaire ou votre courriel : il servira à vous connecter.', 'refus');
+      if (tel && actifs().some(y => y !== e && y.telephone === tel)) return erreur(400, 'Ce cellulaire est déjà celui d’un autre employé.', 'refus');
+      Object.assign(e, { nom: String(c.nom || '').trim() || e.nom, telephone: tel, courriel });
+      return { ok: true, profil: profilDe(e) };
+    }
+    case '/portal/employe/mot-de-passe': {
+      const p = problemeMdp(c.nouveau, e.telephone);
+      if (p) return erreur(400, p, 'refus');
+      if (e.mdp && e.mdp !== c.actuel) return erreur(400, 'Le mot de passe actuel n’est pas le bon.', 'refus');
+      e.mdp = c.nouveau;
+      return { ok: true, jeton: 'demo', expire: new Date(horloge().getTime() + 90 * 864e5).toISOString() };
+    }
+    case '/portal/employe/interet': {
+      const x = quarts().find(y => y.id === c.quart && y.etat === 'publie' && !y.employe);
+      if (!x) return erreur(400, 'Ce quart n’est plus à combler.', 'refus');
+      const oui = c.oui !== false;
+      if (oui && (enConge(e.id, x.date) || congeDemande(e.id, x.date))) return erreur(400, enConge(e.id, x.date) ? 'Vous êtes en congé ce jour-là.' : 'Vous avez demandé congé ce jour-là.', 'refus');
+      D.I = D.I.filter(i => !(i.quart === x.id && i.employe === e.id));
+      D.I.push({ quart: x.id, employe: e.id, etat: oui ? 'oui' : 'non', quand: quandIso() });
+      return { ok: true, interesse: oui };
+    }
+    default: return erreur(404, 'Introuvable.', 'introuvable');
+  }
+}
