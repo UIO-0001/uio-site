@@ -65,7 +65,7 @@
 .emp-date { width: 38px; flex: none; display: flex; flex-direction: column; align-items: center; gap: 1px; line-height: 1.15; }
 .emp-date > span { font-size: 12px; font-weight: 600; color: var(--t2); }
 .emp-date b { font-size: 18px; font-weight: 650; padding: 0 5px; border-radius: 6px; }
-.emp-date.auj b { background: var(--encre); color: var(--page); }
+.emp-date.auj b { background: var(--action); color: var(--sur-action); }
 .emp-l .tx { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
 .emp-l .tx b { font-size: 16px; font-weight: 600; }
 .emp-l .tx span { font-size: 14px; color: var(--t2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

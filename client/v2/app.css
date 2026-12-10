@@ -14,16 +14,16 @@
   --page: #F5F6F8; --surf: #FFFFFF; --surf-2: #F9FAFB; --surf-3: #F2F4F7;
   --encre: #101828; --t2: #475467; --t3: #667085; --t4: #98A2B3;
   --trait: #E4E7EC; --trait2: #D0D5DD;
-  --action: #101828; --action-survol: #2A3140; --sur-action: #FFFFFF; --lien: #101828; --action-t: #F2F4F7; --action-b: #D0D5DD;
+  --action: #344054; --action-survol: #475467; --sur-action: #FFFFFF; --lien: #101828; --action-t: #EEF0F3; --action-b: #C9CED6;
   --urg: #B42318; --urg-t: #FEF0EE; --sur-urg: #FFFFFF;
   --ok: #067647; --ok-t: #E8F6EE;
   --att: #8A5300; --att-t: #FFF4E0;
   --bleu: #344054; --bleu-t: #F2F4F7;
   --gris-t: #F0F2F5;
-  --marque: #101828; --sur-marque: #FFFFFF;
+  --marque: #344054; --sur-marque: #FFFFFF;
   --barre: #D0D5DD; --barre-forte: #344054;
   --survol: #F9FAFB;
-  --voile: rgba(16, 24, 40, .45);
+  --voile: rgba(16, 24, 40, .26);
   --ombre-b: 0 1px 2px rgba(16, 24, 40, .05);
   --ombre-f: 0 24px 48px -12px rgba(16, 24, 40, .28);
   --ombre-nav: 0 -1px 0 rgba(16, 24, 40, .04);
@@ -483,8 +483,9 @@ textarea.entree { min-height: 88px; resize: vertical; }
   font-size: 14px; font-weight: 600; color: var(--t2); background: var(--surf); border: 1px solid var(--trait2); white-space: nowrap; flex: none;
 }
 .puces button small { font-size: 13px; font-weight: 600; color: var(--t2); }
-.puces button[aria-pressed="true"] { background: var(--encre); border-color: var(--encre); color: var(--page); }
-.puces button[aria-pressed="true"] small { color: var(--page); opacity: .85; }
+/* Sélection : un contour, jamais un bloc plein */
+.puces button[aria-pressed="true"] { background: var(--action-t); border-color: var(--action); color: var(--encre); box-shadow: inset 0 0 0 1px var(--action); }
+.puces button[aria-pressed="true"] small { color: var(--t2); }
 @media (max-width: 1023.98px) { .puces button { min-height: 44px; } }
 @media (min-width: 1024px) {
   .puces { background: var(--gris-t); border-radius: 9px; padding: 3px; margin: 0; gap: 4px; }
@@ -1154,8 +1155,7 @@ button.em-etiq:hover { text-decoration: underline; text-underline-offset: 2px; }
 .em-bande button b { font-size: 18px; color: var(--encre); }
 .em-bande button small { font-size: 11.5px; color: var(--t3); }
 .em-bande button.auj { border-color: var(--trait2); }
-.em-bande button[aria-pressed="true"] { background: var(--encre); border-color: var(--encre); color: var(--page); }
-.em-bande button[aria-pressed="true"] b, .em-bande button[aria-pressed="true"] small { color: var(--page); }
+.em-bande button[aria-pressed="true"] { background: var(--action-t); border-color: var(--action); box-shadow: inset 0 0 0 1px var(--action); }
 .em-jour-liste { display: flex; flex-direction: column; gap: 10px; }
 .em-jl-tete { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 .em-jl-tete h2 { font-size: 17px; font-weight: 700; }
