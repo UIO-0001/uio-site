@@ -41,6 +41,10 @@ const e164 = n => '+1' + n.replace(/\D/g, '');
 const itin = a => 'https://www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent(a);
 
 // ─── Fabrication des personnes et de leurs événements ─────────────────────
+// Le courriel de rappel de la veille (le même message de base que le serveur, espace_paiements.MODELE_RAPPEL_DEFAUT)
+const MODELE_RAPPEL = 'Bonjour [nom],\n\nPetit rappel de votre rendez-vous avec [entreprise] [date et heure].\n\nAdresse : [adresse]\n\n'
+  + 'Motif : [motif]\n\nPour changer ou annuler, répondez à ce courriel ou appelez au [téléphone].\n\nÀ demain !\n[entreprise]';
+
 // Téléphone et courriel écrits par le patron (ajout, « Coordonnées ») : un champ vide reste vide
 function coordonneesDemo(tel, courriel) {
   const t = String(tel || '').trim(), m = String(courriel || '').trim();
@@ -315,7 +319,8 @@ export function initialiser(mode) {
       courriel_interac: 'paiement@exemple.ca', signature: agent ? 'Plomberie Exemple' : 'Déménagements Exemple',
       mention_taxes: 'incluses', lien_avis_google: agent ? 'https://g.page/r/plomberie-exemple/review' : 'https://g.page/r/demenagements-exemple/review',
       resume: agent ? { actif: true, heure: '18:00', cellulaire: '', destination: 'cellulaires' } : { actif: true, heure: '18:00', cellulaire: '514 555-0100', destination: 'cellulaire' },
-      relances_paiement: true, avis_apres_paiement: true, debit_preautorise: false, note_rappel: '',
+      relances_paiement: true, avis_apres_paiement: true, debit_preautorise: false,
+      modele_rappel: MODELE_RAPPEL, modele_rappel_defaut: MODELE_RAPPEL,
       stripe: { disponible: true, relie: true, actif: true, soumis: true },
       interac: { disponible: true, adresse: agent ? 'interac-p4w8n2c6vz@recu.exemple.ca' : 'interac-k3v9q2m7xa@recu.exemple.ca', confirmation_gmail: null },
     },
@@ -1125,7 +1130,8 @@ function ecrire(methode, chemin, corps, q) {
       }
       if (n.courriel_interac && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(n.courriel_interac)) return erreur(400, 'Ce courriel n’est pas valide.', 'refus');
       if (String(n.signature || '').length > 60) return erreur(400, 'La signature fait 60 caractères au plus.', 'refus');
-      if (String(n.note_rappel || '').length > 300) return erreur(400, 'La phrase du rappel doit faire 300 caractères au plus.', 'refus');
+      if (String(n.modele_rappel || '').length > 1500) return erreur(400, 'Le message de rappel doit faire 1500 caractères au plus.', 'refus');
+      if (!String(n.modele_rappel || '').trim()) n.modele_rappel = MODELE_RAPPEL;
       if (n.lien_avis_google && !/^https:\/\/(g\.page|www\.google\.[a-z.]+|maps\.app\.goo\.gl|search\.google\.com)\//.test(n.lien_avis_google)) return erreur(400, 'Ce lien n’est pas un lien d’avis Google.', 'refus');
       if (!n.signature) n.signature = D.commerce;
       D.parametres = n;

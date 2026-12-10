@@ -245,12 +245,33 @@ function carteRelances(p, d) {
   lignes.push(el('div', { class: 'reg-l' }, chercheurAvis(lien), lien,
     el('p', { class: 'aide-avis' }, 'Ou collez-le vous-même : cherchez votre commerce sur Google, « Demander des avis », puis « Copier le lien ». ',
       el('a', { href: 'https://business.google.com/', target: '_blank', rel: 'noopener' }, 'Ouvrir Google Business'), '.')));
-  // La phrase ajoutée au courriel de rappel de la veille d'un rendez-vous (espace_fusion.composer_rappel)
-  lignes.push(el('div', { class: 'reg-l' }, champTexte({
-    id: 'ra-note-rappel', libelle: 'Phrase dans le rappel de rendez-vous (facultatif)', valeur: p.note_rappel, max: 300, cle: 'note_rappel',
-    attributs: { spellcheck: 'true', placeholder: 'Ex. : Prévoyez des boîtes bien fermées.' },
-  }), el('p', { class: 'aide-avis' }, 'Ajoutée au courriel que votre client reçoit la veille d’un rendez-vous, avant « Pour changer ou annuler… ».')));
+  lignes.push(champModeleRappel(p));
   return carte('Relances et avis', { id: 'pr-relances' }, lignes);
+}
+
+// Le courriel que le client reçoit la veille d'un rendez-vous (espace_fusion.composer_rappel) : prérempli avec
+// le message de base, que le commerce réécrit à sa façon. Les repères [nom]… sont remplacés au départ.
+function champModeleRappel(p) {
+  const base = p.modele_rappel_defaut || '';
+  const zone = el('textarea', { class: 'entree', id: 'ra-modele-rappel', rows: '9', maxlength: '1500', spellcheck: 'true' });
+  zone.value = p.modele_rappel || base;
+  const etatC = el('p', { class: 'etat-champ', id: 'ra-modele-rappel-etat', 'aria-live': 'polite' });
+  zone.setAttribute('aria-describedby', 'ra-modele-rappel-etat ra-modele-rappel-aide');
+  let derniere = zone.value;
+  const remettre = el('button', { type: 'button', class: 'lien', hidden: zone.value.trim() === base.trim() }, 'Remettre le message de base');
+  const sauver = async () => {
+    const v = zone.value.trim();
+    if (v === derniere.trim()) return;
+    if (await enregistrer({ modele_rappel: v }, etatC)) derniere = v;
+    remettre.hidden = v === base.trim();
+  };
+  zone.addEventListener('change', sauver);
+  remettre.addEventListener('click', () => { zone.value = base; sauver(); });
+  return el('div', { class: 'reg-l' },
+    el('div', { class: 'champ' }, el('label', { for: 'ra-modele-rappel' }, 'Courriel de rappel la veille d’un rendez-vous'), zone, etatC),
+    el('p', { class: 'aide-avis', id: 'ra-modele-rappel-aide' },
+      'Remplacés au départ : [nom], [entreprise], [date et heure], [adresse], [motif], [téléphone]. Une ligne sans adresse ou sans motif est retirée.'),
+    remettre);
 }
 
 // ─── Notifications de cet appareil ─────────────────────────────────────────
