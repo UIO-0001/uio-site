@@ -204,7 +204,9 @@ function carteRelances(p, d) {
   lignes.push(el('div', { class: 'reg-l' }, champTexte({
     id: 'ra-lien', libelle: 'Lien d’avis Google', valeur: p.lien_avis_google, type: 'url', max: 300, cle: 'lien_avis_google',
     attributs: { inputmode: 'url', autocapitalize: 'none', placeholder: 'https://g.page/r/…' },
-  })));
+  })), el('p', { class: 'aide-avis' }, 'Où le trouver : cherchez le nom de votre commerce sur Google (connecté à votre compte), cliquez « Demander des avis », puis « Copier le lien ». ',
+    el('a', { href: 'https://business.google.com/', target: '_blank', rel: 'noopener' }, 'Ouvrir Google Business'),
+    '. Il sert dans le texto « merci, un avis nous aiderait » envoyé après un paiement.'));
   return carte('Relances et avis', { id: 'pr-relances' }, lignes);
 }
 
