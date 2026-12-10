@@ -942,3 +942,15 @@ dialog.feuille[open] { animation: monte .22s cubic-bezier(.16, 1, .3, 1); }
 .site-actions b { font-size: 22px; font-weight: 700; }
 .site-actions span { font-size: 13px; color: var(--t2); }
 .vide-p { padding: 14px 16px; color: var(--t2); line-height: 1.5; margin: 0; }
+.aide-avis { font-size: 12.5px; color: var(--t2); line-height: 1.45; margin: 2px 16px 12px; }
+.aide-avis a { color: inherit; text-decoration: underline; font-weight: 600; }
+.avis-cherche { display: flex; gap: 8px; }
+.avis-cherche .entree { flex: 1; min-width: 0; }
+.avis-resultats { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
+.avis-resultats .aide-avis { margin: 2px 0; }
+.aide-avis.ok { color: var(--ok, inherit); }
+.avis-choix { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; text-align: left; padding: 10px 12px;
+  border: 1px solid var(--bord, rgba(127,127,127,.3)); border-radius: 10px; background: transparent; color: inherit; font: inherit; cursor: pointer; }
+.avis-choix:hover { background: var(--survol, rgba(127,127,127,.08)); }
+.avis-choix span { font-size: 12.5px; color: var(--t2); }
+.reg-l > .aide-avis { margin: 8px 0 0; }
