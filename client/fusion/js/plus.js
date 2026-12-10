@@ -5,6 +5,7 @@ import { etat } from './etat.js';
 import { el, vider, icone, carte, enteteEcran, initiales } from './ui.js';
 import { ligneInstallation } from './installer.js';
 import { siteOffert } from './site.js';
+import { chatbotOffert } from './chatbot.js';
 
 export function afficher(zone) {
   const compte = etat.compte || {};
@@ -12,6 +13,7 @@ export function afficher(zone) {
   const entrees = [
     ['#rapport', 'rapport', 'Rapport mensuel', 'Demandes, travaux, paiements et visites du mois'],
     siteOffert() ? ['#site', 'site', 'Votre site', 'Visites, provenance, pages vues (Google Analytics)'] : null,
+    chatbotOffert() ? ['#chatbot', 'chatbot', 'Chatbot', 'Les conversations qui ont mené à une demande'] : null,
     ['#parametres', 'reglages', 'Paramètres', 'Paiements, résumé du soir, notifications, apparence'],
     ['#aide', 'aide', 'Aide', 'Les gestes de l’app, nous joindre'],
   ];
