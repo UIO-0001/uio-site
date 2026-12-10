@@ -1042,6 +1042,11 @@ function ecrire(methode, chemin, corps, q) {
         question: 'Une question ? Répondez simplement à ce courriel.', merci: 'Merci,', signature: D.parametres.signature || D.commerce,
       } };
     }
+    case '/portal/espace/fusion/message/courriel': return deja(c.cle, () => {
+      if (!p) return erreur(404, 'Introuvable.', 'introuvable');
+      if (!p.courriel) return erreur(400, 'Ce client n’a pas de courriel : ajoutez-le dans ses coordonnées.', 'refus');
+      return { ok: true, a: p.courriel.toLowerCase() };        // démonstration : rien ne part
+    });
     case '/portal/espace/fusion/paiement/courriel': return deja(c.cle, () => {
       const dp = D.dp.find(x => x.id === c.id);
       if (!dp) return erreur(404, 'Demande de paiement introuvable.', 'introuvable');

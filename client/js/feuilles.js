@@ -608,17 +608,33 @@ export function nouveauClient({ apres = null }) {
 }
 
 // ─── Messages envoyés par le téléphone du patron (commerce sans textos) ────
-function feuilleMessage({ titre, sous, texte, numero, courriel, sujet }) {
+function feuilleMessage({ titre, sous, texte, numero, courriel, sujet, id = '', sorte = '' }) {
   ouvrirFeuille({
     titre, sous,
-    construire(corps) {
+    construire(corps, f) {
       const bts = el('div', { class: 'rangee-bt' });
       if (!estOrdi() && numero) bts.append(el('a', { class: 'bt p plein', href: lienSms(numero, texte) }, icone('sms'), 'Ouvrir dans Messages'));
       bts.append(el('button', {
         type: 'button', class: 'bt plein' + (estOrdi() || !numero ? ' p' : ''),
         on: { click: async () => annoncer(await copier(texte) ? 'Message copié.' : 'Copie impossible.') },
       }, icone('copier'), 'Copier le message'));
-      if (courriel) bts.append(el('a', { class: 'bt plein', href: lienCourriel(courriel, sujet, texte) }, icone('courriel'), 'Envoyer par courriel'));
+      if (courriel && id && sorte) {
+        // Le courriel part tout seul du serveur, au nom du commerce, à l'adresse de la fiche du client
+        const cle = hex(8);
+        bts.append(el('button', {
+          type: 'button', class: 'bt plein', on: {
+            click: async e => {
+              const b = e.currentTarget;
+              boutonOccupe(b, true);
+              try {
+                const r = await envoyer('/portal/espace/fusion/message/courriel', { id, sorte, sujet, texte, cle });
+                annoncer(`Courriel envoyé à ${r.a}.`);
+                f.fermer();
+              } catch (x) { annoncer(x.message, { erreur: true }); boutonOccupe(b, false); }
+            },
+          },
+        }, icone('courriel'), 'Envoyer par courriel'));
+      } else if (courriel) bts.append(el('a', { class: 'bt plein', href: lienCourriel(courriel, sujet, texte) }, icone('courriel'), 'Envoyer par courriel'));
       corps.append(el('div', { class: 'champ' }, el('span', { class: 'lb' }, 'Message'), el('div', { class: 'apercu-sms' }, texte)), bts);
     },
   });
@@ -635,6 +651,7 @@ export async function relanceManuelle({ dp, client }) {
   feuilleMessage({
     titre: 'Relancer', sous: `${argent(dp.montant_cents)} · ${client.nom}`, texte,
     numero: client.numero, courriel: client.courriel, sujet: `Rappel de paiement - ${commerce()}`,
+    id: client.id || dp.personne || '', sorte: 'relance',
   });
 }
 
@@ -643,7 +660,7 @@ function avisApres(r) {
   const dp = (r && r.demande) || {};
   if (r && r.avis === 'manuel' && (dp.numero || dp.courriel)) {
     return { duree: 12000, action: { libelle: 'Demander un avis', icone: 'etoile',
-      fn: () => avisManuel({ client: { nom: dp.nom, numero: dp.numero, courriel: dp.courriel, langue: dp.langue } }) } };
+      fn: () => avisManuel({ client: { id: dp.personne || '', nom: dp.nom, numero: dp.numero, courriel: dp.courriel, langue: dp.langue } }) } };
   }
   return { duree: 6000 };
 }
@@ -656,6 +673,7 @@ export async function avisManuel({ client }) {
   feuilleMessage({
     titre: 'Demander un avis Google', sous: client.nom, texte,
     numero: client.numero, courriel: client.courriel, sujet: commerce(),
+    id: client.id || '', sorte: 'avis',
   });
 }
 
