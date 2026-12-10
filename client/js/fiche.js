@@ -11,7 +11,7 @@ import { lire, envoyer } from './api.js';
 import { invalider } from './donnees.js';
 import { boutonAppeler, appeleTexte, traiter } from './actions.js';
 import { boutonPaiementBloque, boutonRendezVous } from './fusion.js';
-import { demandePaiement, marquerPaye, noterPaiement, virementInterac, modifierStatut, relanceManuelle, avisManuel } from './feuilles.js';
+import { demandePaiement, marquerPaye, noterPaiement, virementInterac, modifierStatut, relanceManuelle, avisManuel, modifierCoordonnees } from './feuilles.js';
 import { ouvrirConversation } from './chatbot.js';
 
 const TEXTE_MAX = 600;
@@ -585,6 +585,14 @@ function carteCoordonnees(c, peut, recharger) {
   if (c.arret) lignes.push(['Textos', 'Refusés (STOP)']);
   return carte('Coordonnées', { id: 'f-coord' }, el('div', { class: 'bloc' },
     el('div', { class: 'coord-l' }, lignes.map(([l, v]) => el('div', null, el('span', null, l), typeof v === 'string' ? el('b', null, v) : v))),
+    el('div', { class: 'boutons' }, el('button', {
+      type: 'button', class: 'bt', on: {
+        click: () => modifierCoordonnees({
+          client: c,
+          apres: r => { if (r.id && r.id !== c.id) location.hash = '#client/' + r.id; else recharger(); },
+        }),
+      },
+    }, c.tel && c.courriel ? 'Modifier les coordonnées' : (c.tel ? 'Ajouter un courriel' : 'Ajouter un téléphone'))),
     boutonRetirer(c, recharger)));
 }
 

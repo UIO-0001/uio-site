@@ -526,6 +526,43 @@ export function modifierStatut({ client, apres = null }) {
   });
 }
 
+// ─── Coordonnées d'un client (écrire ou corriger son téléphone et son courriel) ─────────
+export function modifierCoordonnees({ client, apres = null }) {
+  let resultat = null;
+  ouvrirFeuille({
+    titre: 'Coordonnées',
+    sous: client.nom,
+    apres: () => { if (resultat && apres) apres(resultat); },
+    construire(corps, f) {
+      const tel = el('input', { class: 'entree', id: 'co-tel', type: 'tel', maxlength: '40', autocomplete: 'off', inputmode: 'tel', value: client.tel || '' });
+      const courriel = el('input', { class: 'entree', id: 'co-courriel', type: 'email', maxlength: '254', autocomplete: 'off', inputmode: 'email', autocapitalize: 'none', spellcheck: 'false', value: client.courriel || '' });
+      const err = erreurBloc();
+      const bouton = el('button', { type: 'submit', class: 'bt p plein' }, 'Enregistrer');
+      const form = el('form', { class: 'pile', novalidate: true },
+        champ('co-tel', 'Téléphone', tel),
+        champ('co-courriel', 'Courriel', courriel, el('p', { class: 'aide-champ' }, 'Ses appels, textos et demandes avec ce numéro ou ce courriel iront dans sa fiche.')),
+        err, bouton);
+      form.addEventListener('submit', async e => {
+        e.preventDefault();
+        if (!tel.value.trim() && !courriel.value.trim()) { montrerErreur(err, 'Écrivez un numéro de téléphone ou un courriel.'); tel.focus(); return; }
+        boutonOccupe(bouton, true);
+        try {
+          resultat = await envoyer('/portal/espace/client/coordonnees', {
+            id: client.id, telephone: tel.value.trim(), courriel: courriel.value.trim(),
+          });
+          invalider();
+          annoncer('Coordonnées enregistrées.');
+          f.fermer();
+        } catch (x) {
+          montrerErreur(err, x.message);
+          boutonOccupe(bouton, false);
+        }
+      });
+      corps.append(form);
+    },
+  });
+}
+
 // ─── Nouveau client ────────────────────────────────────────────────────────
 export function nouveauClient({ apres = null }) {
   const cle = 'aj_' + hex(8);
@@ -535,25 +572,27 @@ export function nouveauClient({ apres = null }) {
     apres: () => { if (resultat && apres) apres(resultat); },
     construire(corps, f) {
       const nom = el('input', { class: 'entree', id: 'nc-nom', maxlength: '120', autocomplete: 'off', required: true, autocapitalize: 'words' });
-      const contact = el('input', { class: 'entree', id: 'nc-contact', maxlength: '254', autocomplete: 'off', required: true, inputmode: 'email', autocapitalize: 'none', spellcheck: 'false' });
+      const tel = el('input', { class: 'entree', id: 'nc-tel', type: 'tel', maxlength: '40', autocomplete: 'off', inputmode: 'tel' });
+      const courriel = el('input', { class: 'entree', id: 'nc-courriel', type: 'email', maxlength: '254', autocomplete: 'off', inputmode: 'email', autocapitalize: 'none', spellcheck: 'false' });
       const besoin = el('input', { class: 'entree', id: 'nc-besoin', maxlength: '120', autocomplete: 'off' });
       const err = erreurBloc();
       const bouton = el('button', { type: 'submit', class: 'bt p plein' }, 'Enregistrer');
       const form = el('form', { class: 'pile', novalidate: true },
         champ('nc-nom', 'Nom', nom),
-        champ('nc-contact', 'Téléphone ou courriel', contact),
+        champ('nc-tel', 'Téléphone', tel),
+        champ('nc-courriel', 'Courriel', courriel, el('p', { class: 'aide-champ' }, 'Au moins un des deux.')),
         champ('nc-besoin', 'Travaux (facultatif)', besoin),
         err, bouton);
       form.addEventListener('submit', async e => {
         e.preventDefault();
         nom.removeAttribute('aria-invalid');
-        contact.removeAttribute('aria-invalid');
+        tel.removeAttribute('aria-invalid');
         if (!nom.value.trim()) { nom.setAttribute('aria-invalid', 'true'); montrerErreur(err, 'Écrivez le nom du client.'); nom.focus(); return; }
-        if (!contact.value.trim()) { contact.setAttribute('aria-invalid', 'true'); montrerErreur(err, 'Écrivez un numéro de téléphone ou un courriel.'); contact.focus(); return; }
+        if (!tel.value.trim() && !courriel.value.trim()) { tel.setAttribute('aria-invalid', 'true'); montrerErreur(err, 'Écrivez un numéro de téléphone ou un courriel.'); tel.focus(); return; }
         boutonOccupe(bouton, true);
         try {
           resultat = await envoyer('/portal/espace/client/ajouter', {
-            nom: nom.value.trim(), contact: contact.value.trim(), besoin: besoin.value.trim(), cle,
+            nom: nom.value.trim(), telephone: tel.value.trim(), courriel: courriel.value.trim(), besoin: besoin.value.trim(), cle,
           });
           invalider();
           annoncer(resultat.deja ? 'Ce client existe déjà.' : 'Client ajouté.');
@@ -579,7 +618,7 @@ function feuilleMessage({ titre, sous, texte, numero, courriel, sujet }) {
         type: 'button', class: 'bt plein' + (estOrdi() || !numero ? ' p' : ''),
         on: { click: async () => annoncer(await copier(texte) ? 'Message copié.' : 'Copie impossible.') },
       }, icone('copier'), 'Copier le message'));
-      if (courriel && estOrdi()) bts.append(el('a', { class: 'bt plein', href: lienCourriel(courriel, sujet, texte) }, icone('courriel'), 'Envoyer par courriel'));
+      if (courriel) bts.append(el('a', { class: 'bt plein', href: lienCourriel(courriel, sujet, texte) }, icone('courriel'), 'Envoyer par courriel'));
       corps.append(el('div', { class: 'champ' }, el('span', { class: 'lb' }, 'Message'), el('div', { class: 'apercu-sms' }, texte)), bts);
     },
   });

@@ -41,6 +41,17 @@ const e164 = n => '+1' + n.replace(/\D/g, '');
 const itin = a => 'https://www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent(a);
 
 // ─── Fabrication des personnes et de leurs événements ─────────────────────
+// Téléphone et courriel écrits par le patron (ajout, « Coordonnées ») : un champ vide reste vide
+function coordonneesDemo(tel, courriel) {
+  const t = String(tel || '').trim(), m = String(courriel || '').trim();
+  const chiffres = t.replace(/\D/g, '');
+  const estTel = chiffres.length === 10 || (chiffres.length === 11 && chiffres[0] === '1');
+  if (t && !estTel) return erreur(400, 'Ce numéro de téléphone n’est pas valide (Canada ou États-Unis).', 'refus');
+  if (m && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(m)) return erreur(400, 'Ce courriel n’est pas valide.', 'refus');
+  if (!t && !m) return erreur(400, 'Écrivez un numéro de téléphone ou un courriel.', 'refus');
+  return { num: estTel ? chiffres.slice(-10) : '', courriel: m };
+}
+
 function personne(nom, numero, courriel, adresse, ev, extra = {}) {
   return {
     id: idDe('pe_', nom), nom, tel: numero ? telDe(numero) : '', numero: numero ? e164(numero) : '', courriel: courriel || '',
@@ -937,18 +948,24 @@ function ecrire(methode, chemin, corps, q) {
       if (!p) return erreur(404, 'Introuvable.', 'introuvable');
       p.retiree = c.retirer === true;
       return { ok: true, retiree: p.retiree };
+    case '/portal/espace/client/coordonnees': {
+      if (!p) return erreur(404, 'Introuvable.', 'introuvable');
+      const v = coordonneesDemo(c.telephone, c.courriel);
+      if (v.__erreur) return v;
+      if (v.num) { p.numero = e164(v.num); p.tel = telDe(v.num); }
+      if (v.courriel) p.courriel = v.courriel;
+      return { ok: true, id: p.id, client: clientComplet(p).client };
+    }
     case '/portal/espace/client/ajouter': return deja(c.cle, () => {
       const nom = String(c.nom || '').trim().slice(0, 120);
       const contact = String(c.contact || '').trim();
-      const chiffres = contact.replace(/\D/g, '');
-      const estTel = chiffres.length === 10 || (chiffres.length === 11 && chiffres[0] === '1');
-      const estCourriel = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(contact);
+      const v = coordonneesDemo(c.telephone || (contact.includes('@') ? '' : contact), c.courriel || (contact.includes('@') ? contact : ''));
       if (!nom) return erreur(400, 'Écrivez le nom du client.', 'refus');
-      if (!estTel && !estCourriel) return erreur(400, 'Écrivez un numéro de téléphone ou un courriel.', 'refus');
-      const num = estTel ? chiffres.slice(-10) : '';
-      const existant = D.personnes.find(x => (num && x.numero === e164(num)) || (estCourriel && x.courriel.toLowerCase() === contact.toLowerCase()));
+      if (v.__erreur) return v;
+      const { num, courriel } = v;
+      const existant = D.personnes.find(x => (num && x.numero === e164(num)) || (courriel && x.courriel.toLowerCase() === courriel.toLowerCase()));
       if (existant) return { ok: true, id: existant.id, deja: true };
-      const n = personne(nom, num, estCourriel ? contact : '', '', [demande(maintenantIso(), 'manuel', c.besoin ? [['Service', String(c.besoin).slice(0, 120)]] : [])]);
+      const n = personne(nom, num, courriel, '', [demande(maintenantIso(), 'manuel', c.besoin ? [['Service', String(c.besoin).slice(0, 120)]] : [])]);
       n.id = nouvelId('pe_');
       D.personnes.push(n);
       return { ok: true, id: n.id };
