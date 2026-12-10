@@ -498,7 +498,7 @@ function appelsDe(debut, fin) {
 const debutJour = cle => ms(`${cle}T00:00:00-05:00`);
 
 function accueil() {
-  const analyses = D.personnes.map(p => [p, analyser(p)]);
+  const analyses = D.personnes.filter(p => !p.retiree).map(p => [p, analyser(p)]);
   const attente = analyses.filter(([, a]) => a.attend)
     .sort(([, a], [, b]) => (b.urgence - a.urgence) || (ms(b.quand) - ms(a.quand)));
   const personnes = attente.slice(0, 50).map(([p, a]) => ({
@@ -584,7 +584,7 @@ function clients(q) {
   const recherche = sansAccents(q.get('q') || '');
   const chiffres = recherche.replace(/\D/g, '');
   const page = Math.max(1, Number(q.get('page')) || 1);
-  let liste = D.personnes.map(p => ({ p, a: analyser(p) }));
+  let liste = D.personnes.filter(p => q.get('retirees') === '1' || !p.retiree).map(p => ({ p, a: analyser(p) }));
   const compteurs = {
     tous: liste.length,
     a_traiter: liste.filter(x => x.a.attend).length,
@@ -641,7 +641,7 @@ function clientComplet(p) {
     client: {
       id: p.id, nom: p.nom, tel: p.tel, numero: p.numero, courriel: p.courriel, adresse: p.adresse, langue: p.langue,
       statut: a.statut, statut_auto: a.statut_auto, attend: a.attend, raison: a.raison, appele_le: a.appele_le, note: p.note,
-      paiement: pai, relances, arret: p.arret,
+      paiement: pai, relances, arret: p.arret, retiree: !!p.retiree,
     },
     fil,
     peut: {
@@ -925,6 +925,10 @@ function ecrire(methode, chemin, corps, q) {
       p.note = String(c.note || '').trim().slice(0, 1000);
       p.ev.push({ sorte: 'note', quand: maintenantIso() });
       return { ok: true, note: p.note };
+    case '/portal/espace/client/retirer':
+      if (!p) return erreur(404, 'Introuvable.', 'introuvable');
+      p.retiree = c.retirer === true;
+      return { ok: true, retiree: p.retiree };
     case '/portal/espace/client/ajouter': return deja(c.cle, () => {
       const nom = String(c.nom || '').trim().slice(0, 120);
       const contact = String(c.contact || '').trim();

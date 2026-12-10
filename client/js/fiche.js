@@ -173,7 +173,7 @@ function construire(zone, r, { versReponse = false, garder = false, vivant }) {
   const paie = cartePaiement(r, recharger);
   const rel = carteRelances(r, recharger);
   const note = carteNote(c);
-  const coordonnees = carteCoordonnees(c, peut);
+  const coordonnees = carteCoordonnees(c, peut, recharger);
   const grille = estOrdi()
     ? el('div', { class: 'f-grille' },
       el('div', { class: 'f-gauche' }, dem, histo),
@@ -576,7 +576,7 @@ function carteNote(c) {
 }
 
 // ─── Coordonnées ───────────────────────────────────────────────────────────
-function carteCoordonnees(c, peut) {
+function carteCoordonnees(c, peut, recharger) {
   const lignes = [];
   if (c.tel) lignes.push(['Téléphone', c.numero ? el('a', { href: 'tel:' + c.numero }, c.tel) : c.tel]);
   if (c.courriel) lignes.push(['Courriel', el('a', { href: 'mailto:' + c.courriel }, c.courriel)]);
@@ -584,6 +584,30 @@ function carteCoordonnees(c, peut) {
   lignes.push(['Langue', c.langue === 'en' ? 'Anglais' : 'Français']);
   if (c.arret) lignes.push(['Textos', 'Refusés (STOP)']);
   return carte('Coordonnées', { id: 'f-coord' }, el('div', { class: 'bloc' },
-    el('div', { class: 'coord-l' }, lignes.map(([l, v]) => el('div', null, el('span', null, l), typeof v === 'string' ? el('b', null, v) : v)))));
+    el('div', { class: 'coord-l' }, lignes.map(([l, v]) => el('div', null, el('span', null, l), typeof v === 'string' ? el('b', null, v) : v))),
+    boutonRetirer(c, recharger)));
+}
+
+// « Retirer de la liste » : un essai, un doublon. Rien n'est effacé ; « Remettre » le ramène.
+function boutonRetirer(c, recharger) {
+  const retirer = !c.retiree;
+  return el('div', { class: 'boutons' }, el('button', {
+    type: 'button', class: 'bt q', on: {
+      click: async e => {
+        const b = e.currentTarget;
+        if (retirer) {
+          const oui = await confirmer({ titre: 'Retirer de la liste', texte: `${c.nom} ne sera plus dans vos clients ni « À traiter ». Rien n’est effacé : vous pourrez le remettre.`, oui: 'Retirer', non: 'Retour' });
+          if (!oui) return;
+        }
+        boutonOccupe(b, true);
+        try {
+          await envoyer('/portal/espace/client/retirer', { id: c.id, retirer });
+          invalider();
+          annoncer(retirer ? 'Retiré de la liste.' : 'Remis dans la liste.');
+          if (retirer) location.hash = '#clients'; else recharger();
+        } catch (x) { annoncer(x.message, { erreur: true }); boutonOccupe(b, false); }
+      },
+    },
+  }, retirer ? 'Retirer de la liste' : 'Remettre dans la liste'));
 }
 
