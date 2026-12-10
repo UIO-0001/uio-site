@@ -1230,6 +1230,10 @@ button.em-etiq:hover { text-decoration: underline; text-underline-offset: 2px; }
 .em-co .tx span { color: var(--t2); font-size: 14px; }
 .em-co .tx .sb { color: var(--t3); font-size: 13px; }
 .em-co .bts { display: flex; gap: 8px; }
+/* Le quart touché par un congé : à savoir avant d'accepter, lien vers la semaine une fois accepté */
+.em-co .tx .em-co-q { color: var(--t2); font-size: 13px; font-weight: 500; }
+.em-co .tx a.em-co-q { color: var(--lien); font-weight: 600; text-decoration: none; }
+.em-co .tx a.em-co-q:hover { text-decoration: underline; }
 .tab td.em-sup { color: var(--att); font-weight: 600; }
 .tab th.nb, .tab td.nb { text-align: right; white-space: nowrap; }
 .carte > .th ~ .cl-tableau .tab thead th { border-radius: 0; }

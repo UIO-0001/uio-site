@@ -726,7 +726,9 @@ function feuilleEmploye({ employe, apres }) {
 
 // ─── Congés ────────────────────────────────────────────────────────────────
 // Les demandes à traiter (toutes) et les congés acceptés des 4 prochaines semaines : le serveur donne, pour
-// une semaine, les demandes en attente et les congés acceptés qui la touchent.
+// une semaine, les demandes en attente et les congés acceptés qui la touchent. Chaque congé montre les quarts
+// de l'employé pendant ces jours (lus dans les mêmes semaines) : « Quart prévu » avant de décider,
+// « Quart à réassigner » une fois accepté, avec un lien vers la semaine.
 async function conges(zone, L, vivant) {
   const charger = async () => {
     try {
@@ -735,13 +737,13 @@ async function conges(zone, L, vivant) {
       if (!vivant()) return;
       const tous = new Map();
       for (const r of semaines) for (const c of r.conges || []) tous.set(c.id, c);
-      dessinerConges(zone, semaines[0], [...tous.values()], charger);
+      dessinerConges(zone, semaines[0], [...tous.values()], charger, semaines.flatMap(r => r.quarts || []));
     } catch (e) { if (vivant()) erreurEcran(zone, e, charger); }
   };
   await charger();
 }
 
-function dessinerConges(zone, s, liste, charger) {
+function dessinerConges(zone, s, liste, charger, quarts = []) {
   etatTextos = !!s.textos;
   const emp = Object.fromEntries(s.employes.map(e => [e.id, e]));
   const nomDe = c => (emp[c.employe] || {}).nom || 'Employé retiré';
@@ -755,14 +757,31 @@ function dessinerConges(zone, s, liste, charger) {
     try {
       const r = await envoyer('/portal/espace/conge/decider', { id: c.id, decision });
       if (decision === 'accepte') {
-        const n = (r.quarts_a_revoir || []).length;
-        annoncer(n ? `Congé accepté. ${pluriel(n, 'quart est', 'quarts sont')} à réassigner.` : 'Congé accepté.', n ? { duree: 7000 } : {});
+        const revoir = (r.quarts_a_revoir || []).map(q => q.date).sort();
+        const n = revoir.length;
+        annoncer(n ? `Congé accepté. ${pluriel(n, 'quart est', 'quarts sont')} à réassigner.` : 'Congé accepté.',
+          n ? { duree: 8000, action: { libelle: 'Voir l’horaire', fn: () => { location.hash = '#employes/horaire/' + revoir[0]; } } } : {});
       } else annoncer('Congé refusé.', { discret: true });
       charger();
     } catch (e) { annoncer(e.message, { erreur: true }); boutonOccupe(bt, false); }
   };
+  // Les quarts de l'employé pendant le congé : à savoir avant d'accepter, à réassigner une fois accepté
+  const pendant = c => quarts.filter(q => q.employe === c.employe && c.du <= q.date && q.date <= c.au)
+    .sort((a, b) => (a.date + a.debut < b.date + b.debut ? -1 : 1));
+  const ligneQuarts = c => {
+    const t = pendant(c);
+    if (!t.length) return null;
+    const accepte = c.etat === 'accepte';
+    const texte = t.length === 1
+      ? `${accepte ? 'Quart à réassigner' : 'Quart prévu'} : ${jourCourt(t[0].date)}, ${plage(t[0])}${t[0].travail ? ' · ' + t[0].travail : ''}`
+      : `${t.length} ${accepte ? 'quarts à réassigner' : 'quarts prévus pendant ce congé'}`;
+    return accepte
+      ? el('a', { class: 'sb em-co-q', href: '#employes/horaire/' + t[0].date }, texte)
+      : el('span', { class: 'sb num em-co-q' }, texte);
+  };
   const tx = c => el('div', { class: 'tx' }, el('b', null, nomDe(c)),
     el('span', { class: 'num' }, dates(c) + (c.motif ? ` · ${c.motif}` : '')),
+    ligneQuarts(c),
     c.etat === 'demande' && c.quand ? el('span', { class: 'sb' }, `Demandé le ${dateCourte(c.quand)}`) : null);
   vider(zone,
     carte('Demandes à traiter', { compte: demandes.length, id: 'co-d' },

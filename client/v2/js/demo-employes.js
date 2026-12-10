@@ -83,6 +83,8 @@ export function initialiser(h) {
     emp, Q, P: {}, I: [], C: [
       { id: 'co_0000000001', employe: 'em_c3', du: plusJours(L, 5), au: plusJours(L, 6), motif: 'Mariage de ma sœur', etat: 'demande', quand: plusJours(L, -1) + 'T19:40:00' },
       { id: 'co_0000000002', employe: 'em_e5', du: plusJours(L, 9), au: plusJours(L, 9), motif: 'Examen', etat: 'accepte', quand: plusJours(L, -5) + 'T10:00:00' },
+      // Demandé en touchant son quart de jeudi dans « Mon horaire » : le patron voit le quart prévu avant d'accepter
+      { id: 'co_0000000003', employe: 'em_d4', du: plusJours(L, 3), au: plusJours(L, 3), motif: 'Rendez-vous · dentiste', etat: 'demande', quand: plusJours(L, 0) + 'T07:15:00' },
     ],
   };
 }

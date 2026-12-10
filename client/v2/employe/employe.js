@@ -2,7 +2,8 @@
 // l'employeur envoie un lien d'invitation (#invitation=…) ; l'employé y crée son compte (nom, cellulaire et/ou
 // courriel, mot de passe), puis se connecte où il veut avec son cellulaire ou son courriel. Mot de passe
 // oublié : l'employeur envoie un nouveau lien, qui ouvre « Nouveau mot de passe ».
-// L'employé fait quatre choses : voir ses quarts, les confirmer, donner ses disponibilités, demander un congé.
+// L'employé fait quatre choses : voir ses quarts, les confirmer, donner ses disponibilités, demander un congé
+// (en touchant un de ses quarts, ou pour plusieurs jours dans Congés).
 // Écrans : #horaire, #dispos, #conges, #compte. Téléphone : barre d'onglets en bas ; ordinateur : barre en haut
 // et les quarts en tableau.
 // Serveur : employes.py (/portal/employe/*). En démonstration (?demo=1) : aucune requête, demo-employes.js
@@ -316,7 +317,7 @@ function horaire(z) {
   const t = maintenant().getTime();
   const avenir = moi.quarts.filter(q => bornes(q)[1] > t);
   const passes = moi.quarts.filter(q => !avenir.includes(q)).reverse();
-  const aConfirmer = avenir.filter(q => !q.confirme_le);
+  const aConfirmer = avenir.filter(q => !q.confirme_le && !congeDu(q.date));
   const semaines = [];
   for (const q of avenir) {
     const L = lundiDe(q.date);
@@ -340,8 +341,12 @@ function horaire(z) {
 
 function sectionSemaine(s) {
   const total = s.quarts.reduce((x, q) => x + q.minutes, 0);
-  const statut = q => (q.confirme_le ? pastille('Confirmé', 'ok')
-    : el('button', { type: 'button', class: 'bt', on: { click: e => { e.stopPropagation(); confirmerQuart(q, e.currentTarget); } } }, 'Confirmer'));
+  const statut = q => {
+    const c = congeDu(q.date);
+    if (c) return pastilleConge(c);
+    return q.confirme_le ? pastille('Confirmé', 'ok')
+      : el('button', { type: 'button', class: 'bt', on: { click: e => { e.stopPropagation(); confirmerQuart(q, e.currentTarget); } } }, 'Confirmer');
+  };
   const tableau = el('table', { class: 'tab' },
     el('thead', null, el('tr', null, ['Jour', 'Heures', 'Travail', 'Adresse', 'Équipe', 'Statut'].map(x => el('th', { scope: 'col' }, x)))),
     el('tbody', null, s.quarts.map(q => el('tr', { class: 'cliquable', on: { click: () => detail(q) } },
@@ -368,8 +373,10 @@ function sectionSemaine(s) {
     el('div', { class: 'cl-liste' }, liste)));
 }
 
+// La fiche d'un quart : confirmer, demander un congé ce jour-là (ou retirer la demande), itinéraire.
 function detail(q) {
   const passe = bornes(q)[1] <= maintenant().getTime();
+  const c = congeDu(q.date);
   ouvrirFeuille({
     titre: jourLong(q.date),
     sous: `${plage(q)} · ${dureeTexte(q)}`,
@@ -377,14 +384,17 @@ function detail(q) {
     construire(corps, f) {
       const equipe = equipeDe(q);
       corps.append(el('dl', { class: 'emp-dl' },
-        el('dt', null, 'Statut'), el('dd', null, q.confirme_le ? pastille('Confirmé', 'ok') : passe ? pastille('Non confirmé', 'gris') : pastille('À confirmer', 'att')),
+        el('dt', null, 'Statut'), el('dd', null, c ? pastilleConge(c) : q.confirme_le ? pastille('Confirmé', 'ok') : passe ? pastille('Non confirmé', 'gris') : pastille('À confirmer', 'att')),
+        c ? [el('dt', null, 'Congé'), el('dd', null, datesConge(c) + (c.motif ? ` · ${c.motif}` : ''))] : null,
         q.travail ? [el('dt', null, 'Travail'), el('dd', null, q.travail)] : null,
         q.adresse ? [el('dt', null, 'Adresse'), el('dd', null, q.adresse)] : null,
         equipe ? [el('dt', null, 'Équipe'), el('dd', null, equipe)] : null,
         q.pause ? [el('dt', null, 'Pause'), el('dd', null, `${q.pause} min, non payée`)] : null,
         q.note ? [el('dt', null, 'Note'), el('dd', { class: 'emp-note' }, q.note)] : null));
       corps.append(el('div', { class: 'rangee-bt' },
-        !q.confirme_le && !passe ? el('button', { type: 'button', class: 'bt p plein', on: { click: async e => { if (await confirmerQuart(q, e.currentTarget)) f.fermer(); } } }, 'Confirmer le quart') : null,
+        !c && !q.confirme_le && !passe ? el('button', { type: 'button', class: 'bt p plein', on: { click: async e => { if (await confirmerQuart(q, e.currentTarget)) f.fermer(); } } }, 'Confirmer le quart') : null,
+        !c && !passe && q.date >= auj() ? el('button', { type: 'button', class: 'bt plein', on: { click: () => demanderConge(q) } }, 'Demander un congé') : null,
+        c && c.etat === 'demande' && !passe ? el('button', { type: 'button', class: 'bt plein', on: { click: () => retirerConge(c) } }, 'Retirer la demande de congé') : null,
         q.adresse ? el('a', { class: 'bt plein', href: itineraire(q.adresse), target: '_blank', rel: 'noopener' }, icone('itineraire'), 'Itinéraire') : null));
     },
   });
@@ -459,14 +469,18 @@ function dispos(z) {
 const ETATS = { demande: ['En attente', 'att'], accepte: ['Accepté', 'ok'], refuse: ['Refusé', 'gris'] };
 const MOTIFS = ['Vacances', 'Maladie', 'Rendez-vous', 'Personnel', 'Autre'];
 const datesConge = c => (c.du === c.au ? jourCourt(c.du) : `${jourCourt(c.du)} au ${jourCourt(c.au)}`);
+// Le congé, demandé ou accepté, qui couvre ce jour : un quart ce jour-là n'est plus à confirmer.
+const congeDu = iso => (moi.conges || []).find(c => (c.etat === 'demande' || c.etat === 'accepte') && c.du <= iso && iso <= c.au) || null;
+const pastilleConge = c => (c.etat === 'accepte' ? pastille('Congé accepté', 'ok') : pastille('Congé demandé', 'att'));
+
+async function retirerConge(c) {
+  if (!await confirmer({ titre: 'Retirer la demande', texte: datesConge(c) + (c.motif ? ` · ${c.motif}` : ''), oui: 'Retirer', danger: true })) return;
+  try { await api('/portal/employe/conge/retirer', { id: c.id }); annoncer('Demande retirée.', { discret: true }); relire(); } catch (e) { annoncer(e.message, { erreur: true }); }
+}
 
 function conges(z) {
   const liste = moi.conges.filter(c => c.etat !== 'retire').sort((a, b) => (a.du < b.du ? 1 : -1));
-  const retirer = async c => {
-    if (!await confirmer({ titre: 'Retirer la demande', texte: datesConge(c) + (c.motif ? ` · ${c.motif}` : ''), oui: 'Retirer', danger: true })) return;
-    try { await api('/portal/employe/conge/retirer', { id: c.id }); annoncer('Demande retirée.', { discret: true }); relire(); } catch (e) { annoncer(e.message, { erreur: true }); }
-  };
-  const bRetirer = c => (c.etat === 'demande' ? el('button', { type: 'button', class: 'bt q', on: { click: () => retirer(c) } }, 'Retirer') : null);
+  const bRetirer = c => (c.etat === 'demande' ? el('button', { type: 'button', class: 'bt q', on: { click: () => retirerConge(c) } }, 'Retirer') : null);
   const tableau = el('table', { class: 'tab' },
     el('thead', null, el('tr', null, ['Dates', 'Motif', 'Statut', ''].map(x => el('th', { scope: 'col' }, x)))),
     el('tbody', null, liste.map(c => el('tr', null,
@@ -478,20 +492,23 @@ function conges(z) {
     el('div', { class: 'tx' }, el('b', { class: 'num' }, datesConge(c)), c.motif ? el('span', null, c.motif) : null),
     pastille(...ETATS[c.etat]), bRetirer(c))));
   vider(z,
-    entete('Congés', null, el('button', { type: 'button', class: 'bt p', on: { click: demanderConge } }, 'Demander un congé')),
+    entete('Congés', 'Un seul quart : touchez-le dans Horaire.', el('button', { type: 'button', class: 'bt p', on: { click: () => demanderConge() } }, 'Demander un congé')),
     liste.length
       ? el('div', { class: 'cl-zone' }, el('section', { class: 'carte' }, el('div', { class: 'cl-tableau' }, tableau), el('div', { class: 'cl-liste' }, lignes)))
       : el('section', { class: 'carte' }, el('p', { class: 'vide' }, 'Aucune demande de congé.')));
 }
 
-function demanderConge() {
+// Depuis un quart (q) : les dates sont celles du quart, et « Au » s'allonge pour plusieurs jours.
+// Depuis Congés : dès demain, sur une ou plusieurs journées (60 jours au plus), avec ou sans quart.
+function demanderConge(q = null) {
   ouvrirFeuille({
     titre: 'Demander un congé',
+    sous: q ? `Quart du ${jourLong(q.date).toLowerCase()}, ${plage(q)}` : null,
     focusChamp: false,
     construire(corps, f) {
-      const demain = plusJours(auj(), 1);
-      const du = el('input', { class: 'entree', id: 'co-du', type: 'date', value: demain, min: auj() });
-      const au = el('input', { class: 'entree', id: 'co-au', type: 'date', value: demain, min: demain });
+      const premier = q ? q.date : plusJours(auj(), 1);
+      const du = el('input', { class: 'entree', id: 'co-du', type: 'date', value: premier, min: auj() });
+      const au = el('input', { class: 'entree', id: 'co-au', type: 'date', value: premier, min: premier });
       du.addEventListener('change', () => { if (au.value < du.value) au.value = du.value; au.min = du.value; });
       const motif = el('select', { class: 'entree', id: 'co-motif' }, MOTIFS.map(m => el('option', { value: m }, m)));
       const precision = el('input', { class: 'entree', id: 'co-precision', maxlength: '100', autocomplete: 'off' });
@@ -501,6 +518,7 @@ function demanderConge() {
         el('div', { class: 'em-2' }, champ('co-du', 'Du', du), champ('co-au', 'Au', au)),
         champ('co-motif', 'Motif', motif),
         champ('co-precision', 'Précision (facultatif)', precision),
+        q ? el('p', { class: 'aide-champ' }, 'Le quart reste à votre horaire jusqu’à la réponse de votre employeur.') : null,
         err, b);
       form.addEventListener('submit', async e => {
         e.preventDefault();
