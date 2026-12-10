@@ -4,12 +4,14 @@
 import { etat } from './etat.js';
 import { el, vider, icone, carte, enteteEcran, initiales } from './ui.js';
 import { ligneInstallation } from './installer.js';
+import { siteOffert } from './site.js';
 
 export function afficher(zone) {
   const compte = etat.compte || {};
   const service = compte.service || null;
   const entrees = [
     ['#rapport', 'rapport', 'Rapport mensuel', 'Demandes, travaux, paiements et visites du mois'],
+    siteOffert() ? ['#site', 'site', 'Votre site', 'Visites, provenance, pages vues (Google Analytics)'] : null,
     ['#parametres', 'reglages', 'Paramètres', 'Paiements, résumé du soir, notifications, apparence'],
     ['#aide', 'aide', 'Aide', 'Les gestes de l’app, nous joindre'],
   ];
@@ -21,7 +23,7 @@ export function afficher(zone) {
           el('i', { 'aria-hidden': 'true' }, initiales(compte.entreprise || '')),
           el('div', null, el('b', null, compte.entreprise || 'Votre entreprise'),
             el('span', null, service && service.forfait ? `Forfait ${service.forfait}` : 'Espace client')))),
-      el('nav', { class: 'carte', 'aria-label': 'Plus' }, entrees.map(([href, ic, titre, sous]) => el('a', { class: 'menu-l', href },
+      el('nav', { class: 'carte', 'aria-label': 'Plus' }, entrees.filter(Boolean).map(([href, ic, titre, sous]) => el('a', { class: 'menu-l', href },
         icone(ic), el('div', null, el('b', null, titre), el('span', null, sous)), icone('chev', 'ch'))),
         ligneInstallation())));
 }
