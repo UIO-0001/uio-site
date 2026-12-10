@@ -73,6 +73,16 @@ function construire(zone, p, vivant) {
   const d = etat.drapeaux || {};
   const cartes = [cartePaiements(p, d), carteGoogle(() => construire(zone, p, vivant)), carteResume(p, d), carteRelances(p, d), carteInstallation(), carteNotifications(vivant), carteApparence(), carteSession()].filter(Boolean);
   vider(zone, enteteEcran('Paramètres'), el('div', { class: 'reg' }, cartes));
+  // Venu de « Pour bien démarrer » : le bon réglage, au centre de l'écran
+  const cible = sessionStorage.getItem('fusion.cible');
+  sessionStorage.removeItem('fusion.cible');
+  const n = cible && document.getElementById(cible);
+  if (n) {
+    setTimeout(() => {                 // après le focus que le routeur donne à l'écran
+      n.scrollIntoView({ block: 'center' });
+      if (n.matches('input, select')) n.focus({ preventScroll: true });
+    }, 0);
+  }
 }
 
 // ─── Paiements ─────────────────────────────────────────────────────────────

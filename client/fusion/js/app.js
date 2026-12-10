@@ -198,7 +198,9 @@ function entrer() {
   router();
   if (!etat.demo) session.renouveler().catch(() => { /* le jeton actuel reste bon */ });
   chargerAccueil().catch(() => { /* les pastilles attendront */ });
-  chargerFusion().then(() => { if (entre) { coquille(); if (etat.route.nom === 'tableau') rafraichir(); } });
+  // Le routeur attend déjà l'état de la fusion avant de dessiner : un rafraîchissement ici annulerait le
+  // tableau de bord encore en cours de chargement (il restait sur son squelette).
+  chargerFusion().then(() => { if (entre) coquille(); });
   finirGoogle(() => { if (entre) { coquille(); aller('#agenda'); } });   // retour de Google (agenda)
   dernierRafraichi = Date.now();
 }
