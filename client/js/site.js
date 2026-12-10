@@ -40,6 +40,25 @@ function barres(lignes, total) {
     el('b', { class: 'num' }, total ? `${pct(l.n, total)} %` : nombre(l.n)))));
 }
 
+// Ce que les gens cherchent sur Google avant d'arriver au site (Search Console, 28 jours, 2 jours de retard)
+function carteRecherches(r) {
+  if (!r) return null;
+  if (r.disponible === false) {
+    return carte('Ce que les gens cherchent sur Google', {}, el('p', { class: 'vide-p' }, 'Pas lisible pour le moment. Réessayez plus tard.'));
+  }
+  const liste = (r.recherches || []).filter(x => x.texte);
+  const resume = `${nombre(r.affichages || 0)} affichages dans Google · ${nombre(r.clics || 0)} clics`;
+  return carte('Ce que les gens cherchent sur Google', {}, el('div', { class: 'site-bloc' },
+    el('p', { class: 'sc-sous' }, resume),
+    liste.length
+      ? el('ul', { class: 'pages-l sc-l' }, liste.map(x => el('li', null,
+        el('span', { title: x.texte }, x.texte),
+        el('small', { title: 'Position moyenne dans les résultats de Google' }, x.position ? `pos. ${String(x.position).replace('.', ',')}` : ''),
+        el('b', { class: 'num', title: `${nombre(x.affichages)} affichages` }, `${nombre(x.clics)} clic${x.clics > 1 ? 's' : ''}`))))
+      : el('p', { class: 'vide-p' }, 'Pas encore assez de recherches pour les montrer (Google cache les recherches rares).'),
+    el('p', { class: 'sc-note' }, 'Les 28 derniers jours complets, selon Google Search Console.')));
+}
+
 function montrer(zone, v) {
   const entete = enteteEcran('Votre site', { sous: v && v.source === 'ga4' ? '30 derniers jours · Google Analytics' : '30 derniers jours' });
   if (!v || v.disponible === false) {
@@ -83,7 +102,7 @@ function montrer(zone, v) {
   const pages = (v.pages_populaires || []).slice(0, 8);
   const villes = (v.villes || []).filter(x => x.visites).slice(0, 8).map(x => ({ nom: x.nom, n: x.visites }));
 
-  const gauche = el('div', { class: 'pile' }, graphique, carteActions,
+  const gauche = el('div', { class: 'pile' }, graphique, carteRecherches(v.recherches), carteActions,
     prov.length ? carte('D’où viennent vos visiteurs', {}, el('div', { class: 'site-bloc' }, barres(prov, t))) : null);
   const droite = el('div', { class: 'pile' },
     pages.length ? carte('Pages les plus vues', {}, el('ul', { class: 'pages-l site-bloc' },

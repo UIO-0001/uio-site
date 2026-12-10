@@ -22,7 +22,7 @@ import { rendreEquipe } from './equipe.js';
 
 const STATUTS = { mise_en_place: 'Mise en place', en_service: 'En service', termine: 'Terminé' };
 const GENRES = { mise_en_place: 'attente', en_service: '', termine: 'neutre' };
-const CHAMPS = ['contact', 'courriel', 'telephone', 'adresse', 'site', 'metier', 'langue', 'statut', 'depuis', 'rapport_auto', 'notes_internes', 'ga4'];
+const CHAMPS = ['contact', 'courriel', 'telephone', 'adresse', 'site', 'metier', 'langue', 'statut', 'depuis', 'rapport_auto', 'notes_internes', 'ga4', 'search_console'];
 const COURRIEL_RE = /^[^\s@<>"'(),;:]{1,64}@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}$/;
 const SITE_RE = /^(?:https?:\/\/)?(?:[A-Za-z0-9-]+\.)+[A-Za-z]{2,}(?::\d{2,5})?(?:[/?#][^\s<>"']*)?$/;
 const NOTES_MAX = 2000, NOTE_CLIENT_MAX = 1000;
@@ -41,7 +41,7 @@ export function ficheDe(c) {
   const pct = parseInt(c.progress, 10) || 0;
   return { client: id, contact: '', courriel: '', telephone: '', adresse: '', site: '', metier: '', langue: 'fr',
     statut: pct >= 100 ? 'en_service' : 'mise_en_place', depuis: '', rapport_auto: false, rapport_auto_depuis: '',
-    notes_internes: '', ga4: '', ecrite: false, depuis_prospect: false, courriels: [], abonnements: [], prospect: null };
+    notes_internes: '', ga4: '', search_console: '', ecrite: false, depuis_prospect: false, courriels: [], abonnements: [], prospect: null };
 }
 export const documentsDe = id => ((E.fiches && E.fiches.documents) || []).filter(d => d.client === String(id));
 export const abonnementDe = f => (f.abonnements || [])[0] || null;
@@ -231,7 +231,8 @@ export function ouvrirFiche(c, { section = '', rappel = null } = {}) {
       info('Courriel', d.courriel, lienCourriel(d.courriel)), info('Téléphone', d.telephone, lienTel(d.telephone)),
       info('Site web', site ? hote(site) || d.site : d.site, site, true), info('Adresse', d.adresse),
       info('Ses courriels', d.langue === 'en' ? 'En anglais' : 'En français'),
-      info('Google Analytics', d.ga4 ? `Relié (propriété ${d.ga4})` : '')].filter(Boolean);
+      info('Google Analytics', d.ga4 ? `Relié (propriété ${d.ga4})` : ''),
+      info('Search Console', d.search_console ? `Reliée (${d.search_console})` : '')].filter(Boolean);
     const manque = [!d.courriel && 'son courriel', !d.telephone && 'son téléphone'].filter(Boolean);
     vider(lecture.coord, el('dl', { class: 'fiche__infos' }, infos),
       manque.length ? el('p', { class: 'note' }, `Il manque ${manque.join(' et ')}. `,
@@ -276,6 +277,31 @@ export function ouvrirFiche(c, { section = '', rappel = null } = {}) {
     ga4.boite.append(el('p', { class: 'note' }, 'Le nombre d’environ 9 chiffres dans Google Analytics › Admin › Détails de la propriété (pas le « G-… »). ',
       'Avant, dans Admin › Gestion des accès à la propriété, ajoute ', el('b', null, compteGa4), ' comme « Lecteur ». ',
       'Le client voit ensuite l’onglet « Votre site » dans son espace.'), etatGa4);
+    // Search Console : les recherches Google qui mènent au site (Analytics ne les donne plus)
+    const sc = champ(v.fiche, 'search_console', 'Search Console : domaine du site', { inputmode: 'url', maxlength: 220, spellcheck: 'false', autocapitalize: 'none', placeholder: 'Ex. : themobilo.com' },
+      '', 'facultatif');
+    const etatSc = el('p', { class: 'note', 'aria-live': 'polite' });
+    const boutonSc = el('button', { class: 'btn btn--contour btn--petit', type: 'button' }, 'Vérifier');
+    boutonSc.addEventListener('click', async () => {
+      const site = sc.input.value.trim();
+      if (!site) { etatSc.textContent = 'Écris d’abord le domaine du site.'; return; }
+      const liberer = occuper(boutonSc, 'Vérification…');
+      try {
+        const r = await api('/portal/admin/search-console/verifier', { methode: 'POST', corps: { site }, delai: 90000 });
+        if (r.ok) {
+          sc.input.value = r.propriete;
+          sc.input.dispatchEvent(new Event('input', { bubbles: true }));
+          etatSc.textContent = `Ça marche (${r.propriete}) : ${r.clics} clics et ${r.affichages} affichages dans Google ces 7 jours. Enregistre la fiche pour l’activer.`;
+        } else etatSc.textContent = r.message;
+      } catch (e) { if (e.statut !== 401) etatSc.textContent = fr(e.message || 'La vérification n’a pas marché.'); }
+      finally { liberer(); }
+    });
+    const ligneSc = el('div', { class: 'champ__ligne' });
+    sc.input.before(ligneSc);
+    ligneSc.append(sc.input, boutonSc);
+    sc.boite.append(el('p', { class: 'note' }, 'Avant, dans la Search Console du client (Paramètres › Utilisateurs et autorisations), ajoute ',
+      el('b', null, compteGa4), ' avec l’autorisation « Restreint ». « Vérifier » trouve la bonne propriété. ',
+      'Le client voit ensuite ce que les gens cherchent sur Google dans « Votre site ».'), etatSc);
     const adresse = champ(v.fiche, 'adresse', 'Adresse', { maxlength: 160, placeholder: 'Ex. : 12, rue des Érables' }, '', 'facultatif');
     const langue = pilules('Langue de ses courriels', [['fr', 'Français'], ['en', 'English']], v.fiche.langue, x => { v.fiche.langue = x; change(); },
       { aide: 'Le rappel de paiement et le rapport par courriel partent dans cette langue.', petit: true });
@@ -304,7 +330,7 @@ export function ouvrirFiche(c, { section = '', rappel = null } = {}) {
       bloc('coordonnees', 'Coordonnées', nom.boite, el('div', { class: 'deux' }, contact.boite, metier.boite),
         el('div', { class: 'deux' }, courriel.boite, telephone.boite), el('div', { class: 'deux' }, site.boite, adresse.boite), langue.boite,
         f0.depuis_prospect ? el('p', { class: 'note' }, 'Courriel, téléphone et site repris de sa fiche de prospect : enregistre pour les garder ici.') : null),
-      bloc('service', 'Service', statut.boite, depuis.boite, ga4.boite),
+      bloc('service', 'Service', statut.boite, depuis.boite, ga4.boite, sc.boite),
       bloc('notes', 'Notes internes', notes.boite),
       bloc('espace', 'Son espace client', noteClient.boite, demo.boite,
         fonctions.length ? el('div', { class: 'bloc' }, el('h4', null, 'Fonctionnalités'), fonctions) : null));

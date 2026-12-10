@@ -817,6 +817,14 @@ function visites() {
     appareils: { telephone: Math.round(total * 0.65), ordinateur: total - Math.round(total * 0.65) },
     depuis: '', visiteurs: Math.round(total * 0.85), nouveaux: Math.round(total * 0.72), duree_moyenne_s: 74, engagement: 61,
     evenements_cles: 38,
+    recherches: { disponible: true, source: 'search_console', clics: 214, affichages: 6830, position: 8.4, recherches: [
+      { texte: 'déménagement gatineau', clics: 61, affichages: 1240, position: 4.2 },
+      { texte: 'déménageur ottawa gatineau', clics: 38, affichages: 910, position: 6.1 },
+      { texte: 'déménagement exemple', clics: 33, affichages: 70, position: 1 },
+      { texte: 'déménagement piano gatineau', clics: 17, affichages: 260, position: 3.8 },
+      { texte: 'prix déménagement 4 1/2', clics: 12, affichages: 540, position: 9.7 },
+      { texte: 'camion déménagement avec déménageurs', clics: 8, affichages: 690, position: 12.3 },
+    ] },
     evenements: [{ cle: 'clic_appel', nom: 'Clics sur « Appeler »', nombre: 23 }, { cle: 'generate_lead', nom: 'Formulaires envoyés', nombre: 9 }, { cle: 'clic_courriel', nom: 'Clics sur le courriel', nombre: 6 }],
     pages_populaires: [
       { chemin: '/', titre: 'Accueil', vues: Math.round(pages * 0.38) },
