@@ -986,6 +986,14 @@ function ecrire(methode, chemin, corps, q) {
         mailto_url: r.envoi === 'messages_patron' && r.p.courriel ? lienCourriel(r.p.courriel, `Demande de paiement - ${D.commerce}`, r.texte) : null,
       };
     });
+    case '/portal/espace/fusion/paiement/courriel': return deja(c.cle, () => {
+      const dp = D.dp.find(x => x.id === c.id);
+      if (!dp) return erreur(404, 'Demande de paiement introuvable.', 'introuvable');
+      if (!ouverte(dp)) return erreur(400, 'Cette demande n’est plus à payer.', 'refus');
+      const a = String(c.courriel || dp.courriel || '').trim().toLowerCase();
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(a)) return erreur(400, 'Écrivez le courriel du client.', 'refus');
+      return { ok: true, a };                       // démonstration : rien ne part
+    });
     case '/portal/espace/paiement/paye': return deja(c.cle, () => {
       const dp = D.dp.find(x => x.id === c.id);
       if (!dp) return erreur(404, 'Introuvable.', 'introuvable');

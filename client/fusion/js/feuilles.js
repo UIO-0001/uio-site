@@ -60,6 +60,10 @@ export async function demandePaiement({ personne, apres = null }) {
       const err = erreurBloc();
       err.id = 'dp-montant-err';
       const zoneBoutons = el('div', { class: 'rangee-bt' });
+      const courriel = el('input', {
+        class: 'entree', id: 'dp-courriel', type: 'email', inputmode: 'email', autocapitalize: 'none', autocomplete: 'off',
+        spellcheck: 'false', maxlength: '254', value: personne.courriel || '', placeholder: 'client@exemple.ca',
+      });
       let dernierTexte = '';
       let demandeNo = 0;
 
@@ -90,7 +94,7 @@ export async function demandePaiement({ personne, apres = null }) {
           apercu.classList.remove('charge');
           apercu.textContent = dernierTexte;
           vider(piedApercu,
-            el('span', null, r.envoi === 'texto_commerce' ? 'Part du numéro du commerce' : (estOrdi() ? 'À copier ou à envoyer par courriel' : 'S’ouvre dans Messages')),
+            el('span', null, r.envoi === 'texto_commerce' ? 'Part du numéro du commerce' : (estOrdi() ? 'Par courriel, ou à copier' : 'S’ouvre dans Messages, ou par courriel')),
             el('span', { class: 'num' }, `${dernierTexte.length} caractères`));
           montrerErreur(err, '');
         } catch (e) {
@@ -139,6 +143,32 @@ export async function demandePaiement({ personne, apres = null }) {
           el('div', { class: 'rangee-bt' }, ...suite, el('button', { type: 'button', class: 'bt plein', on: { click: () => f.fermer() } }, 'Fermer')));
       };
 
+      // Courriel envoyé par le serveur, au nom du commerce, d'un seul clic (sans logiciel de courriel)
+      const parCourriel = async e => {
+        const a = courriel.value.trim();
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(a)) {
+          courriel.setAttribute('aria-invalid', 'true');
+          montrerErreur(err, 'Écrivez le courriel du client.');
+          courriel.focus();
+          return;
+        }
+        courriel.removeAttribute('aria-invalid');
+        const bouton = e.currentTarget;
+        const r = fait || await creer(bouton, false);
+        if (!r) return;
+        boutonOccupe(bouton, true);
+        try {
+          const env = await envoyer('/portal/espace/fusion/paiement/courriel', { id: r.demande.id, courriel: a, cle: cle + 'c' });
+          termine({ ...r, texte: '' }, `Demande envoyée par courriel à ${env.a}.`);
+        } catch (x) {
+          montrerErreur(err, x.message);
+        } finally {
+          boutonOccupe(bouton, false);
+        }
+      };
+      const boutonCourriel = (principal) => el('button', { type: 'button', class: principal ? 'bt p plein' : 'bt plein', on: { click: parCourriel } },
+        icone('courriel'), 'Envoyer par courriel');
+
       if (parTexto) {
         zoneBoutons.append(el('button', {
           type: 'button', class: 'bt p plein', on: {
@@ -148,6 +178,7 @@ export async function demandePaiement({ personne, apres = null }) {
             },
           },
         }, icone('envoyer'), 'Envoyer'));
+        zoneBoutons.append(boutonCourriel(false));
       } else if (!estOrdi() && personne.numero) {
         zoneBoutons.append(el('button', {
           type: 'button', class: 'bt p plein', on: {
@@ -162,7 +193,9 @@ export async function demandePaiement({ personne, apres = null }) {
             },
           },
         }, icone('sms'), 'Ouvrir dans Messages'));
+        zoneBoutons.append(boutonCourriel(false));
       } else {
+        zoneBoutons.append(boutonCourriel(true));
         zoneBoutons.append(el('button', {
           type: 'button', class: 'bt p plein', on: {
             click: async e => {
@@ -170,26 +203,11 @@ export async function demandePaiement({ personne, apres = null }) {
               if (!r) return;
               const ok = await copier(r.texte);
               termine(r, ok ? 'Message copié.' : 'Demande créée.', [
-                r.mailto_url ? el('a', { class: 'bt t plein', href: r.mailto_url }, icone('courriel'), 'Envoyer par courriel') : null,
                 ok ? null : el('button', { type: 'button', class: 'bt plein', on: { click: async () => annoncer(await copier(r.texte) ? 'Message copié.' : 'Copie impossible.') } }, icone('copier'), 'Copier le message'),
               ]);
             },
           },
         }, icone('copier'), 'Copier le message'));
-        if (personne.courriel) {
-          zoneBoutons.append(el('button', {
-            type: 'button', class: 'bt plein', on: {
-              click: async e => {
-                const r = await creer(e.currentTarget, false);
-                if (!r) return;
-                if (r.mailto_url) ouvrirLien(r.mailto_url);
-                termine(r, 'Demande prête dans votre courriel.', [
-                  r.mailto_url ? el('a', { class: 'bt t plein', href: r.mailto_url }, icone('courriel'), 'Ouvrir le courriel') : null,
-                ]);
-              },
-            },
-          }, icone('courriel'), 'Envoyer par courriel'));
-        }
       }
 
       corps.append(
@@ -197,6 +215,7 @@ export async function demandePaiement({ personne, apres = null }) {
           el('div', { class: 'destinataire', 'aria-labelledby': 'dp-dest-l' }, [personne.nom, personne.tel || telephone(personne.numero) || personne.courriel].filter(Boolean).join(' · '))),
         champ('dp-montant', 'Montant', el('div', { class: 'montant-entree' }, montant, el('span', { 'aria-hidden': 'true' }, '$'))),
         champ('dp-desc', 'Description (facultatif)', description),
+        champ('dp-courriel', 'Courriel du client (pour l’envoyer par courriel)', courriel),
         langue,
         el('div', { class: 'champ' }, el('span', { class: 'lb', id: 'dp-apercu-l' }, parTexto ? 'Aperçu du texto' : 'Aperçu du message'), apercu, piedApercu),
         err);
