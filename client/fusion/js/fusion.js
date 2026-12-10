@@ -4,7 +4,7 @@
 // - la raison quand une demande de paiement n'est pas possible (au lieu d'un bouton absent) ;
 // - « Connecter mon agenda Google » : le patron relie SON agenda d'un bouton (une permission à accepter chez Google).
 import { etat } from './etat.js';
-import { el, icone, ouvrirFeuille, annoncer, hex, maintenant, cleJour, prenom, confirmer } from './ui.js';
+import { el, icone, carte, ouvrirFeuille, annoncer, hex, maintenant, cleJour, prenom, confirmer } from './ui.js';
 import { lire, envoyer } from './api.js';
 import { invalider } from './donnees.js';
 
@@ -132,6 +132,55 @@ export function carteMot() {
       el('h2', { id: 'mot-t' }, 'Le mot de l’équipe'),
       el('p', { class: 'mot-x' }, mot),
       el('small', null, 'L’équipe d’Agence UIO')));
+}
+
+// ─── « Pour bien démarrer » ───────────────────────────────────────────────
+// Ce que le patron règle lui-même, bien visible en haut du tableau de bord : seulement ce qui manque,
+// chaque ligne avec son bouton (le bon champ des Paramètres s'ouvre). La carte disparaît quand tout est
+// fait ; « Plus tard » la cache 7 jours sur cet appareil.
+const PLUS_TARD = 'fusion.demarrer.plus_tard';
+const PLUS_TARD_MS = 7 * 864e5;
+
+export function etapesDemarrer(p) {
+  const g = google();
+  const r = p.resume || {};
+  const s = p.stripe;
+  const etapes = [];
+  if (g.disponible || g.relie) {
+    etapes.push({ fait: !!g.relie, titre: 'Connecter votre agenda Google', sous: 'Vos rendez-vous dans l’app, et ceux que vous planifiez dans votre agenda.', google: true });
+  }
+  if (s && s.disponible) {
+    etapes.push({ fait: !!s.relie, titre: 'Accepter les cartes de crédit', sous: 'Reliez un compte Stripe : vos clients paient en ligne.', cible: 'pr-paiements' });
+  }
+  etapes.push({ fait: !!p.courriel_interac, titre: 'Ajouter votre courriel Interac', sous: 'Il s’ajoute à vos demandes de paiement.', cible: 'pa-interac' });
+  etapes.push({ fait: !!p.lien_avis_google, titre: 'Ajouter votre lien d’avis Google', sous: 'Pour demander un avis à vos clients satisfaits.', cible: 'ra-lien' });
+  if (r.actif && r.destination !== 'cellulaires') {
+    etapes.push({ fait: !!r.cellulaire, titre: 'Recevoir le résumé du soir', sous: 'Ajoutez votre cellulaire : un texto chaque soir avec ce qui vous attend.', cible: 'rs-cell' });
+  }
+  return etapes;
+}
+
+export function carteDemarrer(p, apres = null) {
+  if (!p) return null;
+  const etapes = etapesDemarrer(p);
+  const restent = etapes.filter(e => !e.fait);
+  if (!restent.length) return null;
+  if (Date.now() - Number(localStorage.getItem(PLUS_TARD) || 0) < PLUS_TARD_MS) return null;
+  const c = carte('Pour bien démarrer', {
+    id: 'tdb-demarrer', classe: 'demarrer',
+    droite: el('button', {
+      type: 'button', class: 'bt t', on: {
+        click: () => { localStorage.setItem(PLUS_TARD, String(Date.now())); c.remove(); annoncer('Vous retrouverez ces réglages dans Paramètres.'); },
+      },
+    }, 'Plus tard'),
+  },
+  el('p', { class: 'dm-avance' }, `${etapes.length - restent.length} sur ${etapes.length} réglé${etapes.length - restent.length > 1 ? 's' : ''}`),
+  restent.map(e => el('div', { class: 'dm-l' },
+    el('div', { class: 'dm-c' }, el('b', null, e.titre), el('small', null, e.sous)),
+    e.google
+      ? el('button', { type: 'button', class: 'bt p', on: { click: () => connecterGoogle(apres) } }, icone('agenda'), 'Connecter')
+      : el('a', { class: 'bt', href: '#parametres', on: { click: () => sessionStorage.setItem('fusion.cible', e.cible) } }, 'Régler'))));
+  return c;
 }
 
 // ─── Demande de paiement impossible : dire pourquoi, et où régler ─────────

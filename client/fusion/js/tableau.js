@@ -5,11 +5,11 @@ import {
   el, vider, icone, carte, enteteEcran, squelette, erreurEcran, argent, nombre, quand, heure, dateLongue,
   maintenant, periode, pluriel, pastilleUrgence, pastillePaiement, jourMois, jourSemaine, avecExposant, SOURCES,
 } from './ui.js';
-import { chargerAccueil } from './donnees.js';
+import { chargerAccueil, chargerParametres } from './donnees.js';
 import { boutonAppeler, boutonCourriel, boutonTraite, appeleTexte } from './actions.js';
 import { virementInterac } from './feuilles.js';
 import { bandeauInstallation } from './installer.js';
-import { carteMot, agendaRelie } from './fusion.js';
+import { carteMot, agendaRelie, carteDemarrer } from './fusion.js';
 import { lire } from './api.js';
 
 export async function afficher(zone, args, vivant) {
@@ -50,12 +50,18 @@ export async function relire(zone, args = [], vivant = () => true, focus = '') {
 }
 
 function construire(zone, a) {
+  const redessiner = () => { if (etat.route.nom === 'tableau' && etat.accueil) construire(zone, etat.accueil); };
+  const demarrer = el('div', { class: 'tdb-demarrer' }, carteDemarrer(etat.parametres, redessiner));
+  if (!etat.parametres) {
+    chargerParametres().then(p => { if (document.contains(demarrer)) vider(demarrer, carteDemarrer(p, redessiner)); }, () => {});
+  }
   const focusId = document.activeElement && document.activeElement.closest && document.activeElement.closest('[data-garde]')
     ? document.activeElement.closest('[data-garde]').dataset.garde : '';
   vider(zone,
     enteteEcran('Tableau de bord', { sous: dateLongue(maintenant()) }),
     bandeauInstallation(),                              // téléphone : « Installer l’app », masquable
     carteMot(),                                         // fusion : le mot de l'équipe d'Agence UIO
+    demarrer,                                           // fusion : « Pour bien démarrer » (ce qui reste à régler)
     el('div', { class: 'tdb' },
       el('div', { class: 'pile' }, blocTraiter(zone, a), blocAujourdhui(a, jourGoogleFrais())),
       el('div', { class: 'pile' }, blocComptes(zone, a), blocResultats(a))));
