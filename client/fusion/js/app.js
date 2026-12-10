@@ -12,6 +12,7 @@ import * as fiche from './fiche.js';
 import * as paiements from './paiements.js';
 import * as agenda from './agenda.js';
 import * as rapport from './rapport.js';
+import * as site from './site.js';
 import * as parametres from './parametres.js';
 import * as plus from './plus.js';
 import { chargerFusion, agendaRelie, googleOffert, retourGoogle, finirGoogle } from './fusion.js';
@@ -39,6 +40,7 @@ const ECRANS = {
   paiements: { titre: 'Paiements', module: paiements },
   agenda: { titre: 'Agenda', module: agenda, si: avecAgenda },
   rapport: { titre: 'Rapport mensuel', module: rapport },
+  site: { titre: 'Votre site', module: site, si: site.siteOffert },
   parametres: { titre: 'Paramètres', module: parametres },
   plus: { titre: 'Plus', module: plus },
   aide: { titre: 'Aide', module: { afficher: plus.afficherAide } },
@@ -50,6 +52,7 @@ const NAV = [
   { nom: 'paiements', titre: 'Paiements', icone: 'argent' },
   { nom: 'agenda', titre: 'Agenda', icone: 'agenda', si: avecAgenda },
   { nom: 'rapport', titre: 'Rapport mensuel', icone: 'rapport' },
+  { nom: 'site', titre: 'Votre site', icone: 'site', si: site.siteOffert },
 ];
 const NAV_BAS = [
   { nom: 'parametres', titre: 'Paramètres', icone: 'reglages' },
@@ -120,7 +123,7 @@ function courant() {
 
 function marquerCourant() {
   const c = courant();
-  const surPlus = ['rapport', 'parametres', 'aide', 'plus'].includes(c);
+  const surPlus = ['rapport', 'site', 'parametres', 'aide', 'plus'].includes(c);
   for (const a of document.querySelectorAll('#cote a[data-nav]')) {
     if (a.dataset.nav === c) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
   }
@@ -229,7 +232,8 @@ etat.surAccueil = a => {
     session.garder(etat.session);
   }
   const agendaAvant = !!$('#cote a[data-nav="agenda"]');
-  if (agendaAvant !== avecAgenda()) coquille();
+  const siteAvant = !!$('#cote a[data-nav="site"]');
+  if (agendaAvant !== avecAgenda() || siteAvant !== site.siteOffert()) coquille();
   else {
     const marque = $('#cote .marque b');
     if (marque && marque.textContent !== entreprise()) coquille();

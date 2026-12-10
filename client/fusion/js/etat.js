@@ -20,7 +20,7 @@ export const etat = {
 };
 
 // Les écrans d'où l'on ouvre une fiche (lien de retour « ‹ Clients », onglet allumé)
-export const NOMS_ECRANS = { tableau: 'Tableau de bord', clients: 'Clients', paiements: 'Paiements', agenda: 'Agenda', rapport: 'Rapport mensuel' };
+export const NOMS_ECRANS = { tableau: 'Tableau de bord', clients: 'Clients', paiements: 'Paiements', agenda: 'Agenda', rapport: 'Rapport mensuel', site: 'Votre site' };
 
 export class ErreurApi extends Error {
   constructor(message, statut = 0, code = '') {
