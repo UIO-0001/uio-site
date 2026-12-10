@@ -15,7 +15,7 @@
   var meta = document.querySelector('meta[name="theme-color"]');
   function couleur() {
     var sombre = choix === 'sombre' || (choix !== 'clair' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
-    if (meta) meta.setAttribute('content', sombre ? '#0F1419' : '#F4F5F7');
+    if (meta) meta.setAttribute('content', sombre ? '#0E1013' : '#F5F6F8');
   }
   couleur();
   if (window.matchMedia) {
