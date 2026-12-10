@@ -12,12 +12,22 @@ import { bandeauInstallation } from './installer.js';
 import { carteMot, agendaRelie, carteDemarrer } from './fusion.js';
 import { lire } from './api.js';
 
+// Une salutation discrète selon l'heure, avec le prénom de la personne-contact s'il est connu, devant la date
+function salutation() {
+  const m = maintenant();
+  const h = m.getHours();
+  const mot = h >= 5 && h < 12 ? 'Bonjour' : h >= 12 && h < 18 ? 'Bon après-midi' : 'Bonsoir';
+  const contact = String((etat.compte && etat.compte.contact) || ((etat.session && etat.session.compte) || {}).contact || '').trim();
+  const prenom = /^[\p{L}'’-]{2,20}$/u.test(contact.split(/\s+/)[0] || '') ? contact.split(/\s+/)[0] : '';
+  return `${mot}${prenom ? ' ' + prenom : ''} · ${dateLongue(m)}`;
+}
+
 export async function afficher(zone, args, vivant) {
   if (etat.accueil && Date.now() - etat.accueilLu < 15000) {
     construire(zone, etat.accueil);
     return;
   }
-  vider(zone, enteteEcran('Tableau de bord', { sous: dateLongue(maintenant()) }),
+  vider(zone, enteteEcran('Tableau de bord', { sous: salutation() }),
     bandeauInstallation(),
     el('div', { class: 'tdb' },
       el('div', { class: 'pile' }, squelette(4), squelette(3)),
@@ -58,7 +68,7 @@ function construire(zone, a) {
   const focusId = document.activeElement && document.activeElement.closest && document.activeElement.closest('[data-garde]')
     ? document.activeElement.closest('[data-garde]').dataset.garde : '';
   vider(zone,
-    enteteEcran('Tableau de bord', { sous: dateLongue(maintenant()) }),
+    enteteEcran('Tableau de bord', { sous: salutation() }),
     bandeauInstallation(),                              // téléphone : « Installer l’app », masquable
     carteMot(),                                         // fusion : le mot de l'équipe d'Agence UIO
     demarrer,                                           // fusion : « Pour bien démarrer » (ce qui reste à régler)
