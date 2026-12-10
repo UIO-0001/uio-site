@@ -75,6 +75,12 @@ export async function demandePaiement({ personne, apres = null }) {
       const sujetCourriel = el('div', { class: 'ac-sujet' });
       const cadreCourriel = el('div', { class: 'ac-cadre' });
       const apercuCourriel = el('div', { class: 'apercu-courriel', hidden: true }, sujetCourriel, cadreCourriel);
+      const versParametres = cible => el('a', {
+        href: '#parametres', on: { click: () => { sessionStorage.setItem('fusion.cible', cible); f.fermer(); } },
+      }, 'Paramètres');
+      const aideCourriel = el('p', { class: 'aide-courriel', hidden: true },
+        'En haut : le nom de votre entreprise (pour le changer, écrivez à l’équipe UIO). Signature et adresse Interac : ',
+        versParametres('pa-signature'), '.');
       // Le courriel tel que le client le verra, dessiné par l'app (aucun HTML injecté)
       const dessinerCourriel = x => {
         if (!x) { vider(cadreCourriel); return; }
@@ -266,6 +272,7 @@ export async function demandePaiement({ personne, apres = null }) {
         champCourriel.hidden = c !== 'courriel';
         apercu.hidden = c === 'courriel';
         apercuCourriel.hidden = c !== 'courriel';
+        aideCourriel.hidden = c !== 'courriel';
         etiquetteApercu.textContent = { courriel: 'Aperçu du courriel', texto: 'Aperçu du texto' }[c] || 'Aperçu du message';
         vider(zoneBoutons, BOUTONS[c]());
         if (aucunMoyen) for (const b of zoneBoutons.querySelectorAll('button')) b.disabled = true;
@@ -282,7 +289,7 @@ export async function demandePaiement({ personne, apres = null }) {
         langue,
         choixCanal,
         champCourriel,
-        el('div', { class: 'champ' }, etiquetteApercu, apercu, apercuCourriel, piedApercu),
+        el('div', { class: 'champ' }, etiquetteApercu, apercu, apercuCourriel, piedApercu, aideCourriel),
         err);
       if (aucunMoyen) {
         corps.append(el('div', { class: 'encart' },
