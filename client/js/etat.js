@@ -9,6 +9,8 @@ export const etat = {
   accueilLu: 0,          // quand elle a été lue (Date.now())
   parametres: null,      // GET /portal/espace/parametres (gardé tant que l'app est ouverte)
   centre: null,          // { t, donnees } : GET /portal/centre (visites du site), gardé 10 min
+  fusion: null,          // GET /portal/espace/fusion : { agenda, mot, conversations } (version fusion)
+  jourGoogle: null,      // fusion : { t, r } agenda Google d'aujourd'hui et demain (tableau de bord)
   route: { nom: 'tableau', args: [] },
   precedente: null,      // la route d'avant (lien de retour de la fiche)
   surAccueil: () => {},  // la coquille se met à jour (pastilles, onglet Agenda)
@@ -18,7 +20,7 @@ export const etat = {
 };
 
 // Les écrans d'où l'on ouvre une fiche (lien de retour « ‹ Clients », onglet allumé)
-export const NOMS_ECRANS = { tableau: 'Tableau de bord', clients: 'Clients', paiements: 'Paiements', agenda: 'Agenda', rapport: 'Rapport mensuel' };
+export const NOMS_ECRANS = { tableau: 'Tableau de bord', clients: 'Clients', paiements: 'Paiements', agenda: 'Agenda', rapport: 'Rapport mensuel', site: 'Votre site', chatbot: 'Chatbot' };
 
 export class ErreurApi extends Error {
   constructor(message, statut = 0, code = '') {

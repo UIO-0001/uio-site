@@ -1,4 +1,4 @@
-// Version fusion (agenceuio.ca/client/fusion/) : ce que l'app de base n'a pas.
+// Ce que l'espace client (agenceuio.ca/client/) a de plus que l'ancienne app : agenda Google, mot de l'équipe…
 // - l'agenda Google du commerce relié à l'app : lire ses rendez-vous et en planifier (GET/POST /portal/espace/fusion*) ;
 // - le mot de l'équipe (venu de l'ancien espace client.html) en haut du tableau de bord ;
 // - la raison quand une demande de paiement n'est pas possible (au lieu d'un bouton absent) ;
@@ -32,7 +32,7 @@ export const googleOffert = () => !!(google().disponible && !google().relie);
 
 // ─── Connecter son agenda Google (OAuth) ──────────────────────────────────
 // Le serveur donne l'adresse de Google ; le patron y accepte la permission, puis Google le ramène à
-// agenceuio.ca/client/fusion/?code=…&state=… : retourGoogle lit ces valeurs au démarrage et les efface de
+// agenceuio.ca/client/fusion/?code=…&state=… (renvoyé tel quel à /client/ par client/fusion/aller.js) : retourGoogle lit ces valeurs au démarrage et les efface de
 // l'adresse, finirGoogle les envoie au serveur une fois le patron connecté (POST …/google/finir).
 export async function connecterGoogle(apres = null) {
   try {

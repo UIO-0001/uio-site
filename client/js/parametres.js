@@ -4,6 +4,7 @@ import { etat } from './etat.js';
 import {
   el, vider, icone, carte, enteteEcran, squelette, erreurEcran, annoncer, copier, confirmer, heure, quand, boutonOccupe,
 } from './ui.js';
+import { chargerFusion, carteGoogle } from './fusion.js';
 import { lire, envoyer } from './api.js';
 import { chargerParametres } from './donnees.js';
 import { carteInstallation, installer, dansLApp, surIos } from './installer.js';
@@ -12,7 +13,7 @@ export async function afficher(zone, args, vivant) {
   vider(zone, enteteEcran('Paramètres'), el('div', { class: 'reg' }, squelette(4), squelette(3)));
   const charger = async () => {
     try {
-      const p = await chargerParametres(true);
+      const [p] = await Promise.all([chargerParametres(true), chargerFusion()]);
       if (!vivant()) return;
       construire(zone, p, vivant);
     } catch (e) {
@@ -70,8 +71,18 @@ function interrupteur({ id, titre, sous = null, coche, changer, desactive = fals
 
 function construire(zone, p, vivant) {
   const d = etat.drapeaux || {};
-  const cartes = [cartePaiements(p, d), carteResume(p, d), carteRelances(p, d), carteInstallation(), carteNotifications(vivant), carteApparence(), carteSession()].filter(Boolean);
+  const cartes = [cartePaiements(p, d), carteGoogle(() => construire(zone, p, vivant), { parametres: true }), carteResume(p, d), carteRelances(p, d), carteInstallation(), carteNotifications(vivant), carteApparence(), carteSession()].filter(Boolean);
   vider(zone, enteteEcran('Paramètres'), el('div', { class: 'reg' }, cartes));
+  // Venu de « Pour bien démarrer » : le bon réglage, au centre de l'écran
+  const cible = sessionStorage.getItem('fusion.cible');
+  sessionStorage.removeItem('fusion.cible');
+  const n = cible && document.getElementById(cible);
+  if (n) {
+    setTimeout(() => {                 // après le focus que le routeur donne à l'écran
+      n.scrollIntoView({ block: 'center' });
+      if (n.matches('input, select')) n.focus({ preventScroll: true });
+    }, 0);
+  }
 }
 
 // ─── Paiements ─────────────────────────────────────────────────────────────
@@ -178,6 +189,42 @@ function carteResume(p) {
 }
 
 // ─── Relances et avis ──────────────────────────────────────────────────────
+// Trouver sa fiche Google : nom + ville → liste → un clic enregistre le lien d'avis
+function chercheurAvis(champLien) {
+  const q = el('input', { class: 'entree', id: 'ra-cherche', type: 'search', maxlength: '120', autocomplete: 'off',
+    value: [(etat.compte && etat.compte.entreprise) || ''].join(' ').trim(), placeholder: 'Nom du commerce et ville' });
+  const bouton = el('button', { type: 'button', class: 'bt t' }, icone('cherche'), 'Chercher');
+  const liste = el('div', { class: 'avis-resultats', 'aria-live': 'polite' });
+  const chercher = async () => {
+    if (q.value.trim().length < 3) { q.focus(); return; }
+    boutonOccupe(bouton, true);
+    vider(liste, el('p', { class: 'aide-avis' }, 'Recherche…'));
+    try {
+      const r = await envoyer('/portal/espace/fusion/avis/chercher', { q: q.value.trim() });
+      const res = r.resultats || [];
+      vider(liste, res.length ? el('p', { class: 'aide-avis' }, 'Touchez votre commerce :') : el('p', { class: 'aide-avis' }, 'Rien trouvé. Ajoutez la ville ou le nom exact.'),
+        res.map(x => el('button', { type: 'button', class: 'avis-choix', on: { click: async e => {
+          const b = e.currentTarget;
+          b.disabled = true;
+          const entree = champLien.querySelector('input'), etatC = champLien.querySelector('.etat-champ');
+          if (await enregistrer({ lien_avis_google: x.lien }, etatC)) {
+            entree.value = x.lien;
+            vider(liste, el('p', { class: 'aide-avis ok' }, `C’est noté : ${x.nom}. `,
+              el('a', { href: x.lien, target: '_blank', rel: 'noopener' }, 'Voir ce que vos clients verront')));
+          } else b.disabled = false;
+        } } },
+        el('b', null, x.nom), el('span', null, [x.adresse, x.note ? `${String(x.note).replace('.', ',')} ★ (${x.avis || 0} avis)` : ''].filter(Boolean).join(' · ')))));
+    } catch (e) {
+      vider(liste, el('p', { class: 'aide-avis' }, e.message));
+    }
+    boutonOccupe(bouton, false);
+  };
+  bouton.addEventListener('click', chercher);
+  q.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); chercher(); } });
+  return el('div', { class: 'champ' }, el('label', { for: 'ra-cherche' }, 'Trouver votre commerce sur Google'),
+    el('div', { class: 'avis-cherche' }, q, bouton), liste);
+}
+
 function carteRelances(p, d) {
   const lignes = [];
   if (d.textos) {
@@ -185,15 +232,19 @@ function carteRelances(p, d) {
       id: 'ra-relances', titre: 'Relances de paiement par texto', sous: 'Au plus deux, à 10 h',
       coche: p.relances_paiement, changer: (oui, e) => enregistrer({ relances_paiement: oui }, e),
     })));
-    lignes.push(el('div', { class: 'reg-l' }, interrupteur({
-      id: 'ra-avis', titre: 'Demande d’avis Google après le paiement', sous: 'Une fois par client par 90 jours',
-      coche: p.avis_apres_paiement, changer: (oui, e) => enregistrer({ avis_apres_paiement: oui }, e),
-    })));
   }
-  lignes.push(el('div', { class: 'reg-l' }, champTexte({
+  lignes.push(el('div', { class: 'reg-l' }, interrupteur({
+    id: 'ra-avis', titre: 'Demande d’avis Google après le paiement',
+    sous: d.textos ? 'Par texto, une fois par client par 90 jours' : 'On vous propose le texto à envoyer de votre téléphone',
+    coche: p.avis_apres_paiement, changer: (oui, e) => enregistrer({ avis_apres_paiement: oui }, e),
+  })));
+  const lien = champTexte({
     id: 'ra-lien', libelle: 'Lien d’avis Google', valeur: p.lien_avis_google, type: 'url', max: 300, cle: 'lien_avis_google',
     attributs: { inputmode: 'url', autocapitalize: 'none', placeholder: 'https://g.page/r/…' },
-  })));
+  });
+  lignes.push(el('div', { class: 'reg-l' }, chercheurAvis(lien), lien,
+    el('p', { class: 'aide-avis' }, 'Ou collez-le vous-même : cherchez votre commerce sur Google, « Demander des avis », puis « Copier le lien ». ',
+      el('a', { href: 'https://business.google.com/', target: '_blank', rel: 'noopener' }, 'Ouvrir Google Business'), '.')));
   return carte('Relances et avis', { id: 'pr-relances' }, lignes);
 }
 

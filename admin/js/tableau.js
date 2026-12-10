@@ -613,7 +613,7 @@ function rendreRaccourcis() {
     ['Render', 'Le serveur du chatbot', 'https://dashboard.render.com/'],
     ['GitHub', 'Le code du site et du serveur', 'https://github.com/UIO-0001'],
     ['Web3Forms', 'Le formulaire du site', 'https://app.web3forms.com/'],
-    ['Espace client', 'Ce que voient les clients', SITE + 'client.html']
+    ['Espace client', 'Ce que voient les clients', SITE + 'client/']
   ];
   vider($('#raccourcis'), liens.map(([nom, quoi, href]) => el('a', { class: 'raccourci-lien', href, target: '_blank', rel: 'noopener', title: quoi },
     nom, el('span', { class: 'sr' }, ` : ${quoi}`), icone('i-sortie'))));

@@ -3,5 +3,6 @@ Allow: /
 Disallow: /admin/
 Disallow: /admin.html
 Disallow: /client.html
+Disallow: /client/
 
 Sitemap: https://agenceuio.ca/sitemap.xml

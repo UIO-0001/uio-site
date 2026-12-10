@@ -104,7 +104,7 @@ function montrer(zone, m, rap, vivant) {
   const d = etat.drapeaux || {};
   let visites = null;
   if (d.visites || d.ga4) {
-    visites = carte('Visites du site', { id: 'ra-visites', droite: el('span', null, '30 derniers jours') }, el('div', { class: 'squelette' }, el('i'), el('i'), el('i')));
+    visites = carte('Visites du site', { id: 'ra-visites', droite: el('a', { href: '#site' }, 'Tout voir') }, el('div', { class: 'squelette' }, el('i'), el('i'), el('i')));
     droite.append(visites);
   }
   if (droite.children.length) gauche.append(parSource); else droite.append(parSource);
