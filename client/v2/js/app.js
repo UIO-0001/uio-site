@@ -17,6 +17,7 @@ import * as chatbot from './chatbot.js';
 import * as parametres from './parametres.js';
 import * as plus from './plus.js';
 import * as employes from './employes.js';
+import { preparer as preparerRetour } from './retour.js';
 import { chargerFusion, agendaRelie, googleOffert, retourGoogle, finirGoogle } from './fusion.js';
 
 const avecAgenda = () => !!(etat.drapeaux.agenda || agendaRelie() || googleOffert());   // fusion : agenda de l'agent, agenda Google relié, ou à connecter
@@ -312,6 +313,7 @@ function serviceWorker() {
 // ─── Démarrage ─────────────────────────────────────────────────────────────
 async function demarrer() {
   initialiserFeuille();
+  preparerRetour();                                 // « cling », crochet, vibration (retour.js)
   serviceWorker();
   retourGoogle();                                   // fusion : Google ramène le patron (?code&state) après « Connecter mon agenda »
   const mode = new URLSearchParams(location.search).get('demo');

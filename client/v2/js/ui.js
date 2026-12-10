@@ -1,6 +1,7 @@
 // Outils d'affichage : éléments (textContent seulement, jamais innerHTML : la page refuse tout HTML
 // fabriqué à partir de texte), icônes du sprite, formats du Québec (montants, dates, numéros),
 // annonces et feuilles (dialog).
+import { succes, echec, crochet } from './retour.js';
 import { etat } from './etat.js';
 
 const NS = 'http://www.w3.org/2000/svg';
@@ -299,14 +300,18 @@ export function avecExposant(texte) {
 // ─── Annonces ──────────────────────────────────────────────────────────────
 // Avec une action (« Annuler ») : une barre montre le temps qui reste, et le message attend tant que
 // le doigt, la souris ou le clavier est dessus.
-export function annoncer(message, { erreur = false, action = null, duree: ms = 4500 } = {}) {
+// Une réussite (par défaut) a son crochet, son « cling » et sa vibration (retour.js) ; « discret » garde le
+// crochet et la vibration sans le son (une copie) ; « neutre » n'a rien de tout ça (une simple information).
+export function annoncer(message, { erreur = false, action = null, duree: ms = 4500, neutre = false, discret = false } = {}) {
   const zone = $('#annonces');
   if (!zone) return;
   let id = 0, reste = ms, depuis = 0;
+  const reussite = !erreur && !neutre;
   const t = el('div', {
-    class: 'toast' + (erreur ? ' err' : '') + (action ? ' avec-action' : ''), role: erreur ? 'alert' : null,
+    class: 'toast' + (erreur ? ' err' : '') + (reussite ? ' ok' : '') + (action ? ' avec-action' : ''), role: erreur ? 'alert' : null,
     style: action ? { '--duree': ms + 'ms' } : null,
   },
+  reussite ? crochet() : null,
   el('span', null, message),
   action ? el('button', { type: 'button', on: { click: () => { fermer(); action.fn(); } } }, action.icone ? icone(action.icone) : null, action.libelle) : null,
   action ? el('i', { class: 'toast__temps', 'aria-hidden': 'true' }) : null);
@@ -334,32 +339,50 @@ export function annoncer(message, { erreur = false, action = null, duree: ms = 4
   }
   zone.append(t);
   while (zone.children.length > 3) zone.firstElementChild.remove();
+  if (reussite) succes({ silencieux: discret });
+  else if (erreur) echec();
   partir();
 }
 
 // ─── Feuilles (une seule à la fois, <dialog id="feuille">) ─────────────────
-let surFermeture = null;
-let retourFocus = null;
+// L'événement « close » arrive APRÈS coup (à la tâche suivante). Quand une feuille en remplace une autre
+// tout de suite (f.fermer() puis ouvrirFeuille, ou ouvrirFeuille sur une feuille ouverte), ce « close »
+// en retard ne doit ni vider la nouvelle feuille ni lancer son « apres ». Chaque fermeture faite par l'app
+// est donc notée dans « fermees », dans l'ordre ; Échap, le voile et « Fermer » ferment la feuille courante.
+let courante = null;                 // { apres, retour } de la feuille ouverte
+const fermees = [];
 
 export function initialiserFeuille() {
   const d = $('#feuille');
   d.addEventListener('click', e => { if (e.target === d) d.close(); });
   d.addEventListener('close', () => {
-    const fn = surFermeture;
-    surFermeture = null;
-    vider(d);
-    if (fn) fn();
-    if (retourFocus && document.contains(retourFocus)) retourFocus.focus({ preventScroll: true });
-    retourFocus = null;
+    const x = fermees.length ? fermees.shift() : courante;
+    if (x === courante) courante = null;
+    const remplacee = d.open;        // une autre feuille est déjà ouverte à sa place
+    if (!remplacee) vider(d);
+    if (x && x.apres) x.apres();
+    if (!remplacee && !d.open && x && x.retour && document.contains(x.retour)) x.retour.focus({ preventScroll: true });
   });
 }
 
-export function ouvrirFeuille({ titre, sous = '', fermer = 'Fermer', construire, apres = null }) {
+// focusChamp : false pour une feuille qui montre une fiche existante (sur un téléphone, le clavier ne s'ouvre pas tout seul)
+export function ouvrirFeuille({ titre, sous = '', fermer = 'Fermer', construire, apres = null, focusChamp = true }) {
   const d = $('#feuille');
-  if (d.open) { surFermeture = null; d.close(); }
-  retourFocus = document.activeElement;
+  let retour = document.activeElement;
+  if (d.open) {                      // remplace la feuille ouverte : sa fin (« apres ») ne compte pas
+    const avant = courante || {};
+    retour = avant.retour || null;
+    fermees.push({ apres: null, retour: null });
+    d.close();
+  } else if (fermees.length) {       // la précédente vient de se fermer : le focus reviendra où elle l'avait pris
+    const avant = fermees[fermees.length - 1];
+    retour = avant.retour || null;
+    avant.retour = null;
+  }
+  const rec = { apres, retour };
+  courante = rec;
   const corps = el('div', { class: 'feuille__corps' });
-  const titreEl = el('h2', { id: 'feuille-titre' }, titre);
+  const titreEl = el('h2', { id: 'feuille-titre', tabindex: '-1' }, titre);
   vider(d,
     el('div', { class: 'feuille__poignee', 'aria-hidden': 'true' }),
     el('div', { class: 'feuille__tete' }, titreEl, el('button', { type: 'button', class: 'bt q', on: { click: () => d.close() } }, fermer)),
@@ -367,14 +390,14 @@ export function ouvrirFeuille({ titre, sous = '', fermer = 'Fermer', construire,
   if (sous) corps.append(el('p', { class: 'feuille__sous' }, sous));
   const f = {
     d, corps,
-    fermer: () => { if (d.open) d.close(); },
+    fermer: () => { if (d.open && courante === rec) { fermees.push(rec); d.close(); } },
     titre: t => { titreEl.textContent = t; },
   };
-  surFermeture = apres;
   construire(corps, f);
   d.showModal();
-  const premier = corps.querySelector('[autofocus], input:not([type=radio]):not([type=checkbox]), textarea');
+  const premier = corps.querySelector(focusChamp ? '[autofocus], input:not([type=radio]):not([type=checkbox]), textarea' : '[autofocus]');
   if (premier) premier.focus();
+  else if (!focusChamp) titreEl.focus({ preventScroll: true });
   return f;
 }
 
@@ -396,6 +419,10 @@ export function confirmer({ titre, texte = '', oui, non = 'Retour', danger = fal
 }
 
 // ─── Presse-papiers ────────────────────────────────────────────────────────
+export function annoncerCopie(ok, quoi = 'Message copié.') {
+  annoncer(ok ? quoi : 'Copie impossible.', ok ? { discret: true } : { erreur: true });
+}
+
 export async function copier(texte) {
   try {
     await navigator.clipboard.writeText(texte);

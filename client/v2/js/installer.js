@@ -165,7 +165,7 @@ export function bandeauInstallation() {
       vider(n);
       const ecran = document.getElementById('ecran');
       if (ecran) ecran.focus({ preventScroll: true });
-      annoncer(nb(estOrdi() ? '« Installer l’app » reste dans Paramètres.' : '« Installer l’app » reste dans Plus.'));
+      annoncer(nb(estOrdi() ? '« Installer l’app » reste dans Paramètres.' : '« Installer l’app » reste dans Plus.'), { neutre: true });
     });
     vider(n,
       el('button', { type: 'button', class: 'inst-l', on: { click: installer } },

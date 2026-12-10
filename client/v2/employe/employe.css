@@ -61,3 +61,61 @@
 .emp-logo { width: 72px; height: 72px; border-radius: 22px; display: flex; align-items: center; justify-content: center; color: #fff; background: linear-gradient(160deg, var(--action), color-mix(in srgb, var(--action) 70%, #6D28D9)); box-shadow: 0 18px 40px -18px var(--action); animation: pop .5s var(--ressort) both; }
 .emp-logo svg.i { width: 34px; height: 34px; }
 .emp .bandeau-demo { position: sticky; top: 0; z-index: 30; }
+
+/* ─── Connexion, création du compte, nouveau mot de passe ─────────────── */
+body.emp-seul .emp-ecran { padding-bottom: 40px; }
+body.emp-seul { background: radial-gradient(120% 60% at 50% -10%, color-mix(in srgb, var(--action) 14%, var(--page)) 0%, var(--page) 60%); background-attachment: fixed; }
+.emp-accueil { justify-content: flex-start; padding-top: 7vh; gap: 18px; }
+.emp-marque { display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center; max-width: 360px; }
+.emp-marque h1 { font-size: 27px; font-weight: 750; letter-spacing: -.015em; line-height: 1.15; margin-top: 6px; }
+.emp-marque p { color: var(--t2); font-size: 16px; line-height: 1.45; }
+.emp-form {
+  width: 100%; max-width: 400px; text-align: left; padding: 20px; border-radius: 20px;
+  background: var(--verre-fort); -webkit-backdrop-filter: var(--flou); backdrop-filter: var(--flou);
+  border: 1px solid var(--verre-trait); box-shadow: 0 24px 60px -32px color-mix(in srgb, var(--encre) 45%, transparent);
+}
+.emp-form .bt.p { min-height: 52px; font-size: 16.5px; border-radius: 12px; }
+.emp-form .entree { min-height: 50px; font-size: 17px; border-radius: 12px; }
+.emp-mdp { position: relative; }
+.emp-mdp .entree { width: 100%; padding-right: 52px; }
+.emp-voir {
+  position: absolute; right: 4px; top: 50%; transform: translateY(-50%); width: 44px; height: 44px; border: 0; border-radius: 10px;
+  background: transparent; color: var(--t3); display: flex; align-items: center; justify-content: center;
+}
+.emp-voir[aria-pressed="true"] { color: var(--lien); }
+.emp-voir:active { background: var(--gris-t); }
+.emp-regles { list-style: none; margin: 2px 0 0; padding: 0; display: flex; gap: 14px; flex-wrap: wrap; font-size: 13.5px; color: var(--t3); font-weight: 600; }
+.emp-regles li { display: inline-flex; align-items: center; gap: 6px; transition: color .2s var(--doux); }
+.emp-regles i { width: 18px; height: 18px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; background: var(--gris-t); color: transparent; transition: background-color .22s var(--doux), color .22s var(--doux), transform .34s var(--ressort); }
+.emp-regles svg.i { width: 12px; height: 12px; stroke-width: 2.6; }
+.emp-regles li.ok { color: var(--ok); }
+.emp-regles li.ok i { background: var(--crochet); color: #fff; transform: scale(1.08); }
+.emp-aide { max-width: 400px; display: flex; flex-direction: column; gap: 8px; color: var(--t2); font-size: 14.5px; line-height: 1.45; text-align: left; padding: 0 6px; }
+.emp-aide b { color: var(--encre); }
+.emp-accueil .erreur-champ { color: var(--urg); font-size: 14.5px; max-width: none; }
+.emp-accueil .emp-message { max-width: 400px; width: 100%; padding: 12px 14px; border-radius: 12px; background: var(--att-t); color: var(--att); font-weight: 600; font-size: 15px; text-align: left; }
+.emp-sq { width: 100%; max-width: 400px; }
+.emp-bienvenue { min-height: 60vh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; text-align: center; }
+.emp-bienvenue h1 { font-size: 28px; font-weight: 750; letter-spacing: -.015em; animation: arrive .5s .25s var(--doux) both; }
+.emp-bienvenue p { color: var(--t2); font-size: 16px; animation: arrive .5s .35s var(--doux) both; }
+
+/* ─── Horaire : collègues, quarts à combler ───────────────────────────── */
+.emp-avec { display: inline-flex; align-items: center; gap: 6px; font-size: 15px; font-weight: 600; opacity: .95; }
+.emp-avec svg.i { width: 16px; height: 16px; }
+.emp-vide { padding: 22px 18px; display: flex; flex-direction: column; gap: 4px; }
+.emp-vide p { color: var(--t2); font-size: 15px; }
+.emp-ouverts .emp-note { padding: 0 16px 10px; color: var(--t2); font-size: 14.5px; }
+.emp-ouvert { display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-top: 1px solid var(--trait); }
+.emp-ouvert .tx { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; align-items: flex-start; }
+.emp-ouvert .tx b { font-size: 16px; }
+.emp-ouvert .tx > span:not(.pst) { font-size: 14px; color: var(--t2); }
+.emp-ouvert .bt { flex: none; min-height: 42px; }
+.emp-motifs { margin-bottom: 4px; flex-wrap: wrap; overflow: visible; }
+
+/* ─── Profil ──────────────────────────────────────────────────────────── */
+.emp-carte-form { padding: 4px 16px 16px; }
+.emp-reglages { padding: 4px 0; }
+.emp-reglages .menu-l { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 56px; padding: 0 16px; background: transparent; border: 0; color: inherit; font-size: 16px; font-weight: 600; text-align: left; }
+.emp-reglages .menu-l > span { flex: 1; }
+.emp-reglages .menu-l svg.ch { color: var(--t4); }
+.emp-reglages .emp-sons { padding: 8px 16px; border-top: 1px solid var(--trait); min-height: 60px; }

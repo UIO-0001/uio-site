@@ -2,8 +2,10 @@
 // Application (installer.js), Notifications de cet appareil, Apparence, Session (contrat §6.8, §8, §9, §11).
 import { etat } from './etat.js';
 import {
+  annoncerCopie,
   el, vider, icone, carte, enteteEcran, squelette, erreurEcran, annoncer, copier, confirmer, heure, quand, boutonOccupe,
 } from './ui.js';
+import { sonsActifs, reglerSons } from './retour.js';
 import { chargerFusion, carteGoogle, NOTIFS_ICI } from './fusion.js';
 import { lire, envoyer } from './api.js';
 import { chargerParametres } from './donnees.js';
@@ -103,7 +105,7 @@ function cartePaiements(p, d) {
     const b = bouton ? el('button', { type: 'button', class: 'bt' }, icone('carte'), bouton) : null;
     if (b) {
       b.addEventListener('click', async () => {
-        if (etat.demo) { annoncer('Non disponible en démonstration.'); return; }
+        if (etat.demo) { annoncer('Non disponible en démonstration.', { neutre: true }); return; }
         boutonOccupe(b, true);
         try {
           const r = await envoyer('/portal/espace/stripe/relier', {});
@@ -129,7 +131,7 @@ function cartePaiements(p, d) {
     const bloc = el('div', { class: 'reg-l' },
       el('div', { class: 'champ' }, el('span', { class: 'lb', id: 'pa-transfert-l' }, 'Adresse de transfert des avis Interac'),
         el('div', { class: 'copie' }, el('code', { 'aria-labelledby': 'pa-transfert-l' }, ix.adresse),
-          el('button', { type: 'button', class: 'bt', on: { click: async () => annoncer(await copier(ix.adresse) ? 'Adresse copiée.' : 'Copie impossible.') } }, icone('copier'), 'Copier'))),
+          el('button', { type: 'button', class: 'bt', on: { click: async () => annoncerCopie(await copier(ix.adresse), 'Adresse copiée.') } }, icone('copier'), 'Copier'))),
       el('details', { class: 'marche' }, el('summary', null, 'Marche à suivre (Gmail)'),
         el('ol', null,
           el('li', null, 'Dans Gmail sur un ordinateur : Paramètres, puis « Transfert et POP/IMAP ».'),
@@ -141,7 +143,7 @@ function cartePaiements(p, d) {
       bloc.append(el('div', { class: 'encart' },
         el('div', { class: 'lb' }, `Code de confirmation Gmail · reçu ${quand(conf.quand).toLowerCase()}`),
         el('div', { class: 'copie' }, el('code', null, conf.code),
-          el('button', { type: 'button', class: 'bt', on: { click: async () => annoncer(await copier(conf.code) ? 'Code copié.' : 'Copie impossible.') } }, icone('copier'), 'Copier')),
+          el('button', { type: 'button', class: 'bt', on: { click: async () => annoncerCopie(await copier(conf.code), 'Code copié.') } }, icone('copier'), 'Copier')),
         conf.lien && /^https:\/\/(mail-settings|mail)\.google\.com\//.test(conf.lien)
           ? el('a', { class: 'bt t', href: conf.lien, target: '_blank', rel: 'noopener noreferrer' }, 'Confirmer dans Gmail') : null));
     }
@@ -332,12 +334,12 @@ function carteNotifications(vivant) {
         if (etat.demo) {
           await envoyer(ici ? '/portal/centre/notifications/desactiver' : '/portal/centre/notifications/activer',
             ici ? { empreinte: 'demo-cet-appareil' } : { abonnement: { endpoint: 'demo-cet-appareil' } });
-          annoncer(ici ? 'Notifications désactivées sur cet appareil.' : 'Notifications activées sur cet appareil.');
+          annoncer(ici ? 'Notifications désactivées sur cet appareil.' : 'Notifications activées sur cet appareil.', { discret: ici });
         } else if (ici) {
           const em = await empreinte(sub.endpoint);
           await envoyer('/portal/centre/notifications/desactiver', { empreinte: em });
           try { await sub.unsubscribe(); } catch (x) { /* déjà retiré */ }
-          annoncer('Notifications désactivées sur cet appareil.');
+          annoncer('Notifications désactivées sur cet appareil.', { discret: true });
         } else {
           const permis = await Notification.requestPermission();
           if (permis !== 'granted') throw new Error('Les notifications sont bloquées pour ce site dans les réglages du navigateur.');
@@ -381,7 +383,11 @@ function carteApparence() {
     el('legend', { class: 'sr' }, 'Thème'),
     el('div', { class: 'seg seg-3' }, choix.map(([v, t]) => el('label', null,
       el('input', { type: 'radio', name: 'theme', value: v, checked: v === actuel, on: { change: () => appliquerTheme(v) } }), t))));
-  return carte('Apparence', { id: 'pr-apparence' }, el('div', { class: 'reg-l' }, groupe));
+  const sons = el('div', { class: 'reg-l' }, interrupteur({
+    id: 'pr-sons', titre: 'Sons', sous: 'Un petit son quand une action réussit, sur cet appareil.', coche: sonsActifs(),
+    changer: async oui => { reglerSons(oui); return true; },
+  }));
+  return carte('Apparence', { id: 'pr-apparence' }, el('div', { class: 'reg-l' }, groupe), sons);
 }
 
 // ─── Session ───────────────────────────────────────────────────────────────

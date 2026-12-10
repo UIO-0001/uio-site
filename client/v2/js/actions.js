@@ -50,7 +50,7 @@ async function annulerTraite(p, cle) {
   try {
     await envoyer('/portal/espace/client/traite/annuler', { id: p.id, cle });
     invalider();
-    annoncer(p.nom ? `De retour dans « À traiter » : ${p.nom}.` : 'De retour dans « À traiter ».');
+    annoncer(p.nom ? `De retour dans « À traiter » : ${p.nom}.` : 'De retour dans « À traiter ».', { neutre: true });
     chargerAccueil().catch(() => { /* les pastilles attendront */ });
     etat.rafraichirEcran(p.id);
   } catch (e) {

@@ -4,9 +4,11 @@
 // Serveur : employes.py (routes /portal/espace/employe*, /portal/espace/quart*).
 import { etat } from './etat.js';
 import {
+  annoncerCopie,
   el, vider, carte, enteteEcran, squelette, erreurEcran, ouvrirFeuille, confirmer, annoncer, boutonOccupe, hex,
-  copier, ouvrirLien, argent, nombre, pluriel, maintenant, icone, initiales,
+  copier, ouvrirLien, argent, nombre, pluriel, maintenant, icone, initiales, prenom,
 } from './ui.js';
+import { reussir, crochet, secouer } from './retour.js';
 import { lire, envoyer } from './api.js';
 import { plusJours, lundiDe, isoJour } from './demo-employes.js';
 
@@ -18,15 +20,16 @@ const ordi = () => window.matchMedia('(min-width: 1024px)').matches;
 const aujourdHui = () => isoJour(maintenant());
 
 // ─── Petits formats ────────────────────────────────────────────────────────
-export const h = t => `${Number(t.slice(0, 2))} h${t.slice(3) === '00' ? '' : ' ' + t.slice(3)}`;
+// Espaces insécables : « 18 h 30 » ne se coupe jamais en fin de ligne
+export const h = t => `${Number(t.slice(0, 2))}\u00a0h${t.slice(3) === '00' ? '' : '\u00a0' + t.slice(3)}`;
 export const plage = q => `${h(q.debut)} – ${h(q.fin)}`;
 export function heures(min) {
   const m = Math.round(min || 0);
   const hh = Math.floor(m / 60), mm = m % 60;
-  return mm ? `${hh} h ${String(mm).padStart(2, '0')}` : `${hh} h`;
+  return mm ? `${hh}\u00a0h\u00a0${String(mm).padStart(2, '0')}` : `${hh}\u00a0h`;
 }
 const jourIdx = iso => { const [a, m, j] = iso.split('-').map(Number); return (new Date(Date.UTC(a, m - 1, j)).getUTCDay() + 6) % 7; };
-export const jourCourt = iso => { const [, m, j] = iso.split('-').map(Number); return `${JOURS_C[jourIdx(iso)]} ${j} ${MOIS_C[m - 1]}`; };
+export const jourCourt = iso => { const [, m, j] = iso.split('-').map(Number); return `${JOURS_C[jourIdx(iso)]} ${j}\u00a0${MOIS_C[m - 1]}`; };
 const jourNum = iso => Number(iso.slice(8, 10));
 function semaineTitre(L) {
   const fin = plusJours(L, 6);
@@ -111,6 +114,17 @@ function barreSemaine(s, charger) {
       envoyerBt));
 }
 
+function resumeSemaine(s) {
+  const r = s.resume;
+  if (!r) return null;
+  const cel = (vl, lb, sorte = '') => el('div', { class: 'em-r' + (sorte ? ' ' + sorte : '') }, el('b', { class: 'num' }, vl), el('span', null, lb));
+  return el('div', { class: 'em-resume apparait', role: 'group', 'aria-label': 'Résumé de la semaine' },
+    cel(heures(r.minutes), r.minutes_sup ? `prévues, dont ${heures(r.minutes_sup)} sup.` : 'prévues'),
+    cel(argent(r.cout_cents), 'coût estimé'),
+    cel(`${r.confirmes}/${r.publies}`, 'quarts confirmés', r.publies && r.confirmes === r.publies ? 'ok' : ''),
+    cel(String(r.a_combler), r.a_combler > 1 ? 'quarts à combler' : 'quart à combler', r.a_combler ? 'att' : ''));
+}
+
 function puceQuart(q, emp, s, charger) {
   const e = emp[q.employe];
   return el('button', {
@@ -119,7 +133,8 @@ function puceQuart(q, emp, s, charger) {
     on: { click: ev => { ev.stopPropagation(); feuilleQuart({ s, quart: q, apres: charger }); } },
   },
   el('b', { class: 'num' }, plage(q), q.confirme_le ? el('span', { class: 'em-ok', 'aria-hidden': 'true' }, icone('check')) : null),
-  q.travail ? el('span', null, q.travail) : null);
+  q.travail ? el('span', null, q.travail) : null,
+  !q.employe && (q.interesses || []).length ? el('i', { class: 'em-int' }, pluriel(q.interesses.length, 'intéressé', 'intéressés')) : null);
 }
 
 function dessinerHoraire(zone, s, charger) {
@@ -176,7 +191,7 @@ function dessinerHoraire(zone, s, charger) {
           el('i', { class: 'em-av c-' + (e ? e.couleur : 'aucun'), 'aria-hidden': 'true' }, e ? initiales(e.nom) : icone('drapeau')),
           el('div', { class: 'tx' }, el('b', null, e ? e.nom : 'À combler'),
             el('span', { class: 'num' }, plage(q) + (q.travail ? ' · ' + q.travail : ''))),
-          etatQuart(q));
+          !e && (q.interesses || []).length ? el('span', { class: 'pst att' }, el('i'), pluriel(q.interesses.length, 'intéressé', 'intéressés')) : etatQuart(q));
       })) : el('div', { class: 'carte' }, el('p', { class: 'vide' }, 'Aucun quart ce jour-là.')),
       el('button', { type: 'button', class: 'bt plein', on: { click: () => feuilleQuart({ s, date: choisi, apres: charger }) } }, icone('ajout'), 'Ajouter un quart'));
   };
@@ -191,6 +206,7 @@ function dessinerHoraire(zone, s, charger) {
 
   vider(zone,
     barreSemaine(s, charger),
+    resumeSemaine(s),
     enAttente.length ? el('a', { class: 'em-avis apparait', href: '#employes/equipe' }, icone('drapeau'),
       el('span', null, pluriel(enAttente.length, 'demande de congé à traiter', 'demandes de congé à traiter')), icone('chev', 'ch')) : null,
     el('div', { class: 'em-ordi' }, grille),
@@ -215,7 +231,7 @@ async function copierSemaine(L, charger) {
   if (!ok) return;
   try {
     const r = await envoyer('/portal/espace/quarts/copier', { de: plusJours(L, -7), vers: L, cle: hex(8) });
-    annoncer(r.copies ? `${pluriel(r.copies, 'quart copié', 'quarts copiés')}${r.sautes ? `, ${r.sautes} sauté(s)` : ''}.` : 'Aucun quart à copier.');
+    annoncer(r.copies ? `${pluriel(r.copies, 'quart copié', 'quarts copiés')}${r.sautes ? `, ${r.sautes} sauté(s)` : ''}.` : 'Aucun quart à copier.', { neutre: !r.copies });
     charger();
   } catch (e) { annoncer(e.message, { erreur: true }); }
 }
@@ -241,10 +257,10 @@ async function publier(s, charger) {
   } catch (e) { annoncer(e.message, { erreur: true }); }
 }
 
-function feuilleEnvois(envois, parTexto) {
+function feuilleEnvois(envois, parTexto, sousTitre = '') {
   ouvrirFeuille({
-    titre: 'Prévenir vos employés',
-    sous: (parTexto ? `${pluriel(parTexto, 'texto envoyé', 'textos envoyés')}. ` : '') + 'L’horaire est dans leur app. Envoyez aussi le message à chacun :',
+    titre: envois.length > 1 ? 'Prévenir vos employés' : `Prévenir ${prenom(envois[0].nom)}`,
+    sous: sousTitre || (parTexto ? `${pluriel(parTexto, 'texto envoyé', 'textos envoyés')}. ` : '') + 'L’horaire est dans leur app. Envoyez aussi le message à chacun :',
     construire(corps) {
       corps.append(el('div', { class: 'em-envois' }, envois.map(x => {
         const fait = el('span', { class: 'em-fait', hidden: true }, icone('check'), 'Ouvert');
@@ -252,7 +268,7 @@ function feuilleEnvois(envois, parTexto) {
           el('div', null, el('b', null, x.nom), el('small', null, x.texte.split('\n').slice(1, -1).join(' · ') || x.texte)),
           el('div', { class: 'bts' },
             x.sms_url && !ordi() ? el('a', { class: 'bt t', href: x.sms_url, on: { click: () => { fait.hidden = false; } } }, icone('sms'), 'Messages') : null,
-            el('button', { type: 'button', class: 'bt', on: { click: async () => { if (await copier(x.texte)) { annoncer('Message copié.'); fait.hidden = false; } } } }, icone('copier'), 'Copier'),
+            el('button', { type: 'button', class: 'bt', on: { click: async () => { if (await copier(x.texte)) { annoncer('Message copié.', { discret: true }); fait.hidden = false; } } } }, icone('copier'), 'Copier'),
             fait));
       })));
     },
@@ -264,6 +280,7 @@ function feuilleQuart({ s, quart = null, date = '', employe = '', apres }) {
   let change = false;
   ouvrirFeuille({
     titre: quart ? 'Quart' : 'Nouveau quart',
+    focusChamp: !quart,
     sous: quart ? `${jourCourt(quart.date)} · ${quart.etat === 'brouillon' ? 'à envoyer' : quart.confirme_le ? 'confirmé par l’employé' : 'envoyé'}` : '',
     apres: () => { if (change) apres(); },
     construire(corps, f) {
@@ -301,6 +318,28 @@ function feuilleQuart({ s, quart = null, date = '', employe = '', apres }) {
         champ('qu-note', 'Note pour l’employé (facultatif)', note),
         err, bouton,
         quart ? el('button', { type: 'button', class: 'bt plein danger', on: { click: () => retirer() } }, 'Retirer ce quart') : null);
+      if (quart && !quart.employe) {
+        const interesses = quart.interesses || [];
+        const attribuer = async (x, b) => {
+          boutonOccupe(b, true);
+          try {
+            const r = await envoyer('/portal/espace/quart/attribuer', { id: quart.id, employe: x.id, cle: hex(8) });
+            change = true;
+            boutonOccupe(b, false);
+            await reussir(b, `Donné à ${prenom(x.nom)}`);
+            f.fermer();
+            if (r.envoi && r.envoi.envoi === 'messages_patron') feuilleEnvois([r.envoi], 0, `Le quart est à ${prenom(x.nom)}. Prévenez-le :`);
+            else if (r.envoi) annoncer(`Quart donné à ${x.nom}, prévenu par texto.`, { neutre: true });
+          } catch (e) { boutonOccupe(b, false); montrer(err, e.message); }
+        };
+        corps.append(el('div', { class: 'em-interesses' },
+          el('b', null, interesses.length ? 'Se sont proposés' : 'Personne ne s’est proposé'),
+          interesses.length ? el('div', { class: 'em-int-l' }, interesses.map(x => el('div', { class: 'em-int-p' },
+            el('i', { class: 'em-av c-' + ((s.employes.find(e => e.id === x.id) || {}).couleur || 'gris'), 'aria-hidden': 'true' }, initiales(x.nom)),
+            el('span', null, x.nom),
+            el('button', { type: 'button', class: 'bt t', on: { click: e => attribuer(x, e.currentTarget) } }, 'Attribuer'))))
+            : el('small', null, quart.etat === 'publie' ? 'Les employés libres ce jour-là le voient dans leur app et peuvent se proposer.' : 'Envoyez l’horaire : les employés libres le verront dans leur app et pourront se proposer.')));
+      }
       const retirer = async () => {
         try {
           const r = await envoyer('/portal/espace/quart/retirer', { id: quart.id });
@@ -311,9 +350,9 @@ function feuilleQuart({ s, quart = null, date = '', employe = '', apres }) {
               duree: 10000,
               action: r.prevenir.sms_url && !ordi()
                 ? { libelle: 'Prévenir', icone: 'sms', fn: () => ouvrirLien(r.prevenir.sms_url) }
-                : { libelle: 'Copier le message', icone: 'copier', fn: async () => annoncer(await copier(r.prevenir.texte) ? 'Message copié.' : 'Copie impossible.') },
+                : { libelle: 'Copier le message', icone: 'copier', fn: async () => annoncerCopie(await copier(r.prevenir.texte), 'Message copié.') },
             });
-          } else annoncer('Quart retiré.');
+          } else annoncer('Quart retiré.', { discret: true });
         } catch (e) { montrer(err, e.message); }
       };
       form.addEventListener('submit', async ev => {
@@ -405,46 +444,186 @@ async function equipe(zone, L, vivant) {
   await charger();
 }
 
+const COMPTES = {
+  actif: ['Compte actif', 'ok'], invite: ['Invitation envoyée', 'att'], aucun: ['Pas encore invité', 'gris'], coupe: ['Accès coupé', 'gris'],
+};
+const pastilleCompte = e => { const [t, sorte] = COMPTES[e.compte] || COMPTES.aucun; return pastille(t, sorte); };
+const dateCourte = iso => (iso ? jourCourt(iso.slice(0, 10)) : '');
+
 function dessinerEquipe(zone, s, charger) {
+  etatTextos = !!s.textos;
   const emp = Object.fromEntries(s.employes.map(e => [e.id, e]));
   const demandes = (s.conges || []).filter(c => c.etat === 'demande');
   const decider = async (c, decision, bt) => {
     boutonOccupe(bt, true);
     try {
       const r = await envoyer('/portal/espace/conge/decider', { id: c.id, decision });
-      annoncer(decision === 'accepte'
-        ? (r.quarts_a_revoir && r.quarts_a_revoir.length ? `Congé accepté. ${pluriel(r.quarts_a_revoir.length, 'quart est', 'quarts sont')} à réassigner.` : 'Congé accepté.')
-        : 'Congé refusé.');
+      boutonOccupe(bt, false);
+      if (decision === 'accepte') {
+        await reussir(bt, 'Accepté');
+        if (r.quarts_a_revoir && r.quarts_a_revoir.length) annoncer(`${pluriel(r.quarts_a_revoir.length, 'quart est', 'quarts sont')} à réassigner ce jour-là.`, { neutre: true, duree: 7000 });
+      } else annoncer('Congé refusé.', { discret: true });
       charger();
     } catch (e) { annoncer(e.message, { erreur: true }); boutonOccupe(bt, false); }
   };
+  const enAttente = s.employes.filter(e => e.compte === 'invite').length;
   vider(zone,
     demandes.length ? carte('Demandes de congé', { compte: demandes.length, id: 'eq-co', classe: 'apparait' }, demandes.map(c => el('div', { class: 'em-co' },
+      el('i', { class: 'em-av c-' + ((emp[c.employe] || {}).couleur || 'gris'), 'aria-hidden': 'true' }, initiales((emp[c.employe] || {}).nom || '?')),
       el('div', { class: 'tx' }, el('b', null, (emp[c.employe] || {}).nom || 'Employé'),
         el('span', null, (c.du === c.au ? jourCourt(c.du) : `${jourCourt(c.du)} au ${jourCourt(c.au)}`) + (c.motif ? ` · ${c.motif}` : ''))),
       el('div', { class: 'bts' },
         el('button', { type: 'button', class: 'bt', on: { click: e => decider(c, 'refuse', e.currentTarget) } }, 'Refuser'),
-        el('button', { type: 'button', class: 'bt t', on: { click: e => decider(c, 'accepte', e.currentTarget) } }, 'Accepter'))))) : null,
+        el('button', { type: 'button', class: 'bt p', on: { click: e => decider(c, 'accepte', e.currentTarget) } }, 'Accepter'))))) : null,
     carte('Équipe', {
       compte: s.employes.length, id: 'eq-l',
-      droite: el('button', { type: 'button', class: 'bt t', on: { click: () => feuilleEmploye({ apres: charger }) } }, icone('ajout'), 'Ajouter'),
-    }, s.employes.length ? s.employes.map(e => el('button', {
-      type: 'button', class: 'em-el', on: { click: () => feuilleEmploye({ employe: e, s, apres: charger }) },
-    },
-    el('i', { class: 'em-av c-' + e.couleur, 'aria-hidden': 'true' }, initiales(e.nom)),
-    el('div', { class: 'tx' }, el('b', null, e.nom),
-      el('span', null, [e.poste, e.taux_cents ? `${argent(e.taux_cents)} / h` : ''].filter(Boolean).join(' · ') || 'Employé'),
-      el('span', { class: 'sb' }, resumeDispos(e.dispos))),
-    e.acces ? pastille('App activée', 'ok') : pastille('Sans accès', 'gris'))) : el('p', { class: 'vide' }, 'Aucun employé pour le moment.')));
+      droite: el('button', { type: 'button', class: 'bt p', on: { click: () => feuilleInviter(charger) } }, icone('ajout'), 'Inviter un employé'),
+    }, s.employes.length ? [
+      enAttente ? el('p', { class: 'em-eq-note' }, `${pluriel(enAttente, 'invitation attend', 'invitations attendent')} que l’employé crée son compte.`) : null,
+      s.employes.map(e => el('button', {
+        type: 'button', class: 'em-el eq', on: { click: () => feuilleEmploye({ employe: e, apres: charger }) },
+      },
+      el('i', { class: 'em-av c-' + e.couleur, 'aria-hidden': 'true' }, initiales(e.nom)),
+      el('div', { class: 'tx' }, el('b', null, e.nom),
+        el('span', null, [e.poste, e.taux_cents ? `${argent(e.taux_cents)}\u00a0/\u00a0h` : ''].filter(Boolean).join(' · ') || 'Employé'),
+        el('span', { class: 'sb' }, resumeDispos(e.dispos))),
+      pastilleCompte(e)))] : el('div', { class: 'em-vide-eq' },
+      el('b', null, 'Invitez votre équipe'),
+      el('p', null, 'Chaque employé reçoit un lien, crée son compte et voit son horaire sur son téléphone. Il confirme ses quarts, note ses heures et demande ses congés.'),
+      el('button', { type: 'button', class: 'bt p', on: { click: () => feuilleInviter(charger) } }, icone('ajout'), 'Inviter un employé'))));
 }
 
-function feuilleEmploye({ employe = null, apres }) {
+// « Inviter un employé » : le nom suffit (cellulaire pour lui texter le lien) ; l'employé remplit le reste.
+function feuilleInviter(charger) {
+  let cree = false;
+  ouvrirFeuille({
+    titre: 'Inviter un employé',
+    sous: 'Il reçoit un lien, crée son compte et voit son horaire. Vous pourrez compléter sa fiche ensuite.',
+    apres: () => { if (cree) charger(); },
+    construire(corps, f) {
+      const nom = el('input', { class: 'entree', id: 'in-nom', maxlength: '60', autocapitalize: 'words', autocomplete: 'off', required: true });
+      const tel = el('input', { class: 'entree', id: 'in-tel', type: 'tel', inputmode: 'tel', maxlength: '40', autocomplete: 'off', placeholder: '819 555-0123' });
+      const poste = el('input', { class: 'entree', id: 'in-poste', maxlength: '40', list: 'in-postes', autocomplete: 'off' });
+      const postes = el('datalist', { id: 'in-postes' }, ['Déménageur', 'Chauffeur', 'Chef d’équipe', 'Aide'].map(p => el('option', { value: p })));
+      const taux = el('input', { class: 'entree num', id: 'in-taux', inputmode: 'decimal', maxlength: '8', placeholder: '22,00', autocomplete: 'off' });
+      const err = erreurBloc();
+      const b = el('button', { type: 'submit', class: 'bt p plein' }, icone('envoyer'), 'Créer l’invitation');
+      const cle = hex(8);
+      const form = el('form', { class: 'pile', novalidate: true },
+        champ('in-nom', 'Nom de l’employé', nom),
+        champ('in-tel', 'Cellulaire (pour lui texter le lien)', tel),
+        el('div', { class: 'em-2' }, champ('in-poste', 'Poste', poste, postes), champ('in-taux', 'Taux horaire ($)', taux)),
+        err, b);
+      form.addEventListener('submit', async ev => {
+        ev.preventDefault();
+        montrer(err, '');
+        if (!nom.value.trim()) { montrer(err, 'Écrivez le nom de l’employé.'); secouer(form); nom.focus(); return; }
+        const t = taux.value.trim().replace(/\s/g, '').replace(',', '.');
+        if (t && !/^\d{1,3}(\.\d{1,2})?$/.test(t)) { montrer(err, 'Écrivez le taux horaire, par exemple 22,50.'); secouer(form); taux.focus(); return; }
+        boutonOccupe(b, true);
+        try {
+          const r = await envoyer('/portal/espace/employe', {
+            nom: nom.value.trim(), telephone: tel.value.trim(), poste: poste.value.trim(), taux_cents: t ? Math.round(Number(t) * 100) : 0, cle,
+          });
+          cree = true;
+          const inv = await envoyer('/portal/espace/employe/invitation', { id: r.employe.id, envoyer: etatTextos ? '1' : '' });
+          boutonOccupe(b, false);
+          await reussir(b, 'Invitation prête');
+          f.fermer();
+          feuilleLien(inv, r.employe, charger);
+        } catch (e) { montrer(err, e.message); secouer(form); boutonOccupe(b, false); }
+      });
+      corps.append(form);
+    },
+  });
+}
+
+let etatTextos = false;
+
+// Le lien d'invitation (ou de nouveau mot de passe) : texto, partage ou copie.
+function feuilleLien(r, employe, apres = null) {
+  const qui = prenom(employe.nom);
+  const reinit = r.compte === 'actif';
+  ouvrirFeuille({
+    titre: reinit ? 'Lien de nouveau mot de passe' : 'Invitation prête',
+    apres,
+    construire(corps) {
+      const parTexto = r.envoi === 'texto_commerce';
+      const partager = navigator.share && !ordi()
+        ? el('button', {
+          type: 'button', class: 'bt plein',
+          on: { click: async () => { try { await navigator.share({ text: r.texte }); } catch (e) { /* annulé */ } } },
+        }, icone('partager'), 'Partager…') : null;
+      corps.append(
+        el('div', { class: 'em-lien-tete' }, crochet('grand'),
+          el('b', null, parTexto ? `Lien envoyé par texto à ${qui}` : reinit ? `Envoyez ce lien à ${qui}` : `Envoyez ce lien à ${qui}`),
+          el('p', null, reinit
+            ? `${qui} choisit un nouveau mot de passe. Ses autres appareils sont déconnectés. Le lien vaut 7 jours et ne sert qu’une fois.`
+            : `${qui} ouvre le lien, crée son compte (cellulaire ou courriel, et un mot de passe) et voit son horaire. Le lien vaut 7 jours et ne sert qu’une fois.`)),
+        el('div', { class: 'em-lien' }, icone('lien'), el('span', null, r.lien.replace(/^https:\/\//, ''))),
+        el('div', { class: 'rangee-bt em-lien-bts' },
+          !parTexto && r.sms_url && !ordi() ? el('a', { class: 'bt p plein', href: r.sms_url }, icone('sms'), `Texter à ${qui}`) : null,
+          partager,
+          el('button', {
+            type: 'button', class: 'bt plein' + (!parTexto && (!r.sms_url || ordi()) && !partager ? ' p' : ''),
+            on: { click: async e => { if (await copier(r.texte)) reussir(e.currentTarget, 'Message copié', { son: false }); else annoncer('Copie impossible.', { erreur: true }); } },
+          }, icone('copier'), 'Copier le message')));
+    },
+  });
+}
+
+function feuilleEmploye({ employe, apres }) {
   let change = false;
   ouvrirFeuille({
-    titre: employe ? employe.nom : 'Nouvel employé',
+    titre: employe.nom,
+    focusChamp: false,
+    sous: [employe.poste, employe.taux_cents ? `${argent(employe.taux_cents)}\u00a0/\u00a0h` : ''].filter(Boolean).join(' · '),
     apres: () => { if (change) apres(); },
     construire(corps, f) {
-      const x = employe || { nom: '', telephone: '', courriel: '', poste: '', taux_cents: 0, dispos: null };
+      const x = employe;
+      // Le compte de l'employé, d'abord : c'est ce que le patron vient voir le plus souvent
+      const lienBt = (texte, nouveau, classe = 'bt t') => el('button', {
+        type: 'button', class: classe,
+        on: {
+          click: async e => {
+            const b = e.currentTarget;
+            boutonOccupe(b, true);
+            try {
+              const r = await envoyer('/portal/espace/employe/invitation', { id: x.id, envoyer: etatTextos ? '1' : '', nouveau: nouveau ? '1' : '' });
+              change = true;
+              boutonOccupe(b, false);
+              f.fermer();
+              feuilleLien(r, x);
+            } catch (er) { annoncer(er.message, { erreur: true }); boutonOccupe(b, false); }
+          },
+        },
+      }, icone(nouveau ? 'lien' : 'envoyer'), texte);
+      const couper = el('button', {
+        type: 'button', class: 'bt q danger', on: {
+          click: async () => {
+            if (!await confirmer({ titre: 'Couper l’accès', texte: `${x.nom} est déconnecté partout et ne peut plus se connecter. Un nouveau lien lui redonne l’accès.`, oui: 'Couper l’accès', danger: true })) return;
+            try { await envoyer('/portal/espace/employe/acces/couper', { id: x.id }); annoncer('Accès coupé.', { discret: true }); apres(); } catch (e) { annoncer(e.message, { erreur: true }); }
+          },
+        },
+      }, 'Couper l’accès');
+      // Le lien d'invitation vaut 7 jours (comme au serveur) : passé ce délai, on en envoie un nouveau
+      const envoyeLe = x.invite_le ? new Date(x.invite_le).getTime() : 0;
+      const expire = !!envoyeLe && envoyeLe + 7 * 864e5 < maintenant().getTime();
+      const finLien = envoyeLe ? isoJour(new Date(envoyeLe + 7 * 864e5)) : '';
+      const etats = {
+        aucun: ['Pas encore invité', `Invitez ${prenom(x.nom)} : un lien lui permet de créer son compte et de voir son horaire.`, [lienBt('Inviter', false, 'bt p')]],
+        invite: expire
+          ? ['Invitation envoyée', `Le lien envoyé le ${dateCourte(x.invite_le)} n’est plus valable. Envoyez-en un nouveau à ${prenom(x.nom)}.`, [lienBt('Envoyer un nouveau lien', false, 'bt p')]]
+          : ['Invitation envoyée', `${prenom(x.nom)} n’a pas encore créé son compte. Lien envoyé le ${dateCourte(x.invite_le)}, valable jusqu’au ${dateCourte(finLien)}`, [lienBt('Renvoyer le lien', false), lienBt('Nouveau lien', true, 'bt q')]],
+        actif: ['Compte actif', `${prenom(x.nom)} se connecte avec son cellulaire ou son courriel. Compte créé le ${dateCourte(x.compte_le)}`, [lienBt('Mot de passe oublié', true), couper]],
+        coupe: ['Accès coupé', `${prenom(x.nom)} ne peut plus se connecter. Un nouveau lien lui redonne l’accès.`, [lienBt('Rouvrir l’accès', true, 'bt p')]],
+      };
+      const [titreC, texteC, bts] = etats[x.compte] || etats.aucun;
+      corps.append(el('div', { class: 'em-acces' },
+        el('div', { class: 'em-acces-t' }, pastilleCompte(x), el('b', { class: 'sr' }, titreC)),
+        el('small', null, texteC),
+        el('div', { class: 'bts' }, bts)));
+
       const nom = el('input', { class: 'entree', id: 'ep-nom', maxlength: '60', value: x.nom, autocapitalize: 'words', autocomplete: 'off', required: true });
       const tel = el('input', { class: 'entree', id: 'ep-tel', type: 'tel', inputmode: 'tel', maxlength: '40', value: x.telephone ? x.telephone.replace(/^\+1(\d{3})(\d{3})(\d{4})$/, '$1 $2-$3') : '', autocomplete: 'off' });
       const courriel = el('input', { class: 'entree', id: 'ep-courriel', type: 'email', inputmode: 'email', maxlength: '254', value: x.courriel, autocapitalize: 'none', autocomplete: 'off' });
@@ -467,76 +646,45 @@ function feuilleEmploye({ employe = null, apres }) {
       const cle = hex(8);
       const form = el('form', { class: 'pile', novalidate: true },
         champ('ep-nom', 'Nom', nom),
-        el('div', { class: 'em-2' }, champ('ep-tel', 'Cellulaire', tel), champ('ep-courriel', 'Courriel (facultatif)', courriel)),
+        el('div', { class: 'em-2' }, champ('ep-tel', 'Cellulaire', tel), champ('ep-courriel', 'Courriel', courriel)),
         el('div', { class: 'em-2' }, champ('ep-poste', 'Poste', poste, postes), champ('ep-taux', 'Taux horaire ($)', taux)),
         el('fieldset', { class: 'champ' }, el('legend', { class: 'lb' }, 'Disponibilités habituelles'),
           el('div', { class: 'em-dispos' }, lignes.map(l => l.n)),
-          el('p', { class: 'aide-champ' }, 'L’employé peut aussi les changer dans son app.')),
+          el('p', { class: 'aide-champ' }, x.compte === 'actif' ? `${prenom(x.nom)} peut aussi les changer dans son app.` : 'L’employé pourra aussi les changer dans son app.')),
         err, bouton);
       form.addEventListener('submit', async ev => {
         ev.preventDefault();
         montrer(err, '');
-        if (!nom.value.trim()) { montrer(err, 'Écrivez le nom de l’employé.'); nom.focus(); return; }
+        if (!nom.value.trim()) { montrer(err, 'Écrivez le nom de l’employé.'); secouer(form); nom.focus(); return; }
         const t = taux.value.trim().replace(/\s/g, '').replace(',', '.');
-        if (t && !/^\d{1,3}(\.\d{1,2})?$/.test(t)) { montrer(err, 'Écrivez le taux horaire, par exemple 22,50.'); taux.focus(); return; }
+        if (t && !/^\d{1,3}(\.\d{1,2})?$/.test(t)) { montrer(err, 'Écrivez le taux horaire, par exemple 22,50.'); secouer(form); taux.focus(); return; }
         const dispos = {};
         for (const l of lignes) if (l.coche.checked) {
-          if (!l.de.value || !l.a.value || l.de.value >= l.a.value) { montrer(err, `Vérifiez les heures du ${JOURS[l.i].toLowerCase()}.`); return; }
+          if (!l.de.value || !l.a.value || l.de.value >= l.a.value) { montrer(err, `Vérifiez les heures du ${JOURS[l.i].toLowerCase()}.`); secouer(l.n); return; }
           dispos[l.i] = [`${l.de.value}-${l.a.value}`];
         }
         boutonOccupe(bouton, true);
         try {
           await envoyer('/portal/espace/employe', {
-            id: employe ? employe.id : '', nom: nom.value.trim(), telephone: tel.value.trim(), courriel: courriel.value.trim(),
+            id: x.id, nom: nom.value.trim(), telephone: tel.value.trim(), courriel: courriel.value.trim(),
             poste: poste.value.trim(), taux_cents: t ? Math.round(Number(t) * 100) : 0, dispos, cle,
           });
           change = true;
+          boutonOccupe(bouton, false);
+          await reussir(bouton, 'Enregistré');
           f.fermer();
-          annoncer(employe ? 'Employé modifié.' : 'Employé ajouté.');
-        } catch (e) { montrer(err, e.message); boutonOccupe(bouton, false); }
+        } catch (e) { montrer(err, e.message); secouer(form); boutonOccupe(bouton, false); }
       });
-      corps.append(form);
-      if (!employe) return;
-      // Accès à l'app de l'employé
-      const acces = el('div', { class: 'em-acces' },
-        el('div', null, el('b', null, 'App de l’employé'),
-          el('small', null, employe.acces ? 'Activée : il voit ses quarts, confirme, note ses heures.' : 'Il voit ses quarts, confirme et note ses heures sur son téléphone.')),
-        el('div', { class: 'bts' },
-          el('button', { type: 'button', class: 'bt t', on: { click: () => inviter(employe, () => { change = true; }) } }, icone('envoyer'), employe.acces ? 'Renvoyer le lien' : 'Envoyer le lien'),
-          employe.acces ? el('button', {
-            type: 'button', class: 'bt q danger', on: {
-              click: async () => {
-                if (!await confirmer({ titre: 'Couper l’accès', texte: `${employe.nom} ne verra plus son horaire tant qu’un nouveau lien ne lui est pas envoyé.`, oui: 'Couper l’accès', danger: true })) return;
-                try { await envoyer('/portal/espace/employe/acces/couper', { id: employe.id }); annoncer('Accès coupé.'); apres(); } catch (e) { annoncer(e.message, { erreur: true }); }
-              },
-            },
-          }, 'Couper l’accès') : null));
-      corps.append(acces, el('button', {
+      corps.append(form, el('button', {
         type: 'button', class: 'bt plein q danger', on: {
           click: async () => {
-            if (!await confirmer({ titre: 'Retirer de l’équipe', texte: `${employe.nom} quitte la liste ; ses quarts à venir sont retirés et son accès est coupé. Ses heures passées restent dans la paie.`, oui: 'Retirer', danger: true })) return;
-            try { const r = await envoyer('/portal/espace/employe/retirer', { id: employe.id }); annoncer(r.quarts_retires ? `Employé retiré, ${pluriel(r.quarts_retires, 'quart retiré', 'quarts retirés')}.` : 'Employé retiré.'); apres(); } catch (e) { annoncer(e.message, { erreur: true }); }
+            if (!await confirmer({ titre: 'Retirer de l’équipe', texte: `${x.nom} quitte la liste ; ses quarts à venir sont retirés et son accès est coupé. Ses heures passées restent dans la paie.`, oui: 'Retirer', danger: true })) return;
+            try { const r = await envoyer('/portal/espace/employe/retirer', { id: x.id }); annoncer(r.quarts_retires ? `Employé retiré, ${pluriel(r.quarts_retires, 'quart retiré', 'quarts retirés')}.` : 'Employé retiré.', { discret: true }); apres(); } catch (e) { annoncer(e.message, { erreur: true }); }
           },
         },
       }, 'Retirer de l’équipe'));
     },
   });
-}
-
-async function inviter(employe, marquer) {
-  try {
-    const r = await envoyer('/portal/espace/employe/invitation', { id: employe.id, envoyer: '1' });
-    marquer();
-    if (r.envoi === 'texto_commerce') { annoncer(`Lien envoyé par texto à ${employe.nom}.`); return; }
-    ouvrirFeuille({
-      titre: 'Lien de l’app', sous: `Pour ${employe.nom} · valide 7 jours, une fois ouvert il reste connecté.`,
-      construire(corps) {
-        corps.append(el('div', { class: 'apercu-sms' }, r.texte), el('div', { class: 'rangee-bt' },
-          r.sms_url && !ordi() ? el('a', { class: 'bt p plein', href: r.sms_url }, icone('sms'), 'Ouvrir dans Messages') : null,
-          el('button', { type: 'button', class: 'bt plein' + (r.sms_url && !ordi() ? '' : ' p'), on: { click: async () => annoncer(await copier(r.texte) ? 'Message copié.' : 'Copie impossible.') } }, icone('copier'), 'Copier le message')));
-      },
-    });
-  } catch (e) { annoncer(e.message, { erreur: true }); }
 }
 
 // ─── Paie ──────────────────────────────────────────────────────────────────
@@ -596,7 +744,7 @@ function dessinerPaie(zone, r, choix) {
       el('td', { class: 'mt num' }, argent(l.brut_cents))))));
   const liste = el('div', null, lignes.map(l => el('div', { class: 'liste-l' },
     el('div', { class: 'tx' }, el('div', { class: 'nm' }, el('span', null, l.nom)),
-      el('div', { class: 'mt2' }, `${heures(l.minutes)}${l.minutes_sup ? ` dont ${heures(l.minutes_sup)} sup.` : ''} · ${l.taux_cents ? argent(l.taux_cents) + ' / h' : 'taux à écrire'}`)),
+      el('div', { class: 'mt2' }, `${heures(l.minutes)}${l.minutes_sup ? ` dont ${heures(l.minutes_sup)} sup.` : ''} · ${l.taux_cents ? argent(l.taux_cents) + '\u00a0/\u00a0h' : 'taux à écrire'}`)),
     el('div', { class: 'dr' }, el('b', { class: 'num' }, argent(l.brut_cents))))));
   vider(zone,
     el('div', { class: 'kpis apparait' },

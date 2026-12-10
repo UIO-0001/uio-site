@@ -3,6 +3,7 @@
 // Coordonnées dans le panneau de droite (contrat §4, §6.6, §11).
 import { etat, NOMS_ECRANS } from './etat.js';
 import {
+  annoncerCopie,
   el, vider, icone, carte, squelette, erreurEcran, argent, quandHeure, heure, jourMois, jourSemaine,
   pastilleStatut, pastillePaiement, pastilleUrgence, STATUTS, SOURCES, MOYENS, PAYE_OUVERT, hex, attendre,
   annoncer, copier, confirmer, duree, itineraire, boutonOccupe, maintenant, estOrdi,
@@ -429,7 +430,7 @@ function cartePaiement(r, recharger) {
             try {
               const l = await lire('/portal/espace/paiements?vue=a_confirmer');
               const ip = (l.virements || []).find(v => v.demande && (v.demande.id === p.id || v.demande === p.id)) || (l.virements || [])[0];
-              if (!ip) { annoncer('Ce virement a déjà été traité.'); recharger(); return; }
+              if (!ip) { annoncer('Ce virement a déjà été traité.', { neutre: true }); recharger(); return; }
               if (typeof ip.demande === 'string') ip.demande = { id: ip.demande, nom: c.nom, montant_cents: p.montant_cents, quand: p.quand };
               virementInterac({ ip, apres: recharger });
             } catch (e) { annoncer(e.message, { erreur: true }); }
@@ -441,7 +442,7 @@ function cartePaiement(r, recharger) {
   if (ouvert) {
     if (p.lien && d.carte) {
       boutons.append(el('button', {
-        type: 'button', class: 'bt', on: { click: async () => annoncer(await copier(p.lien) ? 'Lien copié.' : 'Copie impossible.') },
+        type: 'button', class: 'bt', on: { click: async () => annoncerCopie(await copier(p.lien), 'Lien copié.') },
       }, icone('lien'), 'Copier le lien'));
     }
     if (p.etat !== 'attente') {
@@ -538,7 +539,7 @@ function carteRelances(r, recharger) {
               try {
                 await envoyer('/portal/espace/suivi/annuler', { id: x.id });
                 invalider();
-                annoncer(x.type === 'relance' ? 'Relance annulée.' : 'Texto annulé.');
+                annoncer(x.type === 'relance' ? 'Relance annulée.' : 'Texto annulé.', { discret: true });
                 recharger();
               } catch (z) { annoncer(z.message, { erreur: true }); boutonOccupe(b, false); }
             },
@@ -611,7 +612,7 @@ function boutonRetirer(c, recharger) {
         try {
           await envoyer('/portal/espace/client/retirer', { id: c.id, retirer });
           invalider();
-          annoncer(retirer ? 'Retiré de la liste.' : 'Remis dans la liste.');
+          annoncer(retirer ? 'Retiré de la liste.' : 'Remis dans la liste.', { discret: true });
           if (retirer) location.hash = '#clients'; else recharger();
         } catch (x) { annoncer(x.message, { erreur: true }); boutonOccupe(b, false); }
       },

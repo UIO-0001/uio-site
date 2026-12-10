@@ -3,6 +3,7 @@
 // téléphone du patron envoie lui-même (relance et demande d'avis d'un commerce sans textos).
 import { etat } from './etat.js';
 import {
+  annoncerCopie,
   el, vider, icone, ouvrirFeuille, annoncer, argent, lireMontant, telephone, hex, attendre, estOrdi,
   quand, jourMois, copier, ouvrirLien, STATUTS, prenom, boutonOccupe,
 } from './ui.js';
@@ -248,7 +249,7 @@ export async function demandePaiement({ personne, apres = null }) {
               if (r.sms_url) ouvrirLien(r.sms_url);
               termine(r, 'Demande prête dans Messages.', [
                 r.sms_url ? el('a', { class: 'bt t plein', href: r.sms_url }, icone('sms'), 'Ouvrir dans Messages') : null,
-                el('button', { type: 'button', class: 'bt plein', on: { click: async () => annoncer(await copier(r.texte) ? 'Message copié.' : 'Copie impossible.') } }, icone('copier'), 'Copier le message'),
+                el('button', { type: 'button', class: 'bt plein', on: { click: async () => annoncerCopie(await copier(r.texte), 'Message copié.') } }, icone('copier'), 'Copier le message'),
               ]);
             },
           },
@@ -260,7 +261,7 @@ export async function demandePaiement({ personne, apres = null }) {
               if (!r) return;
               const ok = await copier(r.texte);
               termine(r, ok ? 'Message copié.' : 'Demande créée.', [
-                ok ? null : el('button', { type: 'button', class: 'bt plein', on: { click: async () => annoncer(await copier(r.texte) ? 'Message copié.' : 'Copie impossible.') } }, icone('copier'), 'Copier le message'),
+                ok ? null : el('button', { type: 'button', class: 'bt plein', on: { click: async () => annoncerCopie(await copier(r.texte), 'Message copié.') } }, icone('copier'), 'Copier le message'),
               ]);
             },
           },
@@ -478,7 +479,7 @@ export function virementInterac({ ip, apres = null }) {
           await envoyer('/portal/espace/interac/ignorer', { id: ip.id, cle });
           change = true;
           invalider();
-          annoncer('Virement ignoré.');
+          annoncer('Virement ignoré.', { discret: true });
           f.fermer();
         } catch (e) {
           montrerErreur(err, e.message);
@@ -616,7 +617,7 @@ function feuilleMessage({ titre, sous, texte, numero, courriel, sujet, id = '', 
       if (!estOrdi() && numero) bts.append(el('a', { class: 'bt p plein', href: lienSms(numero, texte) }, icone('sms'), 'Ouvrir dans Messages'));
       bts.append(el('button', {
         type: 'button', class: 'bt plein' + (estOrdi() || !numero ? ' p' : ''),
-        on: { click: async () => annoncer(await copier(texte) ? 'Message copié.' : 'Copie impossible.') },
+        on: { click: async () => annoncerCopie(await copier(texte), 'Message copié.') },
       }, icone('copier'), 'Copier le message'));
       if (courriel && id && sorte) {
         // Le courriel part tout seul du serveur, au nom du commerce, à l'adresse de la fiche du client

@@ -60,7 +60,7 @@ async function deconnecterGoogle(apres) {
     await envoyer('/portal/espace/fusion/google/retirer', {});
     etat.fusion = null;
     await chargerFusion();
-    annoncer('Agenda Google déconnecté.');
+    annoncer('Agenda Google déconnecté.', { discret: true });
     if (apres) apres();
   } catch (x) {
     annoncer(x.message, { erreur: true });
@@ -211,7 +211,7 @@ export function carteDemarrer(p, apres = null) {
     id: 'tdb-demarrer', classe: 'demarrer',
     droite: el('button', {
       type: 'button', class: 'bt t', on: {
-        click: () => { localStorage.setItem(PLUS_TARD, String(Date.now())); c.remove(); annoncer('Vous retrouverez ces réglages dans Paramètres.'); },
+        click: () => { localStorage.setItem(PLUS_TARD, String(Date.now())); c.remove(); annoncer('Vous retrouverez ces réglages dans Paramètres.', { neutre: true }); },
       },
     }, 'Plus tard'),
   },
@@ -365,7 +365,7 @@ export async function annulerRdv(rv, apres) {
   try {
     await envoyer('/portal/espace/fusion/rdv/annuler', { evenement: rv.evenement });
     invalider();
-    annoncer('Rendez-vous retiré de votre agenda.');
+    annoncer('Rendez-vous retiré de votre agenda.', { discret: true });
     if (apres) apres();
   } catch (x) {
     annoncer(x.message, { erreur: true });
