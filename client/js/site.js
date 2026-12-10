@@ -52,10 +52,11 @@ function carteRecherches(r) {
     el('p', { class: 'sc-sous' }, resume),
     liste.length
       ? el('ul', { class: 'pages-l sc-l' }, liste.map(x => el('li', null,
-        el('span', { title: x.texte }, x.texte),
-        el('small', { title: 'Position moyenne dans les résultats de Google' }, x.position ? `pos. ${String(x.position).replace('.', ',')}` : ''),
-        el('b', { class: 'num', title: `${nombre(x.affichages)} affichages` }, `${nombre(x.clics)} clic${x.clics > 1 ? 's' : ''}`))))
+        el('span', { class: 'sc-t' }, el('span', { title: x.texte }, x.texte),
+          el('small', null, `${nombre(x.affichages)} affichage${x.affichages > 1 ? 's' : ''}${x.position ? ` · position ${String(x.position).replace('.', ',')}` : ''}`)),
+        el('b', { class: 'num' }, `${nombre(x.clics)} clic${x.clics > 1 ? 's' : ''}`))))
       : el('p', { class: 'vide-p' }, 'Pas encore assez de recherches pour les montrer (Google cache les recherches rares).'),
+    r.clics_caches ? el('p', { class: 'sc-note' }, `+ ${nombre(r.clics_caches)} clic${r.clics_caches > 1 ? 's' : ''} venant de recherches que Google ne montre pas (trop rares, pour protéger la vie privée).`) : null,
     el('p', { class: 'sc-note' }, 'Les 28 derniers jours complets, selon Google Search Console.')));
 }
 
