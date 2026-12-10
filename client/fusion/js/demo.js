@@ -47,7 +47,19 @@ function personne(nom, numero, courriel, adresse, ev, extra = {}) {
     adresse: adresse || '', langue: 'fr', arret: false, note: '', ev, ...extra,
   };
 }
-const demande = (quand, source, details, resume = '') => ({ sorte: 'demande', quand, id: idDe('dc_', quand + source + resume + JSON.stringify(details)), source, details, resume });
+const demande = (quand, source, details, resume = '') => ({ sorte: 'demande', quand, id: idDe('dc_', quand + source + resume + JSON.stringify(details)), source, details, resume, conversation: source === 'chatbot' });
+// Une conversation plausible de l'assistant, tirée des détails de la demande
+function conversationDemo(p, e) {
+  const v = cle => ((e.details || []).find(d => d[0].startsWith(cle)) || [])[1] || '';
+  const m = [['bot', 'Bonjour! Je suis l’assistant de Déménagements Exemple. Comment puis-je vous aider?'],
+    ['visiteur', `Bonjour, j’aurais besoin d’une soumission pour un ${(v('Service') || 'déménagement').toLowerCase()}.`],
+    ['bot', 'Avec plaisir! À quelle date aimeriez-vous déménager?'], ['visiteur', v('Date') || 'Le plus tôt possible.'],
+    ['bot', 'Parfait. D’où partez-vous et où allez-vous?'], ['visiteur', `De ${v('Départ') || 'Montréal'} à ${v('Arrivée') || 'Laval'}.`],
+    ['bot', 'Merci! Pour qu’un membre de l’équipe vous rappelle, quel est votre nom et votre numéro de téléphone?'],
+    ['visiteur', `${p.nom}, ${p.tel}`],
+    ['bot', `Merci ${p.nom.split(' ')[0]}! Votre demande est transmise : l’équipe vous rappelle dans la journée.`]];
+  return m.map(([de, texte]) => ({ de, texte }));
+}
 const appel = (quand, o) => ({ sorte: 'appel', quand, duree_s: 120, besoin: '', resume: '', urgence: false, suite: '', hors_heures: false, ...o });
 const statut = (quand, s) => ({ sorte: 'statut', quand, statut: s, auto: false });
 const traite = quand => ({ sorte: 'traite', quand });
@@ -1137,6 +1149,15 @@ export function repondre(methode, adresse, corps) {
   if (methode !== 'GET') return ecrire(methode, u.pathname, corps, q);
   switch (u.pathname) {
     case '/portal/espace/accueil': return accueil();
+    case '/portal/espace/fusion/chatbot': {
+      const convs = [];
+      for (const p of D.personnes) for (const e of p.ev) if (e.sorte === 'demande' && e.conversation) {
+        convs.push({ id: e.id, quand: e.quand, nom: p.nom, resume: e.resume || '', statut: 'nouvelle', personne: p.id, messages: conversationDemo(p, e) });
+      }
+      convs.sort((a, b) => (a.quand < b.quand ? 1 : -1));
+      const voulue = q.get('demande');
+      return { conversations: voulue ? convs.filter(c => c.id === voulue) : convs.slice(0, 50) };
+    }
     case '/portal/espace/clients': return clients(q);
     case '/portal/espace/client': {
       const p = parId(q.get('id'));
