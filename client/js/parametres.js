@@ -245,6 +245,11 @@ function carteRelances(p, d) {
   lignes.push(el('div', { class: 'reg-l' }, chercheurAvis(lien), lien,
     el('p', { class: 'aide-avis' }, 'Ou collez-le vous-même : cherchez votre commerce sur Google, « Demander des avis », puis « Copier le lien ». ',
       el('a', { href: 'https://business.google.com/', target: '_blank', rel: 'noopener' }, 'Ouvrir Google Business'), '.')));
+  // La phrase ajoutée au courriel de rappel de la veille d'un rendez-vous (espace_fusion.composer_rappel)
+  lignes.push(el('div', { class: 'reg-l' }, champTexte({
+    id: 'ra-note-rappel', libelle: 'Phrase dans le rappel de rendez-vous (facultatif)', valeur: p.note_rappel, max: 300, cle: 'note_rappel',
+    attributs: { spellcheck: 'true', placeholder: 'Ex. : Prévoyez des boîtes bien fermées.' },
+  }), el('p', { class: 'aide-avis' }, 'Ajoutée au courriel que votre client reçoit la veille d’un rendez-vous, avant « Pour changer ou annuler… ».')));
   return carte('Relances et avis', { id: 'pr-relances' }, lignes);
 }
 
