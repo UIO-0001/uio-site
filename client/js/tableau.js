@@ -12,14 +12,12 @@ import { bandeauInstallation } from './installer.js';
 import { carteMot, agendaRelie, carteDemarrer } from './fusion.js';
 import { lire } from './api.js';
 
-// Une salutation discrète selon l'heure, avec le prénom de la personne-contact s'il est connu, devant la date
+// Une salutation discrète selon l'heure, devant la date
 function salutation() {
   const m = maintenant();
   const h = m.getHours();
   const mot = h >= 5 && h < 12 ? 'Bonjour' : h >= 12 && h < 18 ? 'Bon après-midi' : 'Bonsoir';
-  const contact = String((etat.compte && etat.compte.contact) || ((etat.session && etat.session.compte) || {}).contact || '').trim();
-  const prenom = /^[\p{L}'’-]{2,20}$/u.test(contact.split(/\s+/)[0] || '') ? contact.split(/\s+/)[0] : '';
-  return `${mot}${prenom ? ' ' + prenom : ''} · ${dateLongue(m)}`;
+  return `${mot} · ${dateLongue(m)}`;
 }
 
 export async function afficher(zone, args, vivant) {
