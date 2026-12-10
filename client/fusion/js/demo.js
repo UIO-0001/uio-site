@@ -986,6 +986,18 @@ function ecrire(methode, chemin, corps, q) {
         mailto_url: r.envoi === 'messages_patron' && r.p.courriel ? lienCourriel(r.p.courriel, `Demande de paiement - ${D.commerce}`, r.texte) : null,
       };
     });
+    case '/portal/espace/fusion/paiement/courriel/apercu': {      // démonstration : un aperçu simplifié
+      const m = (c.montant_cents / 100).toFixed(2).replace('.', ',') + ' $';
+      const e = x => String(x).replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[ch]);
+      return { sujet: `Demande de paiement - ${D.commerce} : ${m}`,
+        html: `<!DOCTYPE html><html><head><meta charset="utf-8"></head><body style="margin:0;background:#f3f4f6;font-family:Arial,sans-serif">`
+          + `<div style="max-width:560px;margin:24px auto;background:#fff;border-radius:12px;overflow:hidden">`
+          + `<div style="background:#1F5FD6;color:#fff;padding:20px 32px;font-size:20px;font-weight:bold">${e(D.commerce)}</div>`
+          + `<div style="padding:28px 32px;font-size:15px">Bonjour,<p>Voici le montant de vos travaux.</p>`
+          + `<div style="text-align:center;border:1px solid #e5e7eb;border-radius:10px;padding:20px"><div style="font-size:34px;font-weight:bold">${m}</div>${c.description ? e(c.description) : ''}</div>`
+          + `<p style="text-align:center"><span style="display:inline-block;background:#1F5FD6;color:#fff;font-weight:bold;padding:14px 34px;border-radius:8px">Payer par carte</span></p>`
+          + `<p>Ou par virement Interac : ${e(D.parametres.courriel_interac)}</p><p>Merci,<br><b>${e(D.parametres.signature || D.commerce)}</b></p></div></div></body></html>` };
+    }
     case '/portal/espace/fusion/paiement/courriel': return deja(c.cle, () => {
       const dp = D.dp.find(x => x.id === c.id);
       if (!dp) return erreur(404, 'Demande de paiement introuvable.', 'introuvable');
