@@ -986,6 +986,21 @@ function ecrire(methode, chemin, corps, q) {
         mailto_url: r.envoi === 'messages_patron' && r.p.courriel ? lienCourriel(r.p.courriel, `Demande de paiement - ${D.commerce}`, r.texte) : null,
       };
     });
+    case '/portal/espace/fusion/paiement/courriel/apercu': {      // comme le serveur (parties du courriel)
+      const p = D.personnes.find(x => x.id === c.id) || {};
+      const m = (c.montant_cents / 100).toFixed(2).replace('.', ',').replace(/\B(?=(\d{3})+(?!\d))/g, ' ') + ' $';
+      const prenom = String(p.nom || '').split(' ')[0];
+      const ix = D.parametres.courriel_interac;
+      return { sujet: `Demande de paiement - ${D.commerce} : ${m}`, parties: {
+        commerce: D.commerce, couleur: '#1F5FD6', bonjour: prenom ? `Bonjour ${prenom},` : 'Bonjour,',
+        intro: `Merci d’avoir fait affaire avec ${D.commerce}. Voici le montant de vos travaux.`,
+        montant_libelle: 'Montant à payer', montant: m, taxes: D.parametres.mention_taxes === 'incluses' ? 'Taxes incluses' : '',
+        description: c.description || '', carte: D.drapeaux.carte ? 'Payer par carte' : '', securise: D.drapeaux.carte ? 'Paiement sécurisé par Stripe.' : '',
+        interac: ix ? { titre: D.drapeaux.carte ? 'Ou par virement Interac' : 'Par virement Interac', a: 'À envoyer à', adresse: ix, ref: 'Référence',
+          reference: '0142-0912', note: 'Inscrivez cette référence dans le message du virement.' } : null,
+        question: 'Une question ? Répondez simplement à ce courriel.', merci: 'Merci,', signature: D.parametres.signature || D.commerce,
+      } };
+    }
     case '/portal/espace/fusion/paiement/courriel': return deja(c.cle, () => {
       const dp = D.dp.find(x => x.id === c.id);
       if (!dp) return erreur(404, 'Demande de paiement introuvable.', 'introuvable');

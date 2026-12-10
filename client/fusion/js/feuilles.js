@@ -64,6 +64,44 @@ export async function demandePaiement({ personne, apres = null }) {
         class: 'entree', id: 'dp-courriel', type: 'email', inputmode: 'email', autocapitalize: 'none', autocomplete: 'off',
         spellcheck: 'false', maxlength: '254', value: personne.courriel || '', placeholder: 'client@exemple.ca',
       });
+      const champCourriel = champ('dp-courriel', 'Courriel du client', courriel);
+      const canaux = parTexto ? [['texto', 'Texto'], ['courriel', 'Courriel']]
+        : (!estOrdi() && personne.numero) ? [['messages', 'Messages'], ['courriel', 'Courriel']]
+          : [['courriel', 'Courriel'], ['copier', 'Copier le texte']];
+      const canal0 = parTexto ? 'texto' : (!personne.numero || estOrdi()) ? 'courriel' : 'messages';
+      const choixCanal = segment('dp-canal', canaux, canal0, 'Envoyer par');
+      const canal = () => valeurSeg(corps, 'dp-canal') || canal0;
+      const etiquetteApercu = el('span', { class: 'lb', id: 'dp-apercu-l' }, 'Aperçu du message');
+      const sujetCourriel = el('div', { class: 'ac-sujet' });
+      const cadreCourriel = el('div', { class: 'ac-cadre' });
+      const apercuCourriel = el('div', { class: 'apercu-courriel', hidden: true }, sujetCourriel, cadreCourriel);
+      // Le courriel tel que le client le verra, dessiné par l'app (aucun HTML injecté)
+      const dessinerCourriel = x => {
+        if (!x) { vider(cadreCourriel); return; }
+        const tete = el('div', { class: 'ac-tete' }, x.commerce);
+        tete.style.background = x.couleur;
+        const bouton = x.carte ? el('span', { class: 'ac-bouton' }, x.carte) : null;
+        if (bouton) bouton.style.background = x.couleur;
+        const ix = x.interac;
+        vider(cadreCourriel, el('div', { class: 'ac-page' },
+          tete,
+          el('div', { class: 'ac-corps' },
+            el('p', null, x.bonjour), el('p', null, x.intro),
+            el('div', { class: 'ac-montant' },
+              el('div', { class: 'ac-lib' }, x.montant_libelle), el('div', { class: 'ac-somme' }, x.montant),
+              x.taxes ? el('div', { class: 'ac-petit' }, x.taxes) : null,
+              x.description ? el('div', { class: 'ac-desc' }, x.description) : null),
+            bouton ? el('div', { class: 'ac-centre' }, bouton, el('div', { class: 'ac-petit' }, x.securise)) : null,
+            ix ? el('div', { class: 'ac-interac' },
+              el('div', { class: 'ac-lib' }, ix.titre),
+              el('div', { class: 'ac-boite' },
+                el('div', null, el('span', null, ix.a), el('b', null, ix.adresse)),
+                el('div', null, el('span', null, ix.ref), el('b', null, ix.reference))),
+              el('div', { class: 'ac-petit' }, ix.note)) : null,
+            el('p', { class: 'ac-question' }, x.question),
+            el('p', null, x.merci, el('br'), el('b', null, x.signature)))));
+      };
+      let majCanal = () => {};
       let dernierTexte = '';
       let demandeNo = 0;
 
@@ -83,10 +121,29 @@ export async function demandePaiement({ personne, apres = null }) {
           apercu.classList.add('charge');
           apercu.textContent = montant.value.trim() ? 'Montant entre 1,00 $ et 100 000,00 $.' : 'Inscrivez le montant.';
           if (montant.value.trim()) montant.setAttribute('aria-invalid', 'true');
+          sujetCourriel.textContent = apercu.textContent;
+          dessinerCourriel(null);
           vider(piedApercu);
           return;
         }
         const no = ++demandeNo;
+        if (canal() === 'courriel') {
+          try {
+            const r = await envoyer('/portal/espace/fusion/paiement/courriel/apercu', corpsDemande());
+            if (no !== demandeNo) return;
+            sujetCourriel.textContent = 'Objet : ' + (r.sujet || '');
+            dessinerCourriel(r.parties);
+            apercuCourriel.classList.remove('charge');
+            vider(piedApercu, el('span', null, `De « ${commerce()} » · les réponses du client vous arrivent`));
+            montrerErreur(err, '');
+          } catch (e) {
+            if (no !== demandeNo) return;
+            sujetCourriel.textContent = e.code === 'moyens' ? 'Aucun mode de paiement configuré.' : 'Aperçu indisponible.';
+            dessinerCourriel(null);
+            montrerErreur(err, e.message);
+          }
+          return;
+        }
         try {
           const r = await envoyer('/portal/espace/paiement/apercu', corpsDemande());
           if (no !== demandeNo) return;
@@ -94,7 +151,7 @@ export async function demandePaiement({ personne, apres = null }) {
           apercu.classList.remove('charge');
           apercu.textContent = dernierTexte;
           vider(piedApercu,
-            el('span', null, r.envoi === 'texto_commerce' ? 'Part du numéro du commerce' : (estOrdi() ? 'Par courriel, ou à copier' : 'S’ouvre dans Messages, ou par courriel')),
+            el('span', null, r.envoi === 'texto_commerce' ? 'Part du numéro du commerce' : canal() === 'copier' ? 'À coller où vous voulez' : 'S’ouvre dans Messages'),
             el('span', { class: 'num' }, `${dernierTexte.length} caractères`));
           montrerErreur(err, '');
         } catch (e) {
@@ -166,21 +223,18 @@ export async function demandePaiement({ personne, apres = null }) {
           boutonOccupe(bouton, false);
         }
       };
-      const boutonCourriel = (principal) => el('button', { type: 'button', class: principal ? 'bt p plein' : 'bt plein', on: { click: parCourriel } },
-        icone('courriel'), 'Envoyer par courriel');
 
-      if (parTexto) {
-        zoneBoutons.append(el('button', {
+      const BOUTONS = {
+        courriel: () => el('button', { type: 'button', class: 'bt p plein', on: { click: parCourriel } }, icone('courriel'), 'Envoyer par courriel'),
+        texto: () => el('button', {
           type: 'button', class: 'bt p plein', on: {
             click: async e => {
               const r = await creer(e.currentTarget, true);
               if (r) termine(r, r.deja ? 'Demande déjà envoyée.' : 'Demande envoyée par texto.');
             },
           },
-        }, icone('envoyer'), 'Envoyer'));
-        zoneBoutons.append(boutonCourriel(false));
-      } else if (!estOrdi() && personne.numero) {
-        zoneBoutons.append(el('button', {
+        }, icone('envoyer'), 'Envoyer le texto'),
+        messages: () => el('button', {
           type: 'button', class: 'bt p plein', on: {
             click: async e => {
               const r = await creer(e.currentTarget, false);
@@ -192,11 +246,8 @@ export async function demandePaiement({ personne, apres = null }) {
               ]);
             },
           },
-        }, icone('sms'), 'Ouvrir dans Messages'));
-        zoneBoutons.append(boutonCourriel(false));
-      } else {
-        zoneBoutons.append(boutonCourriel(true));
-        zoneBoutons.append(el('button', {
+        }, icone('sms'), 'Ouvrir dans Messages'),
+        copier: () => el('button', {
           type: 'button', class: 'bt p plein', on: {
             click: async e => {
               const r = await creer(e.currentTarget, false);
@@ -207,26 +258,40 @@ export async function demandePaiement({ personne, apres = null }) {
               ]);
             },
           },
-        }, icone('copier'), 'Copier le message'));
-      }
+        }, icone('copier'), 'Copier le message'),
+      };
+
+      majCanal = () => {
+        const c = canal();
+        champCourriel.hidden = c !== 'courriel';
+        apercu.hidden = c === 'courriel';
+        apercuCourriel.hidden = c !== 'courriel';
+        etiquetteApercu.textContent = { courriel: 'Aperçu du courriel', texto: 'Aperçu du texto' }[c] || 'Aperçu du message';
+        vider(zoneBoutons, BOUTONS[c]());
+        if (aucunMoyen) for (const b of zoneBoutons.querySelectorAll('button')) b.disabled = true;
+        montrerErreur(err, '');
+        majApercu();
+      };
+      choixCanal.addEventListener('change', majCanal);
 
       corps.append(
         el('div', { class: 'champ' }, el('span', { class: 'lb', id: 'dp-dest-l' }, 'Destinataire'),
           el('div', { class: 'destinataire', 'aria-labelledby': 'dp-dest-l' }, [personne.nom, personne.tel || telephone(personne.numero) || personne.courriel].filter(Boolean).join(' · '))),
         champ('dp-montant', 'Montant', el('div', { class: 'montant-entree' }, montant, el('span', { 'aria-hidden': 'true' }, '$'))),
         champ('dp-desc', 'Description (facultatif)', description),
-        champ('dp-courriel', 'Courriel du client (pour l’envoyer par courriel)', courriel),
         langue,
-        el('div', { class: 'champ' }, el('span', { class: 'lb', id: 'dp-apercu-l' }, parTexto ? 'Aperçu du texto' : 'Aperçu du message'), apercu, piedApercu),
+        choixCanal,
+        champCourriel,
+        el('div', { class: 'champ' }, etiquetteApercu, apercu, apercuCourriel, piedApercu),
         err);
       if (aucunMoyen) {
         corps.append(el('div', { class: 'encart' },
           el('div', { class: 'lb' }, 'Aucun mode de paiement configuré'),
           el('a', { class: 'bt t', href: '#parametres', on: { click: () => f.fermer() } }, 'Configurer les modes de paiement')));
-        for (const b of zoneBoutons.querySelectorAll('button')) b.disabled = true;
       }
       apercu.setAttribute('aria-labelledby', 'dp-apercu-l');
       corps.append(zoneBoutons);
+      majCanal();
     },
   });
 }
