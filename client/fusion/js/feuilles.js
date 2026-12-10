@@ -283,7 +283,9 @@ export async function demandePaiement({ personne, apres = null }) {
 
       corps.append(
         el('div', { class: 'champ' }, el('span', { class: 'lb', id: 'dp-dest-l' }, 'Destinataire'),
-          el('div', { class: 'destinataire', 'aria-labelledby': 'dp-dest-l' }, [personne.nom, personne.tel || telephone(personne.numero) || personne.courriel].filter(Boolean).join(' · '))),
+          el('div', { class: 'destinataire', 'aria-labelledby': 'dp-dest-l' },
+            [personne.nom, personne.tel || telephone(personne.numero) || personne.courriel].filter(Boolean)
+              .flatMap((x, i) => i ? [' · ', el('span', { class: 'nw' }, x)] : [x]))),   // le numéro ne se coupe jamais
         champ('dp-montant', 'Montant', el('div', { class: 'montant-entree' }, montant, el('span', { 'aria-hidden': 'true' }, '$'))),
         champ('dp-desc', 'Description (facultatif)', description),
         langue,

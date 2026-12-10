@@ -206,7 +206,7 @@ export function carteInstallation() {
     } else {
       vider(n, el('div', { class: 'ligne' }, el('div', null,
         el('b', null, 'Sur votre téléphone'),
-        el('small', null, nb('Ouvrez agenceuio.ca/client/ dans le navigateur du téléphone, puis Plus et « Installer l’app ».')))));
+        el('small', null, nb('Ouvrez agenceuio.ca/client/fusion/ dans le navigateur du téléphone, puis Plus et « Installer l’app ».')))));
     }
   });
   return c;

@@ -100,17 +100,18 @@ export async function finirGoogle(apres = null) {
 }
 
 // La carte de l'agenda Google : offrir de le connecter, ou dire lequel est connecté
-export function carteGoogle(apres = null) {
+// Paramètres ({ parametres: true }) : la même carte, avec l'en-tête « Agenda Google » des autres cartes.
+export function carteGoogle(apres = null, { parametres = false } = {}) {
   const g = google();
   if (!g.disponible) return null;
+  if (parametres) return carteGoogleParametres(g, apres);
   if (g.relie) {
     return el('section', { class: 'carte g-agenda lie', 'aria-label': 'Agenda Google' },
       el('div', { class: 'g-i', 'aria-hidden': 'true' }, icone('agenda')),
       el('div', { class: 'g-c' }, el('b', null, 'Agenda Google connecté'), g.courriel ? el('small', null, g.courriel) : null),
       el('button', { type: 'button', class: 'bt', on: { click: () => deconnecterGoogle(apres) } }, 'Déconnecter'));
   }
-  const bouton = el('button', { type: 'button', class: 'bt p', on: { click: () => { bouton.disabled = true; bouton.classList.add('occupe'); connecterGoogle(apres).finally(() => { bouton.disabled = false; bouton.classList.remove('occupe'); }); } } },
-    icone('agenda'), 'Connecter mon agenda Google');
+  const bouton = boutonConnecter(apres);
   return el('section', { class: 'carte g-agenda', 'aria-labelledby': 'g-t' },
     el('div', { class: 'g-i', 'aria-hidden': 'true' }, icone('agenda')),
     el('div', { class: 'g-c' },
@@ -120,6 +121,33 @@ export function carteGoogle(apres = null) {
         : 'Voyez vos rendez-vous dans l’app et planifiez vos rencontres avec vos clients : elles s’ajoutent directement à votre agenda Google.'),
       el('small', null, 'Google vous demandera une seule permission : voir et ajouter des événements dans votre agenda. Vous pouvez la retirer quand vous voulez.'),
       bouton));
+}
+
+function boutonConnecter(apres, texte = 'Connecter mon agenda') {
+  const bouton = el('button', {
+    type: 'button', class: 'bt p', on: {
+      click: () => {
+        bouton.disabled = true; bouton.classList.add('occupe');
+        connecterGoogle(apres).finally(() => { bouton.disabled = false; bouton.classList.remove('occupe'); });
+      },
+    },
+  }, icone('agenda'), texte);
+  return bouton;
+}
+
+// Paramètres : la carte avec l'en-tête « Agenda Google », comme les autres cartes de l'écran
+function carteGoogleParametres(g, apres) {
+  if (g.relie) {
+    return carte('Agenda Google', { classe: 'g-param' },
+      el('div', { class: 'g-lie' },
+        el('div', null, el('b', null, 'Connecté'), g.courriel ? el('small', null, g.courriel) : null),
+        el('button', { type: 'button', class: 'bt', on: { click: () => deconnecterGoogle(apres) } }, 'Déconnecter')));
+  }
+  return carte('Agenda Google', { classe: 'g-param' },
+    el('div', { class: 'g-corps' },
+      el('p', null, 'Vos rendez-vous dans l’app, et les rencontres que vous planifiez ajoutées directement à votre agenda Google.'),
+      el('small', null, 'Google demande une seule permission : voir et ajouter des événements dans votre agenda. Elle se retire en tout temps.'),
+      boutonConnecter(apres)));
 }
 
 // ─── Le mot de l'équipe ────────────────────────────────────────────────────

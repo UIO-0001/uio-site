@@ -383,7 +383,7 @@ export function confirmer({ titre, texte = '', oui, non = 'Retour', danger = fal
   return new Promise(resolve => {
     let reponse = false;
     ouvrirFeuille({
-      titre, fermer: non,
+      titre, fermer: 'Fermer',                // le bouton du bas porte déjà le mot de « non »
       apres: () => resolve(reponse),
       construire(corps, f) {
         if (texte) corps.append(el('p', null, texte));

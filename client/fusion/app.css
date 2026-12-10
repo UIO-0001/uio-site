@@ -546,6 +546,10 @@ table.tab { width: 100%; border-collapse: collapse; }
 .f-tete .coord svg.i { width: 16px; height: 16px; color: var(--t3); }
 .f-actions { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px; margin-top: 14px; }
 .f-actions .bt { min-height: 46px; }
+@media (max-width: 559.98px) {
+  .f-actions { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .f-actions > :last-child:nth-child(odd) { grid-column: 1 / -1; }
+}
 @media (min-width: 1024px) {
   .f-tete { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 16px; align-items: start; padding: 8px 0 20px; }
   .f-tete .ligne-st { margin-top: 0; }
@@ -876,23 +880,50 @@ dialog.feuille[open] { animation: monte .22s cubic-bezier(.16, 1, .3, 1); }
 }
 
 /* ─── Version fusion (client/fusion/) ─────────────────────────────────── */
+.nw { white-space: nowrap; }
 .bandeau-fusion { padding: 6px 16px; font-size: 13px; text-align: center; color: var(--t2); background: var(--action-t); border-bottom: 1px solid var(--trait); }
 .bandeau-fusion a { color: var(--lien); }
-.mot-equipe { display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: 14px; align-items: start; margin-bottom: 16px; }
-.mot-equipe .mot-i { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; font-weight: 800; color: #fff; background: var(--action); }
-.mot-equipe h2 { font-size: 15px; margin: 0 0 6px; }
-.mot-equipe .mot-x { white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.55; margin: 0 0 6px; }
-.mot-equipe small { color: var(--t2); font-size: 13px; }
+/* Le mot de l'équipe et la carte de l'agenda Google : un bloc avec sa marge intérieure, comme les autres cartes.
+   Téléphone : l'icône passe au-dessus de la ligne du titre et le bouton prend toute la largeur. */
+.mot-equipe, .g-agenda { display: grid; grid-template-columns: 36px minmax(0, 1fr); gap: 4px 14px; align-items: start; padding: 16px; margin-bottom: 16px; }
+.mot-equipe .mot-i, .g-agenda .g-i { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; }
+.mot-equipe .mot-i { font-weight: 800; font-size: 15px; color: #fff; background: var(--action); }
+.g-agenda .g-i { color: var(--action); background: var(--action-t); }
+.g-agenda .g-i svg.i { width: 18px; height: 18px; }
+.mot-equipe .mot-c, .g-agenda .g-c { min-width: 0; }
+.mot-equipe h2, .g-agenda h2 { font-size: 16px; font-weight: 700; line-height: 1.3; margin: 7px 0 6px; overflow-wrap: anywhere; }
+.mot-equipe .mot-x { white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.55; margin: 0 0 8px; max-width: 72ch; }
+.mot-equipe small { display: block; color: var(--t2); font-size: 13px; }
+.g-agenda p { margin: 0 0 6px; line-height: 1.5; max-width: 72ch; }
+.g-agenda small { display: block; color: var(--t2); font-size: 13px; margin-bottom: 14px; line-height: 1.45; max-width: 72ch; }
+.g-agenda .bt { max-width: 100%; white-space: normal; text-align: center; }
+.g-agenda.lie { grid-template-columns: 36px minmax(0, 1fr) auto; align-items: center; margin-top: 16px; }
+.g-agenda.lie b { display: block; font-size: 15px; }
+.g-agenda.lie small { margin: 2px 0 0; overflow-wrap: anywhere; }
+@media (min-width: 1024px) { .mot-equipe, .g-agenda { padding: 16px 18px; margin-bottom: 20px; } }
+@media (max-width: 559.98px) {
+  .mot-equipe, .g-agenda:not(.lie) { grid-template-columns: 32px minmax(0, 1fr); column-gap: 12px; }
+  .mot-equipe .mot-i, .g-agenda:not(.lie) .g-i { width: 32px; height: 32px; font-size: 14px; }
+  .mot-equipe h2, .g-agenda h2 { margin-top: 5px; }
+  .mot-equipe .mot-c, .g-agenda:not(.lie) .g-c { display: contents; }
+  .mot-equipe .mot-x, .mot-equipe small, .g-agenda:not(.lie) p, .g-agenda:not(.lie) small, .g-agenda:not(.lie) .bt { grid-column: 1 / -1; }
+  .g-agenda:not(.lie) .bt { width: 100%; margin-top: 2px; }
+  .g-agenda.lie { grid-template-columns: 32px minmax(0, 1fr); }
+  .g-agenda.lie .g-i { width: 32px; height: 32px; }
+  .g-agenda.lie > .bt { grid-column: 1 / -1; width: 100%; margin-top: 8px; }
+}
+/* Paramètres : la même carte, avec l'en-tête des autres cartes */
+.carte.g-param .g-corps { padding: 14px 16px 16px; }
+.carte.g-param .g-corps p { margin: 0 0 6px; line-height: 1.5; }
+.carte.g-param .g-corps small { display: block; color: var(--t2); font-size: 13px; line-height: 1.45; margin-bottom: 14px; }
+.carte.g-param .g-lie { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 14px 16px; }
+.carte.g-param .g-lie b { display: block; font-size: 15px; }
+.carte.g-param .g-lie small { display: block; color: var(--t2); font-size: 13px; overflow-wrap: anywhere; margin-top: 2px; }
+@media (min-width: 1024px) { .carte.g-param .g-corps, .carte.g-param .g-lie { padding-left: 18px; padding-right: 18px; } }
+@media (max-width: 559.98px) { .carte.g-param .bt { width: 100%; } }
 .rv-ligne { display: grid; grid-template-columns: 1.4fr 1fr 1fr; gap: 10px; }
 @media (max-width: 420px) { .rv-ligne { grid-template-columns: 1fr 1fr; } .rv-ligne > :first-child { grid-column: 1 / -1; } }
 .pile-f { display: grid; gap: 14px; }
-.g-agenda { display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: 14px; align-items: start; margin-bottom: 16px; }
-.g-agenda .g-i { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; color: var(--action); background: var(--action-t); }
-.g-agenda h2 { font-size: 15px; margin: 0 0 6px; }
-.g-agenda p { margin: 0 0 6px; line-height: 1.5; }
-.g-agenda small { display: block; color: var(--t2); font-size: 13px; margin-bottom: 12px; line-height: 1.45; }
-.g-agenda.lie { grid-template-columns: 40px minmax(0, 1fr) auto; align-items: center; margin-top: 16px; }
-.g-agenda.lie small { margin: 2px 0 0; overflow-wrap: anywhere; }
 
 /* Fusion : « Pour bien démarrer » (tableau de bord) */
 .demarrer { margin-bottom: 16px; }
@@ -901,6 +932,8 @@ dialog.feuille[open] { animation: monte .22s cubic-bezier(.16, 1, .3, 1); }
 .demarrer .dm-c b { display: block; font-size: 15px; }
 .demarrer .dm-c small { display: block; color: var(--t2); font-size: 13px; line-height: 1.45; margin-top: 2px; }
 .demarrer .dm-l .bt { flex: none; }
+@media (min-width: 1024px) { .demarrer .dm-avance, .demarrer .dm-l { padding-left: 18px; padding-right: 18px; } }
+@media (max-width: 379.98px) { .demarrer .dm-l { flex-wrap: wrap; } .demarrer .dm-l .bt { width: 100%; } }
 
 /* Fusion : aperçu du courriel de demande de paiement (couleurs du courriel, pas du thème) */
 .apercu-courriel { border: 1px solid var(--trait); border-radius: 10px; overflow: hidden; }
@@ -941,4 +974,19 @@ dialog.feuille[open] { animation: monte .22s cubic-bezier(.16, 1, .3, 1); }
 .site-actions div { display: flex; flex-direction: column; gap: 2px; }
 .site-actions b { font-size: 22px; font-weight: 700; }
 .site-actions span { font-size: 13px; color: var(--t2); }
+/* Barres de « Votre site » : nom et pourcentage sur la même ligne, la barre dessous, toute la largeur */
+.site-bloc .barres { gap: 12px; }
+.site-bloc .barres .b.large { grid-template-columns: minmax(0, 1fr) auto; row-gap: 6px; }
+.site-bloc .barres .b.large > span:first-child { grid-column: 1; grid-row: 1; white-space: normal; overflow-wrap: anywhere; }
+.site-bloc .barres .b.large > b { grid-column: 2; grid-row: 1; }
+.site-bloc .barres .b.large > i { grid-column: 1 / -1; grid-row: 2; }
+@media (min-width: 1024px) { .site-bloc, .site-actions { padding-left: 18px; padding-right: 18px; } .site-tuile { padding: 14px 18px; } .site-graph { padding-left: 18px; padding-right: 18px; } .site-axe { padding-left: 18px; padding-right: 18px; } }
+@media (max-width: 559.98px) {
+  .site-tuiles { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .site-tuiles > :last-child:nth-child(odd) { grid-column: 1 / -1; }
+  .site-tuile { padding: 12px 14px; }
+  .site-tuile .vl { font-size: 22px; white-space: nowrap; }
+  .site-graph { gap: 2px; height: 130px; }
+  .site-actions { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
 .vide-p { padding: 14px 16px; color: var(--t2); line-height: 1.5; margin: 0; }

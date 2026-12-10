@@ -71,7 +71,7 @@ function interrupteur({ id, titre, sous = null, coche, changer, desactive = fals
 
 function construire(zone, p, vivant) {
   const d = etat.drapeaux || {};
-  const cartes = [cartePaiements(p, d), carteGoogle(() => construire(zone, p, vivant)), carteResume(p, d), carteRelances(p, d), carteInstallation(), carteNotifications(vivant), carteApparence(), carteSession()].filter(Boolean);
+  const cartes = [cartePaiements(p, d), carteGoogle(() => construire(zone, p, vivant), { parametres: true }), carteResume(p, d), carteRelances(p, d), carteInstallation(), carteNotifications(vivant), carteApparence(), carteSession()].filter(Boolean);
   vider(zone, enteteEcran('Paramètres'), el('div', { class: 'reg' }, cartes));
   // Venu de « Pour bien démarrer » : le bon réglage, au centre de l'écran
   const cible = sessionStorage.getItem('fusion.cible');
