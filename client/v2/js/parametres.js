@@ -6,6 +6,7 @@ import {
   el, vider, icone, carte, enteteEcran, squelette, erreurEcran, annoncer, copier, confirmer, heure, quand, boutonOccupe,
 } from './ui.js';
 import { sonsActifs, reglerSons } from './retour.js';
+import { ordreModifie, retablirOrdre } from './menu.js';
 import { chargerFusion, carteGoogle, NOTIFS_ICI } from './fusion.js';
 import { lire, envoyer } from './api.js';
 import { chargerParametres } from './donnees.js';
@@ -373,7 +374,7 @@ export function appliquerTheme(choix) {
   if (choix) racine.setAttribute('data-theme', choix); else racine.removeAttribute('data-theme');
   const sombre = choix === 'sombre' || (!choix && window.matchMedia('(prefers-color-scheme: dark)').matches);
   const meta = document.querySelector('meta[name="theme-color"]');
-  if (meta) meta.setAttribute('content', sombre ? '#0E1013' : '#F5F6F8');
+  if (meta) meta.setAttribute('content', sombre ? '#0E1013' : '#F3F6FA');
 }
 
 function carteApparence() {
@@ -387,7 +388,11 @@ function carteApparence() {
     id: 'pr-sons', titre: 'Activer les sons', coche: sonsActifs(),
     changer: async oui => { reglerSons(oui); return true; },
   }));
-  return carte('Apparence', { id: 'pr-apparence' }, el('div', { class: 'reg-l' }, groupe), sons);
+  // Ordre de la barre de gauche : seulement s'il a été changé en glissant les onglets (menu.js)
+  const ordre = ordreModifie() ? el('div', { class: 'reg-l' }, el('div', { class: 'ligne' },
+    el('div', null, el('b', null, 'Barre de gauche'), el('small', null, 'Ordre changé en glissant les onglets.')),
+    el('button', { type: 'button', class: 'bt', on: { click: e => { retablirOrdre(); e.currentTarget.closest('.reg-l').remove(); annoncer('Ordre d’origine rétabli.'); } } }, 'Rétablir l’ordre'))) : null;
+  return carte('Apparence', { id: 'pr-apparence' }, el('div', { class: 'reg-l' }, groupe), sons, ordre);
 }
 
 // ─── Session ───────────────────────────────────────────────────────────────

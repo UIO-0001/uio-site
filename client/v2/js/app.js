@@ -19,6 +19,7 @@ import * as plus from './plus.js';
 import * as employes from './employes.js';
 import { preparer as preparerRetour } from './retour.js';
 import { chargerFusion, agendaRelie, googleOffert, retourGoogle, finirGoogle } from './fusion.js';
+import { ordonner, rendreGlissable } from './menu.js';
 
 const avecAgenda = () => !!(etat.drapeaux.agenda || agendaRelie() || googleOffert());   // fusion : agenda de l'agent, agenda Google relié, ou à connecter
 
@@ -83,9 +84,13 @@ function entreprise() {
   return (etat.compte && etat.compte.entreprise) || 'Votre entreprise';
 }
 
-function lienNav(n, onglet) {
+function lienNav(n, onglet, glissable = false) {
   const a = el('a', { href: '#' + n.nom, dataset: { nav: n.nom } }, icone(n.icone), el('span', null, n.titre));
   if (n.pastille) a.append(el('em', { class: 'pastille-attente', hidden: true }));
+  if (glissable) {
+    a.setAttribute('aria-describedby', 'nav-aide');
+    a.append(icone('poignee', 'poignee'));
+  }
   return a;
 }
 
@@ -95,15 +100,21 @@ function coquille() {
   const service = compte.service || null;
   const contact = compte.contact || ((etat.session && etat.session.compte) || {}).contact;
   const nomCompte = contact || (etat.session && etat.session.nom) || entreprise();
+  // Onglets du haut : dans l'ordre choisi par le patron, qui les glisse (menu.js)
+  const principale = el('div', { class: 'nav nav-principale' }, ordonner(visibles(NAV)).map(n => lienNav(n, false, true)));
+  const annonceNav = el('p', { class: 'sr', 'aria-live': 'polite' });
   vider($('#cote'),
     el('div', { class: 'marque' }, el('i', { 'aria-hidden': 'true' }, initiales(entreprise())),
       el('div', null, el('b', null, entreprise()), el('span', null, 'Espace client'))),
-    el('div', { class: 'nav' }, visibles(NAV).map(n => lienNav(n))),
+    principale,
+    el('p', { class: 'sr', id: 'nav-aide' }, 'Glissez pour changer l’ordre, ou Alt et flèche haut ou bas.'),
+    annonceNav,
     el('div', { class: 'cote-bas' },
       el('div', { class: 'nav' }, NAV_BAS.map(n => lienNav(n))),
       el('div', { class: 'compte' }, el('i', { 'aria-hidden': 'true' }, initiales(nomCompte)),
         el('div', null, el('b', null, nomCompte), el('span', null, service && service.forfait ? `Forfait ${service.forfait}` : 'Compte principal')))));
   vider($('#onglets'), visibles(ONGLETS).map(n => lienNav(n, true)));
+  rendreGlissable(principale, annonceNav);
   pastilles();
   marquerCourant();
 }
@@ -294,6 +305,7 @@ async function rafraichirSiPossible(forcer = false) {
 document.addEventListener('visibilitychange', () => { if (!document.hidden) rafraichirSiPossible(); });
 setInterval(() => rafraichirSiPossible(true), 60000);
 window.addEventListener('hashchange', router);
+window.addEventListener('uio-menu', () => { if (entre) coquille(); });   // ordre du menu rétabli (Paramètres)
 window.matchMedia('(min-width: 1024px)').addEventListener('change', () => { if (entre) rafraichir(); });
 
 // ─── Service worker (coquille hors ligne, notifications) ───────────────────

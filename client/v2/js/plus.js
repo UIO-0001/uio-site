@@ -11,7 +11,7 @@ export function afficher(zone) {
   const compte = etat.compte || {};
   const service = compte.service || null;
   const entrees = [
-    document.querySelector('#onglets a[data-nav="employes"]') ? null : ['#employes', 'employes', 'Employés', 'Horaire, main-d’œuvre, paie'],
+    document.querySelector('#onglets a[data-nav="employes"]') ? null : ['#employes', 'employes', 'Employés', 'Horaire, équipe, congés, paie'],
     ['#rapport', 'rapport', 'Rapport mensuel', 'Demandes, travaux, paiements et visites du mois'],
     siteOffert() ? ['#site', 'site', 'Votre site', 'Visites, provenance, pages vues (Google Analytics)'] : null,
     chatbotOffert() ? ['#chatbot', 'chatbot', 'Chatbot', 'Les conversations qui ont mené à une demande'] : null,
@@ -38,7 +38,8 @@ const AIDE = [
   ['Virement Interac', 'Un avis de virement transféré à l’adresse des Paramètres arrive dans « À confirmer ». Rien n’est marqué payé sans « Confirmer ».'],
   ['Comptant ou chèque', 'Sur la fiche du client : « Marquer comme payé », puis le moyen.'],
   ['Rendez-vous', 'Sur la fiche d’un client, « Rendez-vous » : le jour, l’heure et la durée. La rencontre s’ajoute à votre agenda Google et se voit dans Agenda, avec ceux de l’agent répondeur.'],
-  ['Employés', 'Horaire : touchez une case pour ajouter un quart, puis « Envoyer l’horaire ». Chaque employé voit ses quarts dans l’app « Mon horaire » (lien envoyé depuis Équipe), confirme, et note son arrivée et son départ. Main-d’œuvre : le jour, le nombre d’employés et les heures disent si le travail est possible. Paie : heures et paie brute estimée, à exporter pour le comptable.'],
+  ['Employés', 'Horaire : touchez une case pour ajouter un quart, puis « Publier l’horaire ». Chaque employé voit ses quarts dans l’app « Mon horaire » (invitation envoyée depuis Équipe) et les confirme. Touchez un jour pour voir qui est libre et vérifier si un travail est possible. Congés : accepter ou refuser les demandes. Paie : heures et paie brute estimée, à exporter pour le comptable.'],
+  ['Barre de gauche', 'Sur ordinateur, glissez un onglet pour changer sa place (au clavier : Alt et flèche haut ou bas). Paramètres › Apparence rétablit l’ordre d’origine.'],
   ['Exporter', 'Clients, puis « Exporter (Excel) » : la liste du filtre choisi, prête pour Excel.'],
   ['L’app sur le téléphone', 'Plus, puis « Installer l’app » : une icône « Mon espace » sur l’écran d’accueil. Sur iPhone, les notifications passent par l’app installée.'],
 ];
