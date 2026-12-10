@@ -12,8 +12,13 @@ import * as fiche from './fiche.js';
 import * as paiements from './paiements.js';
 import * as agenda from './agenda.js';
 import * as rapport from './rapport.js';
+import * as site from './site.js';
+import * as chatbot from './chatbot.js';
 import * as parametres from './parametres.js';
 import * as plus from './plus.js';
+import { chargerFusion, agendaRelie, googleOffert, retourGoogle, finirGoogle } from './fusion.js';
+
+const avecAgenda = () => !!(etat.drapeaux.agenda || agendaRelie() || googleOffert());   // fusion : agenda de l'agent, agenda Google relié, ou à connecter
 
 // ─── Trusted Types : la seule adresse de script permise, celle du service worker ─────────
 let politique = null;
@@ -34,8 +39,10 @@ const ECRANS = {
   clients: { titre: 'Clients', module: clients },
   client: { titre: 'Client', module: fiche },
   paiements: { titre: 'Paiements', module: paiements },
-  agenda: { titre: 'Agenda', module: agenda, si: () => etat.drapeaux.agenda },
+  agenda: { titre: 'Agenda', module: agenda, si: avecAgenda },
   rapport: { titre: 'Rapport mensuel', module: rapport },
+  site: { titre: 'Votre site', module: site, si: site.siteOffert },
+  chatbot: { titre: 'Chatbot', module: chatbot, si: chatbot.chatbotOffert },
   parametres: { titre: 'Paramètres', module: parametres },
   plus: { titre: 'Plus', module: plus },
   aide: { titre: 'Aide', module: { afficher: plus.afficherAide } },
@@ -45,8 +52,10 @@ const NAV = [
   { nom: 'tableau', titre: 'Tableau de bord', icone: 'tableau', pastille: true },
   { nom: 'clients', titre: 'Clients', icone: 'clients' },
   { nom: 'paiements', titre: 'Paiements', icone: 'argent' },
-  { nom: 'agenda', titre: 'Agenda', icone: 'agenda', si: () => etat.drapeaux.agenda },
+  { nom: 'agenda', titre: 'Agenda', icone: 'agenda', si: avecAgenda },
   { nom: 'rapport', titre: 'Rapport mensuel', icone: 'rapport' },
+  { nom: 'site', titre: 'Votre site', icone: 'site', si: site.siteOffert },
+  { nom: 'chatbot', titre: 'Chatbot', icone: 'chatbot', si: chatbot.chatbotOffert },
 ];
 const NAV_BAS = [
   { nom: 'parametres', titre: 'Paramètres', icone: 'reglages' },
@@ -56,7 +65,7 @@ const ONGLETS = [
   { nom: 'tableau', titre: 'Tableau de bord', icone: 'tableau', pastille: true },
   { nom: 'clients', titre: 'Clients', icone: 'clients' },
   { nom: 'paiements', titre: 'Paiements', icone: 'argent' },
-  { nom: 'agenda', titre: 'Agenda', icone: 'agenda', si: () => etat.drapeaux.agenda },
+  { nom: 'agenda', titre: 'Agenda', icone: 'agenda', si: avecAgenda },
   { nom: 'plus', titre: 'Plus', icone: 'plus' },
 ];
 
@@ -117,7 +126,7 @@ function courant() {
 
 function marquerCourant() {
   const c = courant();
-  const surPlus = ['rapport', 'parametres', 'aide', 'plus'].includes(c);
+  const surPlus = ['rapport', 'site', 'chatbot', 'parametres', 'aide', 'plus'].includes(c);
   for (const a of document.querySelectorAll('#cote a[data-nav]')) {
     if (a.dataset.nav === c) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
   }
@@ -144,8 +153,10 @@ async function router() {
   if (!entre) return;
   const route = lireRoute();
   const def = ECRANS[route.nom];
+  if (!etat.fusion) await chargerFusion();          // fusion : agenda et bouton « Rendez-vous » de la fiche
   if (def.si && !def.si()) {
     if (!etat.accueil) { try { await chargerAccueil(); } catch (e) { /* l'écran dira l'erreur */ } }
+    await chargerFusion();
     if (def.si && !def.si()) { history.replaceState(null, '', location.pathname + location.search + '#tableau'); route.nom = 'tableau'; route.args = []; }
   }
   const avant = etat.route;
@@ -193,6 +204,10 @@ function entrer() {
   router();
   if (!etat.demo) session.renouveler().catch(() => { /* le jeton actuel reste bon */ });
   chargerAccueil().catch(() => { /* les pastilles attendront */ });
+  // Le routeur attend déjà l'état de la fusion avant de dessiner : un rafraîchissement ici annulerait le
+  // tableau de bord encore en cours de chargement (il restait sur son squelette).
+  chargerFusion().then(() => { if (entre) coquille(); });
+  finirGoogle(() => { if (entre) { coquille(); aller('#agenda'); } });   // retour de Google (agenda)
   dernierRafraichi = Date.now();
 }
 
@@ -204,6 +219,7 @@ function sortir(message) {
   etat.accueil = null;
   etat.parametres = null;
   etat.centre = null;
+  etat.fusion = null;
   const d = $('#feuille');
   if (d.open) d.close();
   $('#app').hidden = true;
@@ -219,7 +235,9 @@ etat.surAccueil = a => {
     session.garder(etat.session);
   }
   const agendaAvant = !!$('#cote a[data-nav="agenda"]');
-  if (agendaAvant !== !!etat.drapeaux.agenda) coquille();
+  const siteAvant = !!$('#cote a[data-nav="site"]');
+  const chatbotAvant = !!$('#cote a[data-nav="chatbot"]');
+  if (agendaAvant !== avecAgenda() || siteAvant !== site.siteOffert() || chatbotAvant !== chatbot.chatbotOffert()) coquille();
   else {
     const marque = $('#cote .marque b');
     if (marque && marque.textContent !== entreprise()) coquille();
@@ -283,6 +301,7 @@ function serviceWorker() {
 async function demarrer() {
   initialiserFeuille();
   serviceWorker();
+  retourGoogle();                                   // fusion : Google ramène le patron (?code&state) après « Connecter mon agenda »
   const mode = new URLSearchParams(location.search).get('demo');
   if (mode === '1' || mode === 'agent') {
     const demo = await import('./demo.js');

@@ -10,7 +10,9 @@ import {
 import { lire, envoyer } from './api.js';
 import { invalider } from './donnees.js';
 import { boutonAppeler, appeleTexte, traiter } from './actions.js';
+import { boutonPaiementBloque, boutonRendezVous } from './fusion.js';
 import { demandePaiement, marquerPaye, noterPaiement, virementInterac, modifierStatut, relanceManuelle, avisManuel } from './feuilles.js';
+import { ouvrirConversation } from './chatbot.js';
 
 const TEXTE_MAX = 600;
 
@@ -138,6 +140,8 @@ function construire(zone, r, { versReponse = false, garder = false, vivant }) {
   if (peut.itineraire && c.adresse) {
     actions.append(el('a', { class: 'bt', href: itineraire(c.adresse), target: '_blank', rel: 'noopener noreferrer' }, icone('itineraire'), 'Itinéraire'));
   }
+  const rv = boutonRendezVous(c, { apres: recharger });          // fusion : l'agenda Google du commerce
+  if (rv) actions.append(rv);
   const attente = c.attend
     ? el('div', { class: 'f-attente' + (c.raison === 'Urgence' ? ' urg' : '') },
       el('div', { class: 'f-attente__t' },
@@ -229,6 +233,7 @@ function evenement(e) {
     case 'demande':
       ic = e.source === 'chatbot' ? 'chatbot' : (e.source === 'manuel' ? 'ajout' : 'formulaire'); ton = 'nv';
       titre = 'Demande reçue'; detail = SOURCES[e.source] || null;
+      if (e.conversation) texte = el('button', { type: 'button', class: 'ev__lien', on: { click: () => ouvrirConversation(e.id) } }, 'Voir la conversation avec l’assistant');
       break;
     case 'appel':
       ic = 'tel'; ton = e.urgence ? 'ur' : '';
@@ -388,7 +393,7 @@ function cartePaiement(r, recharger) {
 
   if (!p) {
     const premiers = [
-      peut.demander_paiement ? el('button', { type: 'button', class: 'bt p', dataset: { garde: 'dp' }, on: { click: nouvelle } }, icone('argent'), 'Envoyer une demande de paiement') : null,
+      peut.demander_paiement ? el('button', { type: 'button', class: 'bt p', dataset: { garde: 'dp' }, on: { click: nouvelle } }, icone('argent'), 'Envoyer une demande de paiement') : boutonPaiementBloque(c),
       boutonNoter(),
     ].filter(Boolean);
     blocs.push(el('div', { class: 'bloc' },

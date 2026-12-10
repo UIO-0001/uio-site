@@ -47,7 +47,19 @@ function personne(nom, numero, courriel, adresse, ev, extra = {}) {
     adresse: adresse || '', langue: 'fr', arret: false, note: '', ev, ...extra,
   };
 }
-const demande = (quand, source, details, resume = '') => ({ sorte: 'demande', quand, id: idDe('dc_', quand + source + resume + JSON.stringify(details)), source, details, resume });
+const demande = (quand, source, details, resume = '') => ({ sorte: 'demande', quand, id: idDe('dc_', quand + source + resume + JSON.stringify(details)), source, details, resume, conversation: source === 'chatbot' });
+// Une conversation plausible de l'assistant, tirée des détails de la demande
+function conversationDemo(p, e) {
+  const v = cle => ((e.details || []).find(d => d[0].startsWith(cle)) || [])[1] || '';
+  const m = [['bot', 'Bonjour! Je suis l’assistant de Déménagements Exemple. Comment puis-je vous aider?'],
+    ['visiteur', `Bonjour, j’aurais besoin d’une soumission pour un ${(v('Service') || 'déménagement').toLowerCase()}.`],
+    ['bot', 'Avec plaisir! À quelle date aimeriez-vous déménager?'], ['visiteur', v('Date') || 'Le plus tôt possible.'],
+    ['bot', 'Parfait. D’où partez-vous et où allez-vous?'], ['visiteur', `De ${v('Départ') || 'Montréal'} à ${v('Arrivée') || 'Laval'}.`],
+    ['bot', 'Merci! Pour qu’un membre de l’équipe vous rappelle, quel est votre nom et votre numéro de téléphone?'],
+    ['visiteur', `${p.nom}, ${p.tel}`],
+    ['bot', `Merci ${p.nom.split(' ')[0]}! Votre demande est transmise : l’équipe vous rappelle dans la journée.`]];
+  return m.map(([de, texte]) => ({ de, texte }));
+}
 const appel = (quand, o) => ({ sorte: 'appel', quand, duree_s: 120, besoin: '', resume: '', urgence: false, suite: '', hors_heures: false, ...o });
 const statut = (quand, s) => ({ sorte: 'statut', quand, statut: s, auto: false });
 const traite = quand => ({ sorte: 'traite', quand });
@@ -422,7 +434,7 @@ function relancesDe(dp) {
 
 function dpPublic(dp) {
   return {
-    id: dp.id, personne: dp.personne, nom: dp.nom, montant_cents: dp.montant_cents, description: dp.description, reference: dp.reference,
+    id: dp.id, personne: dp.personne, nom: dp.nom, numero: (parId(dp.personne) || {}).numero || '', courriel: (parId(dp.personne) || {}).courriel || '', montant_cents: dp.montant_cents, description: dp.description, reference: dp.reference,
     quand: dp.quand, etat: etatAffiche(dp), moyen: dp.moyen, paye_le: dp.paye_le || null, envoi: dp.envoi, langue: dp.langue,
     relances: relancesDe(dp), lien: D.drapeaux.carte ? lienDe(dp) : '',
   };
@@ -671,10 +683,32 @@ function paiements(q) {
   return { lu_le: iso(maintenant()), totaux, demandes, virements };
 }
 
-function agenda(q) {
+// Version fusion : l'agenda Google (rendez-vous de l'agent + ceux planifiés dans l'app)
+const RDV_APP = [];
+let GOOGLE_DEMO = false;                // « Connecter mon agenda Google » touché dans la démo
+function vueRdvApp(r) {
+  return { evenement: r.evenement, heure: iso(ms(r.debut)).slice(11, 16), fin: iso(ms(r.fin)).slice(11, 16), journee: false,
+    titre: `RDV — ${r.nom}`, nom: r.nom, id: r.personne, motif: r.motif, adresse: r.adresse,
+    itineraire: r.adresse ? itin(r.adresse) : null, source: 'app', annulable: true, rappel: r.rappel ? { etat: 'courriel' } : null };
+}
+function agendaFusion(q) {
+  const base = D.drapeaux.agenda ? agenda(q) : agenda(q, true);
+  for (const j of base.jours) {
+    j.rendez_vous = j.rendez_vous.map(r => ({ ...r, source: 'agent', annulable: false, journee: false, titre: r.nom }));
+    for (const r of RDV_APP.filter(x => jourDe(x.debut) === j.date)) j.rendez_vous.push(vueRdvApp(r));
+    if (GOOGLE_DEMO && j.date === plusJours(aujourdhui(), 2)) {
+      j.rendez_vous.push({ evenement: 'gperso1', heure: '16:30', fin: '17:15', journee: false, titre: 'Dentiste', nom: '', id: null,
+        motif: '', adresse: '', itineraire: null, source: 'agenda', annulable: false });
+    }
+    j.rendez_vous.sort((a, b) => a.heure.localeCompare(b.heure));
+  }
+  return base;
+}
+
+function agenda(q, vide = false) {
   const n = Math.min(30, Math.max(1, Number(q.get('jours')) || 14));
   const jour = aujourdhui();
-  const tous = rendezVous();
+  const tous = vide ? [] : rendezVous();
   const jours = [];
   for (let i = 0; i < n; i += 1) {
     const cle = plusJours(jour, i);
@@ -844,6 +878,30 @@ function ecrire(methode, chemin, corps, q) {
   const p = c.id && String(c.id).startsWith('pe_') ? parId(c.id) : null;
   switch (chemin) {
     case '/portal/espace/session': return { ok: true, jeton: 'demo', expire: iso(maintenant() + 30 * JOUR) };
+    case '/portal/espace/fusion/rdv': return deja(c.cle, () => {
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(c.date || '') || !/^\d{2}:\d{2}$/.test(c.heure || '')) return erreur(400, 'Choisissez le jour et l’heure du rendez-vous.', 'refus');
+      const debut = `${c.date}T${c.heure}:00-05:00`;
+      if (ms(debut) < maintenant() - 5 * 60e3) return erreur(400, 'Ce moment est déjà passé.', 'refus');
+      const fin = iso(ms(debut) + (Number(c.duree) || 60) * 60e3);
+      const courriel = c.rappel ? String(c.courriel || (p && p.courriel) || '').trim().toLowerCase() : '';
+      if (c.rappel && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(courriel)) return erreur(400, 'Écrivez le courriel du client pour lui envoyer un rappel la veille.', 'refus');
+      const r = { evenement: nouvelId('ev_'), debut, fin, personne: p ? p.id : null, nom: p ? p.nom : (c.nom || 'Client'), motif: c.motif || '', adresse: c.adresse || (p && p.adresse) || '', rappel: courriel };
+      RDV_APP.push(r);
+      if (p) p.ev.push(rdv(maintenantIso(), debut, fin, r.motif, r.adresse));
+      return { ok: true, date: c.date, rendez_vous: vueRdvApp(r) };
+    });
+    case '/portal/espace/fusion/google/relier': {      // comme Google : retour à l'app avec ?code&state
+      const q = new URLSearchParams(location.search);
+      return { url: `${location.pathname}?demo=${encodeURIComponent(q.get('demo') || '1')}&state=demo&code=demo&scope=calendar` };
+    }
+    case '/portal/espace/fusion/google/finir': GOOGLE_DEMO = c.code === 'demo'; return { resultat: c.error ? 'refus' : 'ok' };
+    case '/portal/espace/fusion/google/retirer': GOOGLE_DEMO = false; return { ok: true };
+    case '/portal/espace/fusion/rdv/annuler': {
+      const i = RDV_APP.findIndex(r => r.evenement === c.evenement);
+      if (i < 0) return erreur(404, 'Ce rendez-vous n’a pas été planifié dans l’app : retirez-le dans Google Agenda.', 'introuvable');
+      RDV_APP.splice(i, 1);
+      return { ok: true };
+    }
     case '/portal/espace/deconnexion': return { ok: true };
     case '/portal/espace/client/traite':
       if (!p) return erreur(404, 'Introuvable.', 'introuvable');
@@ -940,6 +998,29 @@ function ecrire(methode, chemin, corps, q) {
         mailto_url: r.envoi === 'messages_patron' && r.p.courriel ? lienCourriel(r.p.courriel, `Demande de paiement - ${D.commerce}`, r.texte) : null,
       };
     });
+    case '/portal/espace/fusion/paiement/courriel/apercu': {      // comme le serveur (parties du courriel)
+      const p = D.personnes.find(x => x.id === c.id) || {};
+      const m = (c.montant_cents / 100).toFixed(2).replace('.', ',').replace(/\B(?=(\d{3})+(?!\d))/g, ' ') + ' $';
+      const prenom = String(p.nom || '').split(' ')[0];
+      const ix = D.parametres.courriel_interac;
+      return { sujet: `Demande de paiement - ${D.commerce} : ${m}`, parties: {
+        commerce: D.commerce, couleur: '#1F5FD6', bonjour: prenom ? `Bonjour ${prenom},` : 'Bonjour,',
+        intro: `Merci d’avoir fait affaire avec ${D.commerce}. Voici le montant de vos travaux.`,
+        montant_libelle: 'Montant à payer', montant: m, taxes: D.parametres.mention_taxes === 'incluses' ? 'Taxes incluses' : '',
+        description: c.description || '', carte: D.drapeaux.carte ? 'Payer par carte' : '', securise: D.drapeaux.carte ? 'Paiement sécurisé par Stripe.' : '',
+        interac: ix ? { titre: D.drapeaux.carte ? 'Ou par virement Interac' : 'Par virement Interac', a: 'Adresse Interac', adresse: ix, ref: 'Référence',
+          reference: '0142-0912', note: 'Écrivez cette référence dans le message de votre virement : elle nous dit quelle facture vous payez.' } : null,
+        question: 'Une question ? Répondez simplement à ce courriel.', merci: 'Merci,', signature: D.parametres.signature || D.commerce,
+      } };
+    }
+    case '/portal/espace/fusion/paiement/courriel': return deja(c.cle, () => {
+      const dp = D.dp.find(x => x.id === c.id);
+      if (!dp) return erreur(404, 'Demande de paiement introuvable.', 'introuvable');
+      if (!ouverte(dp)) return erreur(400, 'Cette demande n’est plus à payer.', 'refus');
+      const a = String(c.courriel || dp.courriel || '').trim().toLowerCase();
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(a)) return erreur(400, 'Écrivez le courriel du client.', 'refus');
+      return { ok: true, a };                       // démonstration : rien ne part
+    });
     case '/portal/espace/paiement/paye': return deja(c.cle, () => {
       const dp = D.dp.find(x => x.id === c.id);
       if (!dp) return erreur(404, 'Introuvable.', 'introuvable');
@@ -999,6 +1080,9 @@ function ecrire(methode, chemin, corps, q) {
       pe.ev.push({ ...suivi(q2, 'paiement_rappel', 'envoye', q2), lien: dp.id });
       return { ok: true, demande: dpPublic(dp) };
     });
+    case '/portal/espace/fusion/avis/chercher': return { resultats: [
+      { nom: 'Déménagements Exemple', adresse: '1234, boul. Exemple, Montréal', note: 4.8, avis: 37, lien: 'https://search.google.com/local/writereview?placeid=ChIJdemoExemple123' },
+      { nom: 'Déménagements Exemple Laval', adresse: '55, rue Démo, Laval', note: 4.2, avis: 9, lien: 'https://search.google.com/local/writereview?placeid=ChIJdemoExemple456' }] };
     case '/portal/espace/parametres': {
       const n = { ...D.parametres };
       for (const [k, v] of Object.entries(c)) {
@@ -1065,6 +1149,15 @@ export function repondre(methode, adresse, corps) {
   if (methode !== 'GET') return ecrire(methode, u.pathname, corps, q);
   switch (u.pathname) {
     case '/portal/espace/accueil': return accueil();
+    case '/portal/espace/fusion/chatbot': {
+      const convs = [];
+      for (const p of D.personnes) for (const e of p.ev) if (e.sorte === 'demande' && e.conversation) {
+        convs.push({ id: e.id, quand: e.quand, nom: p.nom, resume: e.resume || '', statut: 'nouvelle', personne: p.id, messages: conversationDemo(p, e) });
+      }
+      convs.sort((a, b) => (a.quand < b.quand ? 1 : -1));
+      const voulue = q.get('demande');
+      return { conversations: voulue ? convs.filter(c => c.id === voulue) : convs.slice(0, 50) };
+    }
     case '/portal/espace/clients': return clients(q);
     case '/portal/espace/client': {
       const p = parId(q.get('id'));
@@ -1072,6 +1165,12 @@ export function repondre(methode, adresse, corps) {
     }
     case '/portal/espace/paiements': return paiements(q);
     case '/portal/espace/agenda': return D.drapeaux.agenda ? agenda(q) : erreur(403, 'Ce service n’est pas activé pour votre entreprise.', 'inactif');
+    case '/portal/espace/fusion': return {
+      agenda: GOOGLE_DEMO || !!D.drapeaux.agenda, conversations: !!D.drapeaux.agent,
+      google: { disponible: true, relie: GOOGLE_DEMO, courriel: GOOGLE_DEMO ? 'patron.demo@gmail.com' : '', agenda_agence: !!D.drapeaux.agenda },
+      mot: 'Bonjour ! Nouveau : connectez votre agenda Google (onglet Agenda) pour planifier vos rencontres directement depuis la fiche d’un client. Bonne semaine, l’équipe UIO.',
+    };
+    case '/portal/espace/fusion/agenda': return agendaFusion(q);
     case '/portal/espace/mois': return mois(q);
     case '/portal/espace/parametres': return { ...D.parametres, resume: { ...D.parametres.resume } };
     case '/portal/espace/stripe': return { ...D.parametres.stripe, exigences: 0 };

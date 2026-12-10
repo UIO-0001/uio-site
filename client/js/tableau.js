@@ -5,10 +5,12 @@ import {
   el, vider, icone, carte, enteteEcran, squelette, erreurEcran, argent, nombre, quand, heure, dateLongue,
   maintenant, periode, pluriel, pastilleUrgence, pastillePaiement, jourMois, jourSemaine, avecExposant, SOURCES,
 } from './ui.js';
-import { chargerAccueil } from './donnees.js';
+import { chargerAccueil, chargerParametres } from './donnees.js';
 import { boutonAppeler, boutonCourriel, boutonTraite, appeleTexte } from './actions.js';
 import { virementInterac } from './feuilles.js';
 import { bandeauInstallation } from './installer.js';
+import { carteMot, agendaRelie, carteDemarrer } from './fusion.js';
+import { lire } from './api.js';
 
 export async function afficher(zone, args, vivant) {
   if (etat.accueil && Date.now() - etat.accueilLu < 15000) {
@@ -48,14 +50,22 @@ export async function relire(zone, args = [], vivant = () => true, focus = '') {
 }
 
 function construire(zone, a) {
+  const redessiner = () => { if (etat.route.nom === 'tableau' && etat.accueil) construire(zone, etat.accueil); };
+  const demarrer = el('div', { class: 'tdb-demarrer' }, carteDemarrer(etat.parametres, redessiner));
+  if (!etat.parametres) {
+    chargerParametres().then(p => { if (document.contains(demarrer)) vider(demarrer, carteDemarrer(p, redessiner)); }, () => {});
+  }
   const focusId = document.activeElement && document.activeElement.closest && document.activeElement.closest('[data-garde]')
     ? document.activeElement.closest('[data-garde]').dataset.garde : '';
   vider(zone,
     enteteEcran('Tableau de bord', { sous: dateLongue(maintenant()) }),
     bandeauInstallation(),                              // téléphone : « Installer l’app », masquable
+    carteMot(),                                         // fusion : le mot de l'équipe d'Agence UIO
+    demarrer,                                           // fusion : « Pour bien démarrer » (ce qui reste à régler)
     el('div', { class: 'tdb' },
-      el('div', { class: 'pile' }, blocTraiter(zone, a), blocAujourdhui(a)),
+      el('div', { class: 'pile' }, blocTraiter(zone, a), blocAujourdhui(a, jourGoogleFrais())),
       el('div', { class: 'pile' }, blocComptes(zone, a), blocResultats(a))));
+  if (agendaRelie() && !jourGoogleFrais()) completerJour(zone);
   if (focusId) {
     const n = zone.querySelector(`[data-garde="${focusId}"]`);
     if (n) n.focus({ preventScroll: true });
@@ -133,9 +143,35 @@ function retirer(zone, ligne, p) {
 }
 
 // ─── Aujourd'hui ───────────────────────────────────────────────────────────
-function blocAujourdhui(a) {
-  const j = a.aujourdhui || { elements: [], demain: { nombre: 0 } };
-  const agenda = !!(a.drapeaux && a.drapeaux.agenda);
+// Fusion : avec l'agenda Google relié, « Aujourd'hui » montre TOUT l'agenda du jour (rendez-vous
+// personnels, ceux planifiés dans l'app, ceux de l'agent), lu dans GET /portal/espace/fusion/agenda.
+const JOUR_GOOGLE_MS = 60000;
+const jourGoogleFrais = () => (agendaRelie() && etat.jourGoogle && Date.now() - etat.jourGoogle.t < JOUR_GOOGLE_MS
+  ? etat.jourGoogle.r : null);
+
+async function completerJour(zone) {
+  try {
+    const r = await lire('/portal/espace/fusion/agenda?jours=2');
+    etat.jourGoogle = { t: Date.now(), r };
+    const vieux = zone.querySelector('section[aria-labelledby="tdb-jour"]');
+    if (vieux && etat.route.nom === 'tableau' && etat.accueil) vieux.replaceWith(blocAujourdhui(etat.accueil, r));
+  } catch (e) { /* agenda muet : la carte garde ce que dit l'accueil */ }
+}
+
+function depuisGoogle(g) {
+  const [auj, dem] = g.jours || [];
+  const vue = rv => ({
+    heure: rv.journee ? '' : rv.heure, nom: rv.nom || rv.titre || 'Rendez-vous', id: rv.id || null,
+    quoi: rv.motif || (rv.source === 'agent' ? 'Pris par l’agent répondeur' : ''), adresse: rv.adresse, itineraire: rv.itineraire,
+  });
+  const demain = (dem && dem.rendez_vous) || [];
+  const premier = demain.find(rv => !rv.journee);
+  return { elements: ((auj && auj.rendez_vous) || []).map(vue), demain: { nombre: demain.length, premier: premier ? premier.heure : null } };
+}
+
+function blocAujourdhui(a, g = null) {
+  const j = g ? depuisGoogle(g) : (a.aujourdhui || { elements: [], demain: { nombre: 0 } });
+  const agenda = !!g || !!(a.drapeaux && a.drapeaux.agenda);
   const elements = j.elements || [];
   const corps = elements.length
     ? el('div', { class: 'jour-liste' }, elements.map(e => el('div', { class: 'jour-l' },
