@@ -102,7 +102,7 @@ export async function demandePaiement({ personne, apres = null }) {
               el('div', { class: 'ac-lib' }, ix.titre),
               el('div', { class: 'ac-boite' },
                 el('div', null, el('span', null, ix.a), el('b', null, ix.adresse)),
-                el('div', null, el('span', null, ix.ref), el('b', null, ix.reference))),
+                ix.reference ? el('div', null, el('span', null, ix.ref), el('b', null, ix.reference)) : null),
               el('div', { class: 'ac-petit' }, ix.note)) : null,
             el('p', { class: 'ac-question' }, x.question),
             el('p', null, x.merci, el('br'), el('b', null, x.signature)))));
@@ -591,7 +591,7 @@ export async function relanceManuelle({ dp, client }) {
   const texte = texteRelance({
     commerce: commerce(), montant_cents: dp.montant_cents, quand: dp.quand,
     lien: (etat.drapeaux || {}).carte ? dp.lien || '' : '', courriel_interac: p.courriel_interac || '',
-    reference: dp.reference || '', langue: dp.langue || client.langue || 'fr',
+    reference: dp.reference || '', nom: client.nom || dp.nom || '', langue: dp.langue || client.langue || 'fr',
   });
   feuilleMessage({
     titre: 'Relancer', sous: `${argent(dp.montant_cents)} · ${client.nom}`, texte,

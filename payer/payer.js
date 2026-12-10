@@ -25,6 +25,7 @@
       montant: 'Montant à payer', montantPaye: 'Montant payé', montantSeul: 'Montant', reference: 'Référence', carte: 'Payer par carte',
       debit: 'Payer par débit bancaire', ou: 'ou', interac: 'Virement Interac',
       'interac-aide': 'Envoyez le virement à ce courriel et écrivez la référence dans le message.',
+      'interac-aide-nom': 'Envoyez le virement à ce courriel et écrivez votre nom dans le message.',
       courriel: 'Courriel', copier: 'Copier', copie: 'Copié', annonceCopie: 'Copié dans le presse-papiers.',
       securite: 'Paiement sécurisé par Stripe.', question: 'Une question?',
       invalide: 'Lien invalide.', invalideAide: 'Vérifiez le lien reçu par texto, ou communiquez avec l’entreprise.',
@@ -48,6 +49,7 @@
       montant: 'Amount due', montantPaye: 'Amount paid', montantSeul: 'Amount', reference: 'Reference', carte: 'Pay by card',
       debit: 'Pay by bank debit', ou: 'or', interac: 'Interac e-Transfer',
       'interac-aide': 'Send the transfer to this email and write the reference in the message.',
+      'interac-aide-nom': 'Send the transfer to this email and write your name in the message.',
       courriel: 'Email', copier: 'Copy', copie: 'Copied', annonceCopie: 'Copied to the clipboard.',
       securite: 'Payment secured by Stripe.', question: 'Questions?',
       invalide: 'Invalid link.', invalideAide: 'Check the link you received by text, or contact the business.',
@@ -193,7 +195,10 @@
     $('interac').hidden = !interac;
     if (interac) {
       $('interac-courriel').textContent = interac.courriel;
-      $('interac-reference').textContent = interac.reference || d.reference || '';
+      var refIx = interac.reference || '';
+      $('interac-reference').textContent = refIx;
+      $('interac-reference').closest('.ligne-copie').hidden = !refIx;
+      document.querySelector('[data-t="interac-aide"]').textContent = refIx ? x['interac-aide'] : x['interac-aide-nom'];
     }
     $('aucun').textContent = x.aucun;
     $('aucun').hidden = !(payable && !carte && !debit && !interac);

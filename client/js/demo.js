@@ -876,7 +876,7 @@ function demanderPaiement(c, envoyerTexto) {
   const texte = texteDemande({
     commerce: D.commerce, montant_cents: cents, description, taxes: D.parametres.mention_taxes === 'incluses',
     lien: D.drapeaux.carte ? `https://agenceuio.ca/payer/#${jeton}` : '', courriel_interac: D.parametres.courriel_interac,
-    reference, signature: D.parametres.signature || D.commerce, langue, stop: envoi === 'texto_commerce',
+    reference, nom: p.nom, signature: D.parametres.signature || D.commerce, langue, stop: envoi === 'texto_commerce',
   });
   return { p, cents, description, langue, quand, reference, jeton, envoi, texte };
 }
@@ -982,7 +982,7 @@ function ecrire(methode, chemin, corps, q) {
       const texte = parTexto ? texteDemande({
         commerce: D.commerce, montant_cents: r.cents, description: r.description, taxes: D.parametres.mention_taxes === 'incluses',
         lien: D.drapeaux.carte ? `https://agenceuio.ca/payer/#${r.jeton}` : '', courriel_interac: D.parametres.courriel_interac,
-        reference: r.reference, signature: D.parametres.signature || D.commerce, langue: r.langue, stop: true,
+        reference: r.reference, nom: r.p.nom, signature: D.parametres.signature || D.commerce, langue: r.langue, stop: true,
       }) : r.texte;
       return { texte, envoi: parTexto ? 'texto_commerce' : 'messages_patron', lien_inclus: D.drapeaux.carte };
     }
@@ -1017,11 +1017,11 @@ function ecrire(methode, chemin, corps, q) {
       const ix = D.parametres.courriel_interac;
       return { sujet: `Demande de paiement - ${D.commerce} : ${m}`, parties: {
         commerce: D.commerce, couleur: '#1F5FD6', bonjour: prenom ? `Bonjour ${prenom},` : 'Bonjour,',
-        intro: `Merci d’avoir fait affaire avec ${D.commerce}. Voici le montant de vos travaux.`,
+        intro: `Merci d’avoir fait affaire avec ${D.commerce}. Voici le montant à payer.`,
         montant_libelle: 'Montant à payer', montant: m, taxes: D.parametres.mention_taxes === 'incluses' ? 'Taxes incluses' : '',
         description: c.description || '', carte: D.drapeaux.carte ? 'Payer par carte' : '', securise: D.drapeaux.carte ? 'Paiement sécurisé par Stripe.' : '',
         interac: ix ? { titre: D.drapeaux.carte ? 'Ou par virement Interac' : 'Par virement Interac', a: 'Adresse Interac', adresse: ix, ref: 'Référence',
-          reference: '0142-0912', note: 'Écrivez cette référence dans le message de votre virement : elle nous dit quelle facture vous payez.' } : null,
+          reference: '', note: 'Écrivez votre nom dans le message de votre virement : on saura que c’est vous.' } : null,
         question: 'Une question ? Répondez simplement à ce courriel.', merci: 'Merci,', signature: D.parametres.signature || D.commerce,
       } };
     }
