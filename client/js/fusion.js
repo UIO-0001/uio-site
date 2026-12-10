@@ -7,6 +7,7 @@ import { etat } from './etat.js';
 import { el, icone, carte, ouvrirFeuille, annoncer, hex, maintenant, cleJour, prenom, confirmer } from './ui.js';
 import { lire, envoyer } from './api.js';
 import { invalider } from './donnees.js';
+import { surIos, dansLApp } from './installer.js';
 
 let enCours = null;
 
@@ -168,6 +169,7 @@ export function carteMot() {
 // fait ; « Plus tard » la cache 7 jours sur cet appareil.
 const PLUS_TARD = 'fusion.demarrer.plus_tard';
 const PLUS_TARD_MS = 7 * 864e5;
+export const NOTIFS_ICI = 'fusion.notifs';       // « 1 » : les notifications sont activées sur cet appareil
 
 export function etapesDemarrer(p) {
   const g = google();
@@ -182,6 +184,17 @@ export function etapesDemarrer(p) {
   }
   etapes.push({ fait: !!p.courriel_interac, titre: 'Ajouter votre courriel Interac', sous: 'Il s’ajoute à vos demandes de paiement.', cible: 'pa-interac' });
   etapes.push({ fait: !!p.lien_avis_google, titre: 'Ajouter votre lien d’avis Google', sous: 'Pour demander un avis à vos clients satisfaits.', cible: 'ra-lien' });
+  // Les notifications s'activent appareil par appareil (Paramètres › Notifications) : « fait » sur CET appareil
+  const pousse = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+  const iphone = surIos() && !dansLApp();               // iPhone : seulement dans l'app installée
+  if ((etat.drapeaux || {}).notifications !== false && (pousse || iphone)) {
+    etapes.push({
+      fait: localStorage.getItem(NOTIFS_ICI) === '1', titre: 'Activer les notifications',
+      sous: iphone ? 'Sur iPhone, installez d’abord l’app (Plus › Installer l’app), puis activez-les.'
+        : 'Une alerte sur cet appareil à chaque nouvelle demande.',
+      cible: 'pr-notifs',
+    });
+  }
   if (r.actif && r.destination !== 'cellulaires') {
     etapes.push({ fait: !!r.cellulaire, titre: 'Recevoir le résumé du soir', sous: 'Ajoutez votre cellulaire : un texto chaque soir avec ce qui vous attend.', cible: 'rs-cell' });
   }

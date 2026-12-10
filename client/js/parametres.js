@@ -4,7 +4,7 @@ import { etat } from './etat.js';
 import {
   el, vider, icone, carte, enteteEcran, squelette, erreurEcran, annoncer, copier, confirmer, heure, quand, boutonOccupe,
 } from './ui.js';
-import { chargerFusion, carteGoogle } from './fusion.js';
+import { chargerFusion, carteGoogle, NOTIFS_ICI } from './fusion.js';
 import { lire, envoyer } from './api.js';
 import { chargerParametres } from './donnees.js';
 import { carteInstallation, installer, dansLApp, surIos } from './installer.js';
@@ -315,6 +315,7 @@ function carteNotifications(vivant) {
       } catch (x) { ici = false; }
     }
     if (!vivant()) return;
+    try { if (ici) localStorage.setItem(NOTIFS_ICI, '1'); else localStorage.removeItem(NOTIFS_ICI); } catch (x) { /* rien */ }
     const n = appareils.length;
     const resume = el('small', null, `Nouvelles demandes et paiements · appareils activés : ${n} sur ${e.max || 5}`);
     if (!possible && !etat.demo) {
