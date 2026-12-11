@@ -397,6 +397,16 @@ export function appliquerTheme(choix) {
   if (meta) meta.setAttribute('content', sombre ? '#0E1013' : '#F3F6FA');
 }
 
+// L'aurore du fond (theme.js la lit avant l'affichage) : rien = affichée, « 0 » = enlevée
+function auroreActive() {
+  try { return localStorage.getItem('uio-aurore') !== '0'; } catch (e) { return true; }
+}
+
+function reglerAurore(oui) {
+  try { if (oui) localStorage.removeItem('uio-aurore'); else localStorage.setItem('uio-aurore', '0'); } catch (e) { /* cette visite seulement */ }
+  document.documentElement.classList.toggle('sans-aurore', !oui);
+}
+
 function carteApparence() {
   const actuel = lireTheme();
   const choix = [['clair', 'Clair'], ['sombre', 'Sombre'], ['', 'Automatique']];
@@ -410,6 +420,9 @@ function carteApparence() {
   }), interrupteur({
     id: 'pr-vibrations', titre: 'Vibrations', coche: vibrationsActives(),
     changer: async oui => { reglerVibrations(oui); return true; },
+  }), interrupteur({
+    id: 'pr-aurore', titre: 'Aurore en fond', sous: 'Les couleurs du logo, très douces, derrière le contenu.', coche: auroreActive(),
+    changer: async oui => { reglerAurore(oui); return true; },
   }));
   // Ordre de la barre de gauche : seulement s'il a été changé en glissant les onglets (menu.js)
   const ordre = ordreModifie() ? el('div', { class: 'reg-l' }, el('div', { class: 'ligne' },

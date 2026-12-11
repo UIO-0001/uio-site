@@ -2216,3 +2216,80 @@ dialog.feuille::backdrop { -webkit-backdrop-filter: blur(6px) saturate(120%); ba
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   .connexion .carte, .connexion__sans { background: var(--surf); }
 }
+
+/* ═══ Fond du CRM : une aurore discrète (Yacine, 11 déc.) ═══════════════════════════════════════════
+   La même aurore que la connexion, en beaucoup plus douce, seulement dans le haut de l'écran (derrière le
+   titre) : deux voiles en arc, un bleu et un pêche, et des rayons qui montent ; tout s'efface avant le
+   contenu, qui reste sur un fond calme. Aucun flou à recalculer : les dégradés sont déjà doux et les rayons
+   viennent d'une image dessinée une seule fois ; seuls des déplacements très lents (une minute et plus) sont
+   animés. Rien ne bouge avec « Réduire les animations », rien ne s'affiche avec « Réduire la transparence »,
+   et Paramètres › Apparence › « Aurore en fond » l'enlève (classe « sans-aurore », posée par theme.js). */
+body { isolation: isolate; }   /* l'aurore (z-index -1) passe sous le contenu, mais par-dessus le fond de la page */
+.aurore-fond {
+  --af: .85;   /* intensité : .6 très discrète, .85 discrète, 1.15 plus visible */
+  --fo: 255, 138, 61; --fp: 255, 183, 125; --fb: 58, 134, 255; --fc: 127, 178, 255;
+  --fa: calc(.3 * var(--af)); --fr: calc(.5 * var(--af)); --fl: calc(.2 * var(--af));
+  position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; contain: strict;
+  -webkit-mask: linear-gradient(180deg, #000 0%, #000 12%, rgba(0, 0, 0, .6) 24%, rgba(0, 0, 0, .2) 38%, transparent 56%);
+  mask: linear-gradient(180deg, #000 0%, #000 12%, rgba(0, 0, 0, .6) 24%, rgba(0, 0, 0, .2) 38%, transparent 56%);
+}
+#connexion:not([hidden]) ~ .aurore-fond, #app[hidden] ~ .aurore-fond, .sans-aurore .aurore-fond { display: none; }
+/* Les voiles : un arc de lumière (anneau d'ellipse masqué, aux bords déjà doux), haut au milieu, plus bas sur les côtés */
+.aurore-fond i {
+  position: absolute; left: 50%; top: var(--y); width: var(--l); height: var(--h); margin-left: calc(var(--l) / -2);
+  background: linear-gradient(90deg, rgba(var(--c1), 0) 6%, rgba(var(--c1), var(--fa)) 28%, rgba(var(--c2), var(--fa)) 50%, rgba(var(--c1), var(--fa)) 72%, rgba(var(--c1), 0) 94%);
+  /* l'anneau, et un fondu vers le bas : sans flou, ses côtés ne doivent jamais être coupés net par le bas de la boîte */
+  -webkit-mask: radial-gradient(farthest-side at 50% 100%, transparent 56%, rgba(0, 0, 0, .5) 64%, #000 70%, rgba(0, 0, 0, .45) 78%, transparent 90%), linear-gradient(180deg, #000 0%, #000 45%, transparent 82%);
+  -webkit-mask-composite: source-in;
+  mask: radial-gradient(farthest-side at 50% 100%, transparent 56%, rgba(0, 0, 0, .5) 64%, #000 70%, rgba(0, 0, 0, .45) 78%, transparent 90%), linear-gradient(180deg, #000 0%, #000 45%, transparent 82%);
+  mask-composite: intersect;
+  transform-origin: 50% 100%; will-change: transform;
+  animation: af-voile var(--d) ease-in-out infinite alternate; animation-delay: var(--r, 0s);
+}
+.aurore-fond i:nth-child(1) { --y: -13vh; --l: max(170vw, 130vh); --h: 42vh; --c1: var(--fb); --c2: var(--fc); --d: 53s; --r: -11s; }
+.aurore-fond i:nth-child(2) { --y: -7vh; --l: max(150vw, 115vh); --h: 36vh; --c1: var(--fp); --c2: var(--fo); --d: 67s; --r: -29s; }
+.aurore-fond i:nth-child(3) { --y: -21vh; --l: max(190vw, 145vh); --h: 46vh; --c1: var(--fc); --c2: var(--fb); --d: 79s; --r: -41s; opacity: .6; }
+@keyframes af-voile {
+  0% { transform: translate3d(-5%, 0, 0) rotate(-3deg) scaleY(.92); }
+  50% { transform: translate3d(1%, -2%, 0) rotate(1.5deg) scaleY(1.08); }
+  100% { transform: translate3d(5%, 1%, 0) rotate(-1deg) scaleY(.96); }
+}
+/* Les rayons : une trame irrégulière (bruit étiré en hauteur), plus vive en bas, qui s'efface en montant */
+.aurore-fond u {
+  position: absolute; left: -22%; width: 144%; top: -15vh; height: 23vh; text-decoration: none;
+  background: linear-gradient(90deg, rgb(var(--fc)) 0%, rgb(var(--fb)) 22%, rgb(var(--fc)) 40%, rgb(var(--fp)) 56%, rgb(var(--fo)) 66%, rgb(var(--fc)) 82%, rgb(var(--fb)) 100%);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1200' height='400' viewBox='0 0 1200 400' preserveAspectRatio='none'%3E%3Cfilter id='r' x='0' y='0' width='100%' height='100%'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.009 .0011' numOctaves='3' seed='11'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 2.6 0 0 0 -1'/%3E%3C/filter%3E%3Crect width='1200' height='400' filter='url(%23r)'/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat, linear-gradient(180deg, transparent 0%, rgba(0, 0, 0, .35) 38%, #000 82%, transparent 100%);
+  -webkit-mask-composite: source-in;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1200' height='400' viewBox='0 0 1200 400' preserveAspectRatio='none'%3E%3Cfilter id='r' x='0' y='0' width='100%' height='100%'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.009 .0011' numOctaves='3' seed='11'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 2.6 0 0 0 -1'/%3E%3C/filter%3E%3Crect width='1200' height='400' filter='url(%23r)'/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat, linear-gradient(180deg, transparent 0%, rgba(0, 0, 0, .35) 38%, #000 82%, transparent 100%);
+  mask-composite: intersect;
+  opacity: var(--fr); transform-origin: 50% 100%; will-change: transform;
+  animation: af-rayons 61s ease-in-out infinite alternate; animation-delay: -17s;
+}
+@keyframes af-rayons {
+  0% { transform: translate3d(-4%, 0, 0) skewX(-12deg) scaleY(.94); }
+  100% { transform: translate3d(4%, -1%, 0) skewX(9deg) scaleY(1.06); }
+}
+/* La lueur pêche du logo, en haut à gauche */
+.aurore-fond b {
+  position: absolute; left: -24vmax; top: -30vmax; width: max(60vmax, 460px); aspect-ratio: 1; border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(var(--fp), var(--fl)), rgba(var(--fp), calc(var(--fl) * .4)) 55%, rgba(var(--fp), 0));
+  will-change: transform; animation: af-lueur 47s ease-in-out infinite alternate;
+}
+@keyframes af-lueur { to { transform: translate3d(7%, 5%, 0) scale(1.1); } }
+/* Sombre : de la lumière sur un ciel de nuit (un voile bleu nuit en haut, mode écran). Le bleu domine : un orange
+   ou un pêche très léger sur fond sombre tire au brun ; le pêche reste seulement là où la lumière est la plus vive. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="clair"]) .aurore-fond { --fa: calc(.5 * var(--af)); --fr: calc(.62 * var(--af)); mix-blend-mode: screen; }
+  :root:not([data-theme="clair"]) .aurore-fond::before { content: ""; position: absolute; inset: 0; background: radial-gradient(130% 75% at 50% -12%, rgba(36, 64, 124, .6), rgba(36, 64, 124, 0) 72%); }
+  :root:not([data-theme="clair"]) .aurore-fond i:nth-child(2) { --c1: var(--fc); --c2: var(--fp); }
+  :root:not([data-theme="clair"]) .aurore-fond u { background: linear-gradient(90deg, rgb(var(--fc)) 0%, rgb(var(--fb)) 26%, rgb(var(--fc)) 46%, rgb(255, 208, 170) 60%, rgb(var(--fc)) 74%, rgb(var(--fb)) 100%); }
+  :root:not([data-theme="clair"]) .aurore-fond b { display: none; }
+}
+:root[data-theme="sombre"] .aurore-fond { --fa: calc(.5 * var(--af)); --fr: calc(.62 * var(--af)); mix-blend-mode: screen; }
+:root[data-theme="sombre"] .aurore-fond::before { content: ""; position: absolute; inset: 0; background: radial-gradient(130% 75% at 50% -12%, rgba(36, 64, 124, .6), rgba(36, 64, 124, 0) 72%); }
+:root[data-theme="sombre"] .aurore-fond i:nth-child(2) { --c1: var(--fc); --c2: var(--fp); }
+:root[data-theme="sombre"] .aurore-fond u { background: linear-gradient(90deg, rgb(var(--fc)) 0%, rgb(var(--fb)) 26%, rgb(var(--fc)) 46%, rgb(255, 208, 170) 60%, rgb(var(--fc)) 74%, rgb(var(--fb)) 100%); }
+:root[data-theme="sombre"] .aurore-fond b { display: none; }
+@media (prefers-reduced-motion: reduce) { .aurore-fond i, .aurore-fond u, .aurore-fond b { animation: none; will-change: auto; } }
+@media (prefers-reduced-transparency: reduce) { .aurore-fond { display: none; } }
+@media print { .aurore-fond { display: none; } }
