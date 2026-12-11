@@ -197,3 +197,9 @@ body.emp-seul .emp-ecran { padding-bottom: 32px; }
 .emp-notifs small { font-size: 13.5px; color: var(--t2); font-weight: 400; }
 .emp-r-b { flex: none; }
 .emp-dl a.emp-itin { padding: 0; }
+.emp-qc .tx { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.emp-qc .tx b { font-size: 16px; font-weight: 600; }
+.emp-qc .tx span { font-size: 14px; color: var(--t2); }
+.emp-qc .tx span:not(.sb) { overflow-wrap: anywhere; }
+.emp-qc .tx .sb { font-size: 13px; color: var(--t3); }
+.emp-qc .emp-l-main:hover { background: var(--survol); }

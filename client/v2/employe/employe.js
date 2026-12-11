@@ -333,7 +333,7 @@ function bornes(q) {
   return [d0 + deb * 60000, d0 + fin * 60000];
 }
 const equipeDe = q => (q.avec && q.avec.length ? (q.avec.length > 1 ? q.avec.slice(0, -1).join(', ') + ' et ' + q.avec[q.avec.length - 1] : q.avec[0]) : '');
-const pauseTexte = q => (q.pause ? `Pause de ${q.pause} min, ${q.pause_payee ? 'payée' : 'non payée'}` : 'Sans pause');
+const pauseTexte = q => (q.pause ? `${q.pause} min, ${q.pause_payee ? 'payée' : 'non payée'}` : 'Sans pause');
 const dureeTexte = q => `${heures(q.minutes)}${q.pause ? ` · pause ${q.pause} min${q.pause_payee ? ' payée' : ''}` : ''}`;
 // Une adresse qui ouvre l'itinéraire
 const lienAdresse = a => el('a', { class: 'emp-itin', href: itineraire(a), target: '_blank', rel: 'noopener', on: { click: e => e.stopPropagation() } }, a);

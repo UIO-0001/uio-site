@@ -1563,3 +1563,4 @@ dialog.feuille::backdrop { -webkit-backdrop-filter: blur(6px) saturate(120%); ba
 .em-legende i.modifie { border-style: dashed; border-color: color-mix(in srgb, var(--att) 55%, transparent); background: transparent; }
 .em-legende i.em-al { width: 7px; height: 7px; border: 0; background: var(--att); }
 @media (max-width: 360px) { .em-co .bts { flex-wrap: wrap; } .em-envoi.joint { flex-wrap: wrap; } }
+.em-q span.em-tr { hyphens: auto; -webkit-hyphens: auto; overflow-wrap: break-word; }
