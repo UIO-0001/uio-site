@@ -5,6 +5,7 @@
 //   silencieux.
 // - Aucun import : ui.js l'importe, et rien ici ne dépend de l'écran.
 const CLE = 'uio-sons';
+const CLE_VIBRATIONS = 'uio-vibrations';
 const NS = 'http://www.w3.org/2000/svg';
 let ctx = null;
 let sortie = null;
@@ -16,6 +17,15 @@ export function sonsActifs() {
 export function reglerSons(oui) {
   try { localStorage.setItem(CLE, oui ? '1' : '0'); } catch (e) { /* stockage plein ou bloqué */ }
   if (oui) { reveiller(); son('cling'); }
+}
+
+export function vibrationsActives() {
+  try { return localStorage.getItem(CLE_VIBRATIONS) !== '0'; } catch (e) { return true; }
+}
+
+export function reglerVibrations(oui) {
+  try { localStorage.setItem(CLE_VIBRATIONS, oui ? '1' : '0'); } catch (e) { /* stockage plein ou bloqué */ }
+  if (oui) { dernierToucher = 0; vibrer('tic'); }
 }
 
 function contexte() {
@@ -56,10 +66,33 @@ export function preparer() {
   pret = true;
   window.addEventListener('pointerdown', reveiller, { capture: true, passive: true });
   window.addEventListener('keydown', reveiller, { capture: true, passive: true });
-  document.addEventListener('change', e => {
-    const t = e.target;
-    if (t && t.matches && t.matches('input[type="checkbox"], input[type="radio"]')) vibrer('tic');
-  }, { capture: true });
+  // Une vibration légère AU MOMENT du toucher : l'écouteur est en phase de capture et l'appel est synchrone,
+  // pour garder le geste de l'utilisateur (iOS l'exige). Jamais sur un champ texte ni un élément désactivé.
+  document.addEventListener('click', toucher, { capture: true, passive: true });
+}
+
+const TOUCHABLE = 'button, a[href], [role="button"], [role="tab"], [role="switch"], [role="link"], [role="menuitem"], '
+  + '[role="option"], summary, label[for], input[type="checkbox"], input[type="radio"], input[type="range"], '
+  + 'select, [data-vibre]';
+const ESPACEMENT_MS = 60;
+let dernierToucher = 0;
+let enChoc = false;
+
+function toucher(e) {
+  if (enChoc || e.isTrusted === false) return;
+  const t = e.target;
+  if (!t || !t.closest) return;
+  const cible = t.closest(TOUCHABLE);
+  if (!cible || cible.disabled || cible.getAttribute('aria-disabled') === 'true' || cible.closest('fieldset:disabled')) return;
+  if (cible.matches('input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), textarea')) return;
+  if (cible.matches('label[for]')) {
+    const champ = document.getElementById(cible.getAttribute('for'));
+    if (champ && (champ.disabled || champ.matches('input:not([type="checkbox"]):not([type="radio"]), textarea'))) return;
+  }
+  const t0 = Date.now();
+  if (t0 - dernierToucher < ESPACEMENT_MS) return;
+  dernierToucher = t0;
+  vibrer('tic');
 }
 
 function note(c, t, freq, volume, duree) {
@@ -96,6 +129,7 @@ export function son(sorte = 'cling') {
 const IOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 
 function chocIos() {
+  enChoc = true;                       // le clic du faux interrupteur ne doit pas relancer l'écouteur
   try {
     const label = document.createElement('label');
     label.setAttribute('aria-hidden', 'true');
@@ -109,11 +143,15 @@ function chocIos() {
     label.click();
     label.remove();
   } catch (e) { /* rien : la vibration est un plus */ }
+  enChoc = false;
 }
 
+// Android : navigator.vibrate. iPhone : le faux interrupteur « switch » de chocIos(), qui ne marche que d'iOS 18 à
+// 26.4 ; Apple l'a bloqué en iOS 26.5 et il n'y a rien d'autre à faire.
 export function vibrer(sorte = 'succes') {
+  if (!vibrationsActives()) return;
   if (typeof navigator.vibrate === 'function' && !IOS) {
-    try { navigator.vibrate(sorte === 'succes' ? [12, 60, 18] : sorte === 'erreur' ? [24, 50, 24, 50, 24] : 8); } catch (e) { /* refusé */ }
+    try { navigator.vibrate(sorte === 'succes' ? [12, 60, 18] : sorte === 'erreur' ? [24, 50, 24, 50, 24] : 15); } catch (e) { /* refusé */ }
     return;
   }
   if (!IOS) return;

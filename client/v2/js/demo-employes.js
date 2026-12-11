@@ -46,7 +46,7 @@ const id = p => `${p}_${(compteur++).toString(16).padStart(10, '0')}`;
 const erreur = (statut, error, code) => ({ __erreur: true, statut, error, code });
 const quandIso = () => { const d = horloge(); return `${isoJour(d)}T${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`; };
 
-export function initialiser(h) {
+export function initialiser(h, idClient = () => '') {
   if (h) horloge = h;
   const auj = isoJour(horloge());
   const L = lundiDe(auj);
@@ -66,22 +66,26 @@ export function initialiser(h) {
   for (let j = -7; j < -2; j++) for (const e of ['em_a1', 'em_b2', 'em_c3', 'em_d4']) ajout(j, e, '08:00', j === -3 && e === 'em_a1' ? '19:00' : '16:30', 'Déménagements', '', 'publie', true);
   ajout(-3, 'em_e5', '12:00', '20:00', 'Débarras garage', '', 'publie', true);
   // Cette semaine : le déménagement Tremblay est lié à un client (départ, arrivée, camion)
-  const tremblay = { client: 'pe_a1b2c3d4e5f6', arrivee: '120 rue des Pins', camion: 'Camion 2' };
-  ajout(0, 'em_a1', '08:00', '16:00', 'Déménagement Tremblay', '45 rue Laurier', 'publie', true, 30, tremblay);
-  ajout(0, 'em_b2', '08:00', '16:00', 'Déménagement Tremblay', '45 rue Laurier', 'publie', true, 30, tremblay);
-  ajout(0, 'em_d4', '08:00', '16:00', 'Déménagement Tremblay', '45 rue Laurier', 'publie', true, 30, tremblay);
-  ajout(1, 'em_a1', '07:30', '15:30', 'Déménagement Lefebvre', '1200 boul. des Érables', 'publie', true, 30, { arrivee: '33 rue du Parc', camion: 'Camion 1' });
-  ajout(1, 'em_c3', '07:30', '15:30', 'Déménagement Lefebvre', '1200 boul. des Érables', 'publie', false, 30, { arrivee: '33 rue du Parc', camion: 'Camion 1' });
+  // Les quarts des déménagements de la semaine sont liés aux clients de la démonstration (demo.js) : Olivier Bouchard
+  // (équipe envoyée), Amélie Côté (envoyée, une place à combler), Étienne Marchand (changement à envoyer)
+  const tremblay = { client: idClient('Olivier Bouchard'), arrivee: '120 rue des Pins', camion: 'Camion 2' };
+  ajout(0, 'em_a1', '08:00', '16:00', 'Déménagement de bureau Bouchard', '45 rue Laurier', 'publie', true, 30, tremblay);
+  ajout(0, 'em_b2', '08:00', '16:00', 'Déménagement de bureau Bouchard', '45 rue Laurier', 'publie', true, 30, tremblay);
+  ajout(0, 'em_d4', '08:00', '16:00', 'Déménagement de bureau Bouchard', '45 rue Laurier', 'publie', false, 30, tremblay);
+  const cote = { client: idClient('Amélie Côté'), arrivee: '33 rue du Parc', camion: 'Camion 1' };
+  ajout(1, 'em_a1', '07:30', '15:30', 'Déménagement Côté', '1200 boul. des Érables', 'publie', true, 30, cote);
+  ajout(1, 'em_c3', '07:30', '15:30', 'Déménagement Côté', '1200 boul. des Érables', 'publie', false, 30, cote);
+  ajout(1, '', '07:30', '15:30', 'Déménagement Côté', '1200 boul. des Érables', 'brouillon', false, 30, cote);
   ajout(2, 'em_b2', '09:00', '13:00', 'Petite livraison', '', 'publie', true, 0);
   // Plus de 5 h sans pause : avertissement doux
   ajout(2, 'em_c3', '08:00', '15:00', 'Livraison de meubles', '', 'publie', false, 0);
   // Quart publié modifié : l'employé voit encore 8 h – 17 h jusqu'à la publication ; le brouillon tient sa place dans la grille
-  const bedard = { camion: 'Camion 1', arrivee: '14 rue des Lilas' };
-  ajout(3, 'em_a1', '08:00', '17:00', 'Déménagement Bédard', '88 rue Principale', 'publie', true, 30, bedard);
-  ajout(3, 'em_b2', '08:00', '17:00', 'Déménagement Bédard', '88 rue Principale', 'publie', false, 30, bedard);
-  ajout(3, 'em_d4', '08:00', '17:00', 'Déménagement Bédard', '88 rue Principale', 'publie', true, 30, bedard);
+  const bedard = { camion: 'Camion 1', arrivee: '14 rue des Lilas', client: idClient('Étienne Marchand') };
+  ajout(3, 'em_a1', '08:00', '17:00', 'Déménagement Marchand', '88 rue Principale', 'publie', true, 30, bedard);
+  ajout(3, 'em_b2', '08:00', '17:00', 'Déménagement Marchand', '88 rue Principale', 'publie', false, 30, bedard);
+  ajout(3, 'em_d4', '08:00', '17:00', 'Déménagement Marchand', '88 rue Principale', 'publie', true, 30, bedard);
   const orig = Q[Q.length - 2];
-  ajout(3, 'em_b2', '07:30', '16:30', 'Déménagement Bédard', '88 rue Principale', 'brouillon', false, 30, { ...bedard, remplace: orig.id });
+  ajout(3, 'em_b2', '07:30', '16:30', 'Déménagement Marchand', '88 rue Principale', 'brouillon', false, 30, { ...bedard, remplace: orig.id });
   ajout(4, 'em_c3', '13:00', '18:00', 'Désencombrement', '', 'brouillon', false);
   ajout(4, 'em_e5', '13:00', '18:00', 'Désencombrement', '', 'brouillon', false);
   ajout(5, '', '08:00', '14:00', 'Déménagement Morin', '310 ch. du Lac', 'publie', false);
@@ -121,9 +125,11 @@ function couvre(dispos, iso, a = null, b = null) {
   if (a === null) return true;
   return plages.some(p => minutes(p.slice(0, 5)) <= a && Math.min(b, 1440) <= (p.slice(6) === '24:00' ? 1440 : minutes(p.slice(6))));
 }
-function chevauche(eid, iso, a, b, sauf = '') {
+function chevauche(eid, iso, a, b, sauf = '', sansClient = '') {
+  const cache = remplaces();
   return D.Q.find(q => {
-    if (q.employe !== eid || q.id === sauf || q.etat === 'retire') return false;
+    if (q.employe !== eid || q.id === sauf || q.etat === 'retire' || cache.has(q.id)) return false;
+    if (sansClient && q.client === sansClient && q.date === iso) return false;
     const ecart = (Date.parse(q.date) - Date.parse(iso)) / 60000;
     if (Math.abs(ecart) > 1440) return false;
     const [x, y] = intervalle(q);
@@ -200,14 +206,15 @@ function avis(e, texte) {
   const c = canalDe(e);
   return c ? { employe: e.id, nom: e.nom, envoi: c, canal: c, texte } : { ...envoi(e, texte), canal: '' };
 }
-function journee(iso, besoin = 0, a = null, b = null) {
+function journee(iso, besoin = 0, a = null, b = null, client = '') {
   const du = visibles().filter(q => q.date === iso);
   const places = [], libres = [], indispos = [];
   for (const e of [...actifs()].sort((x, y) => x.nom.localeCompare(y.nom))) {
     if (enConge(e.id, iso)) indispos.push({ id: e.id, nom: e.nom, raison: 'conge' });
     else if (a !== null) {
-      if (chevauche(e.id, iso, a, b)) places.push({ id: e.id, nom: e.nom });
-      else if (couvre(e.dispos, iso, a, b)) libres.push({ id: e.id, nom: e.nom, poste: e.poste, precise: !!e.dispos });
+      const autre = chevauche(e.id, iso, a, b, '', client);
+      if (autre) places.push({ id: e.id, nom: e.nom, debut: autre.debut, fin: autre.fin, travail: autre.travail });
+      else if (couvre(e.dispos, iso, a, b)) libres.push({ id: e.id, nom: e.nom, poste: e.poste, precise: !!e.dispos, conge_demande: congeDemande(e.id, iso) });
       else indispos.push({ id: e.id, nom: e.nom, raison: 'dispos' });
     } else if (du.some(q => q.employe === e.id)) places.push({ id: e.id, nom: e.nom });
     else if (couvre(e.dispos, iso)) libres.push({ id: e.id, nom: e.nom, poste: e.poste, precise: !!e.dispos });
@@ -256,18 +263,182 @@ export function repondre(methode, chemin, corps, q) {
       const iso = q.get('date');
       if (!iso) return erreur(400, 'Choisissez une date.', 'refus');
       const besoin = Number(q.get('besoin')) || 0;
-      if (q.get('debut') && q.get('fin')) { const [a, b] = intervalle({ debut: q.get('debut'), fin: q.get('fin') }); return journee(iso, besoin, a, b); }
+      if (q.get('debut') && q.get('fin')) { const [a, b] = intervalle({ debut: q.get('debut'), fin: q.get('fin') }); return journee(iso, besoin, a, b, q.get('client') || ''); }
       return journee(iso, besoin);
     }
     if (chemin === '/portal/espace/employes/paie') return paie(q.get('du'), q.get('au'));
     if (chemin === '/portal/espace/employes/clients') {
       const t = (q.get('q') || '').toLowerCase();
-      const clients = CLIENTS.filter(x => !t || (x.nom + ' ' + x.service).toLowerCase().includes(t));
+      const clients = clientsDemo().filter(x => !t || (x.nom + ' ' + x.service).toLowerCase().includes(t)).slice(0, 8);
       return { clients };
     }
+    if (chemin === '/portal/espace/demenagements') return semaineDemenagements(lundiDe(q.get('semaine') || isoJour(horloge())));
     return erreur(404, 'Introuvable.', 'introuvable');
   }
   return repondrePost(chemin, corps || {});
+}
+
+// ─── Les déménagements (un client + une date) ────────────────────────────
+let personnesDemo = () => [];
+export function fournirPersonnes(f) { personnesDemo = f; }
+const MOIS_NOMS = Object.fromEntries(MOIS.map((m, i) => [m.normalize('NFD').replace(/[\u0300-\u036f]/g, ''), i + 1]));
+const sansAccents = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+// « 10 décembre 2026 à 8 h », « 2026-12-10 », « 10/12/2026 » → [date, heure | null]
+function dateEtHeure(valeur) {
+  const t = sansAccents(valeur);
+  let date = null;
+  let m = t.match(/(\d{4})-(\d{2})-(\d{2})/);
+  if (m) date = `${m[1]}-${m[2]}-${m[3]}`;
+  if (!date && (m = t.match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/))) date = `${m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}`;
+  if (!date && (m = t.match(/(\d{1,2})(?:er)?\s+([a-z]+)(?:\s+(\d{4}))?/)) && MOIS_NOMS[m[2]]) date = `${m[3] || '2026'}-${pad(MOIS_NOMS[m[2]])}-${m[1].padStart(2, '0')}`;
+  if (!date) return [null, null];
+  const hm = t.replace(/(\d{4})-(\d{2})-(\d{2})/, '').match(/(?:a|vers)\s*(\d{1,2})\s*(?:h|:)\s*(\d{2})?/);
+  return [date, hm ? `${pad(Number(hm[1]))}:${hm[2] || '00'}` : null];
+}
+const detailsDe = p => p.ev.filter(e => e.sorte === 'demande').flatMap(e => e.details || []);
+const valeurDetail = (p, motif) => { const l = [...p.ev].reverse().filter(e => e.sorte === 'demande'); for (const e of l) { const d = (e.details || []).find(x => motif.test(sansAccents(x[0]))); if (d) return d[1]; } return ''; };
+const refuse = p => { const s = [...p.ev].reverse().find(e => e.sorte === 'statut'); return !!s && s.statut === 'refusee'; };
+function clientsDemo() {
+  const liste = personnesDemo();
+  if (!liste.length) return CLIENTS;
+  return liste.map(p => ({ id: p.id, nom: p.nom, service: valeurDetail(p, /^service/), depart: valeurDetail(p, /depart/), arrivee: valeurDetail(p, /arrivee|destination/) }));
+}
+function groupesDemenagements(isos) {
+  const groupes = new Map();
+  for (const p of personnesDemo()) {
+    if (refuse(p)) continue;
+    for (const dem of [...p.ev].reverse().filter(e => e.sorte === 'demande')) {
+      for (const [libelle, valeur] of dem.details || []) {
+        if (!/(date|jour|demenagement)/.test(sansAccents(libelle))) continue;
+        const [date, heure] = dateEtHeure(valeur);
+        if (!date || !isos.includes(date) || groupes.has(p.id + '|' + date)) continue;
+        const det = Object.fromEntries((dem.details || []).map(([k, v]) => [sansAccents(k), v]));
+        groupes.set(p.id + '|' + date, { personne: p.id, nom: p.nom, date, heure, service: det.service || '', depart: det.depart || p.adresse || '', arrivee: det.arrivee || '' });
+      }
+    }
+  }
+  for (const q of visibles()) {
+    if (!q.client || !isos.includes(q.date) || groupes.has(q.client + '|' + q.date)) continue;
+    const p = personnesDemo().find(x => x.id === q.client);
+    groupes.set(q.client + '|' + q.date, { personne: q.client, nom: p ? p.nom : 'Client', date: q.date, heure: null, service: p ? valeurDetail(p, /^service/) : '', depart: '', arrivee: '' });
+  }
+  return groupes;
+}
+const frequent = l => { const v = l.filter(Boolean); return v.length ? v.sort((a, b) => v.filter(x => x === b).length - v.filter(x => x === a).length)[0] : null; };
+function vueDemenagement(g) {
+  const qs = visibles().filter(q => q.client === g.personne && q.date === g.date).sort((a, b) => a.debut.localeCompare(b.debut));
+  const avec = qs.filter(q => q.employe), sans = qs.filter(q => !q.employe);
+  const base = avec.length ? avec : sans;
+  const plage = frequent(base.map(q => q.debut + '|' + q.fin));
+  const equipe = avec.map(q => ({
+    quart: q.id, employe: q.employe, nom: (D.emp.find(e => e.id === q.employe) || {}).nom || '', debut: q.debut, fin: q.fin, pause: q.pause,
+    etat: q.etat, confirme_le: q.confirme_le, modifie: !!q.remplace,
+  }));
+  return {
+    id: 'mv_' + (g.personne + g.date).replace(/\W/g, '').slice(-10), personne: g.personne, nom: g.nom, date: g.date, heure: g.heure, service: g.service,
+    depart: frequent(qs.map(q => q.adresse)) || g.depart, arrivee: frequent(qs.map(q => q.arrivee)) || g.arrivee, statut: 'acceptee', equipe, a_combler: sans.length,
+    debut: plage ? plage.split('|')[0] : null, fin: plage ? plage.split('|')[1] : null, camion: frequent(qs.map(q => q.camion)),
+    travail: frequent(qs.map(q => q.travail)) || '', pause: base.length ? base[0].pause : null, pause_payee: false,
+    a_envoyer: qs.some(q => q.etat === 'brouillon'), passe: g.date < isoJour(horloge()),
+  };
+}
+function semaineDemenagements(L) {
+  const isos = Array.from({ length: 7 }, (_, i) => plusJours(L, i));
+  const liste = [...groupesDemenagements(isos).values()].map(vueDemenagement)
+    .sort((a, b) => (a.date + (a.heure || a.debut || '99:99') + a.nom < b.date + (b.heure || b.debut || '99:99') + b.nom ? -1 : 1));
+  return { semaine: L, libelle: 'Déménagements', aujourdhui: isoJour(horloge()), demenagements: liste };
+}
+const prenomDe = nom => String(nom || '').split(' ')[0];
+
+function equipeDemenagement(c) {
+  const pe = String(c.personne || '');
+  const p = personnesDemo().find(x => x.id === pe);
+  if (!p) return erreur(404, 'Ce client est introuvable.', 'introuvable');
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(c.date || '')) return erreur(400, 'Choisissez une date.', 'refus');
+  if (!/^\d{2}:\d{2}$/.test(c.debut || '') || !/^\d{2}:\d{2}$/.test(c.fin || '')) return erreur(400, 'Choisissez l’heure de début et de fin.', 'refus');
+  const iso = c.date;
+  const passe = iso < isoJour(horloge());
+  const plan = Array.isArray(c.employes) ? c.employes : null;
+  const actuels = visibles().filter(q => q.client === pe && q.date === iso);
+  const parEmploye = new Map();
+  for (const q of actuels) if (q.employe && !parEmploye.has(q.employe)) parEmploye.set(q.employe, q);
+  const sans = actuels.filter(q => !q.employe);
+  const envois = [];
+  const modif = [];
+  const pauseDe = (it, d, f) => (it.pause !== undefined && it.pause !== null && it.pause !== '' ? Number(it.pause) : (c.pause !== undefined && c.pause !== '' ? Number(c.pause) : (intervalle({ debut: d, fin: f }).reduce((x, y) => y - x) > 300 ? 30 : 0)));
+  const commun = { date: iso, travail: c.travail || '', adresse: c.adresse || '', arrivee: c.arrivee || '', camion: c.camion || '', client: pe, pause_payee: false };
+  // Vérifications avant d'écrire : congé accepté, déjà placé ailleurs
+  for (const it of plan || []) {
+    const e = parId(it.id);
+    if (!e) return erreur(404, 'Cet employé est introuvable.', 'introuvable');
+    const d = it.debut || c.debut, f = it.fin || c.fin;
+    if (enConge(e.id, iso)) return erreur(400, `${prenomDe(e.nom)} est en congé ce jour-là.`, 'refus');
+    const [a, b] = intervalle({ debut: d, fin: f });
+    const autre = chevauche(e.id, iso, a, b, parEmploye.has(e.id) ? parEmploye.get(e.id).id : '', pe);
+    if (autre) return erreur(400, `${prenomDe(e.nom)} est déjà placé de ${heureTexte(autre.debut)} à ${heureTexte(autre.fin)}.`, 'refus');
+  }
+  // Retraits
+  if (plan) {
+    const voulus = new Set(plan.map(it => it.id));
+    for (const [eid, q] of parEmploye) {
+      if (voulus.has(eid)) continue;
+      const original = q.remplace && D.Q.find(y => y.id === q.remplace && y.etat === 'publie');
+      const publie = original || (q.etat === 'publie' ? q : null);
+      q.etat = 'retire';
+      if (original) original.etat = 'retire';
+      const e = publie && parId(publie.employe);
+      if (e && iso >= isoJour(horloge())) envois.push(avis(e, `${ENTREPRISE} : votre quart du ${jourCourt(publie.date)}, ${heureTexte(publie.debut)} à ${heureTexte(publie.fin)}, est annulé.`));
+    }
+  }
+  const champs = (eid, it) => {
+    const d = it.debut || c.debut, f = it.fin || c.fin;
+    return { ...commun, employe: eid, debut: d, fin: f, pause: pauseDe(it, d, f), note: '' };
+  };
+  const MAT = ['employe', 'date', 'debut', 'fin', 'pause', 'travail', 'adresse', 'arrivee', 'camion', 'client'];
+  const meme = (u, v) => MAT.every(k => String(u[k] ?? '') === String(v[k] ?? ''));
+  const appliquer = (ancien, nv) => {
+    if (ancien && meme(ancien, nv)) return;
+    if (!ancien) { D.Q.push({ id: id('qu'), etat: passe && nv.employe ? 'publie' : 'brouillon', publie_le: passe && nv.employe ? quandIso() : '', confirme_le: '', remplace: '', ...nv }); return; }
+    if (ancien.etat === 'publie' && passe) { Object.assign(ancien, nv, { note: ancien.note }); return; }
+    if (ancien.etat === 'publie') { D.Q.push({ id: id('qu'), etat: 'brouillon', publie_le: '', confirme_le: '', remplace: ancien.id, ...nv }); return; }
+    const original = ancien.remplace && D.Q.find(y => y.id === ancien.remplace && y.etat === 'publie');
+    Object.assign(ancien, nv, { note: ancien.note });
+    if (original && meme(original, ancien)) ancien.etat = 'retire';
+  };
+  for (const it of plan || [...parEmploye.keys()].map(eid => ({ id: eid }))) {
+    appliquer(parEmploye.get(it.id), champs(it.id, plan ? it : {}));
+    modif.push(it.id);
+  }
+  if (!passe) {
+    const n = c.a_combler === undefined ? sans.length : Math.max(0, Math.min(10, Number(c.a_combler) || 0));
+    const gardes = [...sans].sort((a, b) => (a.etat !== 'brouillon') - (b.etat !== 'brouillon'));
+    gardes.forEach((q, i) => { if (i < n) appliquer(q, champs('', {})); else q.etat = 'retire'; });
+    for (let i = gardes.length; i < n; i++) appliquer(null, champs('', {}));
+  }
+  let publies = 0;
+  if (c.envoyer && !passe) {
+    const L = lundiDe(iso);
+    const groupe = D.Q.filter(q => q.etat === 'brouillon' && q.client === pe && (q.date === iso || (q.remplace && (D.Q.find(y => y.id === q.remplace) || {}).date === iso)));
+    const touches = new Set();
+    for (const q of groupe) {
+      const ancien = q.remplace && D.Q.find(y => y.id === q.remplace && y.etat === 'publie');
+      if (ancien) { if (ancien.employe) touches.add(ancien.employe); ancien.etat = 'retire'; }
+      q.etat = 'publie'; q.remplace = ''; q.publie_le = quandIso();
+      if (q.employe) touches.add(q.employe);
+    }
+    publies = groupe.length;
+    for (const e of [...touches].map(parId).filter(Boolean).sort((x, y) => x.nom.localeCompare(y.nom))) envois.push(avis(e, texteHoraire(e, L)));
+  }
+  const avertissements = [];
+  for (const q of visibles().filter(x => x.client === pe && x.date === iso && x.employe)) {
+    const e = parId(q.employe);
+    const [a, b] = intervalle(q);
+    if (e && !couvre(e.dispos, iso, a, b)) avertissements.push(`${e.nom} n’a pas indiqué être disponible à ce moment.`);
+    if (e && congeDemande(e.id, iso)) avertissements.push(`${e.nom} a demandé un congé ce jour-là.`);
+    for (const al of alertes(q)) avertissements.push(`${e.nom} : ${al.texte}`);
+  }
+  const g = groupesDemenagements([iso]).get(pe + '|' + iso) || { personne: pe, nom: p.nom, date: iso, heure: null, service: valeurDetail(p, /^service/), depart: '', arrivee: '' };
+  return { ok: true, demenagement: vueDemenagement(g), avertissements: [...new Set(avertissements)], envois, publies };
 }
 
 const CLIENTS = [
@@ -308,6 +479,7 @@ const quartsDuConge = x => visibles().filter(y => y.employe === x.employe && x.d
 
 function repondrePost(chemin, c) {
   switch (chemin) {
+    case '/portal/espace/demenagement/equipe': return equipeDemenagement(c);
     case '/portal/espace/employe': {
       if (!String(c.nom || '').trim()) return erreur(400, 'Écrivez le nom de l’employé.', 'refus');
       const ancien = c.id ? D.emp.find(e => e.id === c.id && e.actif) : null;

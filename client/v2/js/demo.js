@@ -182,6 +182,14 @@ function demenageur() {
     demande(t(-25, '10:00'), 'formulaire', [['Service', 'Déménagement 4 ½'], ['Date du déménagement', '30 novembre 2026'], ['Départ', 'Pointe-Claire'], ['Arrivée', 'Vaudreuil']]),
     statut(t(-24, '11:00'), 'soumission'), statut(t(-19, '16:30'), 'refusee'),
   ]);
+  d('Étienne Marchand', '4385550162', 'etienne.marchand@exemple.ca', '', [
+    demande(t(-8, '10:25'), 'formulaire', [['Service', 'Déménagement 5 ½'], ['Date du déménagement', '10 décembre 2026 à 8 h'], ['Départ', '88, rue Principale'], ['Arrivée', '14, rue des Lilas']]),
+    traite(t(-8, '11:00')), statut(t(-6, '09:30'), 'acceptee'),
+  ]);
+  d('Chloé Savard', '5145550184', 'chloe.savard@exemple.ca', '', [
+    demande(t(-9, '14:40'), 'formulaire', [['Service', 'Déménagement 3 ½'], ['Date du déménagement', '11 décembre 2026 à 13 h'], ['Départ', '310, rue des Érables'], ['Arrivée', '27, avenue du Lac']]),
+    traite(t(-9, '15:10')), statut(t(-7, '10:20'), 'acceptee'),
+  ]);
   d('Alexandre Dion', '5145550157', '', '', [
     demande(t(-12, '14:10'), 'manuel', [['Service', 'Déménagement d’un piano droit']]),
     traite(t(-12, '14:12')),
@@ -309,7 +317,8 @@ function plombier() {
 // ─── Initialisation ────────────────────────────────────────────────────────
 export function initialiser(mode) {
   T0 = Date.now();
-  employesDemo.initialiser(horloge);
+  employesDemo.initialiser(horloge, nom => idDe('pe_', nom));
+  employesDemo.fournirPersonnes(() => D.personnes);
   const agent = mode === 'agent';
   D = {
     agent, commerce: agent ? 'Plomberie Exemple' : 'Déménagements Exemple',
@@ -1197,7 +1206,7 @@ function payer(dp, moyen, par) {
 export function repondre(methode, adresse, corps) {
   const u = new URL(adresse, 'https://demo.invalid');
   const q = u.searchParams;
-  if (/^\/portal\/espace\/(employe|quart|conge\/)/.test(u.pathname)) return employesDemo.repondre(methode, u.pathname, corps, q);
+  if (/^\/portal\/espace\/(employe|quart|conge\/|demenagement)/.test(u.pathname)) return employesDemo.repondre(methode, u.pathname, corps, q);
   if (/^\/portal\/espace\/soumission/.test(u.pathname)) return soumissionsDemo.repondre(methode, u.pathname, corps, q);
   if (methode !== 'GET') return ecrire(methode, u.pathname, corps, q);
   switch (u.pathname) {

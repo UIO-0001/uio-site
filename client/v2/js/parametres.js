@@ -5,7 +5,7 @@ import {
   annoncerCopie,
   el, vider, icone, carte, enteteEcran, squelette, erreurEcran, annoncer, copier, confirmer, heure, quand, boutonOccupe,
 } from './ui.js';
-import { sonsActifs, reglerSons } from './retour.js';
+import { sonsActifs, reglerSons, vibrationsActives, reglerVibrations } from './retour.js';
 import { ordreModifie, retablirOrdre } from './menu.js';
 import { chargerFusion, carteGoogle, NOTIFS_ICI } from './fusion.js';
 import { lire, envoyer } from './api.js';
@@ -399,6 +399,9 @@ function carteApparence() {
   const sons = el('div', { class: 'reg-l' }, interrupteur({
     id: 'pr-sons', titre: 'Activer les sons', coche: sonsActifs(),
     changer: async oui => { reglerSons(oui); return true; },
+  }), interrupteur({
+    id: 'pr-vibrations', titre: 'Vibrations', coche: vibrationsActives(),
+    changer: async oui => { reglerVibrations(oui); return true; },
   }));
   // Ordre de la barre de gauche : seulement s'il a été changé en glissant les onglets (menu.js)
   const ordre = ordreModifie() ? el('div', { class: 'reg-l' }, el('div', { class: 'ligne' },

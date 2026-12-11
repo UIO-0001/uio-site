@@ -11,6 +11,7 @@ import { virementInterac } from './feuilles.js';
 import { bandeauInstallation } from './installer.js';
 import { carteMot, agendaRelie, carteDemarrer } from './fusion.js';
 import { lire } from './api.js';
+import { liensEquipe } from './demenagements.js';
 
 // Une salutation discrète selon l'heure, devant la date
 function salutation() {
@@ -186,7 +187,7 @@ function blocAujourdhui(a, g = null) {
   const agenda = !!g || !!(a.drapeaux && a.drapeaux.agenda);
   const elements = j.elements || [];
   const corps = elements.length
-    ? el('div', { class: 'jour-liste' }, elements.map(e => el('div', { class: 'jour-l' },
+    ? el('div', { class: 'jour-liste' }, elements.map(e => el('div', { class: 'jour-l', dataset: e.source === 'demande' && e.id ? { source: 'demande', id: e.id } : null },
       el('div', { class: 'jour-l__h' + (e.heure ? '' : ' sans') }, e.heure ? heure(e.heure) : 'Toute la journée'),
       el('div', { class: 'jour-l__c' },
         e.id ? el('a', { class: 'jour-l__nom', href: '#client/' + e.id }, e.nom) : el('span', { class: 'jour-l__nom' }, e.nom),
@@ -201,6 +202,7 @@ function blocAujourdhui(a, g = null) {
     const quoi = agenda ? pluriel(dm.nombre, 'rendez-vous', 'rendez-vous') : pluriel(dm.nombre, 'travail prévu', 'travaux prévus');
     c.append(el('div', { class: 'demain' }, `Demain : ${quoi}` + (dm.premier ? `, premier à ${heure(dm.premier)}` : '')));
   }
+  if (!agenda && a.aujourdhui && a.aujourdhui.date) liensEquipe(c, a.aujourdhui.date);
   return c;
 }
 
@@ -219,7 +221,7 @@ function blocEquipe(eq) {
   return el('div', { class: 'eq-jour' },
     el('h3', { class: 'petit-titre' }, 'Équipe du jour'),
     lignes.length ? el('ul', { class: 'eq-liste' }, lignes) : null,
-    nb ? el('a', { class: 'eq-combler', href: '#employes' }, pluriel(nb, 'quart à combler', 'quarts à combler')) : null);
+    nb ? el('a', { class: 'eq-combler', href: '#employes/horaire' }, pluriel(nb, 'quart à combler', 'quarts à combler')) : null);
 }
 
 // ─── Comptes à recevoir ────────────────────────────────────────────────────
