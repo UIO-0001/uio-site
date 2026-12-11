@@ -246,8 +246,8 @@ function carteRelances(p, d) {
     attributs: { inputmode: 'url', autocapitalize: 'none', placeholder: 'https://g.page/r/…' },
   });
   lignes.push(el('div', { class: 'reg-l' }, chercheurAvis(lien), lien,
-    el('p', { class: 'aide-avis' }, 'Ou collez-le vous-même : cherchez votre commerce sur Google, « Demander des avis », puis « Copier le lien ». ',
-      el('a', { href: 'https://business.google.com/', target: '_blank', rel: 'noopener' }, 'Ouvrir Google Business'), '.')));
+    el('p', { class: 'aide-avis' }, 'Ou collez-le vous-même : cherchez votre commerce sur Google, « Demander des avis », puis « Copier le lien ».'),
+    el('a', { class: 'lien', href: 'https://business.google.com/', target: '_blank', rel: 'noopener' }, 'Ouvrir Google Business')));
   lignes.push(champModeleRappel(p));
   return carte('Relances et avis', { id: 'pr-relances' }, lignes);
 }

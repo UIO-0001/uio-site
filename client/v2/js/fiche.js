@@ -127,6 +127,10 @@ function construire(zone, r, { versReponse = false, garder = false, vivant }) {
   if (peut.appeler && c.numero) {
     actions.append(boutonAppeler(c, { classe: 'bt', surAppel: iso => { c.appele_le = iso; appele.hidden = false; vider(appele, icone('tel-sortant'), appeleTexte(iso)); } }));
   }
+  if (!(peut.repondre || peut.texto) && c.numero) {
+    // Sans textos du serveur : le texto part du téléphone du patron (application Messages)
+    actions.append(el('a', { class: 'bt', href: 'sms:' + c.numero }, icone('sms'), 'Texto'));
+  }
   if (peut.repondre || peut.texto) {
     actions.append(el('button', {
       type: 'button', class: 'bt', on: {
@@ -287,7 +291,7 @@ function evenement(e) {
       ic = 'note'; titre = 'Note interne modifiée';
       break;
     case 'paiement_demande':
-      ic = 'argent'; ton = 'so'; titre = `Demande de paiement envoyée · ${argent(e.montant_cents)}`;
+      ic = 'argent'; ton = 'so'; titre = `${e.envoi === 'messages_patron' || e.envoi === 'copie' ? 'Message de paiement préparé' : 'Demande de paiement envoyée'} · ${argent(e.montant_cents)}`;
       detail = [ENVOIS[e.envoi], e.description, e.reference ? `référence ${e.reference}` : ''].filter(Boolean).join(' · ');
       break;
     case 'paiement_attente':
@@ -387,6 +391,7 @@ function cartePaiement(r, recharger) {
   const p = c.paiement;
   const blocs = [];
   const boutons = el('div', { class: 'boutons' });
+  let pied = null;
   const nouvelle = () => demandePaiement({ personne: c, apres: recharger });
   const boutonNoter = () => (peut.noter_paiement
     ? el('button', { type: 'button', class: 'bt', on: { click: () => noterPaiement({ personne: c, apres: recharger }) } }, icone('check'), 'Noter un paiement reçu')
@@ -406,7 +411,8 @@ function cartePaiement(r, recharger) {
   const ouvert = PAYE_OUVERT.has(p.etat);
   const tete = el('div', { class: 'bloc' },
     el('div', { class: 'paie-montant num' }, argent(p.montant_cents)),
-    el('div', { class: 'paie-l' }, pastillePaiement(p.etat), el('span', { class: 'paie-d' }, `${p.envoi === 'aucun' ? 'Noté le' : 'Demandée le'} ${jourMois(p.quand)}`)));
+    el('div', { class: 'paie-l' }, pastillePaiement(p.etat),
+      p.etat === 'paye' && p.envoi === 'aucun' ? null : el('span', { class: 'paie-d' }, `${p.envoi === 'aucun' ? 'Noté le' : 'Demandée le'} ${jourMois(p.quand)}`)));
   if (p.description) tete.append(el('p', { class: 'paie-d' }, p.description));
   if (p.reference && p.envoi !== 'aucun') tete.append(el('p', { class: 'paie-d' }, 'Référence ', el('b', null, p.reference)));
   if (p.etat === 'paye') tete.append(el('p', { class: 'paie-d' }, `Payé le ${jourMois(p.paye_le || p.quand)} · ${MOYENS[p.moyen] || 'autre'}`));
@@ -465,11 +471,11 @@ function cartePaiement(r, recharger) {
     boutons.append(el('button', {
       type: 'button', class: 'bt t', dataset: { garde: 'paye' }, on: { click: () => marquerPaye({ dp: p, nom: c.nom, apres: recharger }) },
     }, icone('check'), 'Marquer comme payé'));
-    boutons.append(el('button', {
+    pied = el('div', { class: 'paie-pied' }, el('button', {
       type: 'button', class: 'bt q danger', on: {
         click: async e => {
           const b = e.currentTarget;
-          const oui = await confirmer({ titre: 'Annuler la demande de paiement', texte: `${argent(p.montant_cents)} · ${c.nom}`, oui: 'Annuler la demande', non: 'Garder la demande', danger: true });
+          const oui = await confirmer({ titre: 'Annuler la demande', texte: `La demande de ${argent(p.montant_cents)} ne sera plus due.`, oui: 'Annuler la demande', non: 'Garder', danger: true });
           if (!oui) return;
           boutonOccupe(b, true);
           try { await envoyer('/portal/espace/paiement/annuler', { id: p.id, cle: hex(8) }); invalider(); annoncer('Demande annulée.'); recharger(); } catch (x) { annoncer(x.message, { erreur: true }); boutonOccupe(b, false); }
@@ -478,13 +484,13 @@ function cartePaiement(r, recharger) {
     }, 'Annuler la demande'));
   } else if (p.etat === 'paye') {
     if (peut.demander_paiement) {
-      boutons.append(el('button', { type: 'button', class: 'bt p', dataset: { garde: 'dp' }, on: { click: nouvelle } }, icone('argent'), 'Envoyer une demande de paiement'));
+      boutons.append(el('button', { type: 'button', class: 'bt', dataset: { garde: 'dp' }, on: { click: nouvelle } }, icone('argent'), 'Nouvelle demande'));
     }
     const noter = boutonNoter();
     if (noter) boutons.append(noter);
     if (peut.avis) {
-      boutons.append(el('button', {
-        type: 'button', class: 'bt t', on: {
+      boutons.prepend(el('button', {
+        type: 'button', class: 'bt p', on: {
           click: async e => {
             const b = e.currentTarget;
             boutonOccupe(b, true);
@@ -493,7 +499,7 @@ function cartePaiement(r, recharger) {
         },
       }, icone('etoile'), 'Demander un avis Google'));
     } else if (!d.textos && d.avis && (c.numero || c.courriel)) {
-      boutons.append(el('button', { type: 'button', class: 'bt t', on: { click: () => avisManuel({ client: c }) } }, icone('etoile'), 'Demander un avis Google'));
+      boutons.prepend(el('button', { type: 'button', class: 'bt p', on: { click: () => avisManuel({ client: c }) } }, icone('etoile'), 'Demander un avis Google'));
     }
     if (['comptant', 'cheque', 'autre', 'interac'].includes(p.moyen)) {
       boutons.append(el('button', {
@@ -509,7 +515,7 @@ function cartePaiement(r, recharger) {
       }, 'Marquer comme impayé'));
     }
   }
-  if (boutons.children.length) blocs.push(el('div', { class: 'bloc' }, boutons));
+  if (boutons.children.length || pied) blocs.push(el('div', { class: 'bloc' }, boutons.children.length ? boutons : null, pied));
   return carte('Paiement', { id: 'f-paiement' }, blocs);
 }
 
