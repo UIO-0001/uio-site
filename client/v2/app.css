@@ -646,21 +646,12 @@ table.tab { width: 100%; border-collapse: collapse; }
 .dl dd.fort { font-weight: 650; color: var(--encre); }
 @media (max-width: 379.98px) { .dl-ic dd { padding-left: 42px; } }
 
-/* Trajet : petite carte Google Maps, temps de route, itinéraire */
+/* Trajet : la vraie carte Google Maps (Maps Embed), le temps de route, l'itinéraire */
 .f-trajet { margin: 8px 16px 14px; }
-.f-carte { position: relative; height: 200px; border-radius: 12px; overflow: hidden; border: 1px solid var(--trait); background: var(--surf-2); }
-.f-carte iframe { display: block; width: 100%; height: 100%; border: 0; }
-.f-carte-svg { display: block; width: 100%; height: 100%; }
-.f-carte-svg .fond { fill: #EDF0F3; }
-.f-carte-svg .eau { fill: none; stroke: #C4DDF5; stroke-width: 22; }
-.f-carte-svg .rue { fill: none; stroke: #FFFFFF; stroke-width: 9; }
-.f-carte-svg .rue.p { stroke-width: 4.5; }
-.f-carte-svg .route-ombre { fill: none; stroke: #0850A8; stroke-width: 11; stroke-linecap: round; opacity: .22; }
-.f-carte-svg .route { fill: none; stroke: #0A7AFF; stroke-width: 6.5; stroke-linecap: round; stroke-linejoin: round; }
-.f-carte-svg .pt-depart { fill: #0A7AFF; stroke: #FFFFFF; stroke-width: 4; }
-.f-carte-svg .pt-arrivee { fill: #28B54C; stroke: #FFFFFF; stroke-width: 2.5; }
-.f-carte-svg .pt-trou { fill: #FFFFFF; }
-.f-carte-note { position: absolute; left: 10px; bottom: 10px; padding: 3px 9px; border-radius: 999px; font-size: 12px; font-weight: 600; color: var(--t2); background: color-mix(in srgb, var(--surf) 86%, transparent); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
+.f-carte { position: relative; height: 240px; border-radius: 14px; overflow: hidden; border: 1px solid var(--trait); background: var(--surf-2); box-shadow: 0 1px 3px rgba(15, 23, 42, .07); isolation: isolate; }
+.f-carte iframe { position: relative; z-index: 1; display: block; width: 100%; height: 100%; border: 0; border-radius: 13px; }
+.f-carte-charge { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; font-size: 13.5px; font-weight: 600; color: var(--t3); }
+.f-carte-charge svg.i { width: 26px; height: 26px; color: var(--ton-bleu); opacity: .75; }
 .f-trajet-l { display: flex; align-items: center; gap: 12px; margin-top: 12px; }
 .f-trajet-ic { flex: none; display: inline-grid; place-items: center; width: 36px; height: 36px; border-radius: 10px; color: #FFFFFF; background: linear-gradient(180deg, #2E8CFF, #0A6CE8); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .28); }
 .f-trajet-ic svg.i { width: 20px; height: 20px; }
@@ -668,17 +659,8 @@ table.tab { width: 100%; border-collapse: collapse; }
 .f-trajet-t b { font-size: 16px; font-weight: 650; color: var(--encre); }
 .f-trajet-t small { font-size: 13.5px; color: var(--t2); }
 .f-trajet-l .bt { flex: none; }
-@media (min-width: 1024px) { .f-trajet { margin: 10px 18px 16px; } .f-carte { height: 240px; } }
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="clair"]) .f-carte-svg .fond { fill: #1F252C; }
-  :root:not([data-theme="clair"]) .f-carte-svg .eau { stroke: #1D3A57; }
-  :root:not([data-theme="clair"]) .f-carte-svg .rue { stroke: #2E363F; }
-  :root:not([data-theme="clair"]) .f-carte-svg .pt-depart, :root:not([data-theme="clair"]) .f-carte-svg .pt-arrivee { stroke: #1F252C; }
-}
-:root[data-theme="sombre"] .f-carte-svg .fond { fill: #1F252C; }
-:root[data-theme="sombre"] .f-carte-svg .eau { stroke: #1D3A57; }
-:root[data-theme="sombre"] .f-carte-svg .rue { stroke: #2E363F; }
-:root[data-theme="sombre"] .f-carte-svg .pt-depart, :root[data-theme="sombre"] .f-carte-svg .pt-arrivee { stroke: #1F252C; }
+@media (max-width: 599.98px) { .f-trajet-bt { width: 44px; padding: 0; } }       /* au téléphone : le bouton rond, sans texte */
+@media (min-width: 1024px) { .f-trajet { margin: 10px 18px 16px; } .f-carte { height: 300px; } }
 
 .message { margin: 14px 16px 16px; padding: 12px 14px; background: var(--surf-2); border: 1px solid var(--trait); border-radius: 8px; font-size: 15px; white-space: pre-line; }
 .message small { display: block; font-size: 13px; color: var(--t2); font-weight: 600; margin-bottom: 4px; }

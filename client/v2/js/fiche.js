@@ -262,46 +262,29 @@ function blocTrajet(client) {
   lire('/portal/espace/trajet?id=' + encodeURIComponent(client.id)).then(r => {
     const t = r && r.trajet;
     if (!t || !t.depart || !t.arrivee) return;
+    // La vraie carte Google (Maps Embed, aussi dans la démo) : le trajet en voiture, qu'on peut déplacer et agrandir ;
+    // derrière elle, le temps qu'elle charge, un fond calme et « Chargement de la carte… ». Sans clé : pas de carte.
     const carteEl = t.carte
-      ? el('div', { class: 'f-carte' }, el('iframe', {
-        src: t.carte, title: `Carte du trajet, de ${t.depart} à ${t.arrivee}`, loading: 'lazy',
-        referrerpolicy: 'strict-origin-when-cross-origin', allowfullscreen: true,
-      }))
-      : r.apercu ? el('div', { class: 'f-carte apercu' }, carteApercu(), el('span', { class: 'f-carte-note' }, 'Aperçu de la carte')) : null;
-    const [titre, sous] = t.minutes ? [`${dureeRoute(t.minutes)} de route`, `${kmRoute(t.km)} en voiture, selon Google Maps`]
+      ? el('div', { class: 'f-carte' },
+        el('span', { class: 'f-carte-charge', 'aria-hidden': 'true' }, icone('itineraire'), 'Chargement de la carte…'),
+        el('iframe', {
+          src: t.carte, title: `Carte Google du trajet, de ${t.depart} à ${t.arrivee}`, loading: 'lazy',
+          referrerpolicy: 'strict-origin-when-cross-origin', allowfullscreen: true,
+        }))
+      : null;
+    // Le temps de Google sans circulation (la carte, elle, montre celui du moment) ; la carte porte déjà le logo de Google
+    const [titre, sous] = t.minutes ? [`${dureeRoute(t.minutes)} de route`, `${kmRoute(t.km)}, sans circulation${t.carte ? '' : ', selon Google Maps'}`]
       : t.introuvable ? ['Trajet', 'Google Maps ne trouve pas une des adresses.']
         : ['Voir le trajet', 'Dans Google Maps'];
     vider(zone, carteEl,
       el('div', { class: 'f-trajet-l' },
         el('span', { class: 'f-trajet-ic', 'aria-hidden': 'true' }, icone('trajet')),
         el('div', { class: 'f-trajet-t' }, el('b', { class: t.minutes ? 'num' : null }, titre), el('small', null, sous)),
-        el('a', { class: 'bt', href: t.lien, target: '_blank', rel: 'noopener noreferrer' }, icone('itineraire'), 'Itinéraire')));
+        el('a', { class: 'bt f-trajet-bt', href: t.lien, target: '_blank', rel: 'noopener noreferrer', 'aria-label': 'Itinéraire dans Google Maps', title: 'Itinéraire dans Google Maps' },
+          icone('itineraire'), el('span', { class: 'tel-cache' }, 'Itinéraire'))));
     zone.hidden = false;
   }).catch(() => { /* le trajet est un plus : sans lui, la demande reste la même */ });
   return zone;
-}
-
-// Démonstration : une carte dessinée (quelques rues, le trajet en bleu, le départ et l'arrivée)
-const SVGNS = 'http://www.w3.org/2000/svg';
-function svg(tag, attrs, ...enfants) {
-  const n = document.createElementNS(SVGNS, tag);
-  for (const [k, v] of Object.entries(attrs || {})) n.setAttribute(k, String(v));
-  n.append(...enfants);
-  return n;
-}
-function carteApercu() {
-  const route = 'M156 64 C196 66 206 106 254 112 S334 86 372 106 S426 158 450 150';   // dans la partie toujours visible
-  return svg('svg', { viewBox: '0 0 600 220', preserveAspectRatio: 'xMidYMid slice', class: 'f-carte-svg', 'aria-hidden': 'true', focusable: 'false' },
-    svg('rect', { width: 600, height: 220, class: 'fond' }),
-    svg('path', { d: 'M-10 188 C110 170 200 206 320 186 S500 150 610 170', class: 'eau' }),
-    svg('path', { d: 'M0 34 L600 22 M0 92 L600 80 M0 140 L600 132 M60 0 L48 220 M180 0 L172 220 M300 0 L292 220 M420 0 L416 220 M540 0 L532 220', class: 'rue' }),
-    svg('path', { d: 'M0 64 L600 52 M0 116 L600 106 M120 0 L110 220 M240 0 L232 220 M360 0 L354 220 M480 0 L474 220', class: 'rue p' }),
-    svg('path', { d: route, class: 'route-ombre' }),
-    svg('path', { d: route, class: 'route' }),
-    svg('circle', { cx: 156, cy: 64, r: 9, class: 'pt-depart' }),
-    svg('g', { transform: 'translate(450 150)' },
-      svg('path', { d: 'M0 0 C-11 -13 -13 -19 -13 -24 A13 13 0 0 1 13 -24 C13 -19 11 -13 0 0 Z', class: 'pt-arrivee' }),
-      svg('circle', { cx: 0, cy: -24, r: 4.5, class: 'pt-trou' })));
 }
 
 // ─── Historique (le plus récent en haut) et zone de réponse ────────────────

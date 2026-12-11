@@ -4,6 +4,7 @@
 // à partir des mêmes événements, avec les règles du contrat (§4) : ils concordent d'un écran à l'autre.
 // Personnes, numéros (555-01xx) et courriels (@exemple.ca) inventés. Heure fictive : lundi 7 décembre 2026.
 import { texteDemande, lienSms, lienCourriel } from './textes.js';
+import { BACKEND } from './api.js';
 import * as employesDemo from './demo-employes.js';
 import * as soumissionsDemo from './demo-soumissions.js';
 
@@ -100,6 +101,30 @@ function paiement(p, quand, cents, { description = '', envoi = 'messages_patron'
   if (paye) p.ev.push({ sorte: 'paiement_recu', quand: paye, id: dp.id, montant_cents: cents, moyen, par });
   D.dp.push(dp);
   return dp;
+}
+
+// La carte de la fiche : la même carte Google qu'un vrai compte. La démo n'a pas de session ; le serveur ne lui
+// donne que l'adresse de l'iframe (GET /carte/demo, jamais de durée). Serveur muet ou sans clé : pas de carte.
+const cartesDemo = new Map();
+function demanderDemo(chemin, delai) {
+  const ctrl = new AbortController();
+  const arret = setTimeout(() => ctrl.abort(), delai);
+  return fetch(BACKEND + chemin, { signal: ctrl.signal, credentials: 'omit', referrerPolicy: 'no-referrer', mode: 'cors', cache: 'no-store' })
+    .then(r => (r.ok ? r.json() : {})).catch(() => ({})).finally(() => clearTimeout(arret));
+}
+// Les vrais temps de route des trajets de la démo (les mêmes que la carte Google), une fois au démarrage
+let trajetsPrets = Promise.resolve();
+function trajetsGoogle() {
+  trajetsPrets = demanderDemo('/carte/demo/trajets', 12000).then(j => employesDemo.retenirTrajetsGoogle(j && j.trajets));
+}
+function carteDemo(depart, arrivee) {
+  const cle = depart + '|' + arrivee;
+  if (!cartesDemo.has(cle)) {
+    cartesDemo.set(cle, demanderDemo(`/carte/demo?depart=${encodeURIComponent(depart)}&arrivee=${encodeURIComponent(arrivee)}`, 8000)
+      .then(j => (j && typeof j.carte === 'string' && j.carte.startsWith('https://www.google.com/maps/embed/') ? j.carte : ''))
+      .then(carte => { if (!carte) cartesDemo.delete(cle); return carte; }));
+  }
+  return cartesDemo.get(cle);
 }
 
 // ─── Déménagements Exemple (sans agent) ───────────────────────────────────
@@ -339,6 +364,7 @@ export function initialiser(mode) {
     },
   };
   if (agent) plombier(); else demenageur();
+  if (!agent) trajetsGoogle();
   soumissionsDemo.initialiser({ personnes: () => D.personnes, maintenant, iso, nouvelId, parametres: () => D.parametres, commerce: () => D.commerce, t });
 }
 
@@ -1220,7 +1246,7 @@ export function repondre(methode, adresse, corps) {
       const voulue = q.get('demande');
       return { conversations: voulue ? convs.filter(c => c.id === voulue) : convs.slice(0, 50) };
     }
-    case '/portal/espace/trajets': return employesDemo.trajetsSemaine(q.get('semaine'));
+    case '/portal/espace/trajets': return trajetsPrets.then(() => employesDemo.trajetsSemaine(q.get('semaine')));
     case '/portal/espace/trajet': {
       const p = parId(q.get('id'));
       if (!p) return erreur(404, 'Ce client est introuvable.', 'introuvable');
@@ -1229,7 +1255,8 @@ export function repondre(methode, adresse, corps) {
       const depart = v('Départ') || p.adresse || '', arrivee = v('Arrivée');
       if (!depart || !arrivee) return { disponible: true, trajet: null };
       const lien = `https://www.google.com/maps/dir/?api=1&origin=${encodeURIComponent(depart)}&destination=${encodeURIComponent(arrivee)}&travelmode=driving`;
-      return { disponible: true, apercu: true, trajet: { depart, arrivee, lien, carte: '', ...(employesDemo.trajetExemple(depart, arrivee) || {}) } };
+      return Promise.all([carteDemo(employesDemo.lieuCarte(depart), employesDemo.lieuCarte(arrivee)), trajetsPrets])
+        .then(([carte]) => ({ disponible: true, trajet: { depart, arrivee, lien, carte, ...(employesDemo.trajetExemple(depart, arrivee) || {}) } }));
     }
     case '/portal/espace/clients': return clients(q);
     case '/portal/espace/client': {
