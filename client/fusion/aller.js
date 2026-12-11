@@ -1,12 +1,5 @@
-// L'ancienne adresse de la version fusion : tout est maintenant à /client/. On garde la requête
-// (?code=…&state=… : Google ramène le patron ici après « Connecter mon agenda ») et le #.
-// Une connexion partie de la v2 (/client/v2/) y retourne : la v2 note l'état (state) de sa demande avant d'aller
-// chez Google, et seul ce même état, revenu dans l'heure, mène à la v2. Jamais une autre adresse.
-var cible = '/client/';
-try {
-  var etat = new URLSearchParams(location.search).get('state');
-  var note = JSON.parse(localStorage.getItem('uio-retour-google') || 'null');
-  if (etat && note && note.app === 'v2' && note.state === etat && Date.now() - note.t < 3600000) cible = '/client/v2/';
-  if (etat) localStorage.removeItem('uio-retour-google');
-} catch (e) { /* stockage illisible : /client/, qui finit aussi la connexion */ }
-location.replace(cible + location.search + location.hash);
+// L'ancienne adresse de la version fusion. Google y ramène le patron après « Connecter mon agenda » (adresse de
+// retour inscrite chez Google : https://agenceuio.ca/client/fusion/). Depuis le 11 déc., l'espace client est le
+// CRM v2 : on y va tout droit, en gardant ?code=…&state=… (la v2 finit la connexion) et le #.
+try { localStorage.removeItem('uio-retour-google'); } catch (e) { /* stockage illisible : rien à effacer */ }
+location.replace('/client/v2/' + location.search + location.hash);
