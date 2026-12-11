@@ -15,6 +15,7 @@ import { boutonPaiementBloque, boutonRendezVous } from './fusion.js';
 import { demandePaiement, marquerPaye, noterPaiement, virementInterac, modifierStatut, relanceManuelle, avisManuel, modifierCoordonnees } from './feuilles.js';
 import { ouvrirConversation } from './chatbot.js';
 import { carteSoumissions, evenementSoumission } from './soumission.js';
+import { ligneEquipeFiche } from './demenagements.js';
 
 const TEXTE_MAX = 600;
 
@@ -198,6 +199,7 @@ function construire(zone, r, { versReponse = false, garder = false, vivant }) {
 
 // ─── Demande (la plus récente : formulaire, assistant, ajout, ou appel) ────
 function carteDemande(r) {
+  const client = r.client;
   const fil = r.fil || [];
   let derniere = null;
   for (let i = fil.length - 1; i >= 0; i -= 1) {
@@ -220,7 +222,9 @@ function carteDemande(r) {
   const message = derniere.sorte === 'demande'
     ? (derniere.resume ? el('div', { class: 'message' }, el('small', null, 'Message du client'), derniere.resume) : null)
     : (derniere.resume ? el('div', { class: 'message' }, el('small', null, 'Résumé de l’appel'), derniere.resume) : null);
-  return carte('Demande', { id: 'f-demande' }, dl, message);
+  const c = carte('Demande', { id: 'f-demande' }, dl, message);
+  if (derniere.sorte === 'demande' && client) ligneEquipeFiche(c, client, derniere.details);
+  return c;
 }
 
 // ─── Historique (le plus récent en haut) et zone de réponse ────────────────

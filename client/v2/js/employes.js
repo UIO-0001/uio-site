@@ -12,8 +12,17 @@ import {
 } from './ui.js';
 import { lire, envoyer } from './api.js';
 import { plusJours, lundiDe, isoJour } from './demo-employes.js';
+import { onglet as ongletDemenagements } from './demenagements.js';
 
-const VUES = [['horaire', 'Horaire'], ['equipe', 'Équipe'], ['conges', 'Congés'], ['paie', 'Paie']];
+// « Déménagements » (ou « Travaux » : le serveur dit lequel) est le premier onglet : on assigne une équipe à un déménagement.
+const VUES = [['demenagements', 'Déménagements'], ['horaire', 'Horaire'], ['equipe', 'Équipe'], ['conges', 'Congés'], ['paie', 'Paie']];
+let libelleDemenagements = 'Déménagements';
+export function libelleOnglet(l) {
+  if (!l) return;
+  libelleDemenagements = l;
+  const b = document.querySelector('.vues button[data-k="demenagements"]');
+  if (b) b.textContent = l;
+}
 const JOURS = ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dimanche'];
 const JOURS_C = ['lun.', 'mar.', 'mer.', 'jeu.', 'ven.', 'sam.', 'dim.'];
 const MOIS_C = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juill.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
@@ -102,17 +111,17 @@ let etatTextos = false;           // le commerce a des textos (numéro Twilio) :
 
 // ─── Écran ─────────────────────────────────────────────────────────────────
 export async function afficher(zone, args, vivant) {
-  const vue = VUES.some(([k]) => k === args[0]) ? args[0] : 'horaire';
+  const vue = VUES.some(([k]) => k === args[0]) ? args[0] : 'demenagements';
   const semaine = /^\d{4}-\d{2}-\d{2}$/.test(args[1] || '') ? lundiDe(args[1]) : lundiDe(aujourdHui());
   const vues = el('div', { class: 'puces vues', role: 'group', 'aria-label': 'Vue' },
     VUES.map(([k, t]) => el('button', {
       type: 'button', 'aria-pressed': String(k === vue), dataset: { k },
-      on: { click: () => { location.hash = '#employes/' + k + (k === 'horaire' && args[1] ? '/' + args[1] : ''); } },
-    }, t)));
+      on: { click: () => { location.hash = '#employes/' + k + ((k === 'horaire' || k === 'demenagements') && args[1] ? '/' + args[1] : ''); } },
+    }, k === 'demenagements' ? libelleDemenagements : t)));
   const contenu = el('div', { class: 'em-zone' }, squelette(5));
   vider(zone, enteteEcran('Employés'), vues, contenu);
   if (congesATraiter) compterConges(congesATraiter);
-  await ({ horaire, equipe, conges, paie })[vue](contenu, semaine, vivant);
+  await ({ demenagements: ongletDemenagements, horaire, equipe, conges, paie })[vue](contenu, semaine, vivant);
 }
 
 export const rafraichir = afficher;
@@ -319,7 +328,7 @@ async function copierSemaine(L, charger) {
   } catch (e) { annoncer(e.message, { erreur: true }); }
 }
 
-const CANAUX = { notification: 'Avisé par notification', courriel: 'Avisé par courriel', texto_commerce: 'Avisé par texto' };
+export const CANAUX = { notification: 'Avisé par notification', courriel: 'Avisé par courriel', texto_commerce: 'Avisé par texto' };
 
 // Les avertissements des brouillons à publier, regroupés (jamais bloquants)
 function avertissementsPublication(s) {
@@ -371,7 +380,7 @@ async function publier(s, charger) {
 
 // Après un geste qui prévient des employés : « Avisé par … » pour ceux qui ont été joints, le message à envoyer
 // (Messages, copie) seulement pour les autres.
-function feuilleEnvois(envois, { titre = 'Prévenir les employés', sous = '' } = {}) {
+export function feuilleEnvois(envois, { titre = 'Prévenir les employés', sous = '' } = {}) {
   const aMain = envois.filter(x => !CANAUX[x.envoi]);
   ouvrirFeuille({
     titre: aMain.length === 1 && envois.length === 1 ? `Prévenir ${prenom(aMain[0].nom)}` : titre,

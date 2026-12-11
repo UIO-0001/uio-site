@@ -1077,6 +1077,8 @@ dialog.feuille[open] { animation: monte .22s cubic-bezier(.16, 1, .3, 1); }
    Une grille de la semaine, employés × jours. Un quart est un bloc neutre : bordure pointillée = pas
    encore publié, crochet vert = confirmé par l'employé. Congé hachuré, journée non disponible en gris. */
 .vues { margin-bottom: 16px; }
+/* Cinq vues : elles passent à la ligne plutôt que de défiler de côté (320 px) */
+@media (max-width: 1023.98px) { .vues { flex-wrap: wrap; overflow-x: visible; } }
 .em-zone { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
 .em-barre { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
 .em-sem { display: flex; align-items: center; gap: 2px; }
@@ -1286,6 +1288,74 @@ button.em-etiq:hover { text-decoration: underline; text-underline-offset: 2px; }
 .em-lien span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .em-acces-t { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .em-acces-t b { font-size: 15px; }
+
+/* ═══ Déménagements (demenagements.js) ══════════════════════════════════
+   L'équipe se règle par déménagement : une carte par client et par date, l'équipe en pastilles de prénoms
+   (pointillé = pas encore envoyé, crochet vert = confirmé). Couleur seulement pour les états. */
+.dm-jours { display: flex; flex-direction: column; gap: 18px; }
+.dm-jour { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.dm-jour-t { font-size: 15px; font-weight: 700; color: var(--t2); padding: 0 2px; }
+.dm-jour-t.auj { color: var(--encre); }
+.dm-liste { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
+@media (min-width: 700px) { .dm-liste { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (min-width: 1280px) { .dm-liste { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.dm-carte { display: flex; flex-direction: column; gap: 10px; padding: 14px 16px; background: var(--surf); border: 1px solid var(--trait); border-radius: 12px; min-width: 0; }
+.dm-haut { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.dm-heure { font-size: 15px; font-weight: 700; color: var(--encre); }
+.dm-heure.a-fixer { color: var(--t3); font-weight: 600; }
+.dm-corps { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.dm-nom { font-size: 17px; font-weight: 650; color: var(--encre); text-decoration: none; overflow-wrap: anywhere; }
+.dm-nom:hover { text-decoration: underline; text-underline-offset: 2px; }
+.dm-service, .dm-trajet { font-size: 14px; color: var(--t2); overflow-wrap: anywhere; }
+.dm-equipe { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.dm-pastilles { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.dm-eq { display: inline-flex; align-items: center; gap: 4px; padding: 3px 10px; border-radius: 999px; font-size: 14px; font-weight: 600; background: var(--surf-2); border: 1px solid var(--trait2); color: var(--encre); }
+.dm-eq.brouillon { background: transparent; border-style: dashed; border-color: var(--t4); color: var(--t2); }
+.dm-eq.confirme { border-color: color-mix(in srgb, var(--ok) 35%, transparent); }
+.dm-eq .em-ok svg.i { width: 13px; height: 13px; }
+.dm-combler { font-size: 14px; font-weight: 600; color: var(--att); }
+.dm-bas { display: flex; margin-top: auto; }
+.dm-bas .bt { width: 100%; }
+.dm-carte.passe .dm-heure { color: var(--t2); }
+
+/* Feuille « Équipe du déménagement » */
+.dm-info { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 14px; margin: 0 0 14px; font-size: 15px; }
+.dm-info dt { color: var(--t2); }
+.dm-info dd { margin: 0; font-weight: 500; overflow-wrap: anywhere; }
+.dm-heures { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-bottom: 16px; }
+.dm-sect { display: flex; flex-direction: column; gap: 8px; margin-bottom: 14px; }
+.dm-t { font-size: 15px; font-weight: 700; }
+.dm-compte { margin: 0; font-size: 14px; font-weight: 600; color: var(--t2); }
+.dm-emp { display: flex; flex-direction: column; border: 1px solid var(--trait); border-radius: 10px; overflow: hidden; }
+.dm-emp .vide { padding: 14px; margin: 0; }
+.dm-ligne { border-top: 1px solid var(--trait); }
+.dm-ligne:first-child { border-top: 0; }
+.dm-l1 { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.dm-choix { flex: 1; display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 6px 12px; min-width: 0; cursor: pointer; }
+.dm-choix input { flex: none; width: 22px; height: 22px; accent-color: var(--action); }
+.dm-choix .tx { display: flex; flex-direction: column; min-width: 0; }
+.dm-choix b { font-size: 16px; font-weight: 600; }
+.dm-etat { font-size: 13.5px; color: var(--t2); }
+.dm-etat.place, .dm-etat.conge { color: var(--t3); }
+.dm-etat.dispos { color: var(--att); }
+.dm-ligne.bloque .dm-choix { cursor: default; opacity: .7; }
+.dm-ajuster { min-height: 44px; margin-right: 6px; flex: none; }
+.dm-aj { display: grid; grid-template-columns: auto minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 8px; padding: 0 12px 12px 46px; font-size: 14px; color: var(--t2); }
+.dm-aj[hidden] { display: none; }
+.dm-aj .entree { min-height: 44px; padding: 0 8px; }
+.dm-places { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 12px; margin-bottom: 14px; border: 1px solid var(--trait); border-radius: 10px; }
+.dm-places small { display: block; color: var(--t2); font-size: 13.5px; }
+.dm-pas { display: flex; align-items: center; gap: 4px; flex: none; }
+.dm-pas .bt { min-width: 44px; padding: 0; font-size: 22px; line-height: 1; }
+.dm-places-n { min-width: 28px; text-align: center; font-size: 18px; }
+@media (max-width: 340px) { .dm-aj { grid-template-columns: auto minmax(0, 1fr); padding-left: 12px; } }
+
+/* Fiche du client et tableau de bord */
+.dm-fiche { display: flex; align-items: center; justify-content: space-between; gap: 10px 14px; flex-wrap: wrap; padding: 12px 16px; border-top: 1px solid var(--trait); }
+.dm-fiche-t { display: flex; flex-wrap: wrap; gap: 4px 8px; font-size: 15px; font-weight: 500; min-width: 0; }
+.dm-fiche-l { color: var(--t2); }
+.dm-lien { align-self: flex-start; display: inline-flex; align-items: center; min-height: 44px; margin: 0 0 -8px; padding: 0; border: 0; background: none; font: inherit; font-size: 14px; font-weight: 600; color: var(--lien); cursor: pointer; }
+.dm-lien:hover { text-decoration: underline; text-underline-offset: 2px; }
 
 /* ═══ Retour d'action (retour.js) ═══════════════════════════════════════
    Réussite : l'annonce porte un crochet et le bouton touché dit ce qui est fait pendant un instant, sans
