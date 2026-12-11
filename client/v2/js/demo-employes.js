@@ -596,7 +596,7 @@ export function repondreEmploye(methode, chemin, corps) {
     };
   }
   if (chemin === '/portal/employe/notifications') {
-    return { actif: !!e.notif, cle: 'demo', appareils: e.notif ? [{ id: 'ap_demo', nom: 'Cet appareil', cree_le: quandIso() }] : [], max: 3, courriel: !!e.courriel };
+    return { actif: !!e.notif, cle: 'demo', appareils: e.notif ? ['demo-cet-appareil'] : [], max: 3, courriel: !!e.courriel };
   }
   if (chemin === '/portal/employe/notifications/activer') { e.notif = true; return { ok: true, actif: true }; }
   if (chemin === '/portal/employe/notifications/desactiver') { e.notif = false; return { ok: true, actif: false }; }

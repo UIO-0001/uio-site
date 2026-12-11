@@ -34,3 +34,36 @@ self.addEventListener('fetch', e => {
     }
   })());
 });
+
+// Notifications de l'employé (horaire publié, quart modifié ou annulé, congé, rappel la veille).
+// Le contenu vient du serveur (employes_avis.py) ; le lien ne mène qu'à un écran de l'app.
+const ICONE = new URL('../../../assets/app/icone-192.png', self.location).pathname;
+const BADGE = new URL('../../../assets/app/badge-96.png', self.location).pathname;
+const LIEN_RE = /^#(horaire|dispos|conges|compte)$/;
+const lienDe = t => (typeof t === 'string' && LIEN_RE.test(t) ? t : '#horaire');
+
+self.addEventListener('push', e => {
+  let avis = {};
+  try { avis = (e.data && e.data.json()) || {}; } catch (err) { avis = {}; }
+  e.waitUntil(self.registration.showNotification(String(avis.titre || 'Mon horaire').slice(0, 90), {
+    body: String(avis.corps || '').slice(0, 300), tag: String(avis.tag || 'horaire').slice(0, 60),
+    icon: ICONE, badge: BADGE, timestamp: Number(avis.quand) || Date.now(),
+    data: { lien: lienDe(avis.url) },
+  }));
+});
+
+// Touchée : l'app déjà ouverte va au bon écran ; sinon, elle s'ouvre dessus.
+self.addEventListener('notificationclick', e => {
+  e.notification.close();
+  const lien = lienDe((e.notification.data || {}).lien);
+  e.waitUntil((async () => {
+    const fenetres = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+    const ouverte = fenetres.find(f => new URL(f.url).pathname.startsWith(BASE));
+    if (ouverte) {
+      try { await ouverte.focus(); } catch (err) { /* le navigateur garde la main */ }
+      ouverte.postMessage({ type: 'uio-aller', lien });
+      return;
+    }
+    if (self.clients.openWindow) await self.clients.openWindow(BASE + lien);
+  })());
+});
