@@ -2226,7 +2226,7 @@ dialog.feuille::backdrop { -webkit-backdrop-filter: blur(6px) saturate(120%); ba
    et Paramètres › Apparence › « Aurore en fond » l'enlève (classe « sans-aurore », posée par theme.js). */
 body { isolation: isolate; }   /* l'aurore (z-index -1) passe sous le contenu, mais par-dessus le fond de la page */
 .aurore-fond {
-  --af: .85;   /* intensité : .6 très discrète, .85 discrète, 1.15 plus visible */
+  --af: 1.15;   /* intensité : .6 très discrète, .85 discrète, 1.15 plus visible (choisie par Yacine, 11 déc.) */
   --fo: 255, 138, 61; --fp: 255, 183, 125; --fb: 58, 134, 255; --fc: 127, 178, 255;
   --fa: calc(.3 * var(--af)); --fr: calc(.5 * var(--af)); --fl: calc(.2 * var(--af));
   position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; contain: strict;
@@ -2290,6 +2290,14 @@ body { isolation: isolate; }   /* l'aurore (z-index -1) passe sous le contenu, m
 :root[data-theme="sombre"] .aurore-fond i:nth-child(2) { --c1: var(--fc); --c2: var(--fp); }
 :root[data-theme="sombre"] .aurore-fond u { background: linear-gradient(90deg, rgb(var(--fc)) 0%, rgb(var(--fb)) 26%, rgb(var(--fc)) 46%, rgb(255, 208, 170) 60%, rgb(var(--fc)) 74%, rgb(var(--fb)) 100%); }
 :root[data-theme="sombre"] .aurore-fond b { display: none; }
+/* Le titre de l'écran reste net par-dessus la lumière : un halo de la couleur du fond derrière les lettres */
+html:not(.sans-aurore) #app .entete > h1, html:not(.sans-aurore) #app .entete > .sous { text-shadow: 0 0 2px rgba(247, 248, 250, .95), 0 0 12px rgba(247, 248, 250, .9); }
+@media (prefers-color-scheme: dark) {
+  html:not(.sans-aurore):not([data-theme="clair"]) #app .entete > h1, html:not(.sans-aurore):not([data-theme="clair"]) #app .entete > .sous { text-shadow: 0 0 3px rgba(10, 12, 15, .95), 0 0 10px rgba(10, 12, 15, .9), 0 0 22px rgba(10, 12, 15, .7); }
+  html:not(.sans-aurore):not([data-theme="clair"]) #app .entete > .sous { color: #C8CDD4; text-shadow: 0 0 3px rgb(10, 12, 15), 0 0 6px rgba(10, 12, 15, .95), 0 0 14px rgba(10, 12, 15, .85), 0 0 24px rgba(10, 12, 15, .6); }   /* un gris plus clair : le fond derrière est plus lumineux */
+}
+html[data-theme="sombre"]:not(.sans-aurore) #app .entete > h1, html[data-theme="sombre"]:not(.sans-aurore) #app .entete > .sous { text-shadow: 0 0 3px rgba(10, 12, 15, .95), 0 0 10px rgba(10, 12, 15, .9), 0 0 22px rgba(10, 12, 15, .7); }
+html[data-theme="sombre"]:not(.sans-aurore) #app .entete > .sous { color: #C8CDD4; text-shadow: 0 0 3px rgb(10, 12, 15), 0 0 6px rgba(10, 12, 15, .95), 0 0 14px rgba(10, 12, 15, .85), 0 0 24px rgba(10, 12, 15, .6); }
 @media (prefers-reduced-motion: reduce) { .aurore-fond i, .aurore-fond u, .aurore-fond b { animation: none; will-change: auto; } }
 @media (prefers-reduced-transparency: reduce) { .aurore-fond { display: none; } }
 @media print { .aurore-fond { display: none; } }
