@@ -342,7 +342,15 @@ async function copierSemaine(L, charger) {
   } catch (e) { annoncer(e.message, { erreur: true }); }
 }
 
-export const CANAUX = { notification: 'Avisé par notification', courriel: 'Avisé par courriel', texto_commerce: 'Avisé par texto' };
+// Les employés qui ont l'app sont avisés tout seuls ; « app » : ni notification, ni courriel, ni texto possible,
+// il voit le changement en ouvrant l'app. Seuls ceux qui n'ont pas encore de compte attendent un message du patron.
+export const CANAUX = { notification: 'Avisé par notification', courriel: 'Avisé par courriel', texto_commerce: 'Avisé par texto', app: 'Le verra dans son app' };
+const ICONES_CANAUX = { notification: 'cloche', courriel: 'courriel', texto_commerce: 'sms', app: 'mobile' };
+export const aPrevenir = envois => (envois || []).filter(x => !CANAUX[x.envoi]);
+export function resumeAvises(envois) {
+  const n = (envois || []).filter(x => CANAUX[x.envoi]).length;
+  return n ? `${pluriel(n, 'employé avisé', 'employés avisés')} tout seul${n > 1 ? 's' : ''}.` : '';
+}
 
 // Les avertissements des brouillons à publier, regroupés (jamais bloquants)
 function avertissementsPublication(s) {
@@ -365,7 +373,7 @@ function confirmerPublication(s) {
       titre: 'Publier l’horaire', fermer: 'Fermer', focusChamp: false,
       apres: () => resolve(reponse),
       construire(corps, f) {
-        corps.append(el('p', null, 'Chaque employé concerné est avisé par notification, ou par courriel s’il n’a pas activé les notifications. Sinon, un message prêt à envoyer s’ouvre ensuite.'));
+        corps.append(el('p', null, 'Les employés qui ont l’app sont avisés tout seuls (notification, sinon courriel). Pour ceux qui n’ont pas encore leur compte, un message prêt à envoyer s’ouvre ensuite.'));
         if (avert.length) {
           corps.append(el('div', { class: 'em-avert' },
             el('b', null, 'À vérifier avant de publier'),
@@ -384,40 +392,49 @@ async function publier(s, charger) {
   try {
     const r = await envoyer('/portal/espace/quarts/publier', { semaine: s.semaine, cle: hex(8) });
     charger();
-    if (!(r.envois || []).length) {
-      annoncer(`Horaire publié (${pluriel(r.publies, 'quart', 'quarts')}).`);
+    if (!aPrevenir(r.envois).length) {
+      annoncer(`Horaire publié (${pluriel(r.publies, 'quart', 'quarts')}). ${resumeAvises(r.envois)}`.trim());
       return;
     }
     feuilleEnvois(r.envois, { titre: 'Horaire publié', sous: `${pluriel(r.publies, 'quart publié', 'quarts publiés')}.` });
   } catch (e) { annoncer(e.message, { erreur: true }); }
 }
 
-// Après un geste qui prévient des employés : « Avisé par … » pour ceux qui ont été joints, le message à envoyer
-// (Messages, copie) seulement pour les autres.
+// Après un geste qui prévient des employés : la feuille ne s'ouvre que s'il reste quelqu'un à prévenir à la main
+// (pas encore de compte) ; ceux qui ont l'app sont seulement listés, déjà avisés.
 export function feuilleEnvois(envois, { titre = 'Prévenir les employés', sous = '' } = {}) {
-  const aMain = envois.filter(x => !CANAUX[x.envoi]);
+  const aMain = aPrevenir(envois);
+  const joints = envois.filter(x => CANAUX[x.envoi]);
+  if (!aMain.length) { annoncer(resumeAvises(envois) || 'C’est envoyé.'); return; }
+  const seul = aMain.length === 1;
   ouvrirFeuille({
-    titre: aMain.length === 1 && envois.length === 1 ? `Prévenir ${prenom(aMain[0].nom)}` : titre,
-    sous: sous || (aMain.length ? 'Message à envoyer :' : ''),
+    titre: seul && envois.length === 1 ? `Prévenir ${prenom(aMain[0].nom)}` : titre,
+    sous: sous || '',
     focusChamp: false,
     construire(corps) {
-      corps.append(el('div', { class: 'em-envois' }, envois.map(x => {
-        if (CANAUX[x.envoi]) {
-          return el('div', { class: 'em-envoi joint' },
-            el('div', null, el('b', null, x.nom)),
-            el('span', { class: 'em-fait' }, icone('check'), CANAUX[x.envoi]));
-        }
+      corps.append(el('p', { class: 'em-envois-note' }, seul
+        ? `${prenom(aMain[0].nom)} n’a pas encore son compte : envoyez-lui ce message. Une fois son compte créé, il sera avisé tout seul.`
+        : 'Ils n’ont pas encore leur compte : envoyez-leur ce message. Une fois leur compte créé, ils seront avisés tout seuls.'));
+      corps.append(el('div', { class: 'em-envois' }, aMain.map(x => {
         const fait = el('span', { class: 'em-fait', hidden: true }, icone('check'), 'Ouvert');
         return el('div', { class: 'em-envoi' },
-          el('div', null, el('b', null, x.nom), el('small', null, (x.texte || '').split('\n').slice(1, -1).join(' · ') || x.texte)),
+          el('div', { class: 'em-envoi-qui' }, avatar({ id: x.employe, nom: x.nom, couleur: x.couleur }, 'p'),
+            el('div', null, el('b', null, x.nom), el('small', null, (x.texte || '').split('\n').slice(1, -1).join(' · ') || x.texte))),
           el('div', { class: 'bts' },
-            x.sms_url ? el('a', { class: 'bt', href: x.sms_url, on: { click: () => { fait.hidden = false; } } }, icone('sms'), 'Ouvrir Messages') : null,
+            x.sms_url ? el('a', { class: 'bt p', href: x.sms_url, on: { click: () => { fait.hidden = false; } } }, icone('sms'), 'Ouvrir Messages') : null,
             el('button', {
-              type: 'button', class: 'bt',
+              type: 'button', class: 'bt' + (x.sms_url ? '' : ' p'),
               on: { click: async () => { const ok = await copier(x.texte); annoncerCopie(ok); if (ok) fait.hidden = false; } },
             }, icone('copier'), 'Copier'),
             fait));
       })));
+      if (joints.length) {
+        corps.append(el('div', { class: 'em-avises' },
+          el('b', null, 'Déjà avisés'),
+          el('ul', null, joints.map(x => el('li', null,
+            el('span', { class: 'em-avise-ic' }, icone(ICONES_CANAUX[x.envoi] || 'check')),
+            el('span', null, x.nom), el('small', null, CANAUX[x.envoi]))))));
+      }
     },
   });
 }

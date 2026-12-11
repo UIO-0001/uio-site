@@ -1290,6 +1290,18 @@ span.av img { position: absolute; inset: 0; width: 100%; height: 100%; object-fi
 .em-envoi .bts { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .feuille .em-envoi .bt { min-height: 42px; font-size: 15px; }
 .em-fait { display: inline-flex; align-items: center; gap: 4px; color: var(--ok); font-weight: 600; font-size: 14px; }
+.em-envois-note { margin: 0 0 12px; color: var(--t2); font-size: 14.5px; }
+.em-envoi-qui { display: flex; align-items: flex-start; gap: 10px; min-width: 0; }
+.em-envoi-qui > div { min-width: 0; }
+.em-envoi-qui span.av { margin-top: 1px; }
+.em-avises { margin-top: 16px; }
+.em-avises > b { display: block; margin-bottom: 6px; font-size: 13px; font-weight: 600; color: var(--t2); text-transform: none; }
+.em-avises ul { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--trait); }
+.em-avises li { display: flex; align-items: center; gap: 10px; min-height: 44px; border-bottom: 1px solid var(--trait); font-size: 15px; }
+.em-avises li > span:nth-child(2) { flex: 1; min-width: 0; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.em-avises li small { color: var(--ok); font-size: 13.5px; font-weight: 600; white-space: nowrap; }
+.em-avise-ic { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 7px; background: color-mix(in srgb, var(--ok) 14%, transparent); color: var(--ok); flex: none; }
+.em-avise-ic svg.i { width: 15px; height: 15px; }
 .em-jo { display: flex; flex-direction: column; gap: 14px; }
 .em-jo .vide { padding: 0; }
 .em-jo-g { display: flex; flex-direction: column; gap: 6px; }

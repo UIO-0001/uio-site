@@ -13,7 +13,7 @@ import {
 } from './ui.js';
 import { lire, envoyer } from './api.js';
 import { plusJours, lundiDe, isoJour } from './demo-employes.js';
-import { h, plage, jourCourt, selectHeure, feuilleEnvois, libelleOnglet, compterConges, CANAUX } from './employes.js';
+import { h, plage, jourCourt, selectHeure, feuilleEnvois, libelleOnglet, compterConges, aPrevenir, resumeAvises } from './employes.js';
 
 const NB = ' ';
 const JOURS_LONGS = ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dimanche'];
@@ -327,11 +327,11 @@ export function feuilleEquipe({ dem, libelle = 'Déménagements', apres }) {
           f.fermer();
           const avert = (r.avertissements || [])[0];
           const envois = r.envois || [];
-          const aMain = envois.filter(x => !CANAUX[x.envoi]);
+          const aMain = aPrevenir(envois);
           if (aMain.length) {
             feuilleEnvois(envois, { titre: 'Équipe envoyée', sous: `${pluriel(r.publies || 0, 'quart envoyé', 'quarts envoyés')}.` });
           } else if (passe) annoncer('Heures enregistrées.');
-          else if (envoyer_) annoncer(envois.length ? `Équipe envoyée. ${pluriel(envois.length, 'employé avisé', 'employés avisés')}.` : 'Équipe envoyée.');
+          else if (envoyer_) annoncer(`Équipe envoyée. ${resumeAvises(envois)}`.trim());
           else annoncer('Équipe enregistrée, non envoyée.');
           if (avert && !aMain.length) setTimeout(() => annoncer(avert, { neutre: true, duree: 7000 }), 600);
         } catch (e) {

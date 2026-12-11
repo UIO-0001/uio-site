@@ -200,11 +200,13 @@ function alertes(q) {
   if (sem > 3000) codes.push('long_semaine');
   return codes.map(code => ({ code, texte: TEXTES_ALERTES[code] }));
 }
-// Canal par lequel l'employé est avisé : notification, sinon courriel, sinon le patron envoie le message lui-même
-const canalDe = e => (e.notif ? 'notification' : e.courriel ? 'courriel' : '');
+// Canal par lequel l'employé est avisé : notification, sinon courriel ; avec son compte, sinon il le voit dans l'app ;
+// seul celui qui n'a pas encore de compte attend le message du patron (comme au serveur, employes._prevenir)
+const canalDe = e => (e.notif ? 'notification' : e.courriel && ['actif', 'invite'].includes(e.compte) ? 'courriel' : e.compte === 'actif' ? 'app' : '');
 function avis(e, texte) {
   const c = canalDe(e);
-  return c ? { employe: e.id, nom: e.nom, envoi: c, canal: c, texte } : { ...envoi(e, texte), canal: '' };
+  return c ? { employe: e.id, nom: e.nom, couleur: e.couleur, envoi: c, canal: c }
+    : { ...envoi(e, texte), couleur: e.couleur, canal: '', compte: e.compte || 'aucun' };
 }
 function journee(iso, besoin = 0, a = null, b = null, client = '') {
   const du = visibles().filter(q => q.date === iso);
