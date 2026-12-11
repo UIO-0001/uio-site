@@ -3,7 +3,7 @@
 import { etat } from './etat.js';
 import {
   el, vider, icone, carte, enteteEcran, squelette, erreurEcran, argent, nombre, quand, heure, dateLongue,
-  maintenant, periode, pluriel, pastilleUrgence, pastillePaiement, jourMois, jourSemaine, avecExposant, SOURCES,
+  maintenant, periode, pluriel, prenom, pastilleUrgence, pastillePaiement, jourMois, jourSemaine, avecExposant, SOURCES,
 } from './ui.js';
 import { chargerAccueil, chargerParametres } from './donnees.js';
 import { boutonAppeler, boutonCourriel, boutonTraite, appeleTexte } from './actions.js';
@@ -68,11 +68,11 @@ function construire(zone, a) {
   vider(zone,
     enteteEcran('Tableau de bord', { sous: salutation() }),
     bandeauInstallation(),                              // téléphone : « Installer l’app », masquable
-    carteMot(),                                         // fusion : le mot de l'équipe d'Agence UIO
-    demarrer,                                           // fusion : « Pour bien démarrer » (ce qui reste à régler)
     el('div', { class: 'tdb' },
       el('div', { class: 'pile' }, blocTraiter(zone, a), blocAujourdhui(a, jourGoogleFrais())),
-      el('div', { class: 'pile' }, blocComptes(zone, a), blocResultats(a))));
+      el('div', { class: 'pile' }, blocComptes(zone, a), blocResultats(a))),
+    // Sous les blocs principaux : le mot de l'équipe d'Agence UIO, puis « Pour bien démarrer » (ce qui reste à régler)
+    el('div', { class: 'tdb-bas' }, carteMot(), demarrer));
   if (agendaRelie() && !jourGoogleFrais()) completerJour(zone);
   if (focusId) {
     const n = zone.querySelector(`[data-garde="${focusId}"]`);
@@ -118,8 +118,12 @@ function ligneAttente(zone, p) {
       surAppel: iso => { p.appele_le = iso; appele.hidden = false; vider(appele, icone('tel-sortant'), appeleTexte(iso)); },
     }));
   }
+  // Au plus 3 actions avec « Traité » : Appeler, Texto ou Répondre, Traité ; le courriel seulement sans numéro
+  // (il reste sur la fiche du client).
+  const parNumero = p.numero && p.action !== 'courriel';
   if (p.repondre) actions.append(el('a', { class: 'bt', href: `#client/${p.id}/repondre` }, icone('sms'), 'Répondre'));
-  else if (p.courriel) actions.append(boutonCourriel(p, { classe: p.numero && p.action !== 'courriel' ? 'bt' : 'bt t' }));
+  else if (parNumero) actions.append(el('a', { class: 'bt', href: 'sms:' + p.numero }, icone('sms'), 'Texto'));
+  else if (p.courriel) actions.append(boutonCourriel(p, { classe: 'bt t' }));
   actions.append(boutonTraite(p, { classe: 'bt', apres: () => retirer(zone, ligne, p) }));
   ligne.append(actions);
   return ligne;
@@ -191,7 +195,7 @@ function blocAujourdhui(a, g = null) {
       e.itineraire ? el('div', { class: 'jour-l__droite' },
         el('a', { class: 'bt', href: e.itineraire, target: '_blank', rel: 'noopener noreferrer', 'aria-label': `Itinéraire vers ${e.adresse || e.nom}` }, icone('itineraire'), 'Itinéraire')) : null)))
     : el('p', { class: 'vide' }, agenda ? 'Aucun rendez-vous aujourd’hui.' : 'Aucun travail prévu aujourd’hui.');
-  const c = carte('Aujourd’hui', { id: 'tdb-jour', droite: agenda ? el('a', { href: '#agenda' }, 'Agenda') : null }, corps);
+  const c = carte('Aujourd’hui', { id: 'tdb-jour', droite: agenda ? el('a', { href: '#agenda' }, 'Agenda') : null }, corps, blocEquipe(a.equipe));
   const dm = j.demain || {};
   if (dm.nombre) {
     const quoi = agenda ? pluriel(dm.nombre, 'rendez-vous', 'rendez-vous') : pluriel(dm.nombre, 'travail prévu', 'travaux prévus');
@@ -200,16 +204,39 @@ function blocAujourdhui(a, g = null) {
   return c;
 }
 
+// L'équipe du jour d'après les quarts publiés : « 8 h – 16 h · Marc · Déménagement · Camion 2 »
+function blocEquipe(eq) {
+  if (!eq) return null;
+  const quarts = eq.quarts || [];
+  const nb = eq.a_combler || 0;
+  if (!quarts.length && !nb) return null;
+  const doublon = new Set(quarts.map(q => prenom(q.employe)).filter((x, i, t) => t.indexOf(x) !== i));
+  const nom = q => (doublon.has(prenom(q.employe)) ? q.employe : prenom(q.employe));
+  const lignes = quarts.map(q => {
+    const parts = [`${heure(q.debut)} – ${heure(q.fin)}`, nom(q), q.travail || null, q.camion || null].filter(Boolean);
+    return el('li', { class: 'eq-l' }, parts.flatMap((x, i) => (i ? [el('span', { class: 'eq-sep', 'aria-hidden': 'true' }, ' · '), x] : [x])));
+  });
+  return el('div', { class: 'eq-jour' },
+    el('h3', { class: 'petit-titre' }, 'Équipe du jour'),
+    lignes.length ? el('ul', { class: 'eq-liste' }, lignes) : null,
+    nb ? el('a', { class: 'eq-combler', href: '#employes' }, pluriel(nb, 'quart à combler', 'quarts à combler')) : null);
+}
+
 // ─── Comptes à recevoir ────────────────────────────────────────────────────
 function blocComptes(zone, a) {
   const c = a.comptes || {};
   const ar = c.a_recevoir || { nombre: 0, total_cents: 0 };
   const rt = c.en_retard || { nombre: 0, total_cents: 0 };
   const r7 = c.recu_7j || { nombre: 0, total_cents: 0 };
+  // Une demande qu'un virement Interac attend n'est montrée qu'une fois : dans le bloc Interac, pas dans la liste
+  const attendues = new Map();
+  for (const v of c.a_confirmer || []) if (v.demande && v.demande.id) attendues.set(v.demande.id, v.demande.montant_cents || 0);
+  const aConfirmer = { nombre: attendues.size, total_cents: [...attendues.values()].reduce((t, x) => t + x, 0) };
   const detail = el('div', { class: 'detail' });
   if (ar.nombre) {
     detail.append(pluriel(ar.nombre, 'demande de paiement', 'demandes de paiement'));
     if (rt.nombre) detail.append(', dont ', el('b', null, `${nombre(rt.nombre)} en retard (${argent(rt.total_cents)})`));
+    if (aConfirmer.nombre) detail.append(', dont ', el('b', null, `${nombre(aConfirmer.nombre)} à confirmer (${argent(aConfirmer.total_cents)})`));
   } else {
     detail.append('Aucun paiement en attente.');
   }
@@ -227,7 +254,7 @@ function blocComptes(zone, a) {
       el('div', { class: 'l2' }, `De ${v.de} · ${quand(v.quand)}`),
       el('div', { class: 'l2' }, v.demande ? `Demande du ${jourMois(v.demande.quand)} · ${v.demande.nom}` : 'Aucune demande correspondante')));
   }
-  for (const l of c.lignes || []) {
+  for (const l of (c.lignes || []).filter(x => !attendues.has(x.dp) && x.etat !== 'a_confirmer')) {
     morceaux.push(el('a', { class: 'cr-ligne', href: '#client/' + l.id },
       el('span', { class: 'nm' }, l.nom),
       el('span', { class: 'mt num' }, argent(l.montant_cents)),

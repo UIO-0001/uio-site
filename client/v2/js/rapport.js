@@ -7,14 +7,57 @@ import {
   jourMois, versDate, duree, SOURCES,
 } from './ui.js';
 import { lire } from './api.js';
-import { chargerCentre, demandes30Jours } from './donnees.js';
+import { chargerCentre, demandes30Jours, chargerAccueil } from './donnees.js';
+import { siteOffert, afficher as afficherSite } from './site.js';
+import { chatbotOffert, afficher as afficherChatbot } from './chatbot.js';
+
+// « Rapport » : un seul écran, des onglets Mois, Site et Chatbot (seulement ceux qui sont offerts).
+// Les adresses #rapport[/AAAA-MM], #rapport/site et #rapport/chatbot ; les anciennes #site et #chatbot
+// ouvrent le bon onglet (app.js).
+const ONGLETS = [
+  ['mois', 'Mois', 'Rapport mensuel', () => true],
+  ['site', 'Site', 'Votre site', siteOffert],
+  ['chatbot', 'Chatbot', 'Chatbot', chatbotOffert],
+];
+
+export function onglet(args) {
+  const demande = args[0] === 'site' || args[0] === 'chatbot' ? args[0] : 'mois';
+  const o = ONGLETS.find(x => x[0] === demande);
+  return o[3]() ? demande : 'mois';
+}
+
+export async function afficher(zone, args, vivant) {
+  if (!etat.accueil) { try { await chargerAccueil(); } catch (e) { /* l'écran dira l'erreur */ } }   // les onglets offerts viennent des drapeaux
+  if (!vivant()) return;
+  const courant = onglet(args);
+  const entreprise = (etat.compte && etat.compte.entreprise) || 'Espace client';
+  document.title = `${ONGLETS.find(x => x[0] === courant)[2]} · ${entreprise}`;
+  const offerts = ONGLETS.filter(x => x[3]());
+  const ent = (sous, actions) => {
+    const f = document.createDocumentFragment();
+    f.append(enteteEcran('Rapport', { sous, actions }));
+    if (offerts.length > 1) {
+      f.append(el('div', { class: 'puces vues rap-onglets', role: 'group', 'aria-label': 'Rapport' },
+        offerts.map(([k, t]) => el('button', {
+          type: 'button', 'aria-pressed': String(k === courant),
+          on: { click: () => { location.hash = k === 'mois' ? '#rapport' : '#rapport/' + k; } },
+        }, t))));
+    }
+    return f;
+  };
+  if (courant === 'site') return afficherSite(zone, args, vivant, ent);
+  if (courant === 'chatbot') return afficherChatbot(zone, args, vivant, ent);
+  return afficherMois(zone, args, vivant, ent);
+}
+
+export const rafraichir = afficher;
 
 const EVENEMENTS = { clic_appel: 'Clics sur « Appeler »', clic_courriel: 'Clics sur « Courriel »', generate_lead: 'Formulaires envoyés' };
 
-export async function afficher(zone, args, vivant) {
+async function afficherMois(zone, args, vivant, ent) {
   const demande = /^\d{4}-\d{2}$/.test(args[0] || '') ? args[0] : '';
   const mois = demande || cleMois(maintenant());
-  vider(zone, enteteEcran('Rapport mensuel', { sous: moisTitre(mois) }),
+  vider(zone, ent(moisTitre(mois)),
     el('div', { class: 'rap-grille' }, el('div', { class: 'pile' }, squelette(5)), el('div', { class: 'pile' }, squelette(4))));
   const charger = async () => {
     try {
@@ -23,7 +66,7 @@ export async function afficher(zone, args, vivant) {
         etat.drapeaux.agent ? lire('/portal/rapport?mois=' + mois).catch(() => null) : Promise.resolve(null),
       ]);
       if (!vivant()) return;
-      montrer(zone, m, rap, vivant);
+      montrer(zone, m, rap, vivant, ent);
     } catch (e) {
       if (vivant()) erreurEcran(zone, e, charger);
     }
@@ -31,7 +74,6 @@ export async function afficher(zone, args, vivant) {
   await charger();
 }
 
-export const rafraichir = afficher;
 
 function ligneChiffre(n, titre, sous = null, moyen = false) {
   return el('div', null, el('span', { class: 'lb' }, titre), el('span', { class: 'n num' + (moyen ? ' moyen' : '') }, n),
@@ -48,7 +90,7 @@ function navigation(m) {
     el('button', { type: 'button', class: 'bt', disabled: !apres, on: { click: () => { location.hash = '#rapport/' + apres; } } }, 'Mois suivant'));
 }
 
-function montrer(zone, m, rap, vivant) {
+function montrer(zone, m, rap, vivant, ent) {
   const enCours = m.mois === cleMois(maintenant());
   const titreMois = moisTitre(m.mois);
   const prec = m.mois_precedent;
@@ -104,12 +146,12 @@ function montrer(zone, m, rap, vivant) {
   const d = etat.drapeaux || {};
   let visites = null;
   if (d.visites || d.ga4) {
-    visites = carte('Visites du site', { id: 'ra-visites', droite: el('a', { href: '#site' }, 'Tout voir') }, el('div', { class: 'squelette' }, el('i'), el('i'), el('i')));
+    visites = carte('Visites du site', { id: 'ra-visites', droite: el('a', { href: '#rapport/site' }, 'Tout voir') }, el('div', { class: 'squelette' }, el('i'), el('i'), el('i')));
     droite.append(visites);
   }
   if (droite.children.length) gauche.append(parSource); else droite.append(parSource);
 
-  vider(zone, enteteEcran('Rapport mensuel', { sous: titreMois, actions: navigation(m) }), el('div', { class: 'rap-grille' }, gauche, droite));
+  vider(zone, ent(titreMois, navigation(m)), el('div', { class: 'rap-grille' }, gauche, droite));
   if (visites) chargerVisites(visites, vivant);
 }
 

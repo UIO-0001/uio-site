@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="fr-CA">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src https://uio-backend.onrender.com; base-uri 'none'; form-action 'none'; require-trusted-types-for 'script'; trusted-types 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex, nofollow">
+<title>Soumission</title>
+<meta name="theme-color" content="#F4F5F7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0F1419" media="(prefers-color-scheme: dark)">
+<meta name="color-scheme" content="light dark">
+<meta name="format-detection" content="telephone=no">
+<link rel="icon" type="image/svg+xml" href="../assets/logo/uio-icone.svg?v=3">
+<link rel="icon" type="image/png" sizes="32x32" href="../assets/favicon-32.png?v=3">
+<link rel="preload" href="../assets/fonts/hanken-grotesk.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="soumission.css?v=2026-12-11-1">
+<script src="soumission.js?v=2026-12-11-1" defer></script>
+</head>
+<body>
+<main class="page">
+  <section class="carte" aria-labelledby="commerce">
+    <header class="tete">
+      <p class="sur-titre" data-t="soumission">Soumission</p>
+      <h1 class="commerce" id="commerce"></h1>
+      <p class="meta" id="meta" hidden></p>
+    </header>
+
+    <div class="etat-page" id="etat-chargement" role="status">
+      <span class="roue" aria-hidden="true"></span>
+      <p class="etat-titre" data-t="chargement">Chargement…</p>
+      <p class="aide" id="reveil" data-t="reveil" hidden>Le serveur se réveille. Cela peut prendre jusqu’à une minute.</p>
+    </div>
+
+    <div class="etat-page" id="etat-erreur" role="alert" hidden>
+      <p class="etat-titre" id="erreur-titre"></p>
+      <p class="aide" id="erreur-texte"></p>
+      <button type="button" class="bouton secondaire" id="reessayer" data-t="reessayer" hidden>Réessayer</button>
+    </div>
+
+    <div id="contenu" hidden>
+      <div class="statut" id="statut" role="status" hidden>
+        <span class="statut-icone" aria-hidden="true">
+          <svg class="i-ok" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>
+          <svg class="i-attente" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>
+          <svg class="i-annule" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M8.5 15.5l7-7"/></svg>
+        </span>
+        <div>
+          <p class="statut-titre" id="statut-titre"></p>
+          <p class="aide" id="statut-aide"></p>
+        </div>
+      </div>
+
+      <table class="lignes" id="lignes">
+        <caption class="sr" data-t="detail">Détail de la soumission</caption>
+        <thead>
+          <tr>
+            <th scope="col" class="c-d" data-t="description">Description</th>
+            <th scope="col" class="c-q" data-t="quantite">Quantité</th>
+            <th scope="col" class="c-p" data-t="prix">Prix</th>
+            <th scope="col" class="c-t" data-t="montant">Montant</th>
+          </tr>
+        </thead>
+        <tbody id="corps-lignes"></tbody>
+      </table>
+
+      <dl class="totaux" id="totaux"></dl>
+
+      <div class="depot" id="depot" hidden>
+        <p class="depot-titre" id="depot-titre"></p>
+        <p class="aide" id="depot-aide"></p>
+        <a class="bouton principal" id="depot-lien" href="#" rel="noopener" hidden></a>
+      </div>
+
+      <div class="note" id="note-bloc" hidden>
+        <p class="etiquette" data-t="note">Note</p>
+        <p id="note"></p>
+      </div>
+
+      <p class="numeros" id="numeros" hidden></p>
+
+      <div class="decision" id="decision" hidden>
+        <div class="boutons" id="choix">
+          <button type="button" class="bouton principal" id="accepter" data-t="accepter">Accepter la soumission</button>
+          <button type="button" class="bouton secondaire" id="refuser" data-t="refuser">Refuser</button>
+        </div>
+
+        <form class="formulaire" id="form-accepter" hidden novalidate>
+          <label class="etiquette" for="nom" data-t="nom">Nom complet</label>
+          <input class="champ" id="nom" type="text" autocomplete="name" maxlength="120" aria-describedby="engagement">
+          <p class="aide" id="engagement"></p>
+          <p class="message-erreur" id="accepter-erreur" role="alert" hidden></p>
+          <div class="boutons">
+            <button type="submit" class="bouton principal" id="confirmer-acceptation" data-t="confirmer">Confirmer l’acceptation</button>
+            <button type="button" class="bouton secondaire" id="annuler-acceptation" data-t="retour">Retour</button>
+          </div>
+        </form>
+
+        <form class="formulaire" id="form-refuser" hidden novalidate>
+          <label class="etiquette" for="raison" data-t="raison">Raison (facultatif)</label>
+          <textarea class="champ" id="raison" rows="3" maxlength="300"></textarea>
+          <p class="message-erreur" id="refuser-erreur" role="alert" hidden></p>
+          <div class="boutons">
+            <button type="submit" class="bouton secondaire" id="confirmer-refus" data-t="confirmerRefus">Confirmer le refus</button>
+            <button type="button" class="bouton secondaire" id="annuler-refus" data-t="retour">Retour</button>
+          </div>
+        </form>
+      </div>
+
+      <p class="imprimer-ligne"><button type="button" class="lien-bouton" id="imprimer" data-t="imprimer">Imprimer</button></p>
+    </div>
+  </section>
+
+  <footer class="pied">
+    <p class="question" id="question" hidden><span data-t="question">Une question?</span> <a id="telephone" href="tel:"></a></p>
+    <button type="button" class="langue" id="langue" lang="en">English</button>
+    <p class="annonce" id="annonce" aria-live="polite"></p>
+  </footer>
+</main>
+<noscript><p class="sans-js">Activez JavaScript pour voir la soumission. · Turn on JavaScript to view the quote.</p></noscript>
+</body>
+</html>

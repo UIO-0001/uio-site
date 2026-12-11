@@ -169,6 +169,8 @@ export function carteMot() {
 // fait ; « Plus tard » la cache 7 jours sur cet appareil.
 const PLUS_TARD = 'fusion.demarrer.plus_tard';
 const PLUS_TARD_MS = 7 * 864e5;
+const MASQUE = 'uio-v2-demarrer-masque';          // « 1 » : masqué pour de bon sur cet appareil
+function demarrerMasque() { try { return localStorage.getItem(MASQUE) === '1'; } catch (e) { return false; } }
 export const NOTIFS_ICI = 'fusion.notifs';       // « 1 » : les notifications sont activées sur cet appareil
 
 export function etapesDemarrer(p) {
@@ -203,24 +205,33 @@ export function etapesDemarrer(p) {
 
 export function carteDemarrer(p, apres = null) {
   if (!p) return null;
+  if (demarrerMasque()) return null;
   const etapes = etapesDemarrer(p);
   const restent = etapes.filter(e => !e.fait);
   if (!restent.length) return null;
   if (Date.now() - Number(localStorage.getItem(PLUS_TARD) || 0) < PLUS_TARD_MS) return null;
-  const c = carte('Pour bien démarrer', {
-    id: 'tdb-demarrer', classe: 'demarrer',
-    droite: el('button', {
-      type: 'button', class: 'bt t', on: {
-        click: () => { localStorage.setItem(PLUS_TARD, String(Date.now())); c.remove(); annoncer('Vous retrouverez ces réglages dans Paramètres.', { neutre: true }); },
-      },
-    }, 'Plus tard'),
-  },
-  el('p', { class: 'dm-avance' }, `${etapes.length - restent.length} sur ${etapes.length} réglé${etapes.length - restent.length > 1 ? 's' : ''}`),
-  restent.map(e => el('div', { class: 'dm-l' },
-    el('div', { class: 'dm-c' }, el('b', null, e.titre), el('small', null, e.sous)),
-    e.google
-      ? el('button', { type: 'button', class: 'bt p', on: { click: () => connecterGoogle(apres) } }, icone('agenda'), 'Connecter')
-      : el('a', { class: 'bt', href: '#parametres', on: { click: () => sessionStorage.setItem('fusion.cible', e.cible) } }, 'Régler'))));
+  const c = carte('Pour bien démarrer', { id: 'tdb-demarrer', classe: 'demarrer' },
+    el('p', { class: 'dm-avance' }, `${etapes.length - restent.length} sur ${etapes.length} réglé${etapes.length - restent.length > 1 ? 's' : ''}`),
+    restent.map(e => el('div', { class: 'dm-l' },
+      el('div', { class: 'dm-c' }, el('b', null, e.titre), el('small', null, e.sous)),
+      e.google
+        ? el('button', { type: 'button', class: 'bt', on: { click: () => connecterGoogle(apres) } }, icone('agenda'), 'Connecter')
+        : el('a', { class: 'bt', href: '#parametres', on: { click: () => sessionStorage.setItem('fusion.cible', e.cible) } }, 'Régler'))),
+    el('div', { class: 'dm-pied' },
+      el('button', {
+        type: 'button', class: 'bt q', on: {
+          click: () => { localStorage.setItem(PLUS_TARD, String(Date.now())); c.remove(); annoncer('Vous retrouverez ces réglages dans Paramètres.', { neutre: true }); },
+        },
+      }, 'Plus tard'),
+      el('button', {
+        type: 'button', class: 'bt q', on: {
+          click: () => {
+            try { localStorage.setItem(MASQUE, '1'); } catch (x) { /* stockage refusé : masqué pour cette visite */ }
+            c.remove();
+            annoncer('« Pour bien démarrer » est masqué sur cet appareil.', { neutre: true });
+          },
+        },
+      }, 'Masquer')));
   return c;
 }
 

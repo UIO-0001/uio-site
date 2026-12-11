@@ -18,7 +18,8 @@ function cle() { return etat.demo ? 'uio-v2-ordre-menu-demo' : 'uio-v2-ordre-men
 export function lireOrdre() {
   try {
     const v = JSON.parse(localStorage.getItem(cle()) || 'null');
-    return Array.isArray(v) ? v.filter(n => typeof n === 'string' && n.length < 40).slice(0, 40) : null;
+    // « site » et « chatbot » sont maintenant des onglets du Rapport : un ordre déjà gardé qui les contient reste valide
+    return Array.isArray(v) ? v.filter(n => typeof n === 'string' && n.length < 40 && n !== 'site' && n !== 'chatbot').slice(0, 40) : null;
   } catch (e) { return null; }
 }
 

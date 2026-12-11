@@ -68,7 +68,7 @@ export async function demandePaiement({ personne, apres = null }) {
       const champCourriel = champ('dp-courriel', 'Courriel du client', courriel);
       const canaux = parTexto ? [['texto', 'Texto'], ['courriel', 'Courriel']]
         : (!estOrdi() && personne.numero) ? [['messages', 'Messages'], ['courriel', 'Courriel']]
-          : [['courriel', 'Courriel'], ['copier', 'Copier le texte']];
+          : [['courriel', 'Courriel'], ['copier', 'Copier le message']];
       const canal0 = parTexto ? 'texto' : (!personne.numero || estOrdi()) ? 'courriel' : 'messages';
       const choixCanal = segment('dp-canal', canaux, canal0, 'Envoyer par');
       const canal = () => valeurSeg(corps, 'dp-canal') || canal0;
@@ -141,7 +141,7 @@ export async function demandePaiement({ personne, apres = null }) {
             sujetCourriel.textContent = 'Objet : ' + (r.sujet || '');
             dessinerCourriel(r.parties);
             apercuCourriel.classList.remove('charge');
-            vider(piedApercu, el('span', null, `De « ${commerce()} » · les réponses du client vous arrivent`));
+            vider(piedApercu, el('span', null, `De « ${commerce()} » · Réponses envoyées à votre courriel`));
             montrerErreur(err, '');
           } catch (e) {
             if (no !== demandeNo) return;
@@ -198,11 +198,13 @@ export async function demandePaiement({ personne, apres = null }) {
         }
       };
 
+      // La référence Interac ne se montre que si le serveur lit les avis Interac : son texte la contient alors
+      const referenceMontree = r => !!(r.reference_lue || (r.texte && r.demande && r.demande.reference && r.texte.includes(r.demande.reference)));
       const termine = (r, message, suite = []) => {
         f.titre('Demande de paiement');
         vider(corps,
           el('div', { class: 'fait', role: 'status' }, icone('check'),
-            el('div', null, el('b', null, message), el('span', null, `${argent(r.demande.montant_cents)} · ${personne.nom} · référence ${r.demande.reference || ''}`.trim()))),
+            el('div', null, el('b', null, message), el('span', null, [argent(r.demande.montant_cents), personne.nom, referenceMontree(r) ? `référence ${r.demande.reference}` : ''].filter(Boolean).join(' · ')))),
           r.texte ? el('div', { class: 'apercu-sms' }, r.texte) : null,
           el('div', { class: 'rangee-bt' }, ...suite, el('button', { type: 'button', class: 'bt plein', on: { click: () => f.fermer() } }, 'Fermer')));
       };
@@ -247,20 +249,20 @@ export async function demandePaiement({ personne, apres = null }) {
               const r = await creer(e.currentTarget, false);
               if (!r) return;
               if (r.sms_url) ouvrirLien(r.sms_url);
-              termine(r, 'Demande prête dans Messages.', [
-                r.sms_url ? el('a', { class: 'bt t plein', href: r.sms_url }, icone('sms'), 'Ouvrir dans Messages') : null,
+              termine(r, 'Message préparé', [
+                r.sms_url ? el('a', { class: 'bt t plein', href: r.sms_url }, icone('sms'), 'Ouvrir Messages') : null,
                 el('button', { type: 'button', class: 'bt plein', on: { click: async () => annoncerCopie(await copier(r.texte), 'Message copié.') } }, icone('copier'), 'Copier le message'),
               ]);
             },
           },
-        }, icone('sms'), 'Ouvrir dans Messages'),
+        }, icone('sms'), 'Ouvrir Messages'),
         copier: () => el('button', {
           type: 'button', class: 'bt p plein', on: {
             click: async e => {
               const r = await creer(e.currentTarget, false);
               if (!r) return;
               const ok = await copier(r.texte);
-              termine(r, ok ? 'Message copié.' : 'Demande créée.', [
+              termine(r, 'Message préparé', [
                 ok ? null : el('button', { type: 'button', class: 'bt plein', on: { click: async () => annoncerCopie(await copier(r.texte), 'Message copié.') } }, icone('copier'), 'Copier le message'),
               ]);
             },

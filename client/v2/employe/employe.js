@@ -6,7 +6,8 @@
 // (en touchant un de ses quarts, ou pour plusieurs jours dans Congés).
 // Écrans : #horaire, #dispos, #conges, #compte. Téléphone : barre d'onglets en bas ; ordinateur : barre en haut
 // et les quarts en tableau.
-// Serveur : employes.py (/portal/employe/*). En démonstration (?demo=1) : aucune requête, demo-employes.js
+// Notifications : « Compte » active celles de cet appareil (employes_avis.py) ; sans réseau, la dernière copie de l'horaire
+// s'affiche avec « Hors ligne ». Serveur : employes.py (/portal/employe/*). En démonstration (?demo=1) : aucune requête, demo-employes.js
 // répond avec les mêmes formes (?demo=1#invitation=demo-invitation-employe-c3 : création du compte).
 import { etat, ErreurApi } from '../js/etat.js';
 import { el, vider, icone, annoncer, ouvrirFeuille, initialiserFeuille, boutonOccupe, hex, itineraire, confirmer, pluriel } from '../js/ui.js';
@@ -17,6 +18,7 @@ import { preparer as preparerRetour, sonsActifs, reglerSons } from '../js/retour
 const BACKEND = 'https://uio-backend.onrender.com';
 const CLE = 'uio-employe';
 const CLE_COMMERCE = 'uio-employe-commerce';
+const CLE_COPIE = 'uio-employe-moi';              // dernière réponse de /moi, pour s'ouvrir sans réseau (effacée à la déconnexion)
 const JOURS = ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dimanche'];
 const MOIS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
 const MOIS_C = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juill.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
@@ -90,7 +92,35 @@ function garder(r, nouveauCompte = true) {
     if (r.client) localStorage.setItem(CLE_COMMERCE, r.client);
   } catch (e) { /* stockage bloqué : jusqu'à la fermeture */ }
 }
-function oublier() { jeton = ''; moi = null; try { localStorage.removeItem(CLE); } catch (e) { /* rien */ } }
+function oublier() { jeton = ''; moi = null; try { localStorage.removeItem(CLE); localStorage.removeItem(CLE_COPIE); } catch (e) { /* rien */ } }
+
+// L'horaire lu pour la dernière fois, gardé sur l'appareil de CET employé seulement
+function garderCopie(r) {
+  try { localStorage.setItem(CLE_COPIE, JSON.stringify({ employe: r.employe.id, quand: new Date().toISOString(), donnees: r })); } catch (e) { /* stockage plein ou bloqué */ }
+}
+function lireCopie() {
+  try {
+    const c = JSON.parse(localStorage.getItem(CLE_COPIE) || 'null');
+    return c && c.donnees && c.donnees.employe && c.employe === c.donnees.employe.id ? c : null;
+  } catch (e) { return null; }
+}
+// La réponse du serveur ; sans réseau, la dernière copie, marquée « hors_ligne » avec l'heure de sa lecture
+async function lireMoi() {
+  if (demo && new URLSearchParams(location.search).get('hors') === '1') {
+    const r = await api('/portal/employe/moi');
+    r.hors_ligne = new Date(maintenant().getTime() - 2 * 3600e3).toISOString();
+    return r;
+  }
+  try {
+    const r = await api('/portal/employe/moi');
+    if (!demo) garderCopie(r);
+    return r;
+  } catch (e) {
+    const c = e.code === 'reseau' ? lireCopie() : null;
+    if (!c) throw e;
+    return { ...c.donnees, hors_ligne: c.quand };
+  }
+}
 const commerce = () => { try { return localStorage.getItem(CLE_COMMERCE) || ''; } catch (e) { return ''; } };
 
 // ─── Petits morceaux ─────────────────────────────────────────────────────
@@ -260,7 +290,7 @@ async function router() {
   const nom = ECRANS[voulu] ? voulu : 'horaire';
   const z = zone();
   try {
-    if (!moi) moi = await api('/portal/employe/moi');
+    if (!moi) moi = await lireMoi();
   } catch (e) {
     if (e.statut !== 401) {
       coquille(nom);
@@ -275,7 +305,7 @@ async function router() {
 }
 
 async function relire() {
-  try { moi = await api('/portal/employe/moi'); router(); } catch (e) { /* l'écran garde ce qu'il a */ }
+  try { moi = await lireMoi(); router(); } catch (e) { /* l'écran garde ce qu'il a */ }
 }
 
 function entete(titre, sous = null, action = null) {
@@ -283,7 +313,8 @@ function entete(titre, sous = null, action = null) {
     el('span', { class: 'emp-co' }, moi.entreprise),
     el('h1', null, titre),
     action ? el('div', { class: 'actions' }, action) : null,
-    sous ? el('span', { class: 'sous' }, sous) : null);
+    sous ? el('span', { class: 'sous' }, sous) : null,
+    moi && moi.hors_ligne ? el('span', { class: 'emp-hors', role: 'status' }, `Hors ligne · horaire du ${jourCourt(isoJour(new Date(moi.hors_ligne)))}, ${h(new Date(moi.hors_ligne).toTimeString().slice(0, 5))}`) : null);
 }
 
 function jourLong(iso) {
@@ -302,7 +333,10 @@ function bornes(q) {
   return [d0 + deb * 60000, d0 + fin * 60000];
 }
 const equipeDe = q => (q.avec && q.avec.length ? (q.avec.length > 1 ? q.avec.slice(0, -1).join(', ') + ' et ' + q.avec[q.avec.length - 1] : q.avec[0]) : '');
-const dureeTexte = q => `${heures(q.minutes)}${q.pause ? ` · pause de ${q.pause} min` : ''}`;
+const pauseTexte = q => (q.pause ? `${q.pause} min, ${q.pause_payee ? 'payée' : 'non payée'}` : 'Sans pause');
+const dureeTexte = q => `${heures(q.minutes)}${q.pause ? ` · pause ${q.pause} min${q.pause_payee ? ' payée' : ''}` : ''}`;
+// Une adresse qui ouvre l'itinéraire
+const lienAdresse = a => el('a', { class: 'emp-itin', href: itineraire(a), target: '_blank', rel: 'noopener', on: { click: e => e.stopPropagation() } }, a);
 
 // ─── Horaire ─────────────────────────────────────────────────────────────
 function titreSemaine(L) {
@@ -328,7 +362,7 @@ function horaire(z) {
     entete('Horaire', `${heures(moi.minutes_semaine)} cette semaine`),
     aConfirmer.length ? el('div', { class: 'emp-avis' },
       el('i', { 'aria-hidden': 'true' }),
-      el('span', null, pluriel(aConfirmer.length, 'quart à confirmer', 'quarts à confirmer')),
+      el('button', { type: 'button', class: 'emp-avis-b', on: { click: () => allerAuQuart(aConfirmer[0]) } }, pluriel(aConfirmer.length, 'quart à confirmer', 'quarts à confirmer')),
       aConfirmer.length > 1 ? el('button', { type: 'button', class: 'bt p', on: { click: e => toutConfirmer(aConfirmer, e.currentTarget) } }, 'Tout confirmer') : null) : null,
     semaines.length ? semaines.map(s => sectionSemaine(s)) : el('section', { class: 'carte' }, el('p', { class: 'vide' }, 'Aucun quart à venir.')),
     passes.length ? el('details', { class: 'carte emp-passes' },
@@ -347,30 +381,52 @@ function sectionSemaine(s) {
     return q.confirme_le ? pastille('Confirmé', 'ok')
       : el('button', { type: 'button', class: 'bt', on: { click: e => { e.stopPropagation(); confirmerQuart(q, e.currentTarget); } } }, 'Confirmer');
   };
-  const tableau = el('table', { class: 'tab' },
-    el('thead', null, el('tr', null, ['Jour', 'Heures', 'Travail', 'Adresse', 'Équipe', 'Statut'].map(x => el('th', { scope: 'col' }, x)))),
-    el('tbody', null, s.quarts.map(q => el('tr', { class: 'cliquable', on: { click: () => detail(q) } },
+  const tableau = el('table', { class: 'tab emp-tab' },
+    el('thead', null, el('tr', null, ['Jour', 'Heures', 'Travail', 'Départ', 'Arrivée', 'Camion', 'Équipe', 'Statut'].map(x => el('th', { scope: 'col' }, x)))),
+    el('tbody', null, s.quarts.map(q => el('tr', { class: 'cliquable', dataset: { q: q.id }, on: { click: () => detail(q) } },
       el('td', null,
         el('button', { type: 'button', class: 'emp-jour-b', on: { click: e => { e.stopPropagation(); detail(q); } } }, jourCourt(q.date)),
         relatif(q.date) ? el('div', { class: 'sb' }, relatif(q.date)) : null),
       el('td', { class: 'nw' }, el('span', { class: 'num' }, plage(q)), el('div', { class: 'sb num' }, dureeTexte(q))),
       el('td', null, q.travail || '—'),
-      el('td', null, q.adresse ? el('a', { href: itineraire(q.adresse), target: '_blank', rel: 'noopener', on: { click: e => e.stopPropagation() } }, q.adresse) : '—'),
+      el('td', null, q.adresse ? lienAdresse(q.adresse) : '—'),
+      el('td', null, q.arrivee ? lienAdresse(q.arrivee) : '—'),
+      el('td', { class: 'nw' }, q.camion || '—'),
       el('td', null, equipeDe(q) || '—'),
       el('td', { class: 'nw' }, statut(q))))));
-  const liste = el('div', null, s.quarts.map(q => el('div', { class: 'emp-l' },
+  // Téléphone : une carte par quart, pleine largeur
+  const ligne = (nom, contenu) => (contenu ? el('div', { class: 'emp-qc-l' }, el('span', null, nom), el('div', null, contenu)) : null);
+  const liste = el('div', { class: 'emp-cartes' }, s.quarts.map(q => el('div', { class: 'emp-qc', dataset: { q: q.id } },
     el('button', { type: 'button', class: 'emp-l-main', on: { click: () => detail(q) } },
       el('span', { class: 'emp-date' + (q.date === auj() ? ' auj' : '') },
         el('span', null, jourCourt(q.date).split(' ')[0]), el('b', { class: 'num' }, String(Number(q.date.slice(8))))),
       el('span', { class: 'tx' },
         el('b', { class: 'num' }, plage(q)),
         el('span', null, q.travail || heures(q.minutes)),
-        q.adresse ? el('span', { class: 'sb' }, q.adresse) : null)),
-    statut(q))));
+        el('span', { class: 'sb num' }, dureeTexte(q)))),
+    el('div', { class: 'emp-qc-d' },
+      ligne('Départ', q.adresse ? lienAdresse(q.adresse) : null),
+      ligne('Arrivée', q.arrivee ? lienAdresse(q.arrivee) : null),
+      ligne('Camion', q.camion),
+      ligne('Pause', pauseTexte(q)),
+      ligne('Équipe', equipeDe(q))),
+    el('div', { class: 'emp-qc-pied' }, statut(q)))));
   return el('div', { class: 'cl-zone' }, el('section', { class: 'carte' },
     el('div', { class: 'th' }, el('h2', null, titreSemaine(s.L)), el('span', { class: 'droite num' }, heures(total))),
     el('div', { class: 'cl-tableau' }, tableau),
     el('div', { class: 'cl-liste' }, liste)));
+}
+
+// « N quarts à confirmer » : va au premier, visible dans la page (tableau ou carte), et le met en évidence un instant
+function allerAuQuart(q) {
+  const noeud = [...document.querySelectorAll('[data-q]')].find(n => n.dataset.q === q.id && n.offsetParent !== null);
+  if (!noeud) { detail(q); return; }
+  const calme = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  noeud.scrollIntoView({ block: 'center', behavior: calme ? 'auto' : 'smooth' });
+  noeud.classList.add('emp-vise');
+  const b = noeud.querySelector('button');
+  if (b) b.focus({ preventScroll: true });
+  setTimeout(() => noeud.classList.remove('emp-vise'), 2400);
 }
 
 // La fiche d'un quart : confirmer, demander un congé ce jour-là (ou retirer la demande), itinéraire.
@@ -387,15 +443,18 @@ function detail(q) {
         el('dt', null, 'Statut'), el('dd', null, c ? pastilleConge(c) : q.confirme_le ? pastille('Confirmé', 'ok') : passe ? pastille('Non confirmé', 'gris') : pastille('À confirmer', 'att')),
         c ? [el('dt', null, 'Congé'), el('dd', null, datesConge(c) + (c.motif ? ` · ${c.motif}` : ''))] : null,
         q.travail ? [el('dt', null, 'Travail'), el('dd', null, q.travail)] : null,
-        q.adresse ? [el('dt', null, 'Adresse'), el('dd', null, q.adresse)] : null,
+        q.adresse ? [el('dt', null, q.arrivee ? 'Départ' : 'Adresse'), el('dd', null, lienAdresse(q.adresse))] : null,
+        q.arrivee ? [el('dt', null, 'Arrivée'), el('dd', null, lienAdresse(q.arrivee))] : null,
+        q.camion ? [el('dt', null, 'Camion'), el('dd', null, q.camion)] : null,
         equipe ? [el('dt', null, 'Équipe'), el('dd', null, equipe)] : null,
-        q.pause ? [el('dt', null, 'Pause'), el('dd', null, `${q.pause} min, non payée`)] : null,
+        [el('dt', null, 'Pause'), el('dd', null, pauseTexte(q))],
         q.note ? [el('dt', null, 'Note'), el('dd', { class: 'emp-note' }, q.note)] : null));
       corps.append(el('div', { class: 'rangee-bt' },
         !c && !q.confirme_le && !passe ? el('button', { type: 'button', class: 'bt p plein', on: { click: async e => { if (await confirmerQuart(q, e.currentTarget)) f.fermer(); } } }, 'Confirmer le quart') : null,
         !c && !passe && q.date >= auj() ? el('button', { type: 'button', class: 'bt plein', on: { click: () => demanderConge(q) } }, 'Demander un congé') : null,
         c && c.etat === 'demande' && !passe ? el('button', { type: 'button', class: 'bt plein', on: { click: () => retirerConge(c) } }, 'Retirer la demande de congé') : null,
-        q.adresse ? el('a', { class: 'bt plein', href: itineraire(q.adresse), target: '_blank', rel: 'noopener' }, icone('itineraire'), 'Itinéraire') : null));
+        q.adresse ? el('a', { class: 'bt plein', href: itineraire(q.adresse), target: '_blank', rel: 'noopener' }, icone('itineraire'), q.arrivee ? 'Itinéraire du départ' : 'Itinéraire') : null,
+        q.arrivee ? el('a', { class: 'bt plein', href: itineraire(q.arrivee), target: '_blank', rel: 'noopener' }, icone('itineraire'), 'Itinéraire d’arrivée') : null));
     },
   });
 }
@@ -573,7 +632,8 @@ function compte(z) {
       el('div', { class: 'th' }, el('h2', null, 'Préférences')),
       el('div', { class: 'emp-r' }, el('span', null, el('b', null, 'Mot de passe')),
         el('button', { type: 'button', class: 'bt', on: { click: changerMotDePasse } }, 'Modifier')),
-      el('label', { class: 'inter emp-r', for: 'pr-sons' }, el('span', null, el('b', null, 'Activer les sons')), sons)),
+      el('label', { class: 'inter emp-r', for: 'pr-sons' }, el('span', null, el('b', null, 'Activer les sons')), sons),
+      ligneNotifications(z)),
     ligneInstallation(),
     el('div', { class: 'emp-pied' }, el('button', {
       type: 'button', class: 'bt q danger', on: {
@@ -585,6 +645,75 @@ function compte(z) {
         },
       },
     }, 'Se déconnecter')));
+}
+
+// ─── Notifications de cet appareil ───────────────────────────────────────
+const b64uEnOctets = t => {
+  const x = atob(String(t).replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((String(t).length + 3) % 4));
+  return Uint8Array.from(x, c => c.charCodeAt(0));
+};
+async function empreinteDe(adresse) {
+  const d = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(adresse));
+  return Array.from(new Uint8Array(d), b => b.toString(16).padStart(2, '0')).join('').slice(0, 32);
+}
+const surIos = () => /iPhone|iPod|iPad/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const dansLApp = () => navigator.standalone === true || window.matchMedia('(display-mode: standalone)').matches;
+
+function ligneNotifications() {
+  const texte = el('small', null, 'Chargement…');
+  const zoneBouton = el('div', { class: 'emp-r-b' });
+  const ligne = el('div', { class: 'emp-r emp-notifs' }, el('span', null, el('b', null, 'Notifications'), texte), zoneBouton);
+  const possible = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+  const dessiner = async () => {
+    let e;
+    try { e = await api('/portal/employe/notifications'); } catch (x) { texte.textContent = x.message; vider(zoneBouton); return; }
+    const appareils = e.appareils || [];
+    let ici = false, sub = null;
+    if (demo) ici = appareils.includes('demo-cet-appareil');
+    else if (possible) {
+      try {
+        const reg = await Promise.race([navigator.serviceWorker.ready, new Promise(r => setTimeout(() => r(null), 4000))]);
+        sub = reg ? await reg.pushManager.getSubscription() : null;
+        ici = !!(sub && appareils.includes(await empreinteDe(sub.endpoint)));
+      } catch (x) { ici = false; }
+    }
+    const repli = e.courriel ? ' Sans notification, vous recevez un courriel.' : '';
+    if (!demo && !possible) {
+      const iphone = surIos() && !dansLApp();
+      texte.textContent = iphone
+        ? 'Sur iPhone, ajoutez d’abord l’app à l’écran d’accueil : Partager, puis « Sur l’écran d’accueil ». Ouvrez ensuite l’app depuis l’écran d’accueil pour les activer.'
+        : 'Ce navigateur ne reçoit pas de notifications.' + repli;
+      vider(zoneBouton);
+      return;
+    }
+    texte.textContent = (ici ? 'Activées sur cet appareil. Vos quarts et vos congés y arrivent.' : 'Désactivées sur cet appareil. Vous serez averti de vos nouveaux quarts et de vos congés.') + (ici ? '' : repli);
+    const b = el('button', { type: 'button', class: 'bt' }, ici ? 'Désactiver' : 'Activer sur cet appareil');
+    b.addEventListener('click', async () => {
+      boutonOccupe(b, true);
+      try {
+        if (demo) {
+          await api(ici ? '/portal/employe/notifications/desactiver' : '/portal/employe/notifications/activer', ici ? { empreinte: 'demo-cet-appareil' } : { abonnement: { endpoint: 'demo-cet-appareil' } });
+          annoncer(ici ? 'Notifications désactivées sur cet appareil.' : 'Notifications activées sur cet appareil.', { discret: ici });
+        } else if (ici) {
+          await api('/portal/employe/notifications/desactiver', { empreinte: await empreinteDe(sub.endpoint) });
+          try { await sub.unsubscribe(); } catch (x) { /* déjà retiré */ }
+          annoncer('Notifications désactivées sur cet appareil.', { discret: true });
+        } else {
+          const permis = await Notification.requestPermission();
+          if (permis !== 'granted') throw new Error('Les notifications sont bloquées pour ce site dans les réglages du navigateur.');
+          const reg = await Promise.race([navigator.serviceWorker.ready, new Promise(r => setTimeout(() => r(null), 4000))]);
+          if (!reg) throw new Error('L’app n’est pas prête. Rechargez la page.');
+          const s = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64uEnOctets(e.cle) });
+          await api('/portal/employe/notifications/activer', { abonnement: s.toJSON() });
+          annoncer('Notifications activées sur cet appareil.');
+        }
+      } catch (x) { annoncer(x.message || 'Activation impossible.', { erreur: true }); }
+      dessiner();
+    });
+    vider(zoneBouton, b);
+  };
+  dessiner();
+  return ligne;
 }
 
 function changerMotDePasse() {
@@ -646,6 +775,11 @@ async function demarrer() {
     else if (jeton) router();
   });
   document.addEventListener('visibilitychange', () => { if (!document.hidden && moi) relire(); });
+  // Une notification touchée alors que l'app est ouverte : le service worker donne l'écran à ouvrir
+  if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', ev => {
+    const lien = ev.data && ev.data.type === 'uio-aller' ? String(ev.data.lien || '') : '';
+    if (/^#(horaire|dispos|conges|compte)$/.test(lien)) location.hash = lien;
+  });
   const lien = lienDe();
   if (new URLSearchParams(location.search).get('demo') === '1') {
     demo = await import('../js/demo-employes.js');

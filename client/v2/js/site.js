@@ -9,14 +9,14 @@ const EVENEMENTS = { clic_appel: 'Clics sur « Appeler »', clic_courriel: 'Clic
 
 export const siteOffert = () => !!(etat.drapeaux && (etat.drapeaux.ga4 || etat.drapeaux.visites));
 
-export async function afficher(zone, args, vivant) {
-  vider(zone, enteteEcran('Votre site', { sous: '30 derniers jours' }),
+export async function afficher(zone, args, vivant, ent = (sous, actions) => enteteEcran('Votre site', { sous, actions })) {
+  vider(zone, ent('30 derniers jours'),
     el('div', { class: 'rap-grille' }, el('div', { class: 'pile' }, squelette(5)), el('div', { class: 'pile' }, squelette(4))));
   const charger = async () => {
     try {
       const centre = await chargerCentre();
       if (!vivant()) return;
-      montrer(zone, centre && centre.visites);
+      montrer(zone, centre && centre.visites, ent);
     } catch (e) {
       if (vivant()) erreurEcran(zone, e, charger);
     }
@@ -60,8 +60,8 @@ function carteRecherches(r) {
     el('p', { class: 'sc-note' }, 'Les 28 derniers jours complets, selon Google Search Console.')));
 }
 
-function montrer(zone, v) {
-  const entete = enteteEcran('Votre site', { sous: v && v.source === 'ga4' ? '30 derniers jours · Google Analytics' : '30 derniers jours' });
+function montrer(zone, v, ent) {
+  const entete = ent(v && v.source === 'ga4' ? '30 derniers jours · Google Analytics' : '30 derniers jours');
   if (!v || v.disponible === false) {
     vider(zone, entete, carte('Pas encore de statistiques', {},
       el('p', { class: 'vide-p' }, 'Les visites de votre site s’afficheront ici dès que Google Analytics sera relié à votre espace. Écrivez à l’équipe UIO pour l’activer.')));

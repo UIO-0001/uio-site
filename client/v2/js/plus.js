@@ -4,17 +4,14 @@
 import { etat } from './etat.js';
 import { el, vider, icone, carte, enteteEcran, initiales } from './ui.js';
 import { ligneInstallation } from './installer.js';
-import { siteOffert } from './site.js';
-import { chatbotOffert } from './chatbot.js';
 
 export function afficher(zone) {
   const compte = etat.compte || {};
   const service = compte.service || null;
   const entrees = [
     document.querySelector('#onglets a[data-nav="employes"]') ? null : ['#employes', 'employes', 'Employés', 'Horaire, équipe, congés, paie'],
-    ['#rapport', 'rapport', 'Rapport mensuel', 'Demandes, travaux, paiements et visites du mois'],
-    siteOffert() ? ['#site', 'site', 'Votre site', 'Visites, provenance, pages vues (Google Analytics)'] : null,
-    chatbotOffert() ? ['#chatbot', 'chatbot', 'Chatbot', 'Les conversations qui ont mené à une demande'] : null,
+    document.querySelector('#onglets a[data-nav="agenda"]') || !document.querySelector('#cote a[data-nav="agenda"]') ? null : ['#agenda', 'agenda', 'Agenda', 'Rendez-vous, et connexion de votre agenda Google'],
+    ['#rapport', 'rapport', 'Rapport', 'Mois, site et chatbot : demandes, travaux, paiements, visites'],
     ['#parametres', 'reglages', 'Paramètres', 'Paiements, résumé du soir, notifications, apparence'],
     ['#aide', 'aide', 'Aide', 'Les gestes de l’app, nous joindre'],
   ];
