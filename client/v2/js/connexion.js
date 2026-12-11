@@ -2,6 +2,7 @@
 // sur cet appareil. Le mot de passe n'est jamais gardé.
 import { el, vider } from './ui.js';
 import { connexion } from './session.js';
+import { demarrerAurore } from './aurore.js';
 
 export function afficherConnexion(zone, { message = '', apres }) {
   zone.hidden = false;
@@ -56,8 +57,10 @@ export function afficherConnexion(zone, { message = '', apres }) {
       bouton.classList.remove('occupe');
     }
   });
-  // Derrière la page : une aurore boréale aux couleurs du logo, vue à travers une vitre dépolie (app.css)
-  const aurore = el('div', { class: 'aurore-cx', 'aria-hidden': 'true' }, el('i'), el('i'), el('i'), el('i'), el('u'), el('b'), el('b'));
+  // Derrière la page : une aurore boréale aux couleurs du logo qui ondule doucement (aurore.js), vue à travers une
+  // vitre dépolie (app.css)
+  const ciel = el('canvas');
+  const aurore = el('div', { class: 'aurore-cx', 'aria-hidden': 'true' }, ciel);
   vider(zone, aurore, el('div', { class: 'connexion' },
     el('div', { class: 'connexion__marque' },
       el('img', { class: 'logo-clair', src: '../../assets/logo/uio-icone-clair.png', alt: '', width: '40', height: '40' }),
@@ -79,5 +82,6 @@ export function afficherConnexion(zone, { message = '', apres }) {
     pasDeCompte.setAttribute('aria-expanded', String(ouvrir));
   });
   zone.querySelector('.connexion').append(pasDeCompte, sansCompte);
+  try { demarrerAurore(ciel, 'connexion'); } catch (e) { /* un décor : la connexion marche sans lui */ }
   nom.focus();
 }

@@ -20,6 +20,7 @@ import { chargerFusion, agendaRelie, googleOffert, retourGoogle, finirGoogle } f
 import { ordonner, rendreGlissable } from './menu.js';
 import { carteCompte, fermerMenuCompte } from './compte.js';
 import { demarrerVerre } from './verre.js';
+import { demarrerAurore } from './aurore.js';
 
 const avecAgenda = () => !!(etat.drapeaux.agenda || agendaRelie() || googleOffert());   // fusion : agenda de l'agent, agenda Google relié, ou à connecter
 const agendaReel = () => !!(etat.drapeaux.agenda || agendaRelie());                     // un agenda existe vraiment (barre du bas du téléphone)
@@ -223,7 +224,6 @@ function entrer() {
   vider($('#connexion'));
   $('#connexion').hidden = true;
   $('#app').hidden = false;
-  $('#bandeau-demo').hidden = !etat.demo;
   entre = true;
   coquille();
   router();
@@ -328,6 +328,7 @@ async function demarrer() {
   initialiserFeuille();
   preparerRetour();                                 // « cling », crochet, vibration (retour.js)
   try { demarrerVerre(); } catch (e) { console.warn('[espace] verre', e); }   // la pastille de verre qui glisse (verre.js)
+  try { demarrerAurore($('.aurore-fond canvas'), 'fond'); } catch (e) { console.warn('[espace] aurore', e); }   // l'aurore du fond (aurore.js)
   serviceWorker();
   retourGoogle();                                   // fusion : Google ramène le patron (?code&state) après « Connecter mon agenda »
   const mode = new URLSearchParams(location.search).get('demo');
