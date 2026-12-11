@@ -328,7 +328,7 @@ async function demarrer() {
   initialiserFeuille();
   preparerRetour();                                 // « cling », crochet, vibration (retour.js)
   try { demarrerVerre(); } catch (e) { console.warn('[espace] verre', e); }   // la pastille de verre qui glisse (verre.js)
-  try { demarrerAurore($('.aurore-fond canvas'), 'fond'); } catch (e) { console.warn('[espace] aurore', e); }   // l'aurore en vagues du fond (aurore.js)
+  try { demarrerAurore($('.aurore-fond canvas'), 'fond'); } catch (e) { console.warn('[espace] aurore', e); }   // l'aurore du fond (aurore.js)
   serviceWorker();
   retourGoogle();                                   // fusion : Google ramène le patron (?code&state) après « Connecter mon agenda »
   const mode = new URLSearchParams(location.search).get('demo');

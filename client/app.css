@@ -1081,7 +1081,7 @@ dialog.feuille[open] { animation: monte .22s cubic-bezier(.16, 1, .3, 1); }
 .sc-note { margin: 8px 0 0; font-size: 12px; color: var(--t2); }
 
 /* ═══ Connexion : une aurore boréale aux couleurs du logo, vue à travers une vitre dépolie (Yacine, 11 déc.) ═══
-   Des rideaux de lumière orange, pêche et bleus ondulent en vagues sur tout l'écran (js/aurore.js, dessinés dans
+   Des voiles de lumière orange, pêche et bleus ondulent sans rien de régulier sur tout l'écran (js/aurore.js, dans
    un canevas) ; le grain et le reflet du verre les adoucissent. La carte de connexion est une vitre claire qui
    flotte devant, et « Se connecter » prend le bleu vif du logo. Avec « Réduire les animations », l'aurore est
    immobile ; carte pleine avec « Réduire la transparence ». */
@@ -1164,6 +1164,15 @@ dialog.feuille[open] { animation: monte .22s cubic-bezier(.16, 1, .3, 1); }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="clair"]) .connexion__marque div { text-shadow: 0 1px 10px rgba(5, 8, 15, .7); } :root:not([data-theme="clair"]) .connexion__marque span { color: #C9CFD8; } }
 :root[data-theme="sombre"] .connexion__marque div { text-shadow: 0 1px 10px rgba(5, 8, 15, .7); }
 :root[data-theme="sombre"] .connexion__marque span { color: #C9CFD8; }
+/* Les textes posés sur l'aurore (marque, « Accès perdu », « Je n'ai pas de compte ») : un halo de la couleur du ciel
+   derrière les lettres, pour qu'ils restent nets quand un rideau de lumière passe derrière */
+#connexion { --halo-cx: 0 0 1px rgb(250, 251, 253), 0 0 4px rgba(250, 251, 253, .95), 0 0 10px rgba(250, 251, 253, .9), 0 0 20px rgba(250, 251, 253, .6); }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="clair"]) #connexion { --halo-cx: 0 0 2px rgb(11, 16, 28), 0 0 6px rgba(11, 16, 28, .95), 0 0 14px rgba(11, 16, 28, .85), 0 0 24px rgba(11, 16, 28, .6); }
+}
+:root[data-theme="sombre"] #connexion { --halo-cx: 0 0 2px rgb(11, 16, 28), 0 0 6px rgba(11, 16, 28, .95), 0 0 14px rgba(11, 16, 28, .85), 0 0 24px rgba(11, 16, 28, .6); }
+#connexion :is(.connexion__marque div, .connexion__aide, .connexion__pas) { text-shadow: var(--halo-cx); }
+#connexion .connexion__aide { color: color-mix(in srgb, var(--t2) 75%, var(--encre)); }   /* sous l'ombre de la carte : un gris plus franc */
 /* Le bloc « Je n'ai pas de compte » : la même vitre */
 .connexion__sans { background: color-mix(in srgb, var(--surf) 72%, transparent); border-color: rgba(255, 255, 255, .6); -webkit-backdrop-filter: blur(20px) saturate(170%); backdrop-filter: blur(20px) saturate(170%); }
 @media (prefers-reduced-motion: reduce) {

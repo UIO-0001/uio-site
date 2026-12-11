@@ -57,7 +57,7 @@ export function afficherConnexion(zone, { message = '', apres }) {
       bouton.classList.remove('occupe');
     }
   });
-  // Derrière la page : une aurore boréale aux couleurs du logo qui ondule en vagues (aurore.js), vue à travers une
+  // Derrière la page : une aurore boréale aux couleurs du logo qui ondule doucement (aurore.js), vue à travers une
   // vitre dépolie (app.css)
   const ciel = el('canvas');
   const aurore = el('div', { class: 'aurore-cx', 'aria-hidden': 'true' }, ciel);
