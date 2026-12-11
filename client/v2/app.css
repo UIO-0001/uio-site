@@ -1564,3 +1564,39 @@ dialog.feuille::backdrop { -webkit-backdrop-filter: blur(6px) saturate(120%); ba
 .em-legende i.em-al { width: 7px; height: 7px; border: 0; background: var(--att); }
 @media (max-width: 360px) { .em-co .bts { flex-wrap: wrap; } .em-envoi.joint { flex-wrap: wrap; } }
 .em-q span.em-tr { hyphens: auto; -webkit-hyphens: auto; overflow-wrap: break-word; }
+
+/* ─── Soumissions ─── */
+.so-corps .so-ligne + .so-ligne { border-top: 1px solid var(--surf-3); }
+.so-corps .so-ligne .paie-l { flex-wrap: wrap; }
+.so-lignes { display: grid; gap: 10px; margin-bottom: 8px; }
+.so-ligne-f { display: grid; grid-template-columns: 64px minmax(0, 1fr) minmax(0, .8fr) 44px; grid-template-areas: "d d d d" "q p t x"; gap: 8px; align-items: end; padding: 10px; border-radius: 12px; background: var(--surf-2); }
+.so-ligne-f .lb { display: block; margin-bottom: 4px; font-size: 12px; color: var(--t3); }
+.so-ligne-f .entree { min-height: 44px; width: 100%; box-sizing: border-box; }
+.so-ligne-f .montant-entree .entree { font-size: 16px; min-height: 44px; font-weight: 600; padding-right: 30px; }
+.so-ligne-f .montant-entree span { font-size: 15px; right: 10px; }
+.so-d { grid-area: d; min-width: 0; }
+.so-q { grid-area: q; min-width: 0; }
+.so-p { grid-area: p; min-width: 0; }
+.so-t { grid-area: t; min-width: 0; }
+.so-t .so-l-total { display: block; min-height: 44px; line-height: 44px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: right; }
+.so-retirer { grid-area: x; min-width: 44px; min-height: 44px; padding: 0; justify-content: center; }
+.so-retirer[hidden] { display: none; }
+.so-totaux { margin: 0; display: grid; gap: 6px; padding: 12px; border-radius: 12px; background: var(--surf-2); }
+.so-totaux > div { display: flex; justify-content: space-between; gap: 12px; }
+.so-totaux dt { color: var(--t2); }
+.so-totaux dd { margin: 0; font-weight: 600; }
+.so-totaux .so-total { border-top: 1px solid var(--surf-3); padding-top: 8px; font-size: 18px; }
+.so-totaux .so-total dt { color: var(--encre); font-weight: 700; }
+.so-ap-lignes { margin: 12px 0; border-top: 1px solid #E5E7EB; }
+.so-ap-l { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; border-bottom: 1px solid #E5E7EB; }
+.so-ap-l small { display: block; color: #6B7280; font-size: 12px; }
+.so-ap-t { margin: 0 0 12px auto; max-width: 260px; }
+.so-ap-t > div { display: flex; justify-content: space-between; gap: 12px; padding: 2px 0; }
+.so-ap-t .so-ap-g { border-top: 2px solid #111827; margin-top: 4px; padding-top: 6px; font-weight: 700; font-size: 16px; }
+@media (min-width: 560px) {
+  .so-ligne-f { grid-template-columns: minmax(0, 1fr) 80px 120px 110px 44px; grid-template-areas: "d q p t x"; }
+}
+@media (max-width: 360px) {
+  .so-ligne-f { grid-template-columns: 64px minmax(0, 1fr) auto; grid-template-areas: "d d d" "q p x" "t t t"; }
+  .so-t .so-l-total { text-align: left; line-height: 24px; min-height: 24px; }
+}

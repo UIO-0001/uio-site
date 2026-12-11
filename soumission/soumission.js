@@ -1,0 +1,400 @@
+// Page publique de soumission : agenceuio.ca/soumission/#<jeton>.
+// Le jeton est après « # » : il n'est jamais envoyé au serveur du site, seulement au serveur de l'agence
+// (GET /soumission/<jeton>, puis POST …/accepter ou …/refuser). textContent seulement (CSP
+// « require-trusted-types-for 'script' »). « #demo » et « #demo-acceptee » montrent la page sans serveur.
+(function () {
+  'use strict';
+  var racine = document.documentElement;
+  if (window.top !== window.self) {           // jamais affichée dans la page d'un autre
+    racine.className += ' encadre';
+    return;
+  }
+
+  var API = 'https://uio-backend.onrender.com';
+  var DELAI_MS = 60000;                        // serveur gratuit endormi : jusqu'à une minute
+  var REVEIL_MS = 6000;
+  var NBSP = ' ';
+  var DEPOT_RE = /^https:\/\/agenceuio\.ca\/payer\/#[A-Za-z0-9_-]{26}$/;
+
+  var TEXTES = {
+    fr: {
+      titre: 'Soumission', soumission: 'Soumission', chargement: 'Chargement…',
+      reveil: 'Le serveur se réveille. Cela peut prendre jusqu’à une minute.', reessayer: 'Réessayer',
+      detail: 'Détail de la soumission', description: 'Description', quantite: 'Quantité', prix: 'Prix', montant: 'Montant',
+      sousTotal: 'Sous-total', total: 'Total', note: 'Note', accepter: 'Accepter la soumission', refuser: 'Refuser',
+      nom: 'Nom complet', confirmer: 'Confirmer l’acceptation', retour: 'Retour', raison: 'Raison (facultatif)',
+      confirmerRefus: 'Confirmer le refus', imprimer: 'Imprimer', question: 'Une question?',
+      preparee: 'Préparée pour {client}', date: 'le {date}', valide: 'Valide jusqu’au {date}',
+      engagement: 'En confirmant, vous acceptez cette soumission au montant de {total}.',
+      depotTitre: 'Dépôt à l’acceptation : {montant}', depotAide: 'Le dépôt réserve la date. Il est déduit du total.',
+      depotPaye: 'Dépôt de {montant} payé', depotLien: 'Payer le dépôt', depotAttente: 'L’entreprise vous enverra la demande de dépôt.',
+      acceptee: 'Soumission acceptée', accepteeAide: 'Acceptée le {date} par {nom}. L’entreprise a été avisée.', accepteeSans: 'Acceptée le {date}. L’entreprise a été avisée.',
+      refusee: 'Soumission refusée', refuseeAide: 'Refusée le {date}. L’entreprise a été avisée.',
+      expiree: 'Cette soumission est expirée.', expireeAide: 'Communiquez avec l’entreprise pour obtenir une nouvelle soumission.',
+      annulee: 'Cette soumission a été annulée.', annuleeAide: 'Communiquez avec l’entreprise pour toute question.',
+      invalide: 'Lien invalide.', invalideAide: 'Vérifiez le lien reçu, ou communiquez avec l’entreprise.',
+      panne: 'La soumission ne répond pas pour le moment.', panneAide: 'Réessayez dans un instant.',
+      limite: 'Trop de demandes.', limiteAide: 'Réessayez dans quelques minutes.',
+      errNom: 'Écrivez votre nom complet.', errPanne: 'L’envoi n’a pas fonctionné. Réessayez dans quelques minutes.',
+      errLimite: 'Trop d’essais. Réessayez un peu plus tard.', annonceAcceptee: 'Soumission acceptée.', annonceRefusee: 'Soumission refusée.',
+      demo: 'Aperçu de démonstration : aucune donnée n’est envoyée.', cadeau: '{qte} × {prix}',
+      tps: 'TPS (5 %)', tvq: 'TVQ (9,975 %)', numTps: 'N° de TPS : {n}', numTvq: 'N° de TVQ : {n}', taxesIncluses: 'Taxes incluses dans les prix.'
+    },
+    en: {
+      titre: 'Quote', soumission: 'Quote', chargement: 'Loading…',
+      reveil: 'The server is waking up. This can take up to a minute.', reessayer: 'Try again',
+      detail: 'Quote details', description: 'Description', quantite: 'Quantity', prix: 'Price', montant: 'Amount',
+      sousTotal: 'Subtotal', total: 'Total', note: 'Note', accepter: 'Accept the quote', refuser: 'Decline',
+      nom: 'Full name', confirmer: 'Confirm acceptance', retour: 'Back', raison: 'Reason (optional)',
+      confirmerRefus: 'Confirm decline', imprimer: 'Print', question: 'Questions?',
+      preparee: 'Prepared for {client}', date: 'on {date}', valide: 'Valid until {date}',
+      engagement: 'By confirming, you accept this quote for a total of {total}.',
+      depotTitre: 'Deposit on acceptance: {montant}', depotAide: 'The deposit secures the date. It is deducted from the total.',
+      depotPaye: 'Deposit of {montant} paid', depotLien: 'Pay the deposit', depotAttente: 'The business will send you the deposit request.',
+      acceptee: 'Quote accepted', accepteeAide: 'Accepted on {date} by {nom}. The business has been notified.', accepteeSans: 'Accepted on {date}. The business has been notified.',
+      refusee: 'Quote declined', refuseeAide: 'Declined on {date}. The business has been notified.',
+      expiree: 'This quote has expired.', expireeAide: 'Contact the business to get a new quote.',
+      annulee: 'This quote was cancelled.', annuleeAide: 'Contact the business for any question.',
+      invalide: 'Invalid link.', invalideAide: 'Check the link you received, or contact the business.',
+      panne: 'The quote is not responding right now.', panneAide: 'Try again in a moment.',
+      limite: 'Too many requests.', limiteAide: 'Try again in a few minutes.',
+      errNom: 'Enter your full name.', errPanne: 'Sending did not work. Try again in a few minutes.',
+      errLimite: 'Too many attempts. Try again a little later.', annonceAcceptee: 'Quote accepted.', annonceRefusee: 'Quote declined.',
+      demo: 'Demonstration preview: no data is sent.', cadeau: '{qte} × {prix}',
+      tps: 'GST (5%)', tvq: 'QST (9.975%)', numTps: 'GST no.: {n}', numTvq: 'QST no.: {n}', taxesIncluses: 'Taxes included in the prices.'
+    }
+  };
+
+  var morceau = (location.hash || '').slice(1);
+  var demo = /^demo(-acceptee)?$/.test(morceau) ? morceau : '';
+  var jeton = /^[A-Za-z0-9_-]{26}$/.test(morceau) ? morceau : '';
+
+  var etat = { langue: 'fr', choisie: false, donnees: null, erreur: null };
+  try {
+    var memoire = localStorage.getItem('uio-soumission-langue');
+    if (memoire === 'fr' || memoire === 'en') { etat.langue = memoire; etat.choisie = true; }
+  } catch (e) { /* stockage bloqué : langue de l'appareil */ }
+  if (!etat.choisie && /^en\b/i.test(navigator.language || '')) etat.langue = 'en';
+
+  function $(id) { return document.getElementById(id); }
+  function t() { return TEXTES[etat.langue]; }
+  function locale() { return etat.langue === 'en' ? 'en-CA' : 'fr-CA'; }
+  function modele(texte, valeurs) {
+    return texte.replace(/\{(\w+)\}/g, function (m, k) { return valeurs[k] === undefined ? '' : valeurs[k]; });
+  }
+
+  function argent(cents) {
+    var n = Number(cents) / 100;
+    var texte;
+    try { texte = new Intl.NumberFormat(locale(), { style: 'currency', currency: 'CAD' }).format(n); }
+    catch (e) { texte = n.toFixed(2) + ' $'; }
+    return texte.replace(/[\s ]/g, NBSP);
+  }
+  function nombre(n) {
+    try { return new Intl.NumberFormat(locale(), { maximumFractionDigits: 2 }).format(Number(n)); }
+    catch (e) { return String(n); }
+  }
+  function date(iso, jourSeul) {
+    var d = new Date(jourSeul ? iso + 'T12:00:00Z' : iso || '');
+    if (isNaN(d.getTime())) return '';
+    try {
+      var o = { day: 'numeric', month: 'long', year: 'numeric', timeZone: jourSeul ? 'UTC' : 'America/Toronto' };
+      return new Intl.DateTimeFormat(locale(), o).format(d);
+    } catch (e) { return d.toISOString().slice(0, 10); }
+  }
+  function annoncer(texte) {
+    var zone = $('annonce');
+    zone.textContent = '';
+    setTimeout(function () { zone.textContent = texte; }, 50);
+  }
+
+  // ─── Langue ────────────────────────────────────────────────────────────
+  function appliquerLangue() {
+    var x = t();
+    racine.lang = locale();
+    var elements = document.querySelectorAll('[data-t]');
+    for (var i = 0; i < elements.length; i++) {
+      var cle = elements[i].getAttribute('data-t');
+      if (x[cle]) elements[i].textContent = x[cle];
+    }
+    var bouton = $('langue');
+    bouton.textContent = etat.langue === 'en' ? 'Français' : 'English';
+    bouton.lang = etat.langue === 'en' ? 'fr' : 'en';
+    document.title = etat.donnees && etat.donnees.commerce ? x.titre + ' · ' + etat.donnees.commerce : x.titre;
+  }
+
+  $('langue').addEventListener('click', function () {
+    etat.langue = etat.langue === 'en' ? 'fr' : 'en';
+    etat.choisie = true;
+    try { localStorage.setItem('uio-soumission-langue', etat.langue); } catch (e) { /* rien à garder */ }
+    appliquerLangue();
+    if (etat.erreur) montrerErreur(etat.erreur.cle, etat.erreur.reessayer);
+    else if (etat.donnees) rendre();
+  });
+
+  // ─── Vues ──────────────────────────────────────────────────────────────
+  function montrer(vue) {
+    $('etat-chargement').hidden = vue !== 'chargement';
+    $('etat-erreur').hidden = vue !== 'erreur';
+    $('contenu').hidden = vue !== 'contenu';
+  }
+  function montrerErreur(cle, reessayer) {
+    etat.erreur = { cle: cle, reessayer: reessayer };
+    $('erreur-titre').textContent = t()[cle];
+    $('erreur-texte').textContent = t()[cle + 'Aide'];
+    $('reessayer').hidden = !reessayer;
+    $('reessayer').textContent = t().reessayer;
+    montrer('erreur');
+  }
+  function vider(n) { while (n.firstChild) n.removeChild(n.firstChild); }
+  function cree(nom, classe, texte) {
+    var n = document.createElement(nom);
+    if (classe) n.className = classe;
+    if (texte !== undefined) n.textContent = texte;
+    return n;
+  }
+
+  function statut(classe, titre, aide) {
+    var s = $('statut');
+    s.className = 'statut ' + classe;
+    $('statut-titre').textContent = titre;
+    $('statut-aide').textContent = aide || '';
+    s.hidden = false;
+  }
+
+  function rendre() {
+    var d = etat.donnees, x = t();
+    etat.erreur = null;
+    $('commerce').textContent = d.commerce || '';
+    var meta = [];
+    if (d.client) meta.push(modele(x.preparee, { client: d.client }));
+    if (d.date) meta.push(modele(x.date, { date: date(d.date) }));
+    var m = $('meta');
+    m.textContent = meta.join(' ') + (d.validite ? (meta.length ? ' · ' : '') + modele(x.valide, { date: date(d.validite, true) }) : '');
+    m.hidden = !m.textContent;
+
+    var corps = $('corps-lignes');
+    vider(corps);
+    (d.lignes || []).forEach(function (l) {
+      var tr = cree('tr');
+      tr.appendChild(cree('td', 'c-d', l.description));
+      tr.appendChild(cree('td', 'c-q', nombre(l.quantite)));
+      tr.appendChild(cree('td', 'c-p', argent(l.prix_cents)));
+      tr.appendChild(cree('td', 'c-t', argent(l.total_cents)));
+      tr.appendChild(cree('td', 'c-detail', modele(x.cadeau, { qte: nombre(l.quantite), prix: argent(l.prix_cents) })));
+      corps.appendChild(tr);
+    });
+
+    var tot = $('totaux');
+    vider(tot);
+    function rang(libelle, cents, classe) {
+      var r = cree('div', classe || '');
+      r.appendChild(cree('dt', '', libelle));
+      r.appendChild(cree('dd', '', argent(cents)));
+      tot.appendChild(r);
+    }
+    if (d.taxes && d.taxes !== 'aucune') {
+      rang(x.sousTotal, d.sous_total_cents);
+      rang(x.tps, d.tps_cents);
+      rang(x.tvq, d.tvq_cents);
+    }
+    rang(x.total, d.total_cents, 'grand');
+
+    var dep = d.depot;
+    var bloc = $('depot'), lien = $('depot-lien');
+    bloc.hidden = !dep;
+    lien.hidden = true;
+    if (dep) {
+      var paye = !!dep.paye;
+      $('depot-titre').textContent = paye ? modele(x.depotPaye, { montant: argent(dep.montant_cents) }) : modele(x.depotTitre, { montant: argent(dep.montant_cents) });
+      var accepte = d.statut === 'acceptee';
+      $('depot-aide').textContent = paye ? '' : (accepte && !(dep.lien && DEPOT_RE.test(dep.lien)) ? x.depotAttente : x.depotAide);
+      if (accepte && !paye && dep.lien && DEPOT_RE.test(dep.lien)) {
+        lien.href = dep.lien;
+        lien.textContent = x.depotLien;
+        lien.hidden = false;
+      }
+    }
+
+    $('note-bloc').hidden = !d.note;
+    $('note').textContent = d.note || '';
+    var num = [];
+    if (d.no_tps) num.push(modele(x.numTps, { n: d.no_tps }));
+    if (d.no_tvq) num.push(modele(x.numTvq, { n: d.no_tvq }));
+    if (d.taxes === 'incluses') num.push(x.taxesIncluses);
+    $('numeros').textContent = num.join(' · ');
+    $('numeros').hidden = !num.length;
+
+    var s = $('statut');
+    s.hidden = true;
+    $('decision').hidden = d.statut !== 'a_decider';
+    if (d.statut === 'acceptee') {
+      statut('ok', x.acceptee, d.accepte_nom ? modele(x.accepteeAide, { date: date(d.decide_le), nom: d.accepte_nom }) : modele(x.accepteeSans, { date: date(d.decide_le) }));
+    } else if (d.statut === 'refusee') {
+      statut('annule', x.refusee, modele(x.refuseeAide, { date: date(d.decide_le) }));
+    } else if (d.statut === 'expiree') {
+      statut('attente', x.expiree, x.expireeAide);
+    } else if (d.statut === 'annulee') {
+      statut('annule', x.annulee, x.annuleeAide);
+    } else {
+      $('choix').hidden = false;
+      $('form-accepter').hidden = true;
+      $('form-refuser').hidden = true;
+      $('engagement').textContent = modele(x.engagement, { total: argent(d.total_cents) });
+    }
+
+    var tel = (d.telephone || '').replace(/[^\d+]/g, '');
+    var q = $('question');
+    q.hidden = !tel;
+    if (tel) { $('telephone').href = 'tel:' + tel; $('telephone').textContent = d.telephone; }
+    $('imprimer').textContent = x.imprimer;
+    var ancien = document.querySelector('.demo-bandeau');
+    if (ancien) ancien.parentNode.removeChild(ancien);
+    if (demo) $('meta').parentNode.appendChild(cree('p', 'demo-bandeau', x.demo));
+    appliquerLangue();
+    document.title = x.titre + (d.commerce ? ' · ' + d.commerce : '');
+    montrer('contenu');
+  }
+
+  // ─── Serveur (ou démonstration) ────────────────────────────────────────
+  function donneesDemo() {
+    var lignes = [
+      { description: 'Déménagement 4 ½, trois déménageurs et un camion', quantite: 4, prix_cents: 21000, total_cents: 84000 },
+      { description: 'Emballage et boîtes fournies', quantite: 1, prix_cents: 18500, total_cents: 18500 },
+      { description: 'Déplacement', quantite: 1, prix_cents: 7500, total_cents: 7500 }
+    ];
+    var sous = 110000, tps = 5500, tvq = 10973;
+    return {
+      commerce: 'Déménagements Exemple', telephone: '514 555-0100', courriel: 'info@exemple.ca', couleur: '#1D4ED8', langue: 'fr',
+      client: 'Amélie C.', date: '2026-12-01T10:40:00-05:00', validite: '2026-12-31',
+      statut: demo === 'demo-acceptee' ? 'acceptee' : 'a_decider', lignes: lignes, taxes: 'en_sus',
+      sous_total_cents: sous, tps_cents: tps, tvq_cents: tvq, total_cents: sous + tps + tvq,
+      no_tps: '123456789 RT 0001', no_tvq: '1234567890 TQ 0001',
+      note: 'Prix valable pour un déménagement en semaine. Le camion est fourni avec ses sangles et ses couvertures.',
+      depot: { montant_cents: 30000, lien: demo === 'demo-acceptee' ? 'https://agenceuio.ca/payer/#Nk4tQm7xRv2LdWc8Hy5aZb3Pe9' : null, paye: false },
+      decide_le: demo === 'demo-acceptee' ? '2026-12-03T08:50:00-05:00' : '', accepte_nom: demo === 'demo-acceptee' ? 'Amélie Côté' : ''
+    };
+  }
+
+  function requete(chemin, options) {
+    var controle = typeof AbortController === 'function' ? new AbortController() : null;
+    var minuterie = setTimeout(function () { if (controle) controle.abort(); }, DELAI_MS);
+    options = options || {};
+    options.cache = 'no-store';
+    options.credentials = 'omit';
+    options.mode = 'cors';
+    if (controle) options.signal = controle.signal;
+    return fetch(API + chemin, options).then(function (r) {
+      return r.json().catch(function () { return {}; }).then(function (json) {
+        clearTimeout(minuterie);
+        return { statut: r.status, json: json || {} };
+      });
+    }, function (err) {
+      clearTimeout(minuterie);
+      throw err;
+    });
+  }
+
+  function lire() {
+    etat.erreur = null;
+    if (demo) { recevoir(donneesDemo()); return; }
+    montrer('chargement');
+    $('reveil').hidden = true;
+    var reveil = setTimeout(function () { $('reveil').hidden = false; }, REVEIL_MS);
+    requete('/soumission/' + jeton).then(function (rep) {
+      clearTimeout(reveil);
+      if (rep.statut === 200 && rep.json && rep.json.statut) recevoir(rep.json);
+      else if (rep.statut === 404) montrerErreur('invalide', false);
+      else if (rep.statut === 429) montrerErreur('limite', true);
+      else montrerErreur('panne', true);
+    }, function () {
+      clearTimeout(reveil);
+      montrerErreur('panne', true);
+    });
+  }
+
+  function recevoir(donnees) {
+    etat.donnees = donnees;
+    if (!etat.choisie && (donnees.langue === 'en' || donnees.langue === 'fr') && donnees.langue !== etat.langue) {
+      etat.langue = donnees.langue;
+    }
+    appliquerLangue();
+    rendre();
+  }
+
+  // ─── Décision ──────────────────────────────────────────────────────────
+  function boutonsActifs(actifs, ids) {
+    ids.forEach(function (id) { $(id).disabled = !actifs; });
+  }
+  function erreurDe(rep) {
+    var x = t(), code = rep.json && rep.json.code;
+    if (code === 'nom') return x.errNom;
+    return (code === 'limite' || rep.statut === 429) ? x.errLimite : x.errPanne;
+  }
+
+  function decider(chemin, corps, ids, zoneErreur, apres) {
+    var champ = $(zoneErreur);
+    champ.hidden = true;
+    boutonsActifs(false, ids);
+    if (demo) {
+      var d = donneesDemo();
+      d.statut = chemin === 'accepter' ? 'acceptee' : 'refusee';
+      d.decide_le = new Date().toISOString();
+      d.accepte_nom = chemin === 'accepter' ? corps.nom : '';
+      if (chemin === 'accepter') d.depot.lien = 'https://agenceuio.ca/payer/#Nk4tQm7xRv2LdWc8Hy5aZb3Pe9';
+      recevoir(d);
+      annoncer(chemin === 'accepter' ? t().annonceAcceptee : t().annonceRefusee);
+      return;
+    }
+    requete('/soumission/' + jeton + '/' + chemin, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=UTF-8' },   // requête simple : aucun aller-retour de plus
+      body: JSON.stringify(corps)
+    }).then(function (rep) {
+      if (rep.statut === 200 && rep.json && rep.json.statut) {
+        recevoir(rep.json);
+        annoncer(chemin === 'accepter' ? t().annonceAcceptee : t().annonceRefusee);
+        return;
+      }
+      boutonsActifs(true, ids);
+      var code = rep.json && rep.json.code;
+      if (rep.statut === 409 || code === 'introuvable') { lire(); return; }   // déjà décidée, annulée ou expirée : on relit
+      champ.textContent = erreurDe(rep);
+      champ.hidden = false;
+    }, function () {
+      boutonsActifs(true, ids);
+      champ.textContent = t().errPanne;
+      champ.hidden = false;
+    });
+  }
+
+  function formulaire(nom) {
+    $('choix').hidden = nom !== '';
+    $('form-accepter').hidden = nom !== 'accepter';
+    $('form-refuser').hidden = nom !== 'refuser';
+    var f = nom === 'accepter' ? $('nom') : nom === 'refuser' ? $('raison') : $(nom === '' ? 'accepter' : 'nom');
+    if (f) f.focus();
+  }
+
+  $('accepter').addEventListener('click', function () { formulaire('accepter'); });
+  $('refuser').addEventListener('click', function () { formulaire('refuser'); });
+  $('annuler-acceptation').addEventListener('click', function () { formulaire(''); });
+  $('annuler-refus').addEventListener('click', function () { formulaire(''); });
+  $('form-accepter').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var nom = $('nom').value.replace(/\s+/g, ' ').trim();
+    if (nom.length < 2) { var z = $('accepter-erreur'); z.textContent = t().errNom; z.hidden = false; $('nom').focus(); return; }
+    decider('accepter', { nom: nom }, ['confirmer-acceptation', 'annuler-acceptation'], 'accepter-erreur');
+  });
+  $('form-refuser').addEventListener('submit', function (e) {
+    e.preventDefault();
+    decider('refuser', { raison: $('raison').value.trim() }, ['confirmer-refus', 'annuler-refus'], 'refuser-erreur');
+  });
+  $('reessayer').addEventListener('click', lire);
+  $('imprimer').addEventListener('click', function () { window.print(); });
+  window.addEventListener('hashchange', function () { location.reload(); });
+
+  appliquerLangue();
+  if (demo || jeton) lire();
+  else montrerErreur('invalide', false);
+})();

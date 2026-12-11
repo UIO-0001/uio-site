@@ -14,6 +14,7 @@ import { boutonAppeler, appeleTexte, traiter } from './actions.js';
 import { boutonPaiementBloque, boutonRendezVous } from './fusion.js';
 import { demandePaiement, marquerPaye, noterPaiement, virementInterac, modifierStatut, relanceManuelle, avisManuel, modifierCoordonnees } from './feuilles.js';
 import { ouvrirConversation } from './chatbot.js';
+import { carteSoumissions, evenementSoumission } from './soumission.js';
 
 const TEXTE_MAX = 600;
 
@@ -172,14 +173,15 @@ function construire(zone, r, { versReponse = false, garder = false, vivant }) {
   const dem = carteDemande(r);
   const histo = carteHistorique(zone, r, recharger);
   const paie = cartePaiement(r, recharger);
+  const soum = carteSoumissions(r, recharger);
   const rel = carteRelances(r, recharger);
   const note = carteNote(c);
   const coordonnees = carteCoordonnees(c, peut, recharger);
   const grille = estOrdi()
     ? el('div', { class: 'f-grille' },
       el('div', { class: 'f-gauche' }, dem, histo),
-      el('div', { class: 'f-panneau' }, paie, rel, note, coordonnees))
-    : el('div', { class: 'f-grille' }, dem, paie, rel, histo, note, coordonnees);
+      el('div', { class: 'f-panneau' }, paie, soum, rel, note, coordonnees))
+    : el('div', { class: 'f-grille' }, dem, paie, soum, rel, histo, note, coordonnees);
 
   dernier = { r, recharger };
   vider(zone, retour(), tete, attente, grille);
@@ -313,7 +315,7 @@ function evenement(e) {
       ic = 'interac'; ton = 'nv'; titre = `Virement Interac à confirmer · ${argent(e.montant_cents)} de ${e.de || ''}`.trim();
       break;
     default:
-      return null;
+      return evenementSoumission(e);
   }
   return el('li', { class: 'ev' },
     el('span', { class: 'pt' + (ton ? ' ' + ton : ''), 'aria-hidden': 'true' }, icone(ic)),
