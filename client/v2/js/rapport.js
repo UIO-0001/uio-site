@@ -3,7 +3,7 @@
 // forfait) et les visites du site (30 derniers jours, lues en différé : jamais bloquantes).
 import { etat } from './etat.js';
 import {
-  el, vider, carte, enteteEcran, squelette, erreurEcran, argent, nombre, pluriel, moisTitre, cleMois, maintenant,
+  el, vider, carte, enteteEcran, squelette, erreurEcran, argent, nombre, pluriel, moisTitre, cleMois, maintenant, icone,
   jourMois, versDate, duree, SOURCES,
 } from './ui.js';
 import { lire } from './api.js';
@@ -85,9 +85,11 @@ function navigation(m) {
   const i = dispo.indexOf(m.mois);
   const avant = i > 0 ? dispo[i - 1] : null;
   const apres = i >= 0 && i < dispo.length - 1 ? dispo[i + 1] : null;
-  return el('div', { class: 'mois-nav' },
-    el('button', { type: 'button', class: 'bt', disabled: !avant, on: { click: () => { location.hash = '#rapport/' + avant; } } }, 'Mois précédent'),
-    el('button', { type: 'button', class: 'bt', disabled: !apres, on: { click: () => { location.hash = '#rapport/' + apres; } } }, 'Mois suivant'));
+  // Comme la semaine des Employés : ‹ Décembre 2026 ›
+  return el('div', { class: 'mois-nav em-sem' },
+    el('button', { type: 'button', class: 'bt q ic', 'aria-label': 'Mois précédent', disabled: !avant, on: { click: () => { location.hash = '#rapport/' + avant; } } }, icone('retour')),
+    el('b', { class: 'num', 'aria-live': 'polite' }, moisTitre(m.mois)),
+    el('button', { type: 'button', class: 'bt q ic', 'aria-label': 'Mois suivant', disabled: !apres, on: { click: () => { location.hash = '#rapport/' + apres; } } }, icone('chev')));
 }
 
 function montrer(zone, m, rap, vivant, ent) {
@@ -151,7 +153,7 @@ function montrer(zone, m, rap, vivant, ent) {
   }
   if (droite.children.length) gauche.append(parSource); else droite.append(parSource);
 
-  vider(zone, ent(titreMois, navigation(m)), el('div', { class: 'rap-grille' }, gauche, droite));
+  vider(zone, ent(null, navigation(m)), el('div', { class: 'rap-grille' }, gauche, droite));
   if (visites) chargerVisites(visites, vivant);
 }
 

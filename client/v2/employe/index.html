@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://uio-backend.onrender.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; require-trusted-types-for 'script'; trusted-types uio-employe">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data: https://uio-backend.onrender.com; font-src 'self'; connect-src 'self' https://uio-backend.onrender.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; require-trusted-types-for 'script'; trusted-types uio-employe">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex, nofollow">
 <title>Mon horaire</title>
@@ -18,10 +18,10 @@
 <link rel="icon" type="image/png" sizes="32x32" href="../../../assets/favicon-32.png?v=3">
 <link rel="apple-touch-icon" href="../../../assets/apple-touch-icon.png?v=3">
 <link rel="preload" href="../../../assets/fonts/hanken-grotesk.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="../app.css?v=v2-2026-12-11-3">
-<link rel="stylesheet" href="employe.css?v=v2-2026-12-11-3">
-<script src="../theme.js?v=v2-2026-12-11-3"></script>
-<script type="module" src="employe.js?v=v2-2026-12-11-3"></script>
+<link rel="stylesheet" href="../app.css?v=v2-2026-12-11-4">
+<link rel="stylesheet" href="employe.css?v=v2-2026-12-11-4">
+<script src="../theme.js?v=v2-2026-12-11-4"></script>
+<script type="module" src="employe.js?v=v2-2026-12-11-4"></script>
 </head>
 <body class="emp">
 <svg class="sprite" aria-hidden="true" focusable="false">
@@ -59,6 +59,13 @@
   <symbol id="i-lien" viewBox="0 0 24 24"><path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1 1"/><path d="M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1-1"/></symbol>
   <symbol id="i-note" viewBox="0 0 24 24"><path d="M15.5 4.5l4 4L8 20H4v-4z"/><path d="M13.5 6.5l4 4"/></symbol>
   <symbol id="i-drapeau" viewBox="0 0 24 24"><path d="M5.5 21V4M5.5 4.5h11l-2 4 2 4h-11"/></symbol>
+  <symbol id="i-boite" viewBox="0 0 24 24"><path d="M3.5 7.5 12 3.5l8.5 4v9L12 20.5l-8.5-4z"/><path d="M3.5 7.5 12 11.5l8.5-4M12 11.5v9M7.8 5.5l8.4 4"/></symbol>
+  <symbol id="i-camion" viewBox="0 0 24 24"><path d="M2.5 6h11v9h-11zM13.5 9h3.9l3.1 3.3V15h-7"/><circle cx="6.5" cy="17.7" r="1.8"/><circle cx="16.5" cy="17.7" r="1.8"/></symbol>
+  <symbol id="i-trajet" viewBox="0 0 24 24"><circle cx="6" cy="18" r="2.2"/><circle cx="18" cy="6" r="2.2"/><path d="M8.2 18H15a3 3 0 0 0 0-6H9a3 3 0 0 1 0-6h6.8"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 24 24"><path d="M4.5 9.5h12v4.5a5 5 0 0 1-5 5h-2a5 5 0 0 1-5-5z"/><path d="M16.5 11h1.3a2.2 2.2 0 0 1 0 4.4h-1.6M8 3.5v2.5M11.5 3.5v2.5"/></symbol>
+  <symbol id="i-equipe" viewBox="0 0 24 24"><circle cx="9" cy="8.5" r="3"/><path d="M3.5 19c.6-3.2 2.8-5 5.5-5s4.9 1.8 5.5 5"/><path d="M15.5 5.8a3 3 0 0 1 0 5.6M17.4 14.2c1.6.6 2.7 2.2 3.1 4.8"/></symbol>
+  <symbol id="i-mobile" viewBox="0 0 24 24"><rect x="6.5" y="2.5" width="11" height="19" rx="2.6"/><path d="M10.5 18.3h3"/></symbol>
+  <symbol id="i-photo" viewBox="0 0 24 24"><path d="M4 8h3l1.6-2.5h6.8L17 8h3a1 1 0 0 1 1 1v9.5a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.3" r="3.6"/></symbol>
   <symbol id="i-annuler" viewBox="0 0 24 24"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></symbol>
   <symbol id="i-defaire" viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></symbol>
   <symbol id="i-installer" viewBox="0 0 24 24"><rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M12 7v7.5M9 11.5l3 3 3-3M10.5 18.5h3"/></symbol>
@@ -67,6 +74,7 @@
   <symbol id="i-point" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3" fill="currentColor" stroke="none"/></symbol>
   <symbol id="i-moi" viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.7"/><path d="M4.6 20.2c.8-3.9 3.8-6 7.4-6s6.6 2.1 7.4 6"/></symbol>
   <symbol id="i-oeil" viewBox="0 0 24 24"><path d="M2.6 12S6.2 5.6 12 5.6 21.4 12 21.4 12 17.8 18.4 12 18.4 2.6 12 2.6 12z"/><circle cx="12" cy="12" r="3"/></symbol>
+  <symbol id="i-image" viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="15" rx="2.5"/><circle cx="8.6" cy="9.6" r="1.7"/><path d="M3.5 17.5l5-5 3.7 3.7 2.8-2.8 5.5 5.5"/></symbol>
   <symbol id="i-cadenas" viewBox="0 0 24 24"><rect x="4.5" y="10.5" width="15" height="10" rx="2"/><path d="M8 10.5V7.8a4 4 0 0 1 8 0v2.7"/><path d="M12 14.6v2.2"/></symbol>
 </svg>
 <div class="bandeau-demo" id="bandeau-demo" hidden>Démonstration · données fictives</div>

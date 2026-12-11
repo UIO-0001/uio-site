@@ -8,7 +8,7 @@
 import {
   annoncerCopie,
   el, vider, carte, enteteEcran, squelette, erreurEcran, ouvrirFeuille, confirmer, annoncer, boutonOccupe, hex,
-  copier, ouvrirLien, argent, nombre, pluriel, maintenant, icone, prenom,
+  copier, ouvrirLien, argent, nombre, pluriel, maintenant, icone, prenom, avatar, enCarre,
 } from './ui.js';
 import { lire, envoyer } from './api.js';
 import { plusJours, lundiDe, isoJour } from './demo-employes.js';
@@ -95,14 +95,14 @@ const montrer = (n, m) => { n.textContent = m; n.hidden = !m; };
 // Le nombre de demandes de congé à traiter, sur la puce « Congés » (dès qu'une vue a lu les congés ;
 // gardé pour les vues qui ne les lisent pas, comme la paie)
 let congesATraiter = 0;
-function compterConges(n) {
+export function compterConges(n) {
   congesATraiter = n;
   const b = document.querySelector('.vues button[data-k="conges"]');
   if (!b) return;
   const avant = b.querySelector('small');
   if (avant) avant.remove();
   if (n) {
-    b.append(el('small', { class: 'num', 'aria-hidden': 'true' }, nombre(n)));
+    b.append(el('small', { class: 'num vues-n', 'aria-hidden': 'true' }, nombre(n)));
     b.setAttribute('aria-label', `Congés, ${pluriel(n, 'demande à traiter', 'demandes à traiter')}`);
   } else b.removeAttribute('aria-label');
   // Téléphone : « Congés » et « Paie » sont dans « Équipe », qui porte le nombre
@@ -110,7 +110,7 @@ function compterConges(n) {
   if (!e) return;
   const avantE = e.querySelector('small');
   if (avantE) avantE.remove();
-  if (n) e.append(el('small', { class: 'num tel-seul', 'aria-hidden': 'true' }, nombre(n)));
+  if (n) e.append(el('small', { class: 'num vues-n tel-seul', 'aria-hidden': 'true' }, nombre(n)));
 }
 
 let etatTextos = false;           // le commerce a des textos (numéro Twilio) : les liens partent du serveur
@@ -342,7 +342,15 @@ async function copierSemaine(L, charger) {
   } catch (e) { annoncer(e.message, { erreur: true }); }
 }
 
-export const CANAUX = { notification: 'Avisé par notification', courriel: 'Avisé par courriel', texto_commerce: 'Avisé par texto' };
+// Les employés qui ont l'app sont avisés tout seuls ; « app » : ni notification, ni courriel, ni texto possible,
+// il voit le changement en ouvrant l'app. Seuls ceux qui n'ont pas encore de compte attendent un message du patron.
+export const CANAUX = { notification: 'Avisé par notification', courriel: 'Avisé par courriel', texto_commerce: 'Avisé par texto', app: 'Le verra dans son app' };
+const ICONES_CANAUX = { notification: 'cloche', courriel: 'courriel', texto_commerce: 'sms', app: 'mobile' };
+export const aPrevenir = envois => (envois || []).filter(x => !CANAUX[x.envoi]);
+export function resumeAvises(envois) {
+  const n = (envois || []).filter(x => CANAUX[x.envoi]).length;
+  return n ? `${pluriel(n, 'employé avisé', 'employés avisés')} tout seul${n > 1 ? 's' : ''}.` : '';
+}
 
 // Les avertissements des brouillons à publier, regroupés (jamais bloquants)
 function avertissementsPublication(s) {
@@ -365,7 +373,7 @@ function confirmerPublication(s) {
       titre: 'Publier l’horaire', fermer: 'Fermer', focusChamp: false,
       apres: () => resolve(reponse),
       construire(corps, f) {
-        corps.append(el('p', null, 'Chaque employé concerné est avisé par notification, ou par courriel s’il n’a pas activé les notifications. Sinon, un message prêt à envoyer s’ouvre ensuite.'));
+        corps.append(el('p', null, 'Les employés qui ont l’app sont avisés tout seuls (notification, sinon courriel). Pour ceux qui n’ont pas encore leur compte, un message prêt à envoyer s’ouvre ensuite.'));
         if (avert.length) {
           corps.append(el('div', { class: 'em-avert' },
             el('b', null, 'À vérifier avant de publier'),
@@ -384,40 +392,49 @@ async function publier(s, charger) {
   try {
     const r = await envoyer('/portal/espace/quarts/publier', { semaine: s.semaine, cle: hex(8) });
     charger();
-    if (!(r.envois || []).length) {
-      annoncer(`Horaire publié (${pluriel(r.publies, 'quart', 'quarts')}).`);
+    if (!aPrevenir(r.envois).length) {
+      annoncer(`Horaire publié (${pluriel(r.publies, 'quart', 'quarts')}). ${resumeAvises(r.envois)}`.trim());
       return;
     }
     feuilleEnvois(r.envois, { titre: 'Horaire publié', sous: `${pluriel(r.publies, 'quart publié', 'quarts publiés')}.` });
   } catch (e) { annoncer(e.message, { erreur: true }); }
 }
 
-// Après un geste qui prévient des employés : « Avisé par … » pour ceux qui ont été joints, le message à envoyer
-// (Messages, copie) seulement pour les autres.
+// Après un geste qui prévient des employés : la feuille ne s'ouvre que s'il reste quelqu'un à prévenir à la main
+// (pas encore de compte) ; ceux qui ont l'app sont seulement listés, déjà avisés.
 export function feuilleEnvois(envois, { titre = 'Prévenir les employés', sous = '' } = {}) {
-  const aMain = envois.filter(x => !CANAUX[x.envoi]);
+  const aMain = aPrevenir(envois);
+  const joints = envois.filter(x => CANAUX[x.envoi]);
+  if (!aMain.length) { annoncer(resumeAvises(envois) || 'C’est envoyé.'); return; }
+  const seul = aMain.length === 1;
   ouvrirFeuille({
-    titre: aMain.length === 1 && envois.length === 1 ? `Prévenir ${prenom(aMain[0].nom)}` : titre,
-    sous: sous || (aMain.length ? 'Message à envoyer :' : ''),
+    titre: seul && envois.length === 1 ? `Prévenir ${prenom(aMain[0].nom)}` : titre,
+    sous: sous || '',
     focusChamp: false,
     construire(corps) {
-      corps.append(el('div', { class: 'em-envois' }, envois.map(x => {
-        if (CANAUX[x.envoi]) {
-          return el('div', { class: 'em-envoi joint' },
-            el('div', null, el('b', null, x.nom)),
-            el('span', { class: 'em-fait' }, icone('check'), CANAUX[x.envoi]));
-        }
+      corps.append(el('p', { class: 'em-envois-note' }, seul
+        ? `${prenom(aMain[0].nom)} n’a pas encore son compte : envoyez-lui ce message. Une fois son compte créé, il sera avisé tout seul.`
+        : 'Ils n’ont pas encore leur compte : envoyez-leur ce message. Une fois leur compte créé, ils seront avisés tout seuls.'));
+      corps.append(el('div', { class: 'em-envois' }, aMain.map(x => {
         const fait = el('span', { class: 'em-fait', hidden: true }, icone('check'), 'Ouvert');
         return el('div', { class: 'em-envoi' },
-          el('div', null, el('b', null, x.nom), el('small', null, (x.texte || '').split('\n').slice(1, -1).join(' · ') || x.texte)),
+          el('div', { class: 'em-envoi-qui' }, avatar({ id: x.employe, nom: x.nom, couleur: x.couleur, photo: x.photo }, 'p'),
+            el('div', null, el('b', null, x.nom), el('small', null, (x.texte || '').split('\n').slice(1, -1).join(' · ') || x.texte))),
           el('div', { class: 'bts' },
-            x.sms_url ? el('a', { class: 'bt', href: x.sms_url, on: { click: () => { fait.hidden = false; } } }, icone('sms'), 'Ouvrir Messages') : null,
+            x.sms_url ? el('a', { class: 'bt p', href: x.sms_url, on: { click: () => { fait.hidden = false; } } }, icone('sms'), 'Ouvrir Messages') : null,
             el('button', {
-              type: 'button', class: 'bt',
+              type: 'button', class: 'bt' + (x.sms_url ? '' : ' p'),
               on: { click: async () => { const ok = await copier(x.texte); annoncerCopie(ok); if (ok) fait.hidden = false; } },
             }, icone('copier'), 'Copier'),
             fait));
       })));
+      if (joints.length) {
+        corps.append(el('div', { class: 'em-avises' },
+          el('b', null, 'Déjà avisés'),
+          el('ul', null, joints.map(x => el('li', null,
+            el('span', { class: 'em-avise-ic' }, icone(ICONES_CANAUX[x.envoi] || 'check')),
+            el('span', null, x.nom), el('small', null, CANAUX[x.envoi]))))));
+      }
     },
   });
 }
@@ -713,12 +730,13 @@ function dessinerEquipe(zone, s, charger) {
   const inviter = () => el('button', { type: 'button', class: 'bt p', on: { click: () => feuilleInviter(charger) } }, 'Inviter un employé');
   const ouvrir = e => feuilleEmploye({ employe: e, apres: charger });
   const raccourcis = () => el('nav', { class: 'carte em-raccourcis tel-seul', 'aria-label': 'Congés et paie' },
-    el('a', { class: 'menu-l', href: '#employes/conges' }, icone('agenda'),
+    enCarre(el('a', { class: 'menu-l', href: '#employes/conges' }, icone('drapeau'),
       el('div', null, el('b', null, 'Congés'),
         el('span', { class: congesATraiter ? 'em-r-att' : null }, congesATraiter ? pluriel(congesATraiter, 'demande à décider', 'demandes à décider') : 'Demandes et congés acceptés')),
-      icone('chev', 'ch')),
-    el('a', { class: 'menu-l', href: '#employes/paie' }, icone('argent'),
-      el('div', null, el('b', null, 'Paie'), el('span', null, 'Heures et paie de la période')), icone('chev', 'ch')));
+      congesATraiter ? el('small', { class: 'num vues-n', 'aria-hidden': 'true' }, nombre(congesATraiter)) : null,
+      icone('chev', 'ch')), '#F57C1F'),
+    enCarre(el('a', { class: 'menu-l', href: '#employes/paie' }, icone('argent'),
+      el('div', null, el('b', null, 'Paie'), el('span', null, 'Heures et paie de la période')), icone('chev', 'ch')), '#28B54C'));
   if (!s.employes.length) {
     vider(zone, raccourcis(), carte('Équipe', { id: 'eq-l' }, el('div', { class: 'em-vide-eq' },
       el('b', null, 'Aucun employé'),
@@ -729,12 +747,13 @@ function dessinerEquipe(zone, s, charger) {
   const tableau = el('table', { class: 'tab' },
     el('thead', null, el('tr', null, ['Employé', 'Poste', 'Taux horaire', 'Disponibilités', 'Compte'].map(x => el('th', { scope: 'col' }, x)))),
     el('tbody', null, s.employes.map(e => el('tr', { class: 'cliquable', on: { click: () => ouvrir(e) } },
-      el('td', null, el('button', { type: 'button', class: 'nm em-nm-b', on: { click: ev => { ev.stopPropagation(); ouvrir(e); } } }, e.nom)),
+      el('td', null, el('span', { class: 'em-nm-av' }, avatar(e, 'p'), el('button', { type: 'button', class: 'nm em-nm-b', on: { click: ev => { ev.stopPropagation(); ouvrir(e); } } }, e.nom))),
       el('td', null, e.poste || '—'),
       el('td', { class: 'num nw' }, taux(e) || '—'),
       el('td', { class: 'sb' }, resumeDispos(e.dispos)),
       el('td', null, pastilleCompte(e))))));
   const liste = el('div', null, s.employes.map(e => el('button', { type: 'button', class: 'em-el eq', on: { click: () => ouvrir(e) } },
+    avatar(e),
     el('div', { class: 'tx' }, el('b', null, e.nom),
       el('span', null, [e.poste || 'Employé', taux(e)].filter(Boolean).join(' · ')),
       el('span', { class: 'sb' }, resumeDispos(e.dispos))),
@@ -863,7 +882,7 @@ function feuilleEmploye({ employe, apres }) {
         invite: expire
           ? [`Lien envoyé le ${dateCourte(x.invite_le)}, expiré.`, [lienBt('Envoyer un nouveau lien', false, 'bt p')]]
           : [point(`Lien envoyé le ${dateCourte(x.invite_le)}, valable jusqu’au ${dateCourte(finLien)}`), [lienBt('Renvoyer le lien', false), lienBt('Nouveau lien', true, 'bt q')]],
-        actif: [`${point(`Compte créé le ${dateCourte(x.compte_le)}`)} Connexion avec le cellulaire ou le courriel.`, [lienBt('Mot de passe oublié', true), couper]],
+        actif: [`${point(`Compte créé le ${dateCourte(x.compte_le)}`)} ${x.courriel_confirme ? `Courriel confirmé : en cas d’oubli, ${prenom(x.nom)} change son mot de passe seul.` : 'Connexion avec le cellulaire ou le courriel.'}`, [lienBt('Mot de passe oublié', true), couper]],
         coupe: [`${prenom(x.nom)} ne peut plus se connecter. Un nouveau lien lui redonne l’accès.`, [lienBt('Rouvrir l’accès', true, 'bt p')]],
       };
       const [texteC, bts] = etats[x.compte] || etats.aucun;
@@ -1006,7 +1025,7 @@ function dessinerConges(zone, s, liste, charger, quarts = []) {
           el('button', { type: 'button', class: 'bt', on: { click: e => decider(c, 'refuse', e.currentTarget) } }, 'Refuser'),
           el('button', { type: 'button', class: 'bt p', on: { click: e => decider(c, 'accepte', e.currentTarget) } }, 'Accepter'))))
         : el('p', { class: 'vide' }, 'Aucune demande à traiter.')),
-    carte('Congés acceptés', { compte: acceptes.length, id: 'co-a', droite: el('button', { type: 'button', class: 'bt p', on: { click: () => feuilleAjoutConge({ s, apres: charger }) } }, 'Ajouter un congé') },
+    carte('Congés acceptés', { compte: acceptes.length, id: 'co-a', droite: el('button', { type: 'button', class: 'bt', on: { click: () => feuilleAjoutConge({ s, apres: charger }) } }, icone('ajout'), 'Ajouter un congé') },
       acceptes.length ? acceptes.map(c => el('div', { class: 'em-co' }, tx(c),
         el('div', { class: 'bts' }, pastille('Accepté', 'ok'),
           el('button', { type: 'button', class: 'bt', on: { click: () => annuler(c) } }, 'Annuler le congé'))))

@@ -6,7 +6,7 @@ import {
   annoncerCopie,
   el, vider, icone, carte, squelette, erreurEcran, argent, quandHeure, heure, jourMois, jourSemaine,
   pastilleStatut, pastillePaiement, pastilleUrgence, STATUTS, SOURCES, MOYENS, PAYE_OUVERT, hex, attendre,
-  annoncer, copier, confirmer, duree, itineraire, boutonOccupe, maintenant, estOrdi,
+  annoncer, copier, confirmer, duree, itineraire, boutonOccupe, maintenant, estOrdi, sansAccents,
 } from './ui.js';
 import { lire, envoyer } from './api.js';
 import { invalider } from './donnees.js';
@@ -198,6 +198,18 @@ function construire(zone, r, { versReponse = false, garder = false, vivant }) {
 }
 
 // ─── Demande (la plus récente : formulaire, assistant, ajout, ou appel) ────
+// Une icône teintée seulement pour ce qui compte (service, date, départ, arrivée) ; la source et la réception
+// en gris ; les autres lignes gardent la place vide, pour que les libellés restent alignés.
+function iconeDetail(libelle) {
+  const t = sansAccents(libelle);
+  if (/arriv|destination|livraison|nouvelle adresse|dechargement/.test(t)) return ['drapeau', 'vert'];
+  if (/depart|actuelle|ramassage|chargement|origine|adresse/.test(t)) return ['itineraire', 'bleu'];
+  if (/date|echeance|quand|moment/.test(t)) return ['agenda', 'rouge', true];
+  if (/service|travaux|type de|besoin/.test(t)) return ['boite', 'orange'];
+  return [null, null];
+}
+const ICONES_SOURCES = { formulaire: 'formulaire', chatbot: 'chatbot', manuel: 'note', appel: 'tel' };
+
 function carteDemande(r) {
   const client = r.client;
   const fil = r.fil || [];
@@ -207,22 +219,26 @@ function carteDemande(r) {
     if (e.sorte === 'demande' || (e.sorte === 'appel' && (e.besoin || e.urgence))) { derniere = e; break; }
   }
   if (!derniere) return null;
-  const lignes = [];
+  const lignes = [];                                  // [libellé, valeur, icône, teinte, en gras]
   if (derniere.sorte === 'demande') {
     // Ce que le client demande d'abord (service, date, adresses), puis d'où et quand c'est arrivé
-    for (const [l, v] of derniere.details || []) if (v && v !== '—') lignes.push([l, v]);
-    lignes.push(['Source', SOURCES[derniere.source] || 'Demande']);
-    lignes.push(['Reçue', quandHeure(derniere.quand)]);
+    for (const [l, v] of derniere.details || []) if (v && v !== '—') lignes.push([l, v, ...iconeDetail(l)]);
+    lignes.push(['Source', SOURCES[derniere.source] || 'Demande', ICONES_SOURCES[derniere.source] || 'formulaire', 'gris']);
+    lignes.push(['Reçue', quandHeure(derniere.quand), 'horloge', 'gris']);
   } else {
-    lignes.push(['Source', 'Appel']);
-    lignes.push(['Reçue', quandHeure(derniere.quand)]);
-    if (derniere.besoin) lignes.push(['Besoin', derniere.besoin]);
+    lignes.push(['Source', 'Appel', 'tel', 'gris']);
+    lignes.push(['Reçue', quandHeure(derniere.quand), 'horloge', 'gris']);
+    if (derniere.besoin) lignes.push(['Besoin', derniere.besoin, 'boite', 'orange']);
     if (derniere.duree_s) lignes.push(['Durée', duree(derniere.duree_s)]);
   }
   // Téléphone : les 4 premières lignes, « Voir tous les détails » pour le reste
   const VISIBLES = 4;
-  const dl = el('dl', { class: 'dl' + (lignes.length > VISIBLES + 1 ? ' dl-replie' : '') },
-    lignes.map(([l, v], i) => [el('dt', { class: i >= VISIBLES ? 'dl-plus' : null }, l), el('dd', { class: i >= VISIBLES ? 'dl-plus' : null }, v)]));
+  const plus = i => (i >= VISIBLES ? 'dl-plus' : '');
+  const dl = el('dl', { class: 'dl dl-ic' + (lignes.length > VISIBLES + 1 ? ' dl-replie' : '') },
+    lignes.map(([l, v, ic, ton, fort], i) => [
+      el('dt', { class: plus(i) || null },
+        el('span', { class: 'dt-ic' + (ic ? ' ton-' + ton : ''), 'aria-hidden': 'true' }, ic ? icone(ic) : null), el('span', null, l)),
+      el('dd', { class: [plus(i), fort ? 'fort' : ''].filter(Boolean).join(' ') || null }, v)]));
   const voir = lignes.length > VISIBLES + 1 ? el('button', {
     type: 'button', class: 'lien dl-voir tel-seul', 'aria-expanded': 'false',
     on: { click: e => { const o = dl.classList.toggle('dl-replie'); e.currentTarget.setAttribute('aria-expanded', String(!o)); e.currentTarget.textContent = o ? `Voir tous les détails (${lignes.length - VISIBLES} de plus)` : 'Moins de détails'; } },
@@ -230,9 +246,62 @@ function carteDemande(r) {
   const message = derniere.sorte === 'demande'
     ? (derniere.resume ? el('div', { class: 'message' }, el('small', null, 'Message du client'), derniere.resume) : null)
     : (derniere.resume ? el('div', { class: 'message' }, el('small', null, 'Résumé de l’appel'), derniere.resume) : null);
-  const c = carte('Demande', { id: 'f-demande' }, dl, voir, message);
+  const c = carte('Demande', { id: 'f-demande' }, dl, voir, client ? blocTrajet(client) : null, message);
   if (derniere.sorte === 'demande' && client) ligneEquipeFiche(c, client, derniere.details);
   return c;
+}
+
+// ─── Trajet (Google Maps) : la petite carte, le temps de route et l'itinéraire, sous les adresses ───
+// Le serveur choisit les adresses (dernière demande, sinon les quarts du client) ; sans clé Google, seulement
+// le lien vers Google Maps ; une seule adresse : rien (le bouton « Itinéraire » de l'en-tête y mène déjà).
+const dureeRoute = m => (m < 60 ? `${m} min` : `${Math.floor(m / 60)} h${m % 60 ? ' ' + String(m % 60).padStart(2, '0') : ''}`);
+const kmRoute = km => (km >= 10 ? `${Math.round(km)} km` : `${String(km).replace('.', ',')} km`);
+
+function blocTrajet(client) {
+  const zone = el('div', { class: 'f-trajet', hidden: true });
+  lire('/portal/espace/trajet?id=' + encodeURIComponent(client.id)).then(r => {
+    const t = r && r.trajet;
+    if (!t || !t.depart || !t.arrivee) return;
+    const carteEl = t.carte
+      ? el('div', { class: 'f-carte' }, el('iframe', {
+        src: t.carte, title: `Carte du trajet, de ${t.depart} à ${t.arrivee}`, loading: 'lazy',
+        referrerpolicy: 'strict-origin-when-cross-origin', allowfullscreen: true,
+      }))
+      : r.apercu ? el('div', { class: 'f-carte apercu' }, carteApercu(), el('span', { class: 'f-carte-note' }, 'Aperçu de la carte')) : null;
+    const [titre, sous] = t.minutes ? [`${dureeRoute(t.minutes)} de route`, `${kmRoute(t.km)} en voiture, selon Google Maps`]
+      : t.introuvable ? ['Trajet', 'Google Maps ne trouve pas une des adresses.']
+        : ['Voir le trajet', 'Dans Google Maps'];
+    vider(zone, carteEl,
+      el('div', { class: 'f-trajet-l' },
+        el('span', { class: 'f-trajet-ic', 'aria-hidden': 'true' }, icone('trajet')),
+        el('div', { class: 'f-trajet-t' }, el('b', { class: t.minutes ? 'num' : null }, titre), el('small', null, sous)),
+        el('a', { class: 'bt', href: t.lien, target: '_blank', rel: 'noopener noreferrer' }, icone('itineraire'), 'Itinéraire')));
+    zone.hidden = false;
+  }).catch(() => { /* le trajet est un plus : sans lui, la demande reste la même */ });
+  return zone;
+}
+
+// Démonstration : une carte dessinée (quelques rues, le trajet en bleu, le départ et l'arrivée)
+const SVGNS = 'http://www.w3.org/2000/svg';
+function svg(tag, attrs, ...enfants) {
+  const n = document.createElementNS(SVGNS, tag);
+  for (const [k, v] of Object.entries(attrs || {})) n.setAttribute(k, String(v));
+  n.append(...enfants);
+  return n;
+}
+function carteApercu() {
+  const route = 'M156 64 C196 66 206 106 254 112 S334 86 372 106 S426 158 450 150';   // dans la partie toujours visible
+  return svg('svg', { viewBox: '0 0 600 220', preserveAspectRatio: 'xMidYMid slice', class: 'f-carte-svg', 'aria-hidden': 'true', focusable: 'false' },
+    svg('rect', { width: 600, height: 220, class: 'fond' }),
+    svg('path', { d: 'M-10 188 C110 170 200 206 320 186 S500 150 610 170', class: 'eau' }),
+    svg('path', { d: 'M0 34 L600 22 M0 92 L600 80 M0 140 L600 132 M60 0 L48 220 M180 0 L172 220 M300 0 L292 220 M420 0 L416 220 M540 0 L532 220', class: 'rue' }),
+    svg('path', { d: 'M0 64 L600 52 M0 116 L600 106 M120 0 L110 220 M240 0 L232 220 M360 0 L354 220 M480 0 L474 220', class: 'rue p' }),
+    svg('path', { d: route, class: 'route-ombre' }),
+    svg('path', { d: route, class: 'route' }),
+    svg('circle', { cx: 156, cy: 64, r: 9, class: 'pt-depart' }),
+    svg('g', { transform: 'translate(450 150)' },
+      svg('path', { d: 'M0 0 C-11 -13 -13 -19 -13 -24 A13 13 0 0 1 13 -24 C13 -19 11 -13 0 0 Z', class: 'pt-arrivee' }),
+      svg('circle', { cx: 0, cy: -24, r: 4.5, class: 'pt-trou' })));
 }
 
 // ─── Historique (le plus récent en haut) et zone de réponse ────────────────

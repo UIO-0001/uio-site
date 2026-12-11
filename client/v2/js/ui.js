@@ -249,6 +249,29 @@ export function initiales(nom) {
 
 export const prenom = nom => String(nom || '').trim().split(/\s+/)[0] || '';
 
+// Menu façon Réglages de l'iPhone : l'icône d'une rangée dans un carré arrondi de couleur
+export function enCarre(noeud, teinte) {
+  const ic = noeud && noeud.querySelector(':scope > svg.i');
+  if (!ic) return noeud;
+  const c = el('span', { class: 'ic-carre', style: { '--ic': teinte }, 'aria-hidden': 'true' });
+  ic.replaceWith(c);
+  c.append(ic);
+  return noeud;
+}
+
+// Avatar d'un employé : sa photo, sinon ses initiales sur sa couleur (comme Contacts sur iPhone)
+const TEINTES = { bleu: '#0A7AFF', vert: '#28B54C', ambre: '#E8920A', violet: '#A452D6', rose: '#F0386B', turquoise: '#21A3BC', orange: '#F57C1F', gris: '#8E8E93' };
+export function avatar(e, taille = '') {
+  const t = TEINTES[(e && e.couleur) || ''] || TEINTES.gris;
+  const a = el('span', { class: 'av' + (taille ? ' ' + taille : ''), style: { '--av': t }, 'aria-hidden': 'true' }, initiales(e && e.nom));
+  if (e && e.photo) {
+    const img = el('img', { src: e.photo, alt: '', loading: 'lazy', decoding: 'async' });
+    img.addEventListener('error', () => img.remove());       // lien expiré : les initiales restent
+    a.append(img);
+  }
+  return a;
+}
+
 export function sansAccents(t) {
   return String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 }
