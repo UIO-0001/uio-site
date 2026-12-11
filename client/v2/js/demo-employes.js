@@ -339,7 +339,7 @@ function vueDemenagement(g) {
     depart: frequent(qs.map(q => q.adresse)) || g.depart, arrivee: frequent(qs.map(q => q.arrivee)) || g.arrivee, statut: 'acceptee', equipe, a_combler: sans.length,
     debut: plage ? plage.split('|')[0] : null, fin: plage ? plage.split('|')[1] : null, camion: frequent(qs.map(q => q.camion)),
     travail: frequent(qs.map(q => q.travail)) || '', pause: base.length ? base[0].pause : null, pause_payee: false,
-    a_envoyer: qs.some(q => q.etat === 'brouillon'), passe: g.date <= isoJour(horloge()),
+    a_envoyer: qs.some(q => q.etat === 'brouillon'), passe: g.date < isoJour(horloge()),
   };
 }
 function semaineDemenagements(L) {
@@ -357,7 +357,7 @@ function equipeDemenagement(c) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(c.date || '')) return erreur(400, 'Choisissez une date.', 'refus');
   if (!/^\d{2}:\d{2}$/.test(c.debut || '') || !/^\d{2}:\d{2}$/.test(c.fin || '')) return erreur(400, 'Choisissez l’heure de début et de fin.', 'refus');
   const iso = c.date;
-  const passe = iso <= isoJour(horloge());
+  const passe = iso < isoJour(horloge());
   const plan = Array.isArray(c.employes) ? c.employes : null;
   const actuels = visibles().filter(q => q.client === pe && q.date === iso);
   const parEmploye = new Map();

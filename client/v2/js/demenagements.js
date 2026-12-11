@@ -2,7 +2,8 @@
 // - L'onglet « Déménagements » d'Employés : la semaine, un déménagement par carte, son équipe et ses places à combler.
 // - La feuille « Équipe du déménagement » : heures communes (Début, Fin, Pause, Camion), les employés pour cette date
 //   avec leur état (Libre, Pas disponible, Congé, Déjà placé), « Ajuster » les heures d'un employé, places à combler.
-//   Aujourd'hui ou passé : « Heures réelles » (les quarts publiés changent sur place, sans avis).
+//   Jour passé (avant aujourd'hui) : « Heures réelles » (les quarts publiés changent sur place, sans avis).
+//   Le jour même, l'équipe s'envoie encore (un remplaçant le matin du déménagement est prévenu).
 // - Les liens « Assigner l'équipe » de la fiche du client et du tableau de bord ouvrent la même feuille.
 // Serveur : employes.py (GET /portal/espace/demenagements, POST /portal/espace/demenagement/equipe).
 // Les heures de chaque quart se déduisent des heures communes ; l'horaire (grille) reste pour tout ajuster à la main.
@@ -89,6 +90,7 @@ function pastilleEmploye(x) {
 function carteDemenagement(d, s, charger) {
   const heureTxt = d.heure ? h(d.heure) : d.debut ? plage(d) : 'Heure à fixer';
   const vide = !d.equipe.length;
+  const action = d.passe && !vide ? 'Heures réelles' : vide ? 'Assigner l’équipe' : 'Modifier l’équipe';
   const etat = etatDe(d);
   return el('div', { class: 'dm-carte' + (d.passe ? ' passe' : '') },
     el('div', { class: 'dm-haut' },
@@ -103,9 +105,9 @@ function carteDemenagement(d, s, charger) {
       d.a_combler ? el('span', { class: 'dm-combler' }, pluriel(d.a_combler, 'place à combler', 'places à combler')) : null) : null,
     el('div', { class: 'dm-bas' },
       el('button', {
-        type: 'button', class: 'bt', 'aria-label': `${vide ? 'Assigner l’équipe' : 'Modifier l’équipe'}, ${d.nom}, ${jourCourt(d.date)}`,
+        type: 'button', class: 'bt', 'aria-label': `${action}, ${d.nom}, ${jourCourt(d.date)}`,
         on: { click: () => feuilleEquipe({ dem: d, libelle: s.libelle, apres: charger }) },
-      }, vide ? 'Assigner l’équipe' : 'Modifier l’équipe')));
+      }, action)));
 }
 
 function dessiner(zone, s, charger) {
@@ -171,7 +173,7 @@ function feuilleAjout({ libelle, apres }) {
         const dem = {
           personne: choisi.id, nom: choisi.nom, date: jour.value, heure: null, service: choisi.service || '', depart: choisi.depart || '',
           arrivee: choisi.arrivee || '', equipe: [], a_combler: 0, debut: null, fin: null, camion: null, travail: '', pause: null,
-          passe: jour.value <= aujourdHui(),
+          passe: jour.value < aujourdHui(),
         };
         feuilleEquipe({ dem, libelle, apres });
       });
@@ -412,7 +414,7 @@ export function ligneEquipeFiche(carteEl, client, details) {
       const { s, dem } = await trouver(client.id, date);
       const d = dem || {
         personne: client.id, nom: client.nom, date, heure: null, service: '', depart: client.adresse || '', arrivee: '', equipe: [], a_combler: 0,
-        debut: null, fin: null, camion: null, travail: '', pause: null, passe: date <= aujourdHui(),
+        debut: null, fin: null, camion: null, travail: '', pause: null, passe: date < aujourdHui(),
       };
       const noms = d.equipe.map(x => prenom(x.nom)).join(', ');
       vider(zone,

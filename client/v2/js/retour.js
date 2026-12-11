@@ -151,7 +151,7 @@ function chocIos() {
 export function vibrer(sorte = 'succes') {
   if (!vibrationsActives()) return;
   if (typeof navigator.vibrate === 'function' && !IOS) {
-    try { navigator.vibrate(sorte === 'succes' ? [12, 60, 18] : sorte === 'erreur' ? [24, 50, 24, 50, 24] : 8); } catch (e) { /* refusé */ }
+    try { navigator.vibrate(sorte === 'succes' ? [12, 60, 18] : sorte === 'erreur' ? [24, 50, 24, 50, 24] : 15); } catch (e) { /* refusé */ }
     return;
   }
   if (!IOS) return;
