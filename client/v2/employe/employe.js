@@ -13,7 +13,7 @@ import { etat, ErreurApi } from '../js/etat.js';
 import { el, vider, icone, annoncer, ouvrirFeuille, initialiserFeuille, boutonOccupe, hex, itineraire, confirmer, pluriel } from '../js/ui.js';
 import { h, plage, heures, jourCourt, selectHeure } from '../js/employes.js';
 import { plusJours, isoJour, lundiDe } from '../js/demo-employes.js';
-import { preparer as preparerRetour, sonsActifs, reglerSons } from '../js/retour.js';
+import { preparer as preparerRetour, sonsActifs, reglerSons, vibrationsActives, reglerVibrations } from '../js/retour.js';
 
 const BACKEND = 'https://uio-backend.onrender.com';
 const CLE = 'uio-employe';
@@ -625,6 +625,8 @@ function compte(z) {
   });
   const sons = el('input', { type: 'checkbox', role: 'switch', id: 'pr-sons', checked: sonsActifs() });
   sons.addEventListener('change', () => reglerSons(sons.checked));
+  const vibrations = el('input', { type: 'checkbox', role: 'switch', id: 'pr-vibrations', checked: vibrationsActives() });
+  vibrations.addEventListener('change', () => reglerVibrations(vibrations.checked));
   vider(z,
     entete('Compte', p.poste || null),
     el('section', { class: 'carte' }, el('div', { class: 'th' }, el('h2', null, 'Coordonnées')), form),
@@ -633,6 +635,7 @@ function compte(z) {
       el('div', { class: 'emp-r' }, el('span', null, el('b', null, 'Mot de passe')),
         el('button', { type: 'button', class: 'bt', on: { click: changerMotDePasse } }, 'Modifier')),
       el('label', { class: 'inter emp-r', for: 'pr-sons' }, el('span', null, el('b', null, 'Activer les sons')), sons),
+      el('label', { class: 'inter emp-r', for: 'pr-vibrations' }, el('span', null, el('b', null, 'Vibrations')), vibrations),
       ligneNotifications(z)),
     ligneInstallation(),
     el('div', { class: 'emp-pied' }, el('button', {

@@ -11,6 +11,7 @@ import { virementInterac } from './feuilles.js';
 import { bandeauInstallation } from './installer.js';
 import { carteMot, agendaRelie, carteDemarrer } from './fusion.js';
 import { lire } from './api.js';
+import { liensEquipe } from './demenagements.js';
 
 // Une salutation discrète selon l'heure, devant la date
 function salutation() {
@@ -186,7 +187,7 @@ function blocAujourdhui(a, g = null) {
   const agenda = !!g || !!(a.drapeaux && a.drapeaux.agenda);
   const elements = j.elements || [];
   const corps = elements.length
-    ? el('div', { class: 'jour-liste' }, elements.map(e => el('div', { class: 'jour-l' },
+    ? el('div', { class: 'jour-liste' }, elements.map(e => el('div', { class: 'jour-l', dataset: e.source === 'demande' && e.id ? { source: 'demande', id: e.id } : null },
       el('div', { class: 'jour-l__h' + (e.heure ? '' : ' sans') }, e.heure ? heure(e.heure) : 'Toute la journée'),
       el('div', { class: 'jour-l__c' },
         e.id ? el('a', { class: 'jour-l__nom', href: '#client/' + e.id }, e.nom) : el('span', { class: 'jour-l__nom' }, e.nom),
@@ -201,6 +202,7 @@ function blocAujourdhui(a, g = null) {
     const quoi = agenda ? pluriel(dm.nombre, 'rendez-vous', 'rendez-vous') : pluriel(dm.nombre, 'travail prévu', 'travaux prévus');
     c.append(el('div', { class: 'demain' }, `Demain : ${quoi}` + (dm.premier ? `, premier à ${heure(dm.premier)}` : '')));
   }
+  if (!agenda && a.aujourdhui && a.aujourdhui.date) liensEquipe(c, a.aujourdhui.date);
   return c;
 }
 
@@ -212,14 +214,21 @@ function blocEquipe(eq) {
   if (!quarts.length && !nb) return null;
   const doublon = new Set(quarts.map(q => prenom(q.employe)).filter((x, i, t) => t.indexOf(x) !== i));
   const nom = q => (doublon.has(prenom(q.employe)) ? q.employe : prenom(q.employe));
-  const lignes = quarts.map(q => {
-    const parts = [`${heure(q.debut)} – ${heure(q.fin)}`, nom(q), q.travail || null, q.camion || null].filter(Boolean);
+  // Une ligne par travail (mêmes heures, même travail, même camion) : « 8 h – 16 h · Samuel, Olivier, Maxime · … »
+  const groupes = new Map();
+  for (const q of quarts) {
+    const k = [q.debut, q.fin, q.travail || '', q.camion || '', q.client || ''].join('|');
+    if (!groupes.has(k)) groupes.set(k, { ...q, noms: [] });
+    groupes.get(k).noms.push(nom(q));
+  }
+  const lignes = [...groupes.values()].map(q => {
+    const parts = [`${heure(q.debut)} – ${heure(q.fin)}`, q.noms.join(', '), q.travail || null, q.camion || null].filter(Boolean);
     return el('li', { class: 'eq-l' }, parts.flatMap((x, i) => (i ? [el('span', { class: 'eq-sep', 'aria-hidden': 'true' }, ' · '), x] : [x])));
   });
   return el('div', { class: 'eq-jour' },
     el('h3', { class: 'petit-titre' }, 'Équipe du jour'),
     lignes.length ? el('ul', { class: 'eq-liste' }, lignes) : null,
-    nb ? el('a', { class: 'eq-combler', href: '#employes' }, pluriel(nb, 'quart à combler', 'quarts à combler')) : null);
+    nb ? el('a', { class: 'eq-combler', href: '#employes/horaire' }, pluriel(nb, 'quart à combler', 'quarts à combler')) : null);
 }
 
 // ─── Comptes à recevoir ────────────────────────────────────────────────────
@@ -290,7 +299,7 @@ function blocResultats(a) {
   }
   const sources = ['formulaire', 'chatbot', 'manuel', 'appel', 'texto'].filter(k => dem[k]);
   const max = Math.max(1, ...sources.map(k => dem[k]));
-  const c = carte('Résultats des 7 derniers jours', { id: 'tdb-resultats' }, el('div', { class: 'res-grille' }, tuiles));
+  const c = carte('Résultats des 7 derniers jours', { id: 'tdb-resultats' }, el('div', { class: 'res-grille res-semaine' }, tuiles));
   if (sources.length) {
     c.append(el('div', { class: 'res-sources' },
       el('h3', null, 'Demandes par source'),

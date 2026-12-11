@@ -12,8 +12,17 @@ import {
 } from './ui.js';
 import { lire, envoyer } from './api.js';
 import { plusJours, lundiDe, isoJour } from './demo-employes.js';
+import { onglet as ongletDemenagements } from './demenagements.js';
 
-const VUES = [['horaire', 'Horaire'], ['equipe', 'Équipe'], ['conges', 'Congés'], ['paie', 'Paie']];
+// « Déménagements » (ou « Travaux » : le serveur dit lequel) est le premier onglet : on assigne une équipe à un déménagement.
+const VUES = [['demenagements', 'Déménagements'], ['horaire', 'Horaire'], ['equipe', 'Équipe'], ['conges', 'Congés'], ['paie', 'Paie']];
+let libelleDemenagements = 'Déménagements';
+export function libelleOnglet(l) {
+  if (!l) return;
+  libelleDemenagements = l;
+  const b = document.querySelector('.vues button[data-k="demenagements"]');
+  if (b) b.textContent = l;
+}
 const JOURS = ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dimanche'];
 const JOURS_C = ['lun.', 'mar.', 'mer.', 'jeu.', 'ven.', 'sam.', 'dim.'];
 const MOIS_C = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juill.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
@@ -96,23 +105,33 @@ function compterConges(n) {
     b.append(el('small', { class: 'num', 'aria-hidden': 'true' }, nombre(n)));
     b.setAttribute('aria-label', `Congés, ${pluriel(n, 'demande à traiter', 'demandes à traiter')}`);
   } else b.removeAttribute('aria-label');
+  // Téléphone : « Congés » et « Paie » sont dans « Équipe », qui porte le nombre
+  const e = document.querySelector('.vues button[data-k="equipe"]');
+  if (!e) return;
+  const avantE = e.querySelector('small');
+  if (avantE) avantE.remove();
+  if (n) e.append(el('small', { class: 'num tel-seul', 'aria-hidden': 'true' }, nombre(n)));
 }
 
 let etatTextos = false;           // le commerce a des textos (numéro Twilio) : les liens partent du serveur
 
 // ─── Écran ─────────────────────────────────────────────────────────────────
 export async function afficher(zone, args, vivant) {
-  const vue = VUES.some(([k]) => k === args[0]) ? args[0] : 'horaire';
+  const vue = VUES.some(([k]) => k === args[0]) ? args[0] : 'demenagements';
   const semaine = /^\d{4}-\d{2}-\d{2}$/.test(args[1] || '') ? lundiDe(args[1]) : lundiDe(aujourdHui());
+  // Téléphone : trois onglets sur une ligne ; « Congés » et « Paie » s'ouvrent depuis « Équipe »
+  const sousEquipe = vue === 'conges' || vue === 'paie';
   const vues = el('div', { class: 'puces vues', role: 'group', 'aria-label': 'Vue' },
     VUES.map(([k, t]) => el('button', {
       type: 'button', 'aria-pressed': String(k === vue), dataset: { k },
-      on: { click: () => { location.hash = '#employes/' + k + (k === 'horaire' && args[1] ? '/' + args[1] : ''); } },
-    }, t)));
+      class: k === 'conges' || k === 'paie' ? 'tel-cache' : k === 'equipe' && sousEquipe ? 'parent' : null,
+      on: { click: () => { location.hash = '#employes/' + k + ((k === 'horaire' || k === 'demenagements') && args[1] ? '/' + args[1] : ''); } },
+    }, k === 'demenagements' ? libelleDemenagements : t)));
   const contenu = el('div', { class: 'em-zone' }, squelette(5));
-  vider(zone, enteteEcran('Employés'), vues, contenu);
+  const retour = sousEquipe ? el('a', { class: 'em-retour tel-seul', href: '#employes/equipe' }, icone('retour'), 'Équipe') : null;
+  vider(zone, enteteEcran('Employés'), vues, retour, contenu);
   if (congesATraiter) compterConges(congesATraiter);
-  await ({ horaire, equipe, conges, paie })[vue](contenu, semaine, vivant);
+  await ({ demenagements: ongletDemenagements, horaire, equipe, conges, paie })[vue](contenu, semaine, vivant);
 }
 
 export const rafraichir = afficher;
@@ -139,11 +158,14 @@ function barreSemaine(s, charger, jourPourAjout) {
       el('b', { class: 'num' }, semaineTitre(L)),
       el('button', { type: 'button', class: 'bt q ic', 'aria-label': 'Semaine suivante', on: { click: () => aller(plusJours(L, 7)) } }, icone('chev')),
       L !== lundiDe(aujourdHui()) ? el('button', { type: 'button', class: 'bt q', on: { click: () => aller(lundiDe(aujourdHui())) } }, 'Cette semaine') : null),
+    // Téléphone : « + » rond sur la ligne de la semaine ; « Publier » flotte au-dessus de la barre du bas quand il y a
+    // des changements ; « Copier la semaine précédente » descend sous les totaux.
     el('div', { class: 'em-act' },
-      el('button', { type: 'button', class: 'bt', on: { click: () => copierSemaine(L, charger) } }, 'Copier la semaine précédente'),
-      el('button', { type: 'button', class: 'bt', on: { click: () => feuilleQuart({ s, date: jourPourAjout(), apres: charger }) } }, 'Ajouter un quart'),
+      el('button', { type: 'button', class: 'bt tel-cache', on: { click: () => copierSemaine(L, charger) } }, 'Copier la semaine précédente'),
+      el('button', { type: 'button', class: 'bt dm-ajout', on: { click: () => feuilleQuart({ s, date: jourPourAjout(), apres: charger }) } },
+        icone('ajout'), el('span', { class: 'txt' }, 'Ajouter un quart')),
       el('button', {
-        type: 'button', class: 'bt' + (n ? ' p' : ''), disabled: !n, on: { click: () => publier(s, charger) },
+        type: 'button', class: 'bt em-publier' + (n ? ' p' : ' tel-cache'), disabled: !n, on: { click: () => publier(s, charger) },
       }, n ? `Publier l’horaire (${n})` : s.quarts.length ? 'Horaire publié' : 'Publier l’horaire')));
 }
 
@@ -153,7 +175,7 @@ function totaux(s) {
   if (!r || !s.quarts.length) return null;
   return el('p', { class: 'em-totaux' },
     el('span', null, el('b', { class: 'num' }, heures(r.minutes)), ' planifiées', r.minutes_sup ? `, dont ${heures(r.minutes_sup)} supplémentaires` : ''),
-    el('span', null, 'Coût estimé ', el('b', { class: 'num' }, argent(r.cout_cents))),
+    el('span', { class: 'tel-cache' }, 'Coût estimé ', el('b', { class: 'num' }, argent(r.cout_cents))),
     r.publies ? el('span', { class: r.confirmes === r.publies ? 'em-t-ok' : null },
       el('b', { class: 'num' }, `${nombre(r.confirmes)} sur ${nombre(r.publies)}`), ' quarts confirmés') : null,
     r.a_combler ? el('span', { class: 'em-t-att' }, el('b', { class: 'num' }, nombre(r.a_combler)), r.a_combler > 1 ? ' quarts à combler' : ' quart à combler') : null);
@@ -299,6 +321,7 @@ function dessinerHoraire(zone, s, charger) {
   vider(zone,
     barreSemaine(s, charger, jourPourAjout),
     totaux(s),
+    el('button', { type: 'button', class: 'em-copier tel-seul', on: { click: () => copierSemaine(s.semaine, charger) } }, 'Copier la semaine précédente'),
     el('div', { class: 'em-ordi' }, grille, legende),
     el('div', { class: 'em-tel' }, bande, listeJour));
 }
@@ -319,7 +342,7 @@ async function copierSemaine(L, charger) {
   } catch (e) { annoncer(e.message, { erreur: true }); }
 }
 
-const CANAUX = { notification: 'Avisé par notification', courriel: 'Avisé par courriel', texto_commerce: 'Avisé par texto' };
+export const CANAUX = { notification: 'Avisé par notification', courriel: 'Avisé par courriel', texto_commerce: 'Avisé par texto' };
 
 // Les avertissements des brouillons à publier, regroupés (jamais bloquants)
 function avertissementsPublication(s) {
@@ -371,7 +394,7 @@ async function publier(s, charger) {
 
 // Après un geste qui prévient des employés : « Avisé par … » pour ceux qui ont été joints, le message à envoyer
 // (Messages, copie) seulement pour les autres.
-function feuilleEnvois(envois, { titre = 'Prévenir les employés', sous = '' } = {}) {
+export function feuilleEnvois(envois, { titre = 'Prévenir les employés', sous = '' } = {}) {
   const aMain = envois.filter(x => !CANAUX[x.envoi]);
   ouvrirFeuille({
     titre: aMain.length === 1 && envois.length === 1 ? `Prévenir ${prenom(aMain[0].nom)}` : titre,
@@ -689,8 +712,15 @@ function dessinerEquipe(zone, s, charger) {
   const enAttente = s.employes.filter(e => e.compte === 'invite').length;
   const inviter = () => el('button', { type: 'button', class: 'bt p', on: { click: () => feuilleInviter(charger) } }, 'Inviter un employé');
   const ouvrir = e => feuilleEmploye({ employe: e, apres: charger });
+  const raccourcis = () => el('nav', { class: 'carte em-raccourcis tel-seul', 'aria-label': 'Congés et paie' },
+    el('a', { class: 'menu-l', href: '#employes/conges' }, icone('agenda'),
+      el('div', null, el('b', null, 'Congés'),
+        el('span', { class: congesATraiter ? 'em-r-att' : null }, congesATraiter ? pluriel(congesATraiter, 'demande à décider', 'demandes à décider') : 'Demandes et congés acceptés')),
+      icone('chev', 'ch')),
+    el('a', { class: 'menu-l', href: '#employes/paie' }, icone('argent'),
+      el('div', null, el('b', null, 'Paie'), el('span', null, 'Heures et paie de la période')), icone('chev', 'ch')));
   if (!s.employes.length) {
-    vider(zone, carte('Équipe', { id: 'eq-l' }, el('div', { class: 'em-vide-eq' },
+    vider(zone, raccourcis(), carte('Équipe', { id: 'eq-l' }, el('div', { class: 'em-vide-eq' },
       el('b', null, 'Aucun employé'),
       el('p', null, 'Chaque employé reçoit un lien d’invitation, crée son compte et consulte son horaire sur son téléphone.'),
       inviter())));
@@ -709,7 +739,7 @@ function dessinerEquipe(zone, s, charger) {
       el('span', null, [e.poste || 'Employé', taux(e)].filter(Boolean).join(' · ')),
       el('span', { class: 'sb' }, resumeDispos(e.dispos))),
     pastilleCompte(e))));
-  vider(zone, el('div', { class: 'cl-zone' }, carte('Équipe', { compte: s.employes.length, id: 'eq-l', droite: inviter() },
+  vider(zone, raccourcis(), el('div', { class: 'cl-zone' }, carte('Équipe', { compte: s.employes.length, id: 'eq-l', droite: inviter() },
     enAttente ? el('p', { class: 'em-eq-note' }, `${pluriel(enAttente, 'invitation', 'invitations')} en attente de création du compte.`) : null,
     el('div', { class: 'cl-tableau' }, tableau),
     el('div', { class: 'cl-liste' }, liste))));

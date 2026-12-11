@@ -15,6 +15,7 @@ import { boutonPaiementBloque, boutonRendezVous } from './fusion.js';
 import { demandePaiement, marquerPaye, noterPaiement, virementInterac, modifierStatut, relanceManuelle, avisManuel, modifierCoordonnees } from './feuilles.js';
 import { ouvrirConversation } from './chatbot.js';
 import { carteSoumissions, evenementSoumission } from './soumission.js';
+import { ligneEquipeFiche } from './demenagements.js';
 
 const TEXTE_MAX = 600;
 
@@ -198,6 +199,7 @@ function construire(zone, r, { versReponse = false, garder = false, vivant }) {
 
 // ─── Demande (la plus récente : formulaire, assistant, ajout, ou appel) ────
 function carteDemande(r) {
+  const client = r.client;
   const fil = r.fil || [];
   let derniere = null;
   for (let i = fil.length - 1; i >= 0; i -= 1) {
@@ -207,20 +209,30 @@ function carteDemande(r) {
   if (!derniere) return null;
   const lignes = [];
   if (derniere.sorte === 'demande') {
+    // Ce que le client demande d'abord (service, date, adresses), puis d'où et quand c'est arrivé
+    for (const [l, v] of derniere.details || []) if (v && v !== '—') lignes.push([l, v]);
     lignes.push(['Source', SOURCES[derniere.source] || 'Demande']);
     lignes.push(['Reçue', quandHeure(derniere.quand)]);
-    for (const [l, v] of derniere.details || []) if (v && v !== '—') lignes.push([l, v]);
   } else {
     lignes.push(['Source', 'Appel']);
     lignes.push(['Reçue', quandHeure(derniere.quand)]);
     if (derniere.besoin) lignes.push(['Besoin', derniere.besoin]);
     if (derniere.duree_s) lignes.push(['Durée', duree(derniere.duree_s)]);
   }
-  const dl = el('dl', { class: 'dl' }, lignes.map(([l, v]) => [el('dt', null, l), el('dd', null, v)]));
+  // Téléphone : les 4 premières lignes, « Voir tous les détails » pour le reste
+  const VISIBLES = 4;
+  const dl = el('dl', { class: 'dl' + (lignes.length > VISIBLES + 1 ? ' dl-replie' : '') },
+    lignes.map(([l, v], i) => [el('dt', { class: i >= VISIBLES ? 'dl-plus' : null }, l), el('dd', { class: i >= VISIBLES ? 'dl-plus' : null }, v)]));
+  const voir = lignes.length > VISIBLES + 1 ? el('button', {
+    type: 'button', class: 'lien dl-voir tel-seul', 'aria-expanded': 'false',
+    on: { click: e => { const o = dl.classList.toggle('dl-replie'); e.currentTarget.setAttribute('aria-expanded', String(!o)); e.currentTarget.textContent = o ? `Voir tous les détails (${lignes.length - VISIBLES} de plus)` : 'Moins de détails'; } },
+  }, `Voir tous les détails (${lignes.length - VISIBLES} de plus)`) : null;
   const message = derniere.sorte === 'demande'
     ? (derniere.resume ? el('div', { class: 'message' }, el('small', null, 'Message du client'), derniere.resume) : null)
     : (derniere.resume ? el('div', { class: 'message' }, el('small', null, 'Résumé de l’appel'), derniere.resume) : null);
-  return carte('Demande', { id: 'f-demande' }, dl, message);
+  const c = carte('Demande', { id: 'f-demande' }, dl, voir, message);
+  if (derniere.sorte === 'demande' && client) ligneEquipeFiche(c, client, derniere.details);
+  return c;
 }
 
 // ─── Historique (le plus récent en haut) et zone de réponse ────────────────
@@ -593,7 +605,8 @@ function carteCoordonnees(c, peut, recharger) {
   lignes.push(['Langue', c.langue === 'en' ? 'Anglais' : 'Français']);
   if (c.arret) lignes.push(['Textos', 'Refusés (STOP)']);
   return carte('Coordonnées', { id: 'f-coord' }, el('div', { class: 'bloc' },
-    el('div', { class: 'coord-l' }, lignes.map(([l, v]) => el('div', null, el('span', null, l), typeof v === 'string' ? el('b', null, v) : v))),
+    el('div', { class: 'coord-l' }, lignes.map(([l, v]) => el('div', { class: ['Téléphone', 'Courriel', 'Adresse'].includes(l) ? 'tel-cache' : null },
+      el('span', null, l), typeof v === 'string' ? el('b', null, v) : v))),
     el('div', { class: 'boutons' }, el('button', {
       type: 'button', class: 'bt', on: {
         click: () => modifierCoordonnees({

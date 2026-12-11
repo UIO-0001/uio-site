@@ -1,7 +1,7 @@
 // Le service worker de « Mon horaire » (agenceuio.ca/client/v2/employe/) : la coquille de l'app est prise
 // au réseau d'abord, puis gardée pour s'ouvrir sans réseau. Jamais une réponse du serveur, jamais une
 // autre origine, jamais une requête autre que GET.
-const VERSION = 'employe-2026-12-11-1';
+const VERSION = 'employe-2026-12-11-3';
 const BASE = new URL('./', self.location).pathname;                                   // « /client/v2/employe/ »
 const PARTAGE = new URL('../', self.location).pathname;                               // ../app.css, ../js/ui.js…
 const POLICE = new URL('../../../assets/fonts/hanken-grotesk.woff2', self.location).pathname;
