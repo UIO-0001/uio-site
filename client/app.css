@@ -183,8 +183,12 @@ sup { font-size: .68em; line-height: 0; vertical-align: .5em; }
 .connexion h1 { font-size: 24px; font-weight: 700; letter-spacing: -.01em; margin-bottom: 20px; }
 .connexion form { display: flex; flex-direction: column; gap: 16px; }
 .connexion__aide { margin-top: 16px; font-size: 14px; color: var(--t2); text-align: center; }
-.connexion__nouveau { margin-top: 8px; font-size: 14px; color: var(--t2); text-align: center; text-wrap: balance; }
-.connexion__nouveau a { font-weight: 600; }
+.connexion__pas { display: block; width: 100%; min-height: 44px; margin-top: 12px; border: 0; border-radius: 10px; background: transparent; color: var(--lien); font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; }
+.connexion__pas:hover { background: var(--action-t); }
+.connexion__sans { margin-top: 8px; padding: 18px; border: 1px solid var(--trait, rgba(31, 41, 55, .1)); border-radius: 14px; background: var(--surf, #fff); font-size: 14px; color: var(--t2); text-wrap: pretty; }
+.connexion__sans[hidden] { display: none; }
+.connexion__choix { display: flex; gap: 8px; margin-top: 14px; }
+.connexion__choix .bt { flex: 1; }
 .mdp { position: relative; }
 .mdp input { padding-right: 96px; }
 .mdp button { position: absolute; right: 4px; top: 50%; transform: translateY(-50%); }

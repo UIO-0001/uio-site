@@ -62,10 +62,20 @@ export function afficherConnexion(zone, { message = '', apres }) {
       el('img', { class: 'logo-sombre', src: '../assets/logo/uio-icone-sombre.png', alt: '', width: '40', height: '40' }),
       el('div', null, el('b', null, 'Agence UIO'), el('span', null, 'Espace client'))),
     el('div', { class: 'carte' }, el('h1', null, 'Connexion'), form),
-    el('p', { class: 'connexion__aide' }, 'Accès perdu\u00a0: ', el('a', { href: 'mailto:info@agenceuio.ca' }, 'info@agenceuio.ca')),
-    // Pas de compte sans forfait : on choisit un forfait ou on nous écrit, puis l'agence crée l'accès
-    el('p', { class: 'connexion__nouveau' }, 'Pas encore client\u00a0? ',
-      el('a', { href: '../#forfaits' }, 'Choisissez un forfait'), ' ou ',
-      el('a', { href: '../#contact' }, 'écrivez-nous'), '\u00a0: on met tout en place.')));
+    el('p', { class: 'connexion__aide' }, 'Accès perdu\u00a0: ', el('a', { href: 'mailto:info@agenceuio.ca' }, 'info@agenceuio.ca'))
+  ));
+  // Pas de compte sans forfait : « Je n'ai pas de compte » explique qu'il faut d'abord un forfait (l'agence crée l'accès)
+  const sansCompte = el('div', { class: 'connexion__sans', id: 'cx-sans', hidden: true },
+    el('p', null, 'L’espace client vient avec nos forfaits. Choisissez le vôtre ou écrivez-nous\u00a0: on met tout en place et on vous envoie votre accès.'),
+    el('div', { class: 'connexion__choix' },
+      el('a', { class: 'bt p', href: '../#forfaits' }, 'Voir les forfaits'),
+      el('a', { class: 'bt', href: '../#contact' }, 'Nous écrire')));
+  const pasDeCompte = el('button', { type: 'button', class: 'connexion__pas', 'aria-expanded': 'false', 'aria-controls': 'cx-sans' }, 'Je n’ai pas de compte');
+  pasDeCompte.addEventListener('click', () => {
+    const ouvrir = sansCompte.hidden;
+    sansCompte.hidden = !ouvrir;
+    pasDeCompte.setAttribute('aria-expanded', String(ouvrir));
+  });
+  zone.querySelector('.connexion').append(pasDeCompte, sansCompte);
   nom.focus();
 }
