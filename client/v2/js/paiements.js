@@ -2,10 +2,11 @@
 import { etat } from './etat.js';
 import {
   el, vider, carte, enteteEcran, squelette, erreurEcran, argent, nombre, quandPhrase, jourMois, jourSemaine,
-  pastillePaiement, MOYENS, pluriel, maintenant,
+  pastillePaiement, MOYENS, pluriel, maintenant, ouvrirFeuille, annoncer, annoncerCopie, copier, confirmer, boutonOccupe, hex,
 } from './ui.js';
-import { lire } from './api.js';
-import { virementInterac } from './feuilles.js';
+import { lire, envoyer } from './api.js';
+import { invalider } from './donnees.js';
+import { virementInterac, marquerPaye, relanceManuelle } from './feuilles.js';
 
 const VUES = [['a_recevoir', 'À recevoir'], ['a_confirmer', 'À confirmer'], ['recus', 'Reçus']];
 
@@ -35,6 +36,41 @@ export async function afficher(zone, args, vivant) {
 export const rafraichir = afficher;
 
 const vide0 = { nombre: 0, total_cents: 0 };
+
+// Relance : par texto du commerce quand le serveur en envoie, sinon le message prêt pour Messages ou le courriel
+async function relancer(d, charger) {
+  if (etat.drapeaux && etat.drapeaux.textos && d.numero) {
+    const oui = await confirmer({ titre: 'Relancer par texto', texte: `${argent(d.montant_cents)} · ${d.nom}`, oui: 'Envoyer la relance' });
+    if (!oui) return;
+    try { await envoyer('/portal/espace/paiement/relancer', { id: d.id, cle: hex(8) }); invalider(); annoncer('Relance envoyée.'); charger(); } catch (x) { annoncer(x.message, { erreur: true }); }
+    return;
+  }
+  relanceManuelle({ dp: d, client: { id: d.personne, nom: d.nom, numero: d.numero, courriel: d.courriel, langue: d.langue } });
+}
+
+// Le menu « ⋯ » d'une ligne : Relancer, Copier le lien, Ouvrir la fiche
+function menuLigne(d, charger) {
+  ouvrirFeuille({
+    titre: d.nom, sous: argent(d.montant_cents),
+    construire(corps, f) {
+      const boutons = [];
+      if (d.etat !== 'attente') {
+        boutons.push(el('button', { type: 'button', class: 'bt plein', on: { click: () => { f.fermer(); relancer(d, charger); } } }, 'Relancer'));
+      }
+      if (d.lien && etat.drapeaux && etat.drapeaux.carte) {
+        boutons.push(el('button', { type: 'button', class: 'bt plein', on: { click: async () => { annoncerCopie(await copier(d.lien), 'Lien copié.'); f.fermer(); } } }, 'Copier le lien'));
+      }
+      boutons.push(el('a', { class: 'bt plein', href: '#client/' + d.personne, on: { click: () => f.fermer() } }, 'Ouvrir la fiche'));
+      corps.append(el('div', { class: 'rangee-bt' }, boutons));
+    },
+  });
+}
+
+function actionsLigne(d, charger) {
+  return el('div', { class: 'pay-act' },
+    el('button', { type: 'button', class: 'bt t', on: { click: () => marquerPaye({ dp: d, nom: d.nom, apres: charger }) } }, 'Payé'),
+    el('button', { type: 'button', class: 'bt ic', 'aria-label': `Autres actions, ${d.nom}`, 'aria-haspopup': 'dialog', on: { click: () => menuLigne(d, charger) } }, '⋯'));
+}
 
 function kpi(lb, vl, sd, urg = false) {
   return el('div', { class: 'carte kpi' }, el('div', { class: 'lb' }, lb), el('div', { class: 'vl num' + (urg ? ' urg' : '') }, vl), sd ? el('div', { class: 'sd' }, sd) : null);
@@ -78,7 +114,8 @@ function montrerListe(zone, vue, r, charger) {
       el('th', { scope: 'col' }, 'Client'), el('th', { scope: 'col' }, 'Description'),
       el('th', { scope: 'col' }, recus ? 'Payé le' : 'Demandée le'),
       recus ? el('th', { scope: 'col' }, 'Moyen') : (avecRelance ? el('th', { scope: 'col' }, 'Relance') : null),
-      el('th', { scope: 'col' }, 'État'), el('th', { scope: 'col', class: 'mt' }, 'Montant'))),
+      el('th', { scope: 'col' }, 'État'), el('th', { scope: 'col', class: 'mt' }, 'Montant'),
+      recus ? null : el('th', { scope: 'col', class: 'pay-th' }, 'Actions'))),
     el('tbody', null, demandes.map(d => {
       const prochaine = recus ? null : (d.relances || []).find(x => Date.parse(x) > maintenant().getTime());
       const tr = el('tr', { class: 'cliquable' },
@@ -87,17 +124,21 @@ function montrerListe(zone, vue, r, charger) {
         el('td', { class: 'nw' }, jourMois(recus ? (d.paye_le || d.quand) : d.quand)),
         recus ? el('td', { class: 'nw sb' }, MOYENS[d.moyen] || '—') : (avecRelance ? el('td', { class: 'nw sb' }, prochaine ? jourSemaine(prochaine, true) : '—') : null),
         el('td', null, pastillePaiement(d.etat)),
-        el('td', { class: 'mt num' }, argent(d.montant_cents)));
+        el('td', { class: 'mt num' }, argent(d.montant_cents)),
+        recus ? null : el('td', { class: 'pay-td' }, actionsLigne(d, charger)));
       tr.addEventListener('click', e => { if (!e.target.closest('a, button')) location.hash = lien(d); });
       return tr;
     })));
-  const liste = el('div', null, demandes.map(d => el('a', { class: 'liste-l', href: lien(d) },
-    el('div', { class: 'tx' },
-      el('div', { class: 'nm' }, el('span', null, d.nom)),
-      el('div', { class: 'mt2' }, recus
-        ? `Payé le ${jourMois(d.paye_le || d.quand)} · ${MOYENS[d.moyen] || 'autre'}`
-        : [`Demandée le ${jourMois(d.quand)}`, d.description].filter(Boolean).join(' · '))),
-    el('div', { class: 'dr' }, pastillePaiement(d.etat), el('b', { class: 'num' }, argent(d.montant_cents))))));
+  const liste = el('div', null, demandes.map(d => {
+    const lienLigne = el('a', { class: 'liste-l', href: lien(d) },
+      el('div', { class: 'tx' },
+        el('div', { class: 'nm' }, el('span', null, d.nom)),
+        el('div', { class: 'mt2' }, recus
+          ? `Payé le ${jourMois(d.paye_le || d.quand)} · ${MOYENS[d.moyen] || 'autre'}`
+          : [`Demandée le ${jourMois(d.quand)}`, d.description].filter(Boolean).join(' · '))),
+      el('div', { class: 'dr' }, pastillePaiement(d.etat), el('b', { class: 'num' }, argent(d.montant_cents))));
+    return recus ? lienLigne : el('div', { class: 'pay-l' }, lienLigne, actionsLigne(d, charger));
+  }));
   const total = demandes.reduce((s, d) => s + (d.montant_cents || 0), 0);
   vider(zone, el('div', { class: 'carte cl-carte' },
     el('div', { class: 'cl-tableau' }, tableau),
