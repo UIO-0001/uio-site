@@ -52,7 +52,7 @@ export function initialiser(h, idClient = () => '') {
   const L = lundiDe(auj);
   const COMPTES = ['actif', 'actif', 'invite', 'actif', 'aucun'];
   const emp = NOMS.map(([i, nom, poste, taux, couleur, tel], k) => ({
-    id: i, nom, poste, taux_cents: taux, couleur, telephone: tel, courriel: k === 0 ? 'samuel.g@exemple.ca' : '', actif: true,
+    id: i, nom, poste, taux_cents: taux, couleur, telephone: tel, courriel: ['samuel.g@exemple.ca', 'olivier.roy@exemple.ca'][k] || '', courriel_ok: k === 0 ? 'samuel.g@exemple.ca' : '', photo: '', actif: true,
     compte: COMPTES[k], acces: COMPTES[k] !== 'aucun', notif: k === 1 || k === 3, invite_le: COMPTES[k] === 'aucun' ? '' : COMPTES[k] === 'invite' ? plusJours(auj, -2) + 'T16:20:00' : plusJours(L, -12) + 'T16:20:00',
     compte_le: COMPTES[k] === 'actif' ? plusJours(L, -11 + k) + 'T19:05:00' : '',
     dispos: k === 4 ? { 4: ['12:00-20:00'], 5: ['07:00-18:00'], 6: ['07:00-18:00'] } : k === 3 ? { ...SEMAINE, 5: ['08:00-16:00'] } : { ...SEMAINE },
@@ -205,8 +205,8 @@ function alertes(q) {
 const canalDe = e => (e.notif ? 'notification' : e.courriel && ['actif', 'invite'].includes(e.compte) ? 'courriel' : e.compte === 'actif' ? 'app' : '');
 function avis(e, texte) {
   const c = canalDe(e);
-  return c ? { employe: e.id, nom: e.nom, couleur: e.couleur, envoi: c, canal: c }
-    : { ...envoi(e, texte), couleur: e.couleur, canal: '', compte: e.compte || 'aucun' };
+  return c ? { employe: e.id, nom: e.nom, couleur: e.couleur, photo: e.photo || '', envoi: c, canal: c }
+    : { ...envoi(e, texte), couleur: e.couleur, photo: e.photo || '', canal: '', compte: e.compte || 'aucun' };
 }
 function journee(iso, besoin = 0, a = null, b = null, client = '') {
   const du = visibles().filter(q => q.date === iso);
@@ -222,7 +222,7 @@ function journee(iso, besoin = 0, a = null, b = null, client = '') {
     else if (couvre(e.dispos, iso)) libres.push({ id: e.id, nom: e.nom, poste: e.poste, precise: !!e.dispos });
     else indispos.push({ id: e.id, nom: e.nom, raison: 'dispos' });
   }
-  for (const x of [...places, ...libres, ...indispos]) x.couleur = (parId(x.id) || {}).couleur || 'bleu';
+  for (const x of [...places, ...libres, ...indispos]) Object.assign(x, { couleur: (parId(x.id) || {}).couleur || 'bleu', photo: (parId(x.id) || {}).photo || '' });
   const r = { date: iso, titre: titreJour(iso), ferie: ferie(iso), equipe: actifs().length, places, libres, indisponibles: indispos, a_combler: du.filter(q => !q.employe).length, quarts: du.length };
   if (besoin) Object.assign(r, { besoin, nb_places: places.length, nb_libres: libres.length, couverts: places.length + libres.length, possible: places.length + libres.length >= besoin, manque: Math.max(0, besoin - places.length - libres.length) });
   return r;
@@ -257,7 +257,7 @@ export function repondre(methode, chemin, corps, q) {
           publies: assignes.filter(x => x.etat === 'publie').length, confirmes: assignes.filter(x => x.etat === 'publie' && x.confirme_le).length,
         },
         semaine: L, jours: isos.map(i => journee(i)), quarts: sem, a_publier: sem.filter(x => x.etat === 'brouillon').length,
-        employes: [...actifs()].sort((a, b) => a.nom.localeCompare(b.nom)).map(e => ({ ...e, minutes_semaine: min[e.id] || 0 })),
+        employes: [...actifs()].sort((a, b) => a.nom.localeCompare(b.nom)).map(e => ({ ...e, mdp: undefined, courriel_confirme: courrielConfirme(e), minutes_semaine: min[e.id] || 0 })),
         conges: D.C.filter(c => c.etat === 'demande' || (c.etat !== 'retire' && c.au >= L && c.du <= isos[6])), textos: false,
         lien_app: 'https://agenceuio.ca/client/v2/employe/',
       };
@@ -721,7 +721,14 @@ function versTel(t) {
   if (c.length === 11 && c[0] === '1') return '+' + c;
   return null;
 }
-const profilDe = e => ({ nom: e.nom, telephone: e.telephone, courriel: e.courriel || '', poste: e.poste });
+const courrielConfirme = e => !!e.courriel && e.courriel_ok === e.courriel;
+const profilDe = e => ({ nom: e.nom, telephone: e.telephone, courriel: e.courriel || '', poste: e.poste, couleur: e.couleur, photo: e.photo || '', courriel_confirme: courrielConfirme(e) });
+// Codes par courriel : en démonstration, le code est toujours 123456 (l'app le dit)
+const CODE_DEMO = '123456';
+const masque = a => { const [l, d] = String(a || '').split('@'); return l && d ? `${l[0]}•••@${d}` : ''; };
+const codeEnvoye = a => ({ ok: true, etape: 'code', courriel: masque(a), renvoyer_dans: 60 });
+const codeFaux = () => erreur(400, 'Ce code n’est pas le bon. Vérifiez le dernier courriel reçu.', 'code_faux');
+const courrielValide = a => /^[^@\s]+@[^@\s]+\.[a-z]{2,}$/.test(a);
 function avecQui(q) {
   const [a, b] = intervalle(q);
   return [...new Set(quarts().filter(x => x.id !== q.id && x.etat === 'publie' && x.employe && x.employe !== q.employe && x.date === q.date && (() => { const [c, d] = intervalle(x); return c < b && a < d; })())
@@ -742,7 +749,7 @@ function aCombler(e) {
 }
 function session(e) {
   return { ok: true, jeton: 'demo', expire: new Date(horloge().getTime() + 90 * 864e5).toISOString(), entreprise: ENTREPRISE, client: 'demo',
-    employe: { id: e.id, nom: e.nom, poste: e.poste, couleur: e.couleur, dispos: e.dispos }, profil: profilDe(e) };
+    employe: { id: e.id, nom: e.nom, poste: e.poste, couleur: e.couleur, dispos: e.dispos, photo: e.photo || '' }, profil: profilDe(e) };
 }
 function invite(c) {
   const m = /^demo-invitation-employe-([0-9a-z]{2,12})/.exec(String(c.invitation || ''));
@@ -766,11 +773,14 @@ export function repondreEmploye(methode, chemin, corps) {
       const tel = versTel(c.telephone);
       if (tel === null) return erreur(400, 'Ce numéro de cellulaire n’est pas valide.', 'refus');
       const courriel = String(c.courriel || '').trim().toLowerCase();
-      if (courriel && !/^[^@\s]+@[^@\s]+\.[a-z]{2,}$/.test(courriel)) return erreur(400, 'Ce courriel n’est pas valide.', 'refus');
-      if (!tel && !courriel) return erreur(400, 'Écrivez votre cellulaire ou votre courriel : il servira à vous connecter.', 'refus');
+      if (!courriel) return erreur(400, 'Écrivez votre courriel : il sert à confirmer votre compte et à le retrouver si vous oubliez votre mot de passe.', 'refus');
+      if (!courrielValide(courriel)) return erreur(400, 'Ce courriel n’est pas valide.', 'refus');
       const p = problemeMdp(c.mot_de_passe, tel);
       if (p) return erreur(400, p, 'refus');
-      Object.assign(x, { nom: String(c.nom || '').trim() || x.nom, telephone: tel, courriel });
+      const code = String(c.code || '').replace(/\D/g, '');
+      if (!code) return codeEnvoye(courriel);
+      if (code !== CODE_DEMO) return codeFaux();
+      Object.assign(x, { nom: String(c.nom || '').trim() || x.nom, telephone: tel, courriel, courriel_ok: courriel });
     } else {
       const p = problemeMdp(c.mot_de_passe, x.telephone);
       if (p) return erreur(400, p, 'refus');
@@ -793,14 +803,44 @@ export function repondreEmploye(methode, chemin, corps) {
     D.moi = x.id;
     return session(x);
   }
+  if (chemin === '/portal/employe/oubli') {
+    const a = String(c.courriel || '').trim().toLowerCase();
+    if (!courrielValide(a)) return erreur(400, 'Écrivez le courriel de votre compte.', 'champs');
+    return codeEnvoye(a);
+  }
+  if (chemin === '/portal/employe/oubli/code') {
+    const a = String(c.courriel || '').trim().toLowerCase();
+    const x = actifs().find(y => y.compte === 'actif' && courrielConfirme(y) && y.courriel === a);
+    if (String(c.code || '').replace(/\D/g, '') !== CODE_DEMO || !x) return codeFaux();
+    if (!c.mot_de_passe) return { ok: true, etape: 'mot_de_passe' };
+    const p = problemeMdp(c.mot_de_passe, x.telephone);
+    if (p) return erreur(400, p, 'refus');
+    x.mdp = c.mot_de_passe;
+    D.moi = x.id;
+    return session(x);
+  }
   const e = parId(D.moi || EMPLOYE_DEMO);
   if (!e) return erreur(401, 'Votre accès a été retiré ou a expiré. Demandez un nouveau lien à votre employeur.', 'jeton');
+  if (chemin === '/portal/employe/photo') {
+    const photo = String(c.photo || '');
+    if (photo && !photo.startsWith('data:image/jpeg;base64,')) return erreur(400, 'Envoyez une photo en JPEG.', 'refus');
+    if (photo.length > 45100) return erreur(400, 'Cette photo est trop lourde. Essayez-en une autre.', 'refus');
+    e.photo = photo;
+    return { ok: true, profil: profilDe(e) };
+  }
+  if (chemin === '/portal/employe/courriel/confirmer') {
+    if (!e.courriel) return erreur(400, 'Ajoutez d’abord votre courriel dans vos coordonnées.', 'refus');
+    if (!c.code) return codeEnvoye(e.courriel);
+    if (String(c.code).replace(/\D/g, '') !== CODE_DEMO) return codeFaux();
+    e.courriel_ok = e.courriel;
+    return { ok: true, profil: profilDe(e) };
+  }
   if (methode === 'GET' && chemin === '/portal/employe/moi') {
     const auj = isoJour(horloge());
     const siens = quarts().filter(q => q.employe === e.id && q.etat === 'publie' && q.date >= plusJours(auj, -7) && q.date <= plusJours(auj, 35)).map(q => ({ ...vueQuart(q), avec: avecQui(q) })).sort((a, b) => (a.date + a.debut < b.date + b.debut ? -1 : 1));
     const L = lundiDe(auj);
     return {
-      employe: { id: e.id, nom: e.nom, poste: e.poste, couleur: e.couleur, dispos: e.dispos }, entreprise: ENTREPRISE, client: 'demo', profil: profilDe(e),
+      employe: { id: e.id, nom: e.nom, poste: e.poste, couleur: e.couleur, dispos: e.dispos, photo: e.photo || '' }, entreprise: ENTREPRISE, client: 'demo', profil: profilDe(e),
       quarts: siens, a_combler: aCombler(e),
       conges: D.C.filter(x => x.employe === e.id && x.etat !== 'retire'),
       minutes_semaine: siens.filter(q => q.date >= L && q.date <= plusJours(L, 6)).reduce((s, q) => s + q.minutes, 0), lu_le: quandIso(),
@@ -845,6 +885,13 @@ export function repondreEmploye(methode, chemin, corps) {
       const courriel = String(c.courriel || '').trim().toLowerCase();
       if (!tel && !courriel) return erreur(400, 'Écrivez votre cellulaire ou votre courriel : il servira à vous connecter.', 'refus');
       if (tel && actifs().some(y => y !== e && y.telephone === tel)) return erreur(400, 'Ce cellulaire est déjà celui d’un autre employé.', 'refus');
+      if (courriel && !courrielValide(courriel)) return erreur(400, 'Ce courriel n’est pas valide.', 'refus');
+      if (!courriel && courrielConfirme(e)) return erreur(400, 'Gardez un courriel : il sert à retrouver votre compte si vous oubliez votre mot de passe.', 'refus');
+      if (courriel && courriel !== e.courriel) {
+        if (!c.code) return codeEnvoye(courriel);
+        if (String(c.code).replace(/\D/g, '') !== CODE_DEMO) return codeFaux();
+        e.courriel_ok = courriel;
+      }
       Object.assign(e, { nom: String(c.nom || '').trim() || e.nom, telephone: tel, courriel });
       return { ok: true, profil: profilDe(e) };
     }

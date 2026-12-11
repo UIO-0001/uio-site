@@ -418,7 +418,7 @@ export function feuilleEnvois(envois, { titre = 'Prévenir les employés', sous 
       corps.append(el('div', { class: 'em-envois' }, aMain.map(x => {
         const fait = el('span', { class: 'em-fait', hidden: true }, icone('check'), 'Ouvert');
         return el('div', { class: 'em-envoi' },
-          el('div', { class: 'em-envoi-qui' }, avatar({ id: x.employe, nom: x.nom, couleur: x.couleur }, 'p'),
+          el('div', { class: 'em-envoi-qui' }, avatar({ id: x.employe, nom: x.nom, couleur: x.couleur, photo: x.photo }, 'p'),
             el('div', null, el('b', null, x.nom), el('small', null, (x.texte || '').split('\n').slice(1, -1).join(' · ') || x.texte))),
           el('div', { class: 'bts' },
             x.sms_url ? el('a', { class: 'bt p', href: x.sms_url, on: { click: () => { fait.hidden = false; } } }, icone('sms'), 'Ouvrir Messages') : null,
@@ -882,7 +882,7 @@ function feuilleEmploye({ employe, apres }) {
         invite: expire
           ? [`Lien envoyé le ${dateCourte(x.invite_le)}, expiré.`, [lienBt('Envoyer un nouveau lien', false, 'bt p')]]
           : [point(`Lien envoyé le ${dateCourte(x.invite_le)}, valable jusqu’au ${dateCourte(finLien)}`), [lienBt('Renvoyer le lien', false), lienBt('Nouveau lien', true, 'bt q')]],
-        actif: [`${point(`Compte créé le ${dateCourte(x.compte_le)}`)} Connexion avec le cellulaire ou le courriel.`, [lienBt('Mot de passe oublié', true), couper]],
+        actif: [`${point(`Compte créé le ${dateCourte(x.compte_le)}`)} ${x.courriel_confirme ? `Courriel confirmé : en cas d’oubli, ${prenom(x.nom)} change son mot de passe seul.` : 'Connexion avec le cellulaire ou le courriel.'}`, [lienBt('Mot de passe oublié', true), couper]],
         coupe: [`${prenom(x.nom)} ne peut plus se connecter. Un nouveau lien lui redonne l’accès.`, [lienBt('Rouvrir l’accès', true, 'bt p')]],
       };
       const [texteC, bts] = etats[x.compte] || etats.aucun;

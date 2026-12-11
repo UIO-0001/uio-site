@@ -215,3 +215,78 @@ body.emp-seul .emp-ecran { padding-bottom: 32px; }
 .emp-qc .tx span:not(.sb) { overflow-wrap: anywhere; }
 .emp-qc .tx .sb { font-size: 13px; color: var(--t3); }
 .emp-qc .emp-l-main:hover { background: var(--survol); }
+
+/* ─── Comptes « pro » (11 déc.) : photo du profil, code par courriel, mot de passe oublié ─── */
+span.av.xg { width: 88px; height: 88px; font-size: 32px; font-weight: 600; letter-spacing: .01em; }
+span.av > svg.i { width: 52%; height: 52%; stroke-width: 1.5; }
+/* Le rond de la photo : un liseré clair, une petite ombre, l'appareil photo dans le coin (comme Contacts) */
+.emp-photo-b {
+  display: inline-flex; flex-direction: column; align-items: center; gap: 10px; padding: 4px 8px; border: 0; border-radius: 14px;
+  background: none; color: var(--lien); font: inherit; font-size: 15px; font-weight: 600; cursor: pointer;
+}
+.emp-photo-b:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.emp-photo-rond { position: relative; display: inline-flex; border-radius: 50%; transition: transform .2s var(--doux), opacity .2s var(--doux); }
+.emp-photo-rond > span.av { box-shadow: 0 0 0 3px var(--surf), 0 0 0 4px var(--carte-bord), 0 8px 18px -8px rgba(16, 24, 40, .35); }
+.emp-photo-badge {
+  position: absolute; right: -3px; bottom: -3px; width: 30px; height: 30px; border-radius: 50%;
+  display: inline-flex; align-items: center; justify-content: center;
+  background: var(--action); background-image: var(--bt-lumiere); color: var(--sur-action);
+  box-shadow: 0 0 0 3px var(--surf), 0 2px 6px rgba(16, 24, 40, .24);
+}
+.emp-photo-badge svg.i { width: 16px; height: 16px; stroke-width: 1.9; }
+@media (hover: hover) { .emp-photo-b:hover .emp-photo-rond { transform: scale(1.03); } }
+.emp-photo-b:active .emp-photo-rond { transform: scale(.96); }
+.envoi .emp-photo-rond { opacity: .5; }
+.emp-photo-choix { display: flex; flex-direction: column; align-items: center; gap: 0; margin: -2px 0 2px; }
+.emp-photo-choix small { font-size: 13px; color: var(--t3); }
+.emp-fichier { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; clip-path: inset(50%); pointer-events: none; }
+.emp-choix-photo label.bt { cursor: pointer; }
+
+/* Compte : la carte du profil */
+.emp-profil { display: flex; align-items: center; gap: 18px; padding: 20px 18px; }
+.emp-profil .emp-photo-b { padding: 0; flex: none; }
+.emp-profil-tx { min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; }
+.emp-profil-tx b { font-size: 21px; font-weight: 700; letter-spacing: -.01em; line-height: 1.25; overflow-wrap: anywhere; }
+.emp-profil-tx > span { font-size: 14.5px; color: var(--t2); }
+.emp-lien {
+  min-height: 44px; margin: -6px 0 -10px; padding: 0; border: 0; background: none; cursor: pointer;
+  font: inherit; font-size: 15px; font-weight: 600; color: var(--lien);
+}
+@media (hover: hover) { .emp-lien:hover { text-decoration: underline; text-underline-offset: 2px; } }
+
+/* Sous le courriel : confirmé (vert), pas encore confirmé (ambre) */
+.emp-courriel-etat { display: flex; align-items: center; flex-wrap: wrap; gap: 2px 12px; min-height: 22px; }
+.emp-ce { display: inline-flex; align-items: center; gap: 6px; font-size: 13.5px; font-weight: 600; }
+.emp-ce.ok { color: var(--ok); }
+.emp-ce.ok svg.i { width: 15px; height: 15px; stroke-width: 2.6; }
+.emp-ce.non { color: var(--att); }
+.emp-ce.non i { width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+.emp-courriel-etat .emp-lien { min-height: 36px; margin: -8px 0; font-size: 14px; }
+
+/* Connexion : « Mot de passe oublié? » à droite de l'étiquette */
+.emp-lb { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.emp-lb label { font-size: 14px; font-weight: 600; color: var(--t2); }
+.emp-oubli {
+  margin: -12px 0; padding: 12px 0; border: 0; background: none; cursor: pointer;
+  font: inherit; font-size: 14px; font-weight: 600; color: var(--lien);
+}
+@media (hover: hover) { .emp-oubli:hover { text-decoration: underline; text-underline-offset: 2px; } }
+
+/* Le code à 6 chiffres : une grande case, chiffres espacés et centrés */
+.entree.emp-code-in {
+  min-height: 60px; font-size: 28px; font-weight: 650; letter-spacing: .32em; text-align: center;
+  padding-left: calc(12px + .32em); font-variant-numeric: tabular-nums;
+}
+.entree.emp-code-in::placeholder { color: var(--t4); opacity: .7; }
+.emp-code-actions { display: flex; justify-content: space-between; align-items: center; gap: 4px 8px; flex-wrap: wrap; margin-top: -4px; }
+.emp-code-actions .bt.q { min-height: 44px; padding: 0 6px; font-size: 14.5px; }
+.emp-code-actions .bt.q:disabled { color: var(--t3); opacity: 1; background: none; }
+.emp-code-ou { font-size: 13.5px; color: var(--t3); text-align: center; }
+.feuille .emp-code { margin-top: 4px; }
+
+/* Ordinateur : la photo et le nom en haut à droite mènent au Compte */
+@media (min-width: 1024px) {
+  .emp-qui { display: inline-flex; align-items: center; gap: 8px; padding: 4px 10px 4px 4px; border-radius: 999px; text-decoration: none; color: var(--t2); font-weight: 600; }
+  .emp-qui:hover { background: var(--survol); color: var(--encre); }
+  .emp-qui span.av.p { width: 30px; height: 30px; font-size: 11.5px; }
+}

@@ -1,7 +1,10 @@
 // « Mon horaire » : l'app des employés d'un commerce (agenceuio.ca/client/v2/employe/), comme Agendrix :
-// l'employeur envoie un lien d'invitation (#invitation=…) ; l'employé y crée son compte (nom, cellulaire et/ou
-// courriel, mot de passe), puis se connecte où il veut avec son cellulaire ou son courriel. Mot de passe
-// oublié : l'employeur envoie un nouveau lien, qui ouvre « Nouveau mot de passe ».
+// l'employeur envoie un lien d'invitation (#invitation=…) ; l'employé y crée son compte (photo facultative, nom,
+// courriel confirmé par un code à 6 chiffres, cellulaire facultatif, mot de passe), puis se connecte où il veut
+// avec son courriel ou son cellulaire. Mot de passe oublié : un code au courriel confirmé (« Mot de passe
+// oublié? » de la connexion), sinon l'employeur envoie un nouveau lien, qui ouvre « Nouveau mot de passe ».
+// Compte : photo (prendre ou choisir, recadrée en carré de 320 px sur l'appareil), coordonnées (un nouveau
+// courriel n'est gardé qu'avec le code reçu à cette adresse), mot de passe. Serveur : employes_comptes.py.
 // L'employé fait quatre choses : voir ses quarts, les confirmer, donner ses disponibilités, demander un congé
 // (en touchant un de ses quarts, ou pour plusieurs jours dans Congés).
 // Écrans : #horaire, #dispos, #conges, #compte. Téléphone : barre d'onglets en bas ; ordinateur : barre en haut
@@ -10,7 +13,7 @@
 // s'affiche avec « Hors ligne ». Serveur : employes.py (/portal/employe/*). En démonstration (?demo=1) : aucune requête, demo-employes.js
 // répond avec les mêmes formes (?demo=1#invitation=demo-invitation-employe-c3 : création du compte).
 import { etat, ErreurApi } from '../js/etat.js';
-import { el, vider, icone, annoncer, ouvrirFeuille, initialiserFeuille, boutonOccupe, hex, itineraire, confirmer, pluriel } from '../js/ui.js';
+import { el, vider, icone, annoncer, ouvrirFeuille, initialiserFeuille, boutonOccupe, hex, itineraire, confirmer, pluriel, avatar } from '../js/ui.js';
 import { h, plage, heures, jourCourt, selectHeure } from '../js/employes.js';
 import { plusJours, isoJour, lundiDe } from '../js/demo-employes.js';
 import { preparer as preparerRetour, sonsActifs, reglerSons, vibrationsActives, reglerVibrations } from '../js/retour.js';
@@ -23,7 +26,7 @@ const JOURS = ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dim
 const MOIS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
 const MOIS_C = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juill.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
 const ONGLETS = [['horaire', 'Horaire', 'agenda'], ['dispos', 'Disponibilités', 'horloge'], ['conges', 'Congés', 'drapeau'], ['compte', 'Compte', 'moi']];
-const SANS_JETON = new Set(['/portal/employe/connexion', '/portal/employe/compte', '/portal/employe/invitation']);
+const SANS_JETON = new Set(['/portal/employe/connexion', '/portal/employe/compte', '/portal/employe/invitation', '/portal/employe/oubli', '/portal/employe/oubli/code']);
 
 let demo = null;
 let moi = null;
@@ -53,7 +56,7 @@ async function api(chemin, corps = null) {
     const rep = demo.repondreEmploye(corps ? 'POST' : 'GET', chemin, corps);
     if (rep && rep.__erreur) {
       if (rep.statut === 401 && !SANS_JETON.has(chemin)) { oublier(); accueil(rep.error); }
-      throw new ErreurApi(rep.error, rep.statut, rep.code);
+      throw Object.assign(new ErreurApi(rep.error, rep.statut, rep.code), { donnees: rep });
     }
     return JSON.parse(JSON.stringify(rep));
   }
@@ -79,7 +82,7 @@ async function api(chemin, corps = null) {
   try { d = await rep.json(); } catch (e) { d = null; }
   if (!rep.ok) {
     if (rep.status === 401 && !SANS_JETON.has(chemin)) { oublier(); accueil((d && d.error) || ''); }
-    throw new ErreurApi((d && d.error) || 'Le serveur a refusé cette demande.', rep.status, (d && d.code) || '');
+    throw Object.assign(new ErreurApi((d && d.error) || 'Le serveur a refusé cette demande.', rep.status, (d && d.code) || ''), { donnees: d || {} });
   }
   return d || {};
 }
@@ -176,9 +179,11 @@ function accueil(message = '') {
   const mdp = motDePasse('cx-mdp', { nouveau: false, autocomplete: 'current-password' });
   const err = erreurBloc();
   const b = el('button', { type: 'submit', class: 'bt p plein' }, 'Se connecter');
+  const oubliB = el('button', { type: 'button', class: 'emp-oubli', on: { click: () => oubli(ident.value.includes('@') ? ident.value.trim() : '') } }, 'Mot de passe oublié?');
   const form = el('form', { class: 'pile', novalidate: true },
-    champ('cx-id', 'Cellulaire ou courriel', ident),
-    champ('cx-mdp', 'Mot de passe', mdp.bloc), err, b);
+    champ('cx-id', 'Courriel ou cellulaire', ident),
+    el('div', { class: 'champ' }, el('div', { class: 'emp-lb' }, el('label', { for: 'cx-mdp' }, 'Mot de passe'), oubliB), mdp.bloc),
+    err, b);
   form.addEventListener('submit', async e => {
     e.preventDefault();
     montrer(err, '');
@@ -199,8 +204,8 @@ function accueil(message = '') {
     form,
     el('div', { class: 'emp-aide' },
       el('p', null, 'Première connexion : ouvrez le lien d’invitation reçu de votre employeur.'),
-      el('p', null, 'Mot de passe oublié : demandez un nouveau lien à votre employeur.'),
-      demo ? null : el('p', null, el('a', { href: '?demo=1' }, 'Voir une démonstration'))));
+      demo ? el('p', null, 'Démonstration : « Mot de passe oublié? » avec samuel.g@exemple.ca, puis le code 123456.')
+        : el('p', null, el('a', { href: '?demo=1' }, 'Voir une démonstration'))));
 }
 
 // ─── Le lien d'invitation : créer son compte, ou un nouveau mot de passe ──
@@ -220,32 +225,14 @@ async function invitation(code) {
     const form = el('form', { class: 'pile', novalidate: true },
       champ('cp-mdp', 'Nouveau mot de passe', mdp.bloc, mdp.regles),
       el('p', { class: 'aide-champ' }, 'Vos autres appareils seront déconnectés.'), err, b);
-    form.addEventListener('submit', ev => envoyerCompte(ev, b, err, { invitation: code, mot_de_passe: mdp.entree.value, appareil: appareil() }, false));
+    form.addEventListener('submit', ev => envoyerCompte(ev, b, err, { invitation: code, mot_de_passe: mdp.entree.value, appareil: appareil() }));
     return pleinEcran('Nouveau mot de passe', [p.nom, lu.entreprise].filter(Boolean).join(' · '), form);
   }
-  const nom = el('input', { class: 'entree', id: 'cp-nom', maxlength: '60', value: p.nom || '', autocomplete: 'name', autocapitalize: 'words', required: true });
-  const tel = el('input', { class: 'entree', id: 'cp-tel', type: 'tel', inputmode: 'tel', maxlength: '40', autocomplete: 'tel', value: telLisible(p.telephone) });
-  const courriel = el('input', { class: 'entree', id: 'cp-courriel', type: 'email', inputmode: 'email', maxlength: '254', autocomplete: 'email', autocapitalize: 'none', spellcheck: 'false', value: p.courriel || '' });
-  const b = el('button', { type: 'submit', class: 'bt p plein' }, 'Créer mon compte');
-  const form = el('form', { class: 'pile', novalidate: true },
-    champ('cp-nom', 'Prénom et nom', nom),
-    champ('cp-tel', 'Cellulaire', tel),
-    champ('cp-courriel', 'Courriel (facultatif)', courriel),
-    champ('cp-mdp', 'Mot de passe', mdp.bloc, mdp.regles),
-    el('p', { class: 'aide-champ' }, 'Connexion avec votre cellulaire ou votre courriel.'),
-    err, b);
-  form.addEventListener('submit', ev => {
-    if (!nom.value.trim()) { ev.preventDefault(); montrer(err, 'Écrivez votre nom.'); nom.focus(); return; }
-    if (!tel.value.trim() && !courriel.value.trim()) { ev.preventDefault(); montrer(err, 'Écrivez votre cellulaire ou votre courriel : il servira à vous connecter.'); tel.focus(); return; }
-    envoyerCompte(ev, b, err, {
-      invitation: code, nom: nom.value.trim(), telephone: tel.value.trim(), courriel: courriel.value.trim(),
-      mot_de_passe: mdp.entree.value, appareil: appareil(),
-    }, true);
-  });
-  pleinEcran('Créer votre compte', lu.entreprise, form);
+  return creerCompte(code, lu, mdp, err);
 }
 
-async function envoyerCompte(ev, b, err, corps, nouveau) {
+// Le lien du patron sur un compte qui existe déjà : un nouveau mot de passe, rien d'autre
+async function envoyerCompte(ev, b, err, corps) {
   ev.preventDefault();
   montrer(err, '');
   if (String(corps.mot_de_passe || '').length < 8) { montrer(err, 'Le mot de passe doit avoir au moins 8 caractères.'); return; }
@@ -254,11 +241,340 @@ async function envoyerCompte(ev, b, err, corps, nouveau) {
     const r = await api('/portal/employe/compte', corps);
     garder(r);
     allerHoraire();
-    annoncer(nouveau ? 'Compte créé.' : 'Mot de passe enregistré.');
+    annoncer('Mot de passe enregistré.');
   } catch (x) {
     boutonOccupe(b, false);
     montrer(err, x.message);
   }
+}
+
+const courrielPossible = a => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(a);
+
+// ─── Créer son compte : photo, nom, courriel confirmé par un code, cellulaire, mot de passe ──────────
+// Le formulaire reste en mémoire pendant l'étape du code : « Changer le courriel » y revient tel quel.
+function creerCompte(code, lu, mdp, err) {
+  const p = lu.profil || {};
+  const nom = el('input', { class: 'entree', id: 'cp-nom', maxlength: '60', value: p.nom || '', autocomplete: 'name', autocapitalize: 'words', required: true });
+  const courriel = el('input', { class: 'entree', id: 'cp-courriel', type: 'email', inputmode: 'email', maxlength: '254', autocomplete: 'email', autocapitalize: 'none', spellcheck: 'false', value: p.courriel || '', required: true });
+  const tel = el('input', { class: 'entree', id: 'cp-tel', type: 'tel', inputmode: 'tel', maxlength: '40', autocomplete: 'tel', value: telLisible(p.telephone) });
+  const photo = choixPhoto(nom, p.couleur);
+  const b = el('button', { type: 'submit', class: 'bt p plein' }, 'Continuer');
+  const form = el('form', { class: 'pile', novalidate: true },
+    photo.noeud,
+    champ('cp-nom', 'Prénom et nom', nom),
+    champ('cp-courriel', 'Courriel', courriel, el('small', null, 'Un code vous y sera envoyé pour confirmer votre compte.')),
+    champ('cp-tel', 'Cellulaire (facultatif)', tel),
+    champ('cp-mdp', 'Mot de passe', mdp.bloc, mdp.regles),
+    el('p', { class: 'aide-champ' }, 'Connexion avec votre courriel ou votre cellulaire.'),
+    err, b);
+  const formulaire = () => pleinEcran('Créer votre compte', lu.entreprise, form);
+  form.addEventListener('submit', async ev => {
+    ev.preventDefault();
+    montrer(err, '');
+    const a = courriel.value.trim();
+    if (!nom.value.trim()) { montrer(err, 'Écrivez votre nom.'); nom.focus(); return; }
+    if (!courrielPossible(a)) {
+      montrer(err, a ? 'Vérifiez votre courriel.' : 'Écrivez votre courriel : il sert à confirmer votre compte et à le retrouver si vous oubliez votre mot de passe.');
+      courriel.focus();
+      return;
+    }
+    if (mdp.entree.value.length < 8) { montrer(err, 'Le mot de passe doit avoir au moins 8 caractères.'); mdp.entree.focus(); return; }
+    const corps = { invitation: code, nom: nom.value.trim(), telephone: tel.value.trim(), courriel: a, mot_de_passe: mdp.entree.value, appareil: appareil() };
+    boutonOccupe(b, true);
+    try {
+      const r = await api('/portal/employe/compte', corps);
+      boutonOccupe(b, false);
+      if (r.etape !== 'code') return finirCompte(r, photo.valeur());
+      pleinEcran('Vérifiez vos courriels', `Code envoyé à ${r.courriel}`, blocCode({
+        renvoyerDans: r.renvoyer_dans, bouton: 'Créer mon compte',
+        valider: async c => finirCompte(await api('/portal/employe/compte', { ...corps, code: c }), photo.valeur()),
+        renvoyer: () => api('/portal/employe/compte', { ...corps, renvoyer: 1 }),
+        changer: () => { formulaire(); courriel.focus(); },
+      }));
+    } catch (x) { boutonOccupe(b, false); montrer(err, x.message); }
+  });
+  formulaire();
+}
+
+// Le compte existe : la session est gardée, la photo choisie part, puis l'horaire s'ouvre
+async function finirCompte(r, photo) {
+  garder(r);
+  let message = 'Compte créé.', options = {};
+  if (photo) {
+    try { await api('/portal/employe/photo', { photo }); } catch (x) {
+      message = 'Compte créé. La photo n’est pas passée : ajoutez-la dans Compte.';
+      options = { erreur: true, duree: 8000 };
+    }
+  }
+  allerHoraire();
+  annoncer(message, options);
+}
+
+// ─── Le code à 6 chiffres reçu par courriel ──────────────────────────────
+// Une seule case : le clavier des chiffres et, sur iPhone, le code arrivé dans Mail proposé au-dessus du
+// clavier (one-time-code). Envoyé tout seul au 6e chiffre ; « Renvoyer le code » après le délai du serveur.
+function blocCode({ renvoyerDans = 60, bouton = 'Continuer', valider, renvoyer, changer = null }) {
+  const id = 'code-' + hex(3);
+  const entree = el('input', {
+    class: 'entree emp-code-in num', id, type: 'text', inputmode: 'numeric', autocomplete: 'one-time-code', pattern: '[0-9 ]*',
+    maxlength: '7', autocapitalize: 'none', spellcheck: 'false', enterkeyhint: 'done', placeholder: '••••••', required: true,
+  });
+  const err = erreurBloc();
+  const b = el('button', { type: 'submit', class: 'bt p plein' }, bouton);
+  const renvoi = el('button', { type: 'button', class: 'bt q emp-renvoi' }, 'Renvoyer le code');
+  let reste = 0, minuterie = 0, enCours = false;
+  const dessinerRenvoi = () => {
+    renvoi.disabled = reste > 0;
+    renvoi.textContent = reste > 0 ? `Renvoyer le code (${reste} s)` : 'Renvoyer le code';
+  };
+  const decompte = s => {
+    clearInterval(minuterie);
+    reste = Math.max(0, Math.ceil(Number(s) || 0));
+    dessinerRenvoi();
+    if (reste) minuterie = setInterval(() => {
+      reste = Math.max(0, reste - 1);
+      if (!reste || !renvoi.isConnected) clearInterval(minuterie);
+      dessinerRenvoi();
+    }, 1000);
+  };
+  const chiffres = () => entree.value.replace(/\D/g, '').slice(0, 6);
+  const envoyer = async () => {
+    montrer(err, '');
+    const c = chiffres();
+    if (c.length !== 6) { montrer(err, 'Écrivez les 6 chiffres du code.'); entree.focus(); return; }
+    if (enCours) return;
+    enCours = true;
+    boutonOccupe(b, true);
+    try {
+      await valider(c);
+    } catch (x) {
+      montrer(err, x.message);
+      entree.value = '';
+      entree.focus();
+    } finally {
+      enCours = false;
+      boutonOccupe(b, false);
+    }
+  };
+  entree.addEventListener('input', () => { if (chiffres().length === 6 && !enCours) envoyer(); });
+  renvoi.addEventListener('click', async () => {
+    montrer(err, '');
+    boutonOccupe(renvoi, true);
+    try {
+      const r = await renvoyer();
+      decompte(r && r.renvoyer_dans !== undefined ? r.renvoyer_dans : 60);
+      entree.value = '';
+      annoncer('Nouveau code envoyé.', { discret: true });
+      entree.focus();
+    } catch (x) {
+      montrer(err, x.message);
+      if (x.donnees && x.donnees.renvoyer_dans) decompte(x.donnees.renvoyer_dans);
+    } finally {
+      boutonOccupe(renvoi, false);
+      dessinerRenvoi();
+    }
+  });
+  const form = el('form', { class: 'pile emp-code', novalidate: true },
+    champ(id, 'Code à 6 chiffres', entree, el('small', null, 'Il vaut 15 minutes.')),
+    err, b,
+    el('div', { class: 'emp-code-actions' }, renvoi,
+      changer ? el('button', { type: 'button', class: 'bt q', on: { click: changer } }, 'Changer le courriel') : null),
+    el('p', { class: 'emp-code-ou' }, 'Rien reçu? Regardez aussi dans les courriels indésirables.'),
+    demo ? el('p', { class: 'emp-message' }, 'Démonstration : le code est 123456.') : null);
+  form.addEventListener('submit', e => { e.preventDefault(); envoyer(); });
+  decompte(renvoyerDans);
+  requestAnimationFrame(() => { if (entree.isConnected && !entree.closest('dialog')) entree.focus(); });
+  return form;
+}
+
+// La même étape dans une feuille (Compte : confirmer ou changer son courriel). Fermée sans le code : rien ne change.
+function feuilleCode({ titre, courriel, renvoyerDans, valider, renvoyer, annule = null }) {
+  let fait = false;
+  ouvrirFeuille({
+    titre, sous: `Code envoyé à ${courriel}`,
+    apres: () => { if (!fait && annule) annule(); },
+    construire(corps, f) {
+      corps.append(blocCode({ renvoyerDans, bouton: 'Confirmer', renvoyer, valider: async c => { await valider(c); fait = true; f.fermer(); } }));
+    },
+  });
+}
+
+// ─── Mot de passe oublié : un code au courriel confirmé du compte ────────
+// Le serveur répond la même chose qu'un compte existe ou non : l'écran du code dit « Si un compte existe ».
+function oubli(prerempli = '') {
+  const courriel = el('input', { class: 'entree', id: 'ou-courriel', type: 'email', inputmode: 'email', maxlength: '254', autocomplete: 'username', autocapitalize: 'none', spellcheck: 'false', value: prerempli, required: true });
+  const err = erreurBloc();
+  const b = el('button', { type: 'submit', class: 'bt p plein' }, 'Recevoir un code');
+  const form = el('form', { class: 'pile', novalidate: true },
+    champ('ou-courriel', 'Courriel de votre compte', courriel), err, b,
+    el('button', { type: 'button', class: 'bt q plein', on: { click: () => accueil() } }, 'Retour à la connexion'));
+  const etapeCourriel = () => {
+    pleinEcran('Mot de passe oublié', 'Recevez un code par courriel.', form,
+      el('div', { class: 'emp-aide' }, el('p', null, 'Pas de courriel confirmé à votre compte? Demandez un nouveau lien à votre employeur.')));
+    courriel.focus();
+  };
+  const etapeCode = (a, r, message = '') => {
+    const bloc = blocCode({
+      renvoyerDans: r.renvoyer_dans, bouton: 'Continuer',
+      valider: async c => { await api('/portal/employe/oubli/code', { courriel: a, code: c, entreprise: commerce() }); etapeMotDePasse(a, c, r); },
+      renvoyer: () => api('/portal/employe/oubli', { courriel: a, entreprise: commerce(), renvoyer: 1 }),
+      changer: etapeCourriel,
+    });
+    pleinEcran('Vérifiez vos courriels', `Si un compte existe pour ${r.courriel}, un code vient d’y partir.`, bloc);
+    if (message) montrer(bloc.querySelector('.erreur-champ'), message);
+  };
+  const etapeMotDePasse = (a, c, r) => {
+    const mdp = motDePasse('ou-mdp');
+    const err2 = erreurBloc();
+    const b2 = el('button', { type: 'submit', class: 'bt p plein' }, 'Enregistrer et me connecter');
+    const f2 = el('form', { class: 'pile', novalidate: true },
+      champ('ou-mdp', 'Nouveau mot de passe', mdp.bloc, mdp.regles),
+      el('p', { class: 'aide-champ' }, 'Vos autres appareils seront déconnectés.'), err2, b2);
+    f2.addEventListener('submit', async ev => {
+      ev.preventDefault();
+      montrer(err2, '');
+      if (mdp.entree.value.length < 8) { montrer(err2, 'Le mot de passe doit avoir au moins 8 caractères.'); mdp.entree.focus(); return; }
+      boutonOccupe(b2, true);
+      try {
+        const s = await api('/portal/employe/oubli/code', { courriel: a, code: c, mot_de_passe: mdp.entree.value, entreprise: commerce(), appareil: appareil() });
+        garder(s);
+        allerHoraire();
+        annoncer('Mot de passe changé.');
+      } catch (x) {
+        boutonOccupe(b2, false);
+        // Le code a expiré entre-temps (15 min) ou il est usé : retour à l'étape du code
+        if (['code_faux', 'code_expire', 'bloque'].includes(x.code)) { etapeCode(a, { ...r, renvoyer_dans: 0 }, x.message); return; }
+        montrer(err2, x.message);
+      }
+    });
+    pleinEcran('Nouveau mot de passe', r.courriel, f2);
+    mdp.entree.focus();
+  };
+  form.addEventListener('submit', async ev => {
+    ev.preventDefault();
+    montrer(err, '');
+    const a = courriel.value.trim();
+    if (!courrielPossible(a)) { montrer(err, 'Écrivez le courriel de votre compte.'); courriel.focus(); return; }
+    boutonOccupe(b, true);
+    try {
+      const r = await api('/portal/employe/oubli', { courriel: a, entreprise: commerce() });
+      boutonOccupe(b, false);
+      etapeCode(a, r);
+    } catch (x) {
+      boutonOccupe(b, false);
+      montrer(err, x.message);
+      // Un code demandé il y a moins d'une minute : l'étape du code, avec son délai
+      if (x.code === 'attendre' && x.donnees && x.donnees.renvoyer_dans) etapeCode(a, { courriel: a, renvoyer_dans: x.donnees.renvoyer_dans });
+    }
+  });
+  etapeCourriel();
+}
+
+// ─── Photo du profil ─────────────────────────────────────────────────────
+// Recadrée en carré sur l'appareil (un peu vers le haut d'une photo en hauteur : le visage), 320 px, JPEG de
+// 44 000 caractères au plus ; le serveur vérifie le JPEG et retire ses métadonnées (position GPS…).
+const PHOTO_MAX = 44000;
+async function lireImage(fichier) {
+  if (window.createImageBitmap) {
+    try { return await createImageBitmap(fichier, { imageOrientation: 'from-image' }); } catch (e) { /* format inconnu ici : l'autre chemin */ }
+  }
+  return new Promise((ok, non) => {
+    const lecteur = new FileReader();
+    lecteur.onerror = () => non(new Error('Cette photo ne s’ouvre pas. Choisissez-en une autre.'));
+    lecteur.onload = () => {
+      const i = new Image();
+      i.onload = () => ok(i);
+      i.onerror = () => non(new Error('Ce format de photo ne s’ouvre pas ici. Choisissez une photo JPEG ou PNG.'));
+      i.src = lecteur.result;
+    };
+    lecteur.readAsDataURL(fichier);
+  });
+}
+async function preparerPhoto(fichier) {
+  if (fichier.type && !/^image\//.test(fichier.type)) throw new Error('Choisissez une photo.');
+  if (fichier.size > 40e6) throw new Error('Cette photo est trop lourde. Choisissez-en une autre.');
+  const image = await lireImage(fichier);
+  try {
+    const w = image.naturalWidth || image.width, hh = image.naturalHeight || image.height;
+    if (!w || !hh) throw new Error('Cette photo ne s’ouvre pas. Choisissez-en une autre.');
+    let source = image, sc = Math.min(w, hh);
+    let sx = (w - sc) / 2, sy = hh > w ? (hh - sc) * 0.3 : (hh - sc) / 2;
+    while (sc / 2 >= 320) {                       // réduite par moitiés : plus nette qu'un seul grand saut
+      const t = Math.round(sc / 2);
+      const c = document.createElement('canvas');
+      c.width = c.height = t;
+      const g = c.getContext('2d');
+      g.imageSmoothingQuality = 'high';
+      g.drawImage(source, sx, sy, sc, sc, 0, 0, t, t);
+      source = c; sx = 0; sy = 0; sc = t;
+    }
+    for (const [taille, qualite] of [[320, 0.86], [320, 0.76], [256, 0.72], [200, 0.66]]) {
+      const c = document.createElement('canvas');
+      c.width = c.height = taille;
+      const g = c.getContext('2d');
+      g.fillStyle = '#ffffff';                    // une image transparente : fond blanc
+      g.fillRect(0, 0, taille, taille);
+      g.imageSmoothingQuality = 'high';
+      g.drawImage(source, sx, sy, sc, sc, 0, 0, taille, taille);
+      const url = c.toDataURL('image/jpeg', qualite);
+      if (url.startsWith('data:image/jpeg;base64,') && url.length <= PHOTO_MAX) return url;
+    }
+  } finally { if (image.close) image.close(); }
+  throw new Error('Cette photo est trop lourde. Choisissez-en une autre.');
+}
+
+// « Prendre une photo » (appareil de face, téléphone seulement), « Choisir une photo », « Retirer la photo ».
+// Les boutons sont les étiquettes de vrais champs fichier : le sélecteur s'ouvre partout, même dans une feuille.
+function feuillePhoto({ aDejaUne, choisie, retirer }) {
+  const tactile = window.matchMedia('(pointer: coarse)').matches;
+  ouvrirFeuille({
+    titre: aDejaUne ? 'Modifier la photo' : 'Ajouter une photo',
+    sous: 'Votre employeur la voit à côté de votre nom.',
+    focusChamp: false,
+    construire(corps, f) {
+      const bouton = (texte, ic, capture, classe) => {
+        const id = 'ph-' + hex(4);
+        const fichier = el('input', { type: 'file', id, accept: 'image/*', class: 'emp-fichier', tabindex: '-1', 'aria-hidden': 'true' });
+        if (capture) fichier.setAttribute('capture', 'user');
+        fichier.addEventListener('change', async () => {
+          const choisi = fichier.files && fichier.files[0];
+          if (!choisi) return;
+          f.fermer();
+          try { await choisie(await preparerPhoto(choisi)); } catch (x) { annoncer(x.message || 'Cette photo ne s’ouvre pas.', { erreur: true }); }
+        });
+        const etiquette = el('label', { for: id, class: classe, role: 'button', tabindex: '0' }, icone(ic), texte);
+        etiquette.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); fichier.click(); } });
+        return [fichier, etiquette];
+      };
+      corps.append(el('div', { class: 'rangee-bt emp-choix-photo' },
+        tactile ? bouton('Prendre une photo', 'photo', true, 'bt p plein') : null,
+        bouton(tactile ? 'Choisir dans mes photos' : 'Choisir une photo', 'image', false, tactile ? 'bt plein' : 'bt p plein'),
+        aDejaUne ? el('button', { type: 'button', class: 'bt q danger plein', on: { click: () => { f.fermer(); retirer(); } } }, 'Retirer la photo') : null));
+    },
+  });
+}
+
+// L'avatar de l'employé ; sans nom ni photo, une silhouette plutôt qu'un « ? »
+function avatarDe(e, taille = '') {
+  const a = avatar(e, taille);
+  if (!e.photo && !String(e.nom || '').trim()) vider(a, icone('moi'));
+  return a;
+}
+const rondPhoto = e => el('span', { class: 'emp-photo-rond' }, avatarDe(e, 'xg'), el('span', { class: 'emp-photo-badge', 'aria-hidden': 'true' }, icone('photo')));
+
+// Le rond du formulaire de création : les initiales suivent le nom tapé, la photo choisie s'y voit tout de suite
+function choixPhoto(nomEntree, couleur) {
+  let photo = '';
+  const b = el('button', { type: 'button', class: 'emp-photo-b' });
+  const dessiner = () => vider(b, rondPhoto({ nom: nomEntree.value, couleur, photo }), el('span', null, photo ? 'Modifier la photo' : 'Ajouter une photo'));
+  b.addEventListener('click', () => feuillePhoto({
+    aDejaUne: !!photo,
+    choisie: u => { photo = u; dessiner(); },
+    retirer: () => { photo = ''; dessiner(); },
+  }));
+  nomEntree.addEventListener('input', () => { if (!photo) dessiner(); });
+  dessiner();
+  return { noeud: el('div', { class: 'emp-photo-choix' }, b, el('small', null, 'Facultative')), valeur: () => photo };
 }
 
 function allerHoraire() {
@@ -280,7 +596,8 @@ function coquille(courant) {
       el('div', null, el('b', null, moi ? moi.entreprise : 'Mon horaire'), el('span', null, 'Mon horaire'))),
     el('nav', { class: 'emp-nav', 'aria-label': 'Navigation' },
       ONGLETS.map(([k, t]) => el('a', { href: '#' + k, 'aria-current': k === courant ? 'page' : null }, t))),
-    moi ? el('span', { class: 'emp-qui' }, moi.employe.nom) : null));
+    moi ? el('a', { class: 'emp-qui', href: '#compte', 'aria-label': `Compte de ${moi.employe.nom}` },
+      avatarDe({ nom: moi.employe.nom, couleur: moi.employe.couleur, photo: photoDe() }, 'p'), el('span', null, moi.employe.nom)) : null));
 }
 
 const ECRANS = { horaire, dispos, conges, compte };
@@ -601,28 +918,105 @@ function demanderConge(q = null) {
 }
 
 // ─── Compte ──────────────────────────────────────────────────────────────
+const photoDe = () => (moi && ((moi.profil && moi.profil.photo) || (moi.employe && moi.employe.photo))) || '';
+
 function compte(z) {
-  const p = moi.profil || { nom: moi.employe.nom, telephone: '', courriel: '' };
+  const p = moi.profil || { nom: moi.employe.nom, telephone: '', courriel: '', poste: moi.employe.poste };
+  const profil = () => moi.profil || p;
+
+  // La carte du haut : la photo (touchée = la changer), le nom, le poste et le commerce
+  const tete = el('section', { class: 'carte emp-profil' });
+  const envoyerPhoto = async photo => {
+    tete.classList.add('envoi');
+    try {
+      const r = await api('/portal/employe/photo', { photo });
+      moi.profil = r.profil;
+      moi.employe.photo = r.profil.photo;
+      dessinerTete();
+      coquille('compte');
+      annoncer(photo ? 'Photo enregistrée.' : 'Photo retirée.', photo ? {} : { discret: true });
+    } catch (x) { annoncer(x.message, { erreur: true }); }
+    tete.classList.remove('envoi');
+  };
+  const modifierPhoto = () => feuillePhoto({ aDejaUne: !!photoDe(), choisie: envoyerPhoto, retirer: () => envoyerPhoto('') });
+  const dessinerTete = () => {
+    const pr = profil();
+    const aUne = !!photoDe();
+    vider(tete,
+      el('button', { type: 'button', class: 'emp-photo-b', 'aria-label': aUne ? 'Modifier la photo' : 'Ajouter une photo', on: { click: modifierPhoto } },
+        rondPhoto({ nom: pr.nom, couleur: pr.couleur || moi.employe.couleur, photo: photoDe() })),
+      el('div', { class: 'emp-profil-tx' },
+        el('b', null, pr.nom),
+        el('span', null, [pr.poste || moi.employe.poste, moi.entreprise].filter(Boolean).join(' · ')),
+        el('button', { type: 'button', class: 'emp-lien', on: { click: modifierPhoto } }, aUne ? 'Modifier la photo' : 'Ajouter une photo')));
+  };
+  dessinerTete();
+
   const nom = el('input', { class: 'entree', id: 'pr-nom', maxlength: '60', value: p.nom, autocomplete: 'name', autocapitalize: 'words' });
   const tel = el('input', { class: 'entree', id: 'pr-tel', type: 'tel', inputmode: 'tel', maxlength: '40', autocomplete: 'tel', value: telLisible(p.telephone) });
   const courriel = el('input', { class: 'entree', id: 'pr-courriel', type: 'email', inputmode: 'email', maxlength: '254', autocomplete: 'email', autocapitalize: 'none', spellcheck: 'false', value: p.courriel || '' });
   const err = erreurBloc();
   const b = el('button', { type: 'submit', class: 'bt p' }, 'Enregistrer');
+
+  // Sous le courriel : confirmé, pas encore confirmé (un compte d'avant) ou ce qui arrivera s'il change
+  const etat = el('div', { class: 'emp-courriel-etat' });
+  const confirmerCourriel = async ev => {
+    const bt = ev.currentTarget;
+    boutonOccupe(bt, true);
+    try {
+      const r = await api('/portal/employe/courriel/confirmer', {});
+      boutonOccupe(bt, false);
+      if (r.etape !== 'code') { moi.profil = r.profil; dessinerEtat(); return; }
+      feuilleCode({
+        titre: 'Confirmer votre courriel', courriel: r.courriel, renvoyerDans: r.renvoyer_dans,
+        valider: async c => { moi.profil = (await api('/portal/employe/courriel/confirmer', { code: c })).profil; dessinerEtat(); annoncer('Courriel confirmé.'); },
+        renvoyer: () => api('/portal/employe/courriel/confirmer', { renvoyer: 1 }),
+      });
+    } catch (x) { boutonOccupe(bt, false); annoncer(x.message, { erreur: true }); }
+  };
+  const dessinerEtat = () => {
+    const pr = profil();
+    const tape = courriel.value.trim().toLowerCase();
+    if (tape && tape === String(pr.courriel || '').toLowerCase()) {
+      vider(etat, pr.courriel_confirme
+        ? el('span', { class: 'emp-ce ok' }, icone('check'), 'Courriel confirmé')
+        : [el('span', { class: 'emp-ce non' }, el('i', { 'aria-hidden': 'true' }), 'Pas encore confirmé'),
+          el('button', { type: 'button', class: 'emp-lien', on: { click: confirmerCourriel } }, 'Confirmer')]);
+    } else {
+      vider(etat, el('small', null, tape ? 'Un code partira à cette adresse pour la confirmer.' : 'Il sert à retrouver votre compte si vous oubliez votre mot de passe.'));
+    }
+  };
+  courriel.addEventListener('input', dessinerEtat);
+  dessinerEtat();
+
   const form = el('form', { class: 'pile emp-form', novalidate: true },
     champ('pr-nom', 'Prénom et nom', nom),
-    el('div', { class: 'emp-2' }, champ('pr-tel', 'Cellulaire', tel), champ('pr-courriel', 'Courriel', courriel)),
-    el('p', { class: 'aide-champ' }, 'Le cellulaire ou le courriel sert à vous connecter.'), err, el('div', { class: 'emp-pied' }, b));
+    el('div', { class: 'emp-2' }, champ('pr-courriel', 'Courriel', courriel, etat), champ('pr-tel', 'Cellulaire', tel)),
+    el('p', { class: 'aide-champ' }, 'Votre courriel ou votre cellulaire sert à vous connecter.'), err, el('div', { class: 'emp-pied' }, b));
   form.addEventListener('submit', async e => {
     e.preventDefault();
     montrer(err, '');
-    boutonOccupe(b, true);
-    try {
-      const r = await api('/portal/employe/profil', { nom: nom.value.trim(), telephone: tel.value.trim(), courriel: courriel.value.trim() });
+    const corps = { nom: nom.value.trim(), telephone: tel.value.trim(), courriel: courriel.value.trim() };
+    const fini = r => {
       moi.profil = r.profil;
       moi.employe.nom = r.profil.nom;
-      boutonOccupe(b, false);
-      annoncer('Coordonnées enregistrées.');
+      courriel.value = r.profil.courriel || '';
+      dessinerEtat();
+      dessinerTete();
       coquille('compte');
+    };
+    boutonOccupe(b, true);
+    try {
+      const r = await api('/portal/employe/profil', corps);
+      boutonOccupe(b, false);
+      if (r.etape !== 'code') { fini(r); annoncer('Coordonnées enregistrées.'); return; }
+      // Un nouveau courriel : rien n'est gardé avant le code reçu à cette adresse
+      feuilleCode({
+        titre: 'Confirmer le nouveau courriel', courriel: r.courriel, renvoyerDans: r.renvoyer_dans,
+        valider: async c => { fini(await api('/portal/employe/profil', { ...corps, code: c })); annoncer('Coordonnées enregistrées.'); },
+        renvoyer: () => api('/portal/employe/profil', { ...corps, renvoyer: 1 }),
+        annule: () => montrer(err, 'Rien n’est enregistré : le nouveau courriel attend son code.'),
+      });
     } catch (x) { montrer(err, x.message); boutonOccupe(b, false); }
   });
   const sons = el('input', { type: 'checkbox', role: 'switch', id: 'pr-sons', checked: sonsActifs() });
@@ -630,7 +1024,8 @@ function compte(z) {
   const vibrations = el('input', { type: 'checkbox', role: 'switch', id: 'pr-vibrations', checked: vibrationsActives() });
   vibrations.addEventListener('change', () => reglerVibrations(vibrations.checked));
   vider(z,
-    entete('Compte', p.poste || null),
+    entete('Compte'),
+    tete,
     el('section', { class: 'carte' }, el('div', { class: 'th' }, el('h2', null, 'Coordonnées')), form),
     el('section', { class: 'carte emp-reglages' },
       el('div', { class: 'th' }, el('h2', null, 'Préférences')),
@@ -643,7 +1038,7 @@ function compte(z) {
     el('div', { class: 'emp-pied' }, el('button', {
       type: 'button', class: 'bt q danger', on: {
         click: async () => {
-          if (!await confirmer({ titre: 'Se déconnecter', texte: 'Reconnexion avec votre cellulaire ou votre courriel et votre mot de passe.', oui: 'Se déconnecter', danger: true })) return;
+          if (!await confirmer({ titre: 'Se déconnecter', texte: 'Reconnexion avec votre courriel ou votre cellulaire, et votre mot de passe.', oui: 'Se déconnecter', danger: true })) return;
           oublier();
           history.replaceState(null, '', location.pathname + location.search);
           accueil();
@@ -736,7 +1131,7 @@ function changerMotDePasse() {
         montrer(err, '');
         boutonOccupe(b, true);
         try {
-          const r = await api('/portal/employe/mot-de-passe', { actuel: actuel.entree.value, nouveau: nouveau.entree.value });
+          const r = await api('/portal/employe/mot-de-passe', { actuel: actuel.entree.value, nouveau: nouveau.entree.value, appareil: appareil() });
           garder({ jeton: r.jeton }, false);
           f.fermer();
           annoncer('Mot de passe modifié.');
