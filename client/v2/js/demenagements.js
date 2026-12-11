@@ -13,7 +13,7 @@ import {
 } from './ui.js';
 import { lire, envoyer } from './api.js';
 import { plusJours, lundiDe, isoJour } from './demo-employes.js';
-import { h, plage, jourCourt, selectHeure, feuilleEnvois, libelleOnglet, CANAUX } from './employes.js';
+import { h, plage, jourCourt, selectHeure, feuilleEnvois, libelleOnglet, compterConges, CANAUX } from './employes.js';
 
 const NB = ' ';
 const JOURS_LONGS = ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dimanche'];
@@ -49,6 +49,7 @@ export async function onglet(zone, L, vivant) {
       const s = await lire('/portal/espace/demenagements?semaine=' + L);
       if (!vivant()) return;
       libelleOnglet(s.libelle);
+      if (typeof s.conges_a_decider === 'number') compterConges(s.conges_a_decider);
       dessiner(zone, s, charger);
     } catch (e) { if (vivant()) erreurEcran(zone, e, charger); }
   };
@@ -104,7 +105,7 @@ function carteDemenagement(d, s, charger) {
     d.equipe.length || d.a_combler ? el('div', { class: 'dm-equipe' },
       d.equipe.length ? el('ul', { class: 'dm-pastilles', 'aria-label': 'Équipe' }, d.equipe.map(pastilleEmploye)) : null,
       d.a_combler ? el('span', { class: 'dm-combler' }, pluriel(d.a_combler, 'place à combler', 'places à combler')) : null)
-      : el('div', { class: 'dm-equipe tel-seul' }, el('span', { class: 'dm-sans' }, 'Aucune équipe'),
+      : el('div', { class: 'dm-equipe dm-vide' }, el('span', { class: 'dm-sans' }, 'Aucune équipe'),
         el('span', { class: 'dm-assigner', 'aria-hidden': 'true' }, d.passe ? 'Heures réelles' : 'Assigner l’équipe')),
     el('div', { class: 'dm-bas' },
       el('button', {

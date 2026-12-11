@@ -95,14 +95,14 @@ const montrer = (n, m) => { n.textContent = m; n.hidden = !m; };
 // Le nombre de demandes de congé à traiter, sur la puce « Congés » (dès qu'une vue a lu les congés ;
 // gardé pour les vues qui ne les lisent pas, comme la paie)
 let congesATraiter = 0;
-function compterConges(n) {
+export function compterConges(n) {
   congesATraiter = n;
   const b = document.querySelector('.vues button[data-k="conges"]');
   if (!b) return;
   const avant = b.querySelector('small');
   if (avant) avant.remove();
   if (n) {
-    b.append(el('small', { class: 'num', 'aria-hidden': 'true' }, nombre(n)));
+    b.append(el('small', { class: 'num vues-n', 'aria-hidden': 'true' }, nombre(n)));
     b.setAttribute('aria-label', `Congés, ${pluriel(n, 'demande à traiter', 'demandes à traiter')}`);
   } else b.removeAttribute('aria-label');
   // Téléphone : « Congés » et « Paie » sont dans « Équipe », qui porte le nombre
@@ -110,7 +110,7 @@ function compterConges(n) {
   if (!e) return;
   const avantE = e.querySelector('small');
   if (avantE) avantE.remove();
-  if (n) e.append(el('small', { class: 'num tel-seul', 'aria-hidden': 'true' }, nombre(n)));
+  if (n) e.append(el('small', { class: 'num vues-n tel-seul', 'aria-hidden': 'true' }, nombre(n)));
 }
 
 let etatTextos = false;           // le commerce a des textos (numéro Twilio) : les liens partent du serveur

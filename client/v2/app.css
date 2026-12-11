@@ -28,6 +28,7 @@
   --ombre-f: 0 24px 48px -12px rgba(16, 24, 40, .28);
   --ombre-nav: 0 -1px 0 rgba(16, 24, 40, .04);
   --focus: #3B6296;
+  --inter-allume: #34C759; --inter-eteint: rgba(120, 120, 128, .2);   /* interrupteur : les couleurs de l'iPhone */
   --police: "Hanken Grotesk", "Helvetica Neue", Arial, sans-serif;
   --bas: env(safe-area-inset-bottom, 0px);
   --haut: env(safe-area-inset-top, 0px);
@@ -53,6 +54,7 @@
     --ombre-f: 0 24px 48px -12px rgba(0, 0, 0, .7);
     --ombre-nav: none;
     --focus: #9DBBE3;
+    --inter-allume: #30D158; --inter-eteint: rgba(120, 120, 128, .36);
   }
 }
 :root[data-theme="sombre"] {
@@ -74,6 +76,7 @@
   --ombre-f: 0 24px 48px -12px rgba(0, 0, 0, .7);
   --ombre-nav: none;
   --focus: #9DBBE3;
+  --inter-allume: #30D158; --inter-eteint: rgba(120, 120, 128, .36);
 }
 
 /* ─── Base ─────────────────────────────────────────────────────────────── */
@@ -207,25 +210,38 @@ textarea.entree { min-height: 88px; resize: vertical; }
 .montant-entree .entree { font-size: 22px; font-weight: 700; padding-right: 40px; min-height: 54px; }
 .montant-entree span { position: absolute; right: 14px; top: 50%; transform: translateY(-50%); font-size: 20px; font-weight: 700; color: var(--t2); pointer-events: none; }
 
-/* Interrupteur (case à cocher avec role="switch") */
-.inter { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 52px; cursor: pointer; }
+/* Interrupteur (case à cocher avec role="switch") : celui de l'iPhone (51 × 31, curseur blanc de 27, vert allumé).
+   Toute la rangée (le label) est la cible tactile : l'interrupteur n'a pas de marge cachée, son contour de focus suit la pilule. */
+.inter { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 52px; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .inter > span { min-width: 0; }
 .inter b { display: block; font-weight: 600; font-size: 15px; }
 .inter small { display: block; font-size: 14px; color: var(--t2); }
 .inter input {
-  appearance: none; -webkit-appearance: none; margin: 0; flex: none; width: 46px; height: 28px; border-radius: 999px;
-  /* cible tactile de 44 px : le fond ne couvre que la partie visible (28 px), la marge verticale reste cliquable */
-  box-sizing: content-box; padding: 8px 0; background-clip: content-box;
-  background-color: var(--trait2); position: relative; cursor: pointer; transition: background-color .15s;
+  appearance: none; -webkit-appearance: none; margin: 0; padding: 0; flex: none; box-sizing: border-box;
+  width: 51px; height: 31px; border: 0; border-radius: 999px; position: relative; cursor: pointer;
+  background: var(--inter-eteint); -webkit-tap-highlight-color: transparent;
+  transition: background-color .28s cubic-bezier(.3, .7, .4, 1);
 }
 .inter input::after {
-  content: ""; position: absolute; top: 11px; left: 3px; width: 22px; height: 22px; border-radius: 50%; background: #fff;
-  box-shadow: 0 1px 2px rgba(16, 24, 40, .25); transition: transform .15s;
+  content: ""; position: absolute; top: 2px; left: 2px; width: 27px; height: 27px; border-radius: 999px; background: #fff;
+  box-shadow: 0 3px 8px rgba(0, 0, 0, .15), 0 3px 1px rgba(0, 0, 0, .06), 0 0 0 .5px rgba(0, 0, 0, .04);
+  transition: transform .34s cubic-bezier(.3, 1.25, .45, 1), width .2s cubic-bezier(.3, .7, .4, 1), background-color .2s ease, box-shadow .2s ease;
 }
-.inter input:checked { background-color: var(--action); }
-.inter input:checked::after { transform: translateX(18px); background: var(--sur-action); }
+.inter input:checked { background: var(--inter-allume); }
+.inter input:checked::after { transform: translateX(20px); }
+/* L'appui étire le curseur vers le centre et le change en verre (iOS 26) : on voit la piste à travers */
+.inter input:active::after, .inter:active input:not(:disabled)::after {
+  width: 33px; transform: scale(1.14); background: rgba(255, 255, 255, .62);
+  -webkit-backdrop-filter: blur(1.5px) saturate(1.8); backdrop-filter: blur(1.5px) saturate(1.8);
+  box-shadow: inset 0 1px 1px rgba(255, 255, 255, .95), inset 0 -1px 1.5px rgba(0, 0, 0, .08), 0 4px 12px rgba(0, 0, 0, .18), 0 0 0 .5px rgba(0, 0, 0, .06);
+}
+.inter input:checked:active::after, .inter:active input:checked:not(:disabled)::after { transform: translateX(14px) scale(1.14); }
+.inter input:focus { outline: none; }
 .inter input:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
-.inter input:disabled { opacity: .5; cursor: not-allowed; }
+.inter input:disabled { opacity: .45; cursor: not-allowed; }
+/* Enregistrement en cours (Paramètres) : l'interrupteur reste net, il ne clignote pas */
+.inter input:disabled[aria-busy="true"] { opacity: 1; cursor: progress; }
+@media (prefers-reduced-motion: reduce) { .inter input, .inter input::after { transition-duration: .01s; } }
 
 /* Contrôle segmenté (groupe de boutons radio) */
 .seg { display: inline-grid; grid-auto-flow: column; grid-auto-columns: 1fr; border: 1px solid var(--trait2); border-radius: 8px; overflow: hidden; background: var(--surf); }
@@ -496,16 +512,18 @@ textarea.entree { min-height: 88px; resize: vertical; }
   min-height: 40px; display: inline-flex; align-items: center; gap: 6px; padding: 0 12px; border-radius: 8px;
   font-size: 14px; font-weight: 600; color: var(--t2); background: var(--surf); border: 1px solid var(--trait2); white-space: nowrap; flex: none;
 }
-.puces button small { font-size: 13px; font-weight: 600; color: var(--t2); }
+/* Nombre d'un onglet : une petite pastille grise, distincte du mot (Yacine, 10 déc. : « différence avec la calligraphie des chiffres ») */
+.puces button small { display: inline-flex; align-items: center; justify-content: center; min-width: 22px; height: 20px; padding: 0 7px; border-radius: 10px;
+  font-size: 12.5px; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; letter-spacing: 0; color: var(--t2); background: color-mix(in srgb, var(--encre) 9%, transparent); }
+.puces button small:empty { display: none; }
 /* Sélection : un contour, jamais un bloc plein */
 .puces button[aria-pressed="true"] { background: var(--action-t); border-color: var(--action); color: var(--encre); box-shadow: inset 0 0 0 1px var(--action); }
-.puces button[aria-pressed="true"] small { color: var(--t2); }
+.puces button[aria-pressed="true"] small { color: var(--encre); background: color-mix(in srgb, var(--encre) 11%, transparent); }
 @media (max-width: 1023.98px) { .puces button { min-height: 44px; } }
 @media (min-width: 1024px) {
   .puces { background: var(--gris-t); border-radius: 9px; padding: 3px; margin: 0; gap: 4px; }
   .puces button { min-height: 34px; border: 0; background: transparent; padding: 0 12px; border-radius: 7px; }
   .puces button[aria-pressed="true"] { background: var(--surf); color: var(--encre); box-shadow: 0 1px 2px rgba(16, 24, 40, .12); }
-  .puces button[aria-pressed="true"] small { color: var(--t2); opacity: 1; }
 }
 
 table.tab { width: 100%; border-collapse: collapse; }
@@ -1292,13 +1310,12 @@ button.em-etiq:hover { text-decoration: underline; text-underline-offset: 2px; }
 /* ═══ Déménagements (demenagements.js) ══════════════════════════════════
    L'équipe se règle par déménagement : une carte par client et par date, l'équipe en pastilles de prénoms
    (pointillé = pas encore envoyé, crochet vert = confirmé). Couleur seulement pour les états. */
-.dm-jours { display: flex; flex-direction: column; gap: 18px; }
+.dm-jours { display: flex; flex-direction: column; gap: 18px; container-type: inline-size; }
 .dm-jour { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
 .dm-jour-t { font-size: 15px; font-weight: 700; color: var(--t2); padding: 0 2px; }
 .dm-jour-t.auj { color: var(--encre); }
 .dm-liste { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
-@media (min-width: 700px) { .dm-liste { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-@media (min-width: 1280px) { .dm-liste { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@container (min-width: 600px) and (max-width: 759.98px) { .dm-liste { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .dm-carte { display: flex; flex-direction: column; gap: 10px; padding: 14px 16px; background: var(--surf); border: 1px solid var(--trait); border-radius: 12px; min-width: 0; }
 .dm-haut { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
 .dm-heure { font-size: 15px; font-weight: 700; color: var(--encre); }
@@ -1317,6 +1334,22 @@ button.em-etiq:hover { text-decoration: underline; text-underline-offset: 2px; }
 .dm-bas { display: flex; margin-top: auto; }
 .dm-bas .bt { width: 100%; }
 .dm-carte.passe .dm-heure { color: var(--t2); }
+/* Sans équipe : « Aucune équipe » (au téléphone avec « Assigner l'équipe », sur les rangées de l'ordinateur) */
+.dm-vide { display: none; }
+.dm-sans { font-size: 14px; color: var(--t3); }
+.dm-assigner { font-size: 14.5px; font-weight: 650; color: var(--action); }
+/* Ordinateur : un déménagement par rangée, sur toute la largeur. Une journée d'un ou deux déménagements
+   ne laisse plus de colonnes vides à droite (Yacine, 10 déc. : « pas normal l'espace vide à droite »). */
+@container (min-width: 760px) {
+  .dm-liste { gap: 8px; }
+  .dm-carte { display: grid; grid-template-columns: 124px minmax(0, 1.3fr) minmax(0, 1fr) 184px; grid-template-areas: "haut corps equipe bas"; align-items: center; gap: 6px 22px; padding: 14px 18px; }
+  .dm-haut { grid-area: haut; flex-direction: column; align-items: flex-start; justify-content: center; gap: 6px; }
+  .dm-corps { grid-area: corps; }
+  .dm-equipe { grid-area: equipe; }
+  .dm-bas { grid-area: bas; margin: 0; }
+  .dm-vide { display: flex; }
+  .dm-vide .dm-assigner { display: none; }
+}
 
 /* Feuille « Équipe du déménagement » */
 .dm-info { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 14px; margin: 0 0 14px; font-size: 15px; }
@@ -1477,11 +1510,6 @@ body { background: var(--page-fond); background-color: var(--page); background-a
 .entree:focus { outline: none; border-color: var(--action); box-shadow: var(--anneau), inset 0 1px 2px rgba(16, 24, 40, .06); }
 .seg { border-radius: 10px; box-shadow: var(--palier-1); }
 .seg label { transition: background-color .15s var(--doux), color .15s var(--doux), box-shadow .15s var(--doux); }
-
-/* Interrupteurs : creusés, curseur en relief */
-.inter input { transition: background-color .2s var(--doux); }
-.inter input:checked { background-image: var(--bt-lumiere); }
-.inter input::after { box-shadow: 0 1px 3px rgba(16, 24, 40, .28), 0 0 0 .5px rgba(16, 24, 40, .06); transition: transform .22s var(--doux); }
 
 /* Choix : onglets en pastilles et jours */
 .puces button, .em-bande button { transition: background-color .15s var(--doux), border-color .15s var(--doux), box-shadow .15s var(--doux), color .15s var(--doux), transform .15s var(--doux); }
@@ -1707,7 +1735,6 @@ dialog.feuille::backdrop { -webkit-backdrop-filter: blur(6px) saturate(120%); ba
   .vues { flex-wrap: nowrap; overflow-x: visible; background: var(--piste); box-shadow: inset 0 1px 2px rgba(16, 24, 40, .07); border-radius: 11px; padding: 3px; gap: 3px; margin: 0 0 14px; }
   .vues button { flex: 1 1 auto; justify-content: center; min-height: 40px; padding: 0 8px; border: 0; background: transparent; box-shadow: none; border-radius: 8px; font-size: 15px; white-space: nowrap; color: var(--t2); }
   .vues button[aria-pressed="true"], .vues button.parent { background: var(--surf); color: var(--encre); box-shadow: 0 1px 2px rgba(16, 24, 40, .1), 0 3px 8px -3px rgba(16, 24, 40, .18), var(--bt-reflet); }
-  .vues button small { margin-left: 5px; }
   .em-retour { display: inline-flex; align-items: center; gap: 4px; align-self: flex-start; min-height: 44px; margin: -8px 0 2px; font-size: 15px; font-weight: 600; color: var(--action); text-decoration: none; }
   .em-retour svg.i { width: 18px; height: 18px; }
   .em-raccourcis { margin-bottom: 12px; }
@@ -1737,8 +1764,7 @@ dialog.feuille::backdrop { -webkit-backdrop-filter: blur(6px) saturate(120%); ba
   .dm-bas .bt, .dm-bas .bt:hover, .dm-bas .bt:active { transform: none !important; filter: none !important; }
   .dm-carte:has(.dm-bas .bt:active) { background: var(--survol); }
   .dm-nom { position: relative; z-index: 1; justify-self: start; }
-  .dm-sans { font-size: 14px; color: var(--t3); }
-  .dm-assigner { font-size: 14.5px; font-weight: 650; color: var(--action); }
+  .dm-vide { display: flex; }
 
   /* Horaire : « Publier l'horaire » flotte au-dessus de la barre du bas quand il y a des changements */
   .em-publier.p { position: fixed; z-index: 30; left: 16px; right: 16px; bottom: calc(82px + var(--bas)); min-height: 50px; box-shadow: var(--palier-3, 0 8px 24px rgba(16, 24, 40, .18)); }
@@ -1788,5 +1814,8 @@ dialog.feuille::backdrop { -webkit-backdrop-filter: blur(6px) saturate(120%); ba
 /* Petits téléphones (320 px) : les trois onglets tiennent encore sur une ligne */
 @media (max-width: 359.98px) {
   .vues button { padding: 0 5px; font-size: 14px; }
-  .vues button small { margin-left: 3px; }
+  .puces button small { min-width: 20px; height: 18px; padding: 0 5px; font-size: 11.5px; }
 }
+
+/* Nombre à décider sur un onglet (congés) : une pastille rouge, comme une notification (Yacine, 10 déc. : « c'est mélangeant ») */
+.vues button small.vues-n, .vues button[aria-pressed] small.vues-n { display: inline-flex; align-items: center; justify-content: center; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 10px; background: var(--urg); color: var(--sur-urg); font-size: 12px; font-weight: 700; line-height: 1; opacity: 1; }

@@ -63,9 +63,11 @@ function interrupteur({ id, titre, sous = null, coche, changer, desactive = fals
   const etatC = el('p', { class: 'etat-champ', 'aria-live': 'polite' });
   entree.addEventListener('change', async () => {
     entree.disabled = true;
+    entree.setAttribute('aria-busy', 'true');           // pendant l'enregistrement : net, sans clignoter
     const ok = await changer(entree.checked, etatC);
     if (!ok) entree.checked = !entree.checked;
     entree.disabled = false;
+    entree.removeAttribute('aria-busy');
   });
   return el('div', null,
     el('label', { class: 'inter', for: id }, el('span', null, el('b', null, titre), sous ? el('small', null, sous) : null), entree),

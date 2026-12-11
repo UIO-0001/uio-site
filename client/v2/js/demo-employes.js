@@ -346,7 +346,7 @@ function semaineDemenagements(L) {
   const isos = Array.from({ length: 7 }, (_, i) => plusJours(L, i));
   const liste = [...groupesDemenagements(isos).values()].map(vueDemenagement)
     .sort((a, b) => (a.date + (a.heure || a.debut || '99:99') + a.nom < b.date + (b.heure || b.debut || '99:99') + b.nom ? -1 : 1));
-  return { semaine: L, libelle: 'Déménagements', aujourdhui: isoJour(horloge()), demenagements: liste };
+  return { semaine: L, libelle: 'Déménagements', aujourdhui: isoJour(horloge()), demenagements: liste, conges_a_decider: D.C.filter(c => c.etat === 'demande').length };
 }
 const prenomDe = nom => String(nom || '').split(' ')[0];
 
