@@ -906,6 +906,51 @@ html[data-theme="sombre"] .icone-uio { background-image: url("assets/logo/uio-ic
 /* La boîte du chatbot reste claire */
 html[data-theme="sombre"] #uio-box { --encre: #1F2937; --contour: #868D98; --texte-2: #5B6472; color-scheme: light; }
 html[data-theme="sombre"] #uio-btn { box-shadow: 0 0 0 2px var(--blanc), 0 8px 22px -6px rgba(0, 0, 0, .6); }
+/* « Se connecter » et le menu latéral (2026-12-10) : l'espace client depuis le site ; le menu s'ouvre à droite, en verre comme la barre */
+.nav__connexion { display: inline-flex; align-items: center; min-height: 40px; padding: 0 14px; border-radius: 999px; color: var(--encre); font-size: .9375rem; font-weight: 600; text-decoration: none; white-space: nowrap; transition: background-color .2s; }
+.nav__connexion:hover { background: rgba(31, 41, 55, .06); }
+.menu-btn { display: inline-grid; place-items: center; width: 44px; height: 44px; flex: none; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--encre); cursor: pointer; transition: background-color .2s; }
+.menu-btn[hidden] { display: none; }
+.menu-btn:hover { background: rgba(31, 41, 55, .06); }
+.menu-btn svg { width: 20px; height: 20px; }
+html[data-theme="sombre"] .nav__connexion:hover, html[data-theme="sombre"] .menu-btn:hover { background: rgba(255, 255, 255, .08); }
+@media (max-width: 639px) {
+  .js .nav .nav__actions > .menu-btn:not([hidden]) { display: inline-grid; }
+}
+@media (min-width: 360px) and (max-width: 639px) {
+  .js .nav .nav__actions > .nav__connexion { display: inline-flex; padding: 0 10px; font-size: .875rem; }
+}
+html.menu-ouvert { overflow: hidden; }
+.menu { position: fixed; inset: 10px 10px 10px auto; width: min(380px, calc(100% - 20px)); max-width: none; height: auto; max-height: none; margin: 0; padding: 0; border: 0; border-radius: 28px; color: var(--encre); overflow: auto; overscroll-behavior: contain;
+  background: linear-gradient(180deg, rgba(255, 255, 255, .9), rgba(255, 255, 255, .8)); -webkit-backdrop-filter: blur(24px) saturate(190%); backdrop-filter: blur(24px) saturate(190%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .95), inset 0 0 0 1px rgba(31, 41, 55, .06), var(--ombre-flotte);
+  opacity: 0; transform: translateX(calc(100% + 24px)); transition: transform .45s var(--sortie), opacity .3s var(--sortie); }
+.menu[open] { display: flex; flex-direction: column; }
+.menu.ouvert { opacity: 1; transform: none; }
+.menu::backdrop { background: rgba(15, 23, 42, 0); transition: background-color .3s; }
+.menu.ouvert::backdrop { background: rgba(15, 23, 42, .28); }
+.menu__haut { display: flex; align-items: center; justify-content: space-between; padding: 14px 12px 4px 24px; }
+.menu__titre { margin: 0; font-size: 1.0625rem; font-weight: 700; }
+.menu__fermer { display: inline-grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--encre); cursor: pointer; transition: background-color .2s; }
+.menu__fermer:hover { background: rgba(31, 41, 55, .06); }
+.menu__fermer svg { width: 20px; height: 20px; }
+.menu__compte { margin: 12px 16px 8px; padding: 18px; border-radius: 20px; background: rgba(31, 41, 55, .045); }
+.menu__connexion { width: 100%; background: var(--encre); color: var(--blanc); }
+.menu .menu__connexion { box-shadow: inset 0 1px 0 rgba(255, 255, 255, .16), 0 8px 20px -12px rgba(31, 41, 55, .55); }
+.menu .menu__connexion:hover { background: var(--encre); opacity: .88; }
+html[data-theme="sombre"] .menu .menu__connexion { box-shadow: inset 0 1px 0 #FFFFFF, 0 8px 20px -12px rgba(0, 0, 0, .7); }
+.menu__note { margin: 12px 2px 0; color: var(--texte-2); font-size: .9375rem; line-height: 1.45; }
+.menu__note a { color: var(--encre); font-weight: 600; }
+.menu__liens { display: flex; flex-direction: column; padding: 8px 16px; }
+.menu__liens a { display: flex; align-items: center; min-height: 52px; padding: 0 12px; border-radius: 14px; color: var(--encre); font-size: 1.1875rem; font-weight: 600; letter-spacing: -.01em; text-decoration: none; transition: background-color .2s; }
+.menu__liens a:hover { background: rgba(31, 41, 55, .06); }
+.menu__pied { margin: auto 0 0; padding: 16px 28px 22px; color: var(--texte-2); font-size: .9375rem; }
+.menu__pied a { color: inherit; }
+html[data-theme="sombre"] .menu { background: linear-gradient(180deg, rgba(27, 38, 60, .92), rgba(20, 30, 48, .88)); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .1), inset 0 0 0 1px rgba(255, 255, 255, .07), var(--ombre-flotte); }
+html[data-theme="sombre"] .menu.ouvert::backdrop { background: rgba(0, 0, 0, .45); }
+html[data-theme="sombre"] .menu__compte { background: rgba(255, 255, 255, .06); }
+html[data-theme="sombre"] .menu__fermer:hover, html[data-theme="sombre"] .menu__liens a:hover { background: rgba(255, 255, 255, .08); }
+@media (prefers-reduced-motion: reduce) { .menu, .menu::backdrop { transition: none; } }
 </style>
 <noscript><style>.photo-metier { background-image: var(--photo); }</style></noscript>
   <script defer src="https://uio-backend.onrender.com/visites.js" data-client="uio"></script>
@@ -918,6 +963,7 @@ html[data-theme="sombre"] #uio-btn { box-shadow: 0 0 0 2px var(--blanc), 0 8px 2
   <symbol id="i-etoile" viewBox="0 0 24 24"><path fill="currentColor" d="M12 2.5l2.9 6 6.6.8-4.9 4.6 1.3 6.6L12 17.3l-5.9 3.2 1.3-6.6L2.5 9.3l6.6-.8z"/></symbol>
   <symbol id="i-lune" viewBox="0 0 20 20"><path d="M16.6 12.3A6.9 6.9 0 0 1 7.7 3.4a6.9 6.9 0 1 0 8.9 8.9z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol><symbol id="i-soleil" viewBox="0 0 20 20"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="10" cy="10" r="3.5"/><path d="M10 1.9v1.7M10 16.4v1.7M1.9 10h1.7M16.4 10h1.7M4.3 4.3l1.2 1.2M14.5 14.5l1.2 1.2M4.3 15.7l1.2-1.2M14.5 5.5l1.2-1.2"/></g></symbol>
   <symbol id="i-mot" viewBox="50 -720 1317 727"><path d="M509 0H376L366 -55Q341 -27 307.5 -10Q274 7 234 7Q178 7 137 -18Q96 -43 73 -91.5Q50 -140 50 -208V-500H196V-226Q196 -176 216.5 -150Q237 -124 279 -124Q319 -124 341 -151Q363 -178 363 -228V-500H509ZM619 -500H765V0H619ZM692 -551Q651 -551 625.5 -575.5Q600 -600 600 -635Q600 -671 625.5 -695.5Q651 -720 692 -720Q732 -720 757.5 -695.5Q783 -671 783 -635Q783 -600 757.5 -575.5Q732 -551 692 -551ZM1106 7Q1033 7 975 -24Q917 -55 884.5 -113Q852 -171 852 -250Q852 -329 885.5 -386.5Q919 -444 977.5 -475.5Q1036 -507 1108 -507Q1182 -507 1240.5 -475.5Q1299 -444 1333 -386.5Q1367 -329 1367 -251Q1367 -171 1332.5 -113Q1298 -55 1238.5 -24Q1179 7 1106 7ZM1106 -125Q1132 -125 1156 -139Q1180 -153 1195 -180.5Q1210 -208 1210 -250Q1210 -292 1195 -319.5Q1180 -347 1157 -361Q1134 -375 1108 -375Q1080 -375 1058 -361Q1036 -347 1022.5 -319.5Q1009 -292 1009 -250Q1009 -208 1022 -180.5Q1035 -153 1057 -139Q1079 -125 1106 -125Z"/></symbol>
+  <symbol id="i-menu" viewBox="0 0 20 20"><path d="M3 7h14M3 13h14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol><symbol id="i-fermer" viewBox="0 0 20 20"><path d="M5 5l10 10M15 5L5 15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
 </svg>
 
 <header class="nav" id="nav">
@@ -934,10 +980,30 @@ html[data-theme="sombre"] #uio-btn { box-shadow: 0 0 0 2px var(--blanc), 0 8px 2
     <div class="nav__actions">
       <a class="langue" href="en/" hreflang="en" lang="en" aria-label="English version" title="English version">EN</a>
       <button class="theme" id="theme" type="button" aria-pressed="false" aria-label="Mode sombre" title="Mode sombre" hidden><svg class="theme__lune" aria-hidden="true"><use href="#i-lune"/></svg><svg class="theme__soleil" aria-hidden="true"><use href="#i-soleil"/></svg></button>
+      <a class="nav__connexion" href="client/">Se connecter</a>
       <a class="btn btn--petit" href="#contact">Audit gratuit</a>
+      <button class="menu-btn" id="menu-btn" type="button" aria-haspopup="dialog" aria-controls="menu" aria-expanded="false" aria-label="Ouvrir le menu" title="Menu" hidden><svg aria-hidden="true"><use href="#i-menu"/></svg></button>
     </div>
   </div>
 </header>
+
+<dialog class="menu" id="menu" aria-labelledby="menu-titre">
+  <div class="menu__haut">
+    <p class="menu__titre" id="menu-titre">Menu</p>
+    <button class="menu__fermer" id="menu-fermer" type="button" aria-label="Fermer le menu"><svg aria-hidden="true"><use href="#i-fermer"/></svg></button>
+  </div>
+  <div class="menu__compte">
+    <a class="btn menu__connexion" href="client/">Se connecter</a>
+    <p class="menu__note">Pas encore client ? <a href="#forfaits">Choisissez un forfait</a> ou <a href="#contact">écrivez-nous</a> : on met tout en place.</p>
+  </div>
+  <nav class="menu__liens" aria-label="Menu">
+    <a href="#repondeur">Le répondeur</a>
+    <a href="#forfaits">Forfaits</a>
+    <a href="#questions">Aide et questions</a>
+    <a href="#contact">Nous joindre</a>
+  </nav>
+  <p class="menu__pied"><a href="mailto:info@agenceuio.ca">info@agenceuio.ca</a></p>
+</dialog>
 
 <main id="contenu">
 
@@ -1885,6 +1951,35 @@ html[data-theme="sombre"] #uio-btn { box-shadow: 0 0 0 2px var(--blanc), 0 8px 2
     else basculer();
   });
   b.hidden = false; montrer();
+})();
+</script>
+<script>
+/* Le menu latéral : un dialogue modal (Échap, clic à côté ou « Fermer » le referment ; le focus revient au bouton) */
+(function () {
+  var b = document.getElementById('menu-btn'), m = document.getElementById('menu'), html = document.documentElement;
+  if (!b || !m || typeof m.showModal !== 'function') return;
+  var calme = matchMedia('(prefers-reduced-motion: reduce)'), minuterie;
+  function ouvrir() {
+    clearTimeout(minuterie);
+    if (!m.open) m.showModal();
+    html.classList.add('menu-ouvert'); b.setAttribute('aria-expanded', 'true');
+    requestAnimationFrame(function () { requestAnimationFrame(function () { m.classList.add('ouvert'); }); });
+  }
+  function fini() { if (m.open) m.close(); html.classList.remove('menu-ouvert'); b.setAttribute('aria-expanded', 'false'); }
+  function fermer(tout_de_suite) {
+    m.classList.remove('ouvert');
+    if (tout_de_suite || calme.matches) fini(); else minuterie = setTimeout(fini, 320);
+  }
+  b.addEventListener('click', ouvrir);
+  document.getElementById('menu-fermer').addEventListener('click', function () { fermer(); });
+  m.addEventListener('cancel', function (e) { e.preventDefault(); fermer(); });
+  m.addEventListener('close', function () { m.classList.remove('ouvert'); html.classList.remove('menu-ouvert'); b.setAttribute('aria-expanded', 'false'); });
+  m.addEventListener('click', function (e) {
+    if (e.target.closest('a')) { fermer(true); return; }   // un lien : on ferme tout de suite et la page suit le lien
+    var r = m.getBoundingClientRect();
+    if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) fermer();
+  });
+  b.hidden = false;
 })();
 </script>
 </body>

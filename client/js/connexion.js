@@ -62,6 +62,10 @@ export function afficherConnexion(zone, { message = '', apres }) {
       el('img', { class: 'logo-sombre', src: '../assets/logo/uio-icone-sombre.png', alt: '', width: '40', height: '40' }),
       el('div', null, el('b', null, 'Agence UIO'), el('span', null, 'Espace client'))),
     el('div', { class: 'carte' }, el('h1', null, 'Connexion'), form),
-    el('p', { class: 'connexion__aide' }, 'Accès perdu : ', el('a', { href: 'mailto:info@agenceuio.ca' }, 'info@agenceuio.ca'))));
+    el('p', { class: 'connexion__aide' }, 'Accès perdu\u00a0: ', el('a', { href: 'mailto:info@agenceuio.ca' }, 'info@agenceuio.ca')),
+    // Pas de compte sans forfait : on choisit un forfait ou on nous écrit, puis l'agence crée l'accès
+    el('p', { class: 'connexion__nouveau' }, 'Pas encore client\u00a0? ',
+      el('a', { href: '../#forfaits' }, 'Choisissez un forfait'), ' ou ',
+      el('a', { href: '../#contact' }, 'écrivez-nous'), '\u00a0: on met tout en place.')));
   nom.focus();
 }

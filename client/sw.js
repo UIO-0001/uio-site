@@ -2,7 +2,7 @@
 // Coquille : les fichiers de /client/ et la police sont pris au réseau d'abord, puis gardés pour
 // ouvrir l'app sans réseau. Jamais une réponse du serveur (uio-backend.onrender.com), jamais une
 // autre origine, jamais une requête autre que GET. Notifications : celles de notifs_clients.py.
-const VERSION = 'client-2026-12-10-16';
+const VERSION = 'client-2026-12-10-17';
 const BASE = new URL('./', self.location).pathname;                                   // « /client/ »
 const POLICE = new URL('../assets/fonts/hanken-grotesk.woff2', self.location).pathname;
 const ICONE = new URL('../assets/app/icone-192.png', self.location).pathname;
