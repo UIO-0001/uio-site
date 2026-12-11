@@ -331,6 +331,42 @@ textarea.entree { min-height: 88px; resize: vertical; }
 .compte div { min-width: 0; }
 .compte b { display: block; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .compte span { display: block; font-size: 13px; color: var(--t2); }
+/* La carte du compte de la barre de gauche ouvre le menu du compte (compte.js) */
+.compte-zone { position: relative; margin-top: 8px; }
+button.compte {
+  width: 100%; margin: 0; padding: 8px 10px; border: 0; border-radius: 10px; background: none;
+  font: inherit; color: inherit; text-align: left; cursor: pointer;
+}
+button.compte > div { flex: 1; }
+button.compte:hover, button.compte[aria-expanded="true"] { background: var(--surf-2); }
+.compte .compte-ch { width: 16px; height: 16px; color: var(--t3); }
+.menu-compte {
+  position: absolute; z-index: 20; left: 0; right: 0; bottom: calc(100% + 6px); padding: 6px;
+  background: var(--surf); border: 1px solid var(--trait); border-radius: 12px; box-shadow: var(--ombre-f);
+  transform-origin: 50% 100%; animation: mc-entre .14s ease-out;
+}
+@keyframes mc-entre { from { opacity: 0; transform: translateY(4px) scale(.98); } }
+.mc-tete { min-width: 0; padding: 6px 10px 8px; margin-bottom: 6px; border-bottom: 1px solid var(--trait); }
+.mc-tete b, .mc-tete span { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mc-tete b { font-size: 14px; }
+.mc-tete span { font-size: 13px; color: var(--t2); }
+.mc-l {
+  position: relative; display: flex; align-items: center; gap: 10px; width: 100%; min-height: 40px; padding: 0 10px;
+  border: 0; border-radius: 8px; background: none; font: inherit; font-size: 15px; font-weight: 600; color: var(--encre);
+  text-align: left; text-decoration: none; cursor: pointer;
+}
+.mc-l svg.i { width: 18px; height: 18px; color: var(--t3); }
+.mc-l:hover, .mc-l:focus { background: var(--surf-2); text-decoration: none; outline: none; }
+.mc-l:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; border-radius: 8px; }
+.mc-sortir, .mc-sortir svg.i { color: var(--urg); }
+.mc-l.occupe { cursor: progress; }
+.mc-l.occupe > svg.i { visibility: hidden; }
+.mc-l.occupe::after {
+  content: ""; position: absolute; left: 11px; top: 50%; width: 16px; height: 16px; margin-top: -8px;
+  border-radius: 50%; border: 2px solid currentColor; border-right-color: transparent; animation: tourne .8s linear infinite;
+}
+.mc-sep { height: 1px; margin: 6px 4px; background: var(--trait); }
+@media (prefers-reduced-motion: reduce) { .menu-compte { animation: none; } }
 
 /* Barre d'onglets (téléphone) */
 #onglets {
@@ -868,6 +904,12 @@ details.marche ol { list-style: decimal; padding-left: 20px; font-size: 15px; co
 .menu-l small.vues-n { display: inline-flex; align-items: center; justify-content: center; min-width: 22px; height: 22px; padding: 0 7px; border-radius: 11px; background: var(--urg); color: var(--sur-urg); font-size: 12.5px; font-weight: 700; }
 button.menu-l { width: 100%; background: none; border: 0; border-top: 1px solid var(--trait); font: inherit; text-align: left; cursor: pointer; }
 button.menu-l:first-child { border-top: 0; }
+button.menu-l.menu-sortir { position: relative; justify-content: center; min-height: 54px; color: var(--urg); font-weight: 600; font-size: 16px; text-align: center; }
+.menu-sortir.occupe { color: transparent; cursor: progress; }
+.menu-sortir.occupe::after {
+  content: ""; position: absolute; left: 50%; top: 50%; width: 18px; height: 18px; margin: -9px 0 0 -9px;
+  border-radius: 50%; border: 2px solid var(--urg); border-right-color: transparent; animation: tourne .8s linear infinite;
+}
 
 /* « Installer l’app » (installer.js) : bandeau du tableau de bord, gestes à faire */
 .inst-bandeau { display: flex; align-items: stretch; margin-bottom: 16px; }
@@ -1356,8 +1398,41 @@ span.av img { position: absolute; inset: 0; width: 100%; height: 100%; object-fi
 .em-co .bts { display: flex; gap: 8px; }
 /* Le quart touché par un congé : à savoir avant d'accepter, lien vers la semaine une fois accepté */
 .em-co .tx .em-co-q { color: var(--t2); font-size: 13px; font-weight: 500; }
-.em-co .tx a.em-co-q { color: var(--lien); font-weight: 600; text-decoration: none; }
-.em-co .tx a.em-co-q:hover { text-decoration: underline; }
+.em-co .tx .em-co-q.a-revoir { color: var(--att); font-weight: 600; }
+/* Toute la demande se touche : ses détails s'ouvrent en grand (feuille « Demande de congé ») */
+.em-co .em-co-ouvrir {
+  margin: -6px -8px; padding: 6px 8px; border: 0; border-radius: 10px; background: none;
+  font: inherit; color: inherit; text-align: left; cursor: pointer;
+}
+.em-co .em-co-ouvrir > b { display: flex; align-items: center; gap: 4px; }
+.em-co .em-co-ouvrir .em-co-ch { width: 15px; height: 15px; color: var(--t4); stroke-width: 2.2; transition: transform .15s var(--doux, ease), color .15s; }
+@media (hover: hover) {
+  .em-co .em-co-ouvrir:hover { background: var(--survol); }
+  .em-co .em-co-ouvrir:hover .em-co-ch { color: var(--action); transform: translateX(2px); }
+}
+.em-co .em-co-ouvrir:active { background: var(--survol); }
+/* La feuille des détails d'un congé : le texte en grand */
+.co-tete { display: flex; align-items: center; gap: 14px; }
+.co-tete > div { min-width: 0; }
+.co-tete > div > b { display: block; font-size: 21px; font-weight: 650; line-height: 1.25; overflow-wrap: anywhere; }
+.co-tete > div > span { display: block; margin-top: 2px; font-size: 15px; color: var(--t2); }
+span.av.g { width: 54px; height: 54px; font-size: 19px; }
+.co-dates { padding: 14px 16px; border-radius: 14px; background: var(--surf-2); border: 1px solid var(--trait); }
+.co-dates.att { background: var(--att-t); border-color: color-mix(in srgb, var(--att) 22%, transparent); }
+.co-dates b { display: block; font-size: 21px; font-weight: 650; line-height: 1.3; }
+.co-dates span { display: block; margin-top: 6px; font-size: 15px; font-weight: 550; color: var(--t2); }
+.co-bloc h3 { margin: 0 0 6px; font-size: 13px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--t2); }
+.co-motif { margin: 0; font-size: 18px; line-height: 1.45; white-space: pre-wrap; overflow-wrap: anywhere; }
+.co-vide { margin: 0; font-size: 16px; color: var(--t3); }
+.co-quarts { border: 1px solid var(--trait); border-radius: 14px; overflow: hidden; background: var(--surf); }
+.co-q { display: flex; align-items: center; gap: 12px; min-height: 58px; padding: 10px 14px; border-top: 1px solid var(--trait); color: var(--encre); text-decoration: none; }
+.co-q:first-child { border-top: 0; }
+.co-q > div { flex: 1; min-width: 0; }
+.co-q b { display: block; font-size: 16px; font-weight: 600; }
+.co-q span { display: block; font-size: 14px; color: var(--t2); overflow-wrap: anywhere; }
+.co-q .ch { width: 18px; height: 18px; color: var(--t4); }
+.co-q:hover { background: var(--survol); text-decoration: none; }
+.co-quand { margin: 0; font-size: 15px; color: var(--t2); }
 .tab td.em-sup { color: var(--att); font-weight: 600; }
 .tab th.nb, .tab td.nb { text-align: right; white-space: nowrap; }
 .carte > .th ~ .cl-tableau .tab thead th { border-radius: 0; }
@@ -1622,6 +1697,14 @@ body { background: var(--page-fond); background-color: var(--page); background-a
   .nav a:hover { background: color-mix(in srgb, var(--surf) 70%, transparent); }
   .nav a[aria-current="page"] { background: var(--surf); box-shadow: var(--palier-1), var(--bt-reflet); }
   .cote-bas { border-top-color: var(--carte-bord); }
+  button.compte { transition: background-color .15s var(--doux), box-shadow .15s var(--doux); }
+  button.compte:hover { background: color-mix(in srgb, var(--surf) 70%, transparent); }
+  button.compte[aria-expanded="true"] { background: var(--surf); box-shadow: var(--palier-1), var(--bt-reflet); }
+  .menu-compte { border-color: var(--carte-bord); border-radius: 14px; box-shadow: var(--palier-3), var(--verre-rebord); }
+  .mc-tete { border-bottom-color: var(--carte-bord); }
+  .mc-sep { background: var(--carte-bord); }
+  .mc-l:hover, .mc-l:focus { background: color-mix(in srgb, var(--action) 9%, transparent); }
+  .mc-sortir:hover, .mc-sortir:focus { background: color-mix(in srgb, var(--urg) 9%, transparent); }
 }
 .marque i { background-image: var(--bt-lumiere); box-shadow: 0 1px 2px rgba(16, 24, 40, .16), inset 0 1px 0 rgba(255, 255, 255, .25); }
 

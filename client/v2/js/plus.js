@@ -1,8 +1,8 @@
 // « Plus » (téléphone) : le compte, Rapport mensuel, Paramètres, Aide, « Installer l’app » (installer.js,
-// tant que l’app n’est pas installée). « Aide » : les gestes de l'app
+// tant que l’app n’est pas installée), « Se déconnecter ». « Aide » : les gestes de l'app
 // en quelques lignes, et l'adresse de l'agence.
 import { etat } from './etat.js';
-import { el, vider, icone, carte, enteteEcran, initiales, enCarre } from './ui.js';
+import { el, vider, icone, carte, enteteEcran, initiales, enCarre, confirmer, boutonOccupe, annoncer } from './ui.js';
 import { ligneInstallation } from './installer.js';
 
 export function afficher(zone) {
@@ -25,7 +25,26 @@ export function afficher(zone) {
             el('span', null, service && service.forfait ? `Forfait ${service.forfait}` : 'Espace client')))),
       el('nav', { class: 'carte', 'aria-label': 'Plus' }, entrees.filter(Boolean).map(([href, ic, titre, sous, teinte]) => enCarre(el('a', { class: 'menu-l', href },
         icone(ic), el('div', null, el('b', null, titre), el('span', null, sous)), icone('chev', 'ch')), teinte)),
-        enCarre(ligneInstallation(), '#28B54C'))));
+        enCarre(ligneInstallation(), '#28B54C')),
+      carteSortie()));
+}
+
+// « Se déconnecter », seul en rouge au bas de l'écran, comme dans les Réglages de l'iPhone (l'ordinateur
+// a le menu de la carte du compte, compte.js). Une confirmation d'abord : sur un téléphone, un doigt glisse.
+function carteSortie() {
+  const bt = el('button', { type: 'button', class: 'menu-l menu-sortir' }, 'Se déconnecter');
+  bt.addEventListener('click', async () => {
+    const oui = await confirmer({ titre: 'Se déconnecter', texte: 'Pour revenir : votre nom d’utilisateur et votre mot de passe.', oui: 'Se déconnecter', danger: true });
+    if (!oui) return;
+    boutonOccupe(bt, true);
+    try {
+      await etat.seDeconnecter(false);
+    } catch (e) {
+      boutonOccupe(bt, false);
+      annoncer((e && e.message) || 'Déconnexion impossible. Réessayez.', { erreur: true });
+    }
+  });
+  return el('div', { class: 'carte' }, bt);
 }
 
 const AIDE = [
@@ -37,7 +56,7 @@ const AIDE = [
   ['Rendez-vous', 'Sur la fiche d’un client, « Rendez-vous » : le jour, l’heure et la durée. La rencontre s’ajoute à votre agenda Google et se voit dans Agenda, avec ceux de l’agent répondeur.'],
   ['Employés', 'Horaire : touchez une case pour ajouter un quart, puis « Publier l’horaire ». Chaque employé voit ses quarts dans l’app « Mon horaire » (invitation envoyée depuis Équipe) et les confirme. Touchez un jour pour voir qui est libre et vérifier si un travail est possible. Congés : l’employé demande congé en touchant un de ses quarts, ou pour plusieurs jours ; vous voyez le quart touché avant d’accepter ou de refuser. Paie : heures et paie brute estimée, à exporter pour le comptable.'],
   ['Barre de gauche', 'Sur ordinateur, glissez un onglet pour changer sa place (au clavier : Alt et flèche haut ou bas). Paramètres › Apparence rétablit l’ordre d’origine.'],
-  ['Exporter', 'Clients, puis « Exporter (Excel) » : la liste du filtre choisi, prête pour Excel.'],
+  ['Exporter', 'Dossiers, puis « Exporter (Excel) » : la liste du filtre choisi, prête pour Excel.'],
   ['L’app sur le téléphone', 'Plus, puis « Installer l’app » : une icône « Mon espace » sur l’écran d’accueil. Sur iPhone, les notifications passent par l’app installée.'],
 ];
 

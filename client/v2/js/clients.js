@@ -1,4 +1,4 @@
-// Clients : puces Tous / À traiter / Soumissions / Acceptés / Impayés, recherche, tableau (ordinateur)
+// Dossiers (l'écran « Clients » : un client et ses travaux) : puces Tous / À traiter / Soumissions / Acceptés / Impayés, recherche, tableau (ordinateur)
 // ou liste (téléphone), 25 par page, « Exporter (Excel) », « Nouveau client ».
 import {
   el, vider, icone, enteteEcran, squelette, erreurEcran, argent, nombre, quand, attendre, estOrdi,
@@ -32,7 +32,7 @@ export async function afficher(zone, args, vivant) {
   if (ordi) actions.push(el('button', { type: 'button', class: 'bt', on: { click: e => exporter(e.currentTarget) } }, icone('export'), 'Exporter (Excel)'));
   actions.push(el('button', { type: 'button', class: 'bt p', on: { click: () => nouveauClient({ apres: r => { location.hash = '#client/' + r.id; } }) } }, icone('ajout'), 'Nouveau client'));
   vider(zone,
-    enteteEcran('Clients', { actions }),
+    enteteEcran('Dossiers', { actions }),
     el('div', { class: 'outils' },
       el('div', { class: 'recherche' }, icone('cherche'), el('label', { class: 'sr', for: 'cl-q' }, 'Rechercher un client'), recherche),
       puces),

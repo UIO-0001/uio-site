@@ -83,7 +83,7 @@ function construire(zone, a) {
 
 // ─── Demandes à traiter ────────────────────────────────────────────────────
 // Le tableau de bord en montre 6 au plus, dans l'ordre du serveur (urgences d'abord) ; les autres
-// sont dans Clients → À traiter.
+// sont dans Dossiers → À traiter.
 const MAX_ACCUEIL = 6;
 
 function blocTraiter(zone, a) {

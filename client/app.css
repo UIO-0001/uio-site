@@ -314,6 +314,42 @@ textarea.entree { min-height: 88px; resize: vertical; }
 .compte div { min-width: 0; }
 .compte b { display: block; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .compte span { display: block; font-size: 13px; color: var(--t2); }
+/* La carte du compte de la barre de gauche ouvre le menu du compte (compte.js) */
+.compte-zone { position: relative; margin-top: 8px; }
+button.compte {
+  width: 100%; margin: 0; padding: 8px 10px; border: 0; border-radius: 10px; background: none;
+  font: inherit; color: inherit; text-align: left; cursor: pointer;
+}
+button.compte > div { flex: 1; }
+button.compte:hover, button.compte[aria-expanded="true"] { background: var(--surf-2); }
+.compte .compte-ch { width: 16px; height: 16px; color: var(--t3); }
+.menu-compte {
+  position: absolute; z-index: 20; left: 0; right: 0; bottom: calc(100% + 6px); padding: 6px;
+  background: var(--surf); border: 1px solid var(--trait); border-radius: 12px; box-shadow: var(--ombre-f);
+  transform-origin: 50% 100%; animation: mc-entre .14s ease-out;
+}
+@keyframes mc-entre { from { opacity: 0; transform: translateY(4px) scale(.98); } }
+.mc-tete { min-width: 0; padding: 6px 10px 8px; margin-bottom: 6px; border-bottom: 1px solid var(--trait); }
+.mc-tete b, .mc-tete span { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mc-tete b { font-size: 14px; }
+.mc-tete span { font-size: 13px; color: var(--t2); }
+.mc-l {
+  position: relative; display: flex; align-items: center; gap: 10px; width: 100%; min-height: 40px; padding: 0 10px;
+  border: 0; border-radius: 8px; background: none; font: inherit; font-size: 15px; font-weight: 600; color: var(--encre);
+  text-align: left; text-decoration: none; cursor: pointer;
+}
+.mc-l svg.i { width: 18px; height: 18px; color: var(--t3); }
+.mc-l:hover, .mc-l:focus { background: var(--gris-t); text-decoration: none; outline: none; }
+.mc-l:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; border-radius: 8px; }
+.mc-sortir, .mc-sortir svg.i { color: var(--urg); }
+.mc-l.occupe { cursor: progress; }
+.mc-l.occupe > svg.i { visibility: hidden; }
+.mc-l.occupe::after {
+  content: ""; position: absolute; left: 11px; top: 50%; width: 16px; height: 16px; margin-top: -8px;
+  border-radius: 50%; border: 2px solid currentColor; border-right-color: transparent; animation: tourne .8s linear infinite;
+}
+.mc-sep { height: 1px; margin: 6px 4px; background: var(--trait); }
+@media (prefers-reduced-motion: reduce) { .menu-compte { animation: none; } }
 
 /* Barre d'onglets (téléphone) */
 #onglets {
@@ -780,6 +816,12 @@ details.marche ol { list-style: decimal; padding-left: 20px; font-size: 15px; co
 .menu-l .ch { color: var(--t4); width: 20px; height: 20px; }
 button.menu-l { width: 100%; background: none; border: 0; border-top: 1px solid var(--trait); font: inherit; text-align: left; cursor: pointer; }
 button.menu-l:first-child { border-top: 0; }
+button.menu-l.menu-sortir { position: relative; justify-content: center; min-height: 54px; color: var(--urg); font-weight: 600; font-size: 16px; text-align: center; }
+.menu-sortir.occupe { color: transparent; cursor: progress; }
+.menu-sortir.occupe::after {
+  content: ""; position: absolute; left: 50%; top: 50%; width: 18px; height: 18px; margin: -9px 0 0 -9px;
+  border-radius: 50%; border: 2px solid var(--urg); border-right-color: transparent; animation: tourne .8s linear infinite;
+}
 
 /* « Installer l’app » (installer.js) : bandeau du tableau de bord, gestes à faire */
 .inst-bandeau { display: flex; align-items: stretch; margin-bottom: 16px; }
