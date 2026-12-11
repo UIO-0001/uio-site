@@ -1,8 +1,8 @@
 {
   "id": "/client/v2/",
-  "name": "Agence UIO · Espace client (v2)",
+  "name": "Agence UIO · Espace client",
   "short_name": "Mon espace",
-  "description": "Demandes à traiter, clients, paiements, agenda et rapport du mois.",
+  "description": "Demandes à traiter, dossiers, paiements, employés et horaires, rapport du mois.",
   "lang": "fr-CA",
   "dir": "ltr",
   "start_url": "/client/v2/",

@@ -56,7 +56,9 @@ export function afficherConnexion(zone, { message = '', apres }) {
       bouton.classList.remove('occupe');
     }
   });
-  vider(zone, el('div', { class: 'connexion' },
+  // Derrière la page : une aurore boréale aux couleurs du logo, vue à travers une vitre dépolie (app.css)
+  const aurore = el('div', { class: 'aurore-cx', 'aria-hidden': 'true' }, el('i'), el('i'), el('i'), el('i'), el('u'), el('b'), el('b'));
+  vider(zone, aurore, el('div', { class: 'connexion' },
     el('div', { class: 'connexion__marque' },
       el('img', { class: 'logo-clair', src: '../assets/logo/uio-icone-clair.png', alt: '', width: '40', height: '40' }),
       el('img', { class: 'logo-sombre', src: '../assets/logo/uio-icone-sombre.png', alt: '', width: '40', height: '40' }),

@@ -19,6 +19,7 @@ import { preparer as preparerRetour } from './retour.js';
 import { chargerFusion, agendaRelie, googleOffert, retourGoogle, finirGoogle } from './fusion.js';
 import { ordonner, rendreGlissable } from './menu.js';
 import { carteCompte, fermerMenuCompte } from './compte.js';
+import { demarrerVerre } from './verre.js';
 
 const avecAgenda = () => !!(etat.drapeaux.agenda || agendaRelie() || googleOffert());   // fusion : agenda de l'agent, agenda Google relié, ou à connecter
 const agendaReel = () => !!(etat.drapeaux.agenda || agendaRelie());                     // un agenda existe vraiment (barre du bas du téléphone)
@@ -96,7 +97,7 @@ function coquille() {
   const compte = etat.compte || {};
   const service = compte.service || null;
   const contact = compte.contact || ((etat.session && etat.session.compte) || {}).contact;
-  const nomCompte = contact || (etat.session && etat.session.nom) || entreprise();
+  const nomCompte = contact || entreprise();          // jamais le nom d'utilisateur : il reste dans le menu du compte
   // Onglets du haut : dans l'ordre choisi par le patron, qui les glisse (menu.js)
   const principale = el('div', { class: 'nav nav-principale' }, ordonner(visibles(NAV)).map(n => lienNav(n, false, true)));
   const annonceNav = el('p', { class: 'sr', 'aria-live': 'polite' });
@@ -326,6 +327,7 @@ function serviceWorker() {
 async function demarrer() {
   initialiserFeuille();
   preparerRetour();                                 // « cling », crochet, vibration (retour.js)
+  try { demarrerVerre(); } catch (e) { console.warn('[espace] verre', e); }   // la pastille de verre qui glisse (verre.js)
   serviceWorker();
   retourGoogle();                                   // fusion : Google ramène le patron (?code&state) après « Connecter mon agenda »
   const mode = new URLSearchParams(location.search).get('demo');

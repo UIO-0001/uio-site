@@ -56,12 +56,28 @@ export function afficherConnexion(zone, { message = '', apres }) {
       bouton.classList.remove('occupe');
     }
   });
-  vider(zone, el('div', { class: 'connexion' },
+  // Derrière la page : une aurore boréale aux couleurs du logo, vue à travers une vitre dépolie (app.css)
+  const aurore = el('div', { class: 'aurore-cx', 'aria-hidden': 'true' }, el('i'), el('i'), el('i'), el('i'), el('u'), el('b'), el('b'));
+  vider(zone, aurore, el('div', { class: 'connexion' },
     el('div', { class: 'connexion__marque' },
       el('img', { class: 'logo-clair', src: '../../assets/logo/uio-icone-clair.png', alt: '', width: '40', height: '40' }),
       el('img', { class: 'logo-sombre', src: '../../assets/logo/uio-icone-sombre.png', alt: '', width: '40', height: '40' }),
       el('div', null, el('b', null, 'Agence UIO'), el('span', null, 'Espace client'))),
     el('div', { class: 'carte' }, el('h1', null, 'Connexion'), form),
-    el('p', { class: 'connexion__aide' }, 'Accès perdu : ', el('a', { href: 'mailto:info@agenceuio.ca' }, 'info@agenceuio.ca'))));
+    el('p', { class: 'connexion__aide' }, 'Accès perdu\u00a0: ', el('a', { href: 'mailto:info@agenceuio.ca' }, 'info@agenceuio.ca'))));
+  // Pas de compte sans forfait : « Je n'ai pas de compte » explique qu'il faut d'abord un forfait (l'agence crée l'accès).
+  // Le bouton « Se connecter » du site mène ici depuis le 11 déc. : un visiteur qui n'est pas client y trouve sa réponse.
+  const sansCompte = el('div', { class: 'connexion__sans', id: 'cx-sans', hidden: true },
+    el('p', null, 'L’espace client vient avec nos forfaits. Choisissez le vôtre ou écrivez-nous\u00a0: on met tout en place et on vous envoie votre accès.'),
+    el('div', { class: 'connexion__choix' },
+      el('a', { class: 'bt p', href: '../../#forfaits' }, 'Voir les forfaits'),
+      el('a', { class: 'bt', href: '../../#contact' }, 'Nous écrire')));
+  const pasDeCompte = el('button', { type: 'button', class: 'connexion__pas', 'aria-expanded': 'false', 'aria-controls': 'cx-sans' }, 'Je n’ai pas de compte');
+  pasDeCompte.addEventListener('click', () => {
+    const ouvrir = sansCompte.hidden;
+    sansCompte.hidden = !ouvrir;
+    pasDeCompte.setAttribute('aria-expanded', String(ouvrir));
+  });
+  zone.querySelector('.connexion').append(pasDeCompte, sansCompte);
   nom.focus();
 }
