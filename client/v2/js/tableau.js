@@ -214,8 +214,15 @@ function blocEquipe(eq) {
   if (!quarts.length && !nb) return null;
   const doublon = new Set(quarts.map(q => prenom(q.employe)).filter((x, i, t) => t.indexOf(x) !== i));
   const nom = q => (doublon.has(prenom(q.employe)) ? q.employe : prenom(q.employe));
-  const lignes = quarts.map(q => {
-    const parts = [`${heure(q.debut)} – ${heure(q.fin)}`, nom(q), q.travail || null, q.camion || null].filter(Boolean);
+  // Une ligne par travail (mêmes heures, même travail, même camion) : « 8 h – 16 h · Samuel, Olivier, Maxime · … »
+  const groupes = new Map();
+  for (const q of quarts) {
+    const k = [q.debut, q.fin, q.travail || '', q.camion || '', q.client || ''].join('|');
+    if (!groupes.has(k)) groupes.set(k, { ...q, noms: [] });
+    groupes.get(k).noms.push(nom(q));
+  }
+  const lignes = [...groupes.values()].map(q => {
+    const parts = [`${heure(q.debut)} – ${heure(q.fin)}`, q.noms.join(', '), q.travail || null, q.camion || null].filter(Boolean);
     return el('li', { class: 'eq-l' }, parts.flatMap((x, i) => (i ? [el('span', { class: 'eq-sep', 'aria-hidden': 'true' }, ' · '), x] : [x])));
   });
   return el('div', { class: 'eq-jour' },
@@ -292,7 +299,7 @@ function blocResultats(a) {
   }
   const sources = ['formulaire', 'chatbot', 'manuel', 'appel', 'texto'].filter(k => dem[k]);
   const max = Math.max(1, ...sources.map(k => dem[k]));
-  const c = carte('Résultats des 7 derniers jours', { id: 'tdb-resultats' }, el('div', { class: 'res-grille' }, tuiles));
+  const c = carte('Résultats des 7 derniers jours', { id: 'tdb-resultats' }, el('div', { class: 'res-grille res-semaine' }, tuiles));
   if (sources.length) {
     c.append(el('div', { class: 'res-sources' },
       el('h3', null, 'Demandes par source'),
