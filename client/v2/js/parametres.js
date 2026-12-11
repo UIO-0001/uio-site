@@ -156,6 +156,14 @@ function cartePaiements(p, d) {
     coche: p.mention_taxes === 'incluses', changer: (oui, e) => enregistrer({ mention_taxes: oui ? 'incluses' : '' }, e),
   })));
   lignes.push(el('div', { class: 'reg-l' }, champTexte({ id: 'pa-signature', libelle: 'Signature des messages', valeur: p.signature, max: 60, cle: 'signature' })));
+  lignes.push(el('div', { class: 'reg-l' }, champTexte({
+    id: 'pa-no-tps', libelle: 'Numéro de TPS', valeur: p.no_tps, max: 20, cle: 'no_tps',
+    attributs: { inputmode: 'numeric', placeholder: '123456789 RT 0001' },
+  })));
+  lignes.push(el('div', { class: 'reg-l' }, champTexte({
+    id: 'pa-no-tvq', libelle: 'Numéro de TVQ', valeur: p.no_tvq, max: 20, cle: 'no_tvq',
+    attributs: { inputmode: 'numeric', placeholder: '1234567890 TQ 0001' },
+  })));
   if (s && s.actif) {
     lignes.push(el('div', { class: 'reg-l' }, interrupteur({
       id: 'pa-debit', titre: 'Débit bancaire préautorisé', sous: 'Offert à partir de 500,00 $',
@@ -236,6 +244,10 @@ function carteRelances(p, d) {
       coche: p.relances_paiement, changer: (oui, e) => enregistrer({ relances_paiement: oui }, e),
     })));
   }
+  lignes.push(el('div', { class: 'reg-l' }, interrupteur({
+    id: 'ra-soumission', titre: 'Relancer une soumission sans réponse après 3 jours', sous: 'Par courriel, une seule fois',
+    coche: p.relance_soumission !== false, changer: (oui, e) => enregistrer({ relance_soumission: oui }, e),
+  })));
   lignes.push(el('div', { class: 'reg-l' }, interrupteur({
     id: 'ra-avis', titre: 'Demande d’avis Google après le paiement',
     sous: d.textos ? 'Par texto, une fois par client par 90 jours' : 'Texto prêt à envoyer de votre téléphone',

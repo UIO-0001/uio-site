@@ -5,6 +5,7 @@
 // Personnes, numéros (555-01xx) et courriels (@exemple.ca) inventés. Heure fictive : lundi 7 décembre 2026.
 import { texteDemande, lienSms, lienCourriel } from './textes.js';
 import * as employesDemo from './demo-employes.js';
+import * as soumissionsDemo from './demo-soumissions.js';
 
 const BASE = Date.parse('2026-12-07T10:05:00-05:00');
 const JOUR = 864e5;
@@ -321,6 +322,7 @@ export function initialiser(mode) {
       courriel_interac: 'paiement@exemple.ca', signature: agent ? 'Plomberie Exemple' : 'Déménagements Exemple',
       mention_taxes: 'incluses', lien_avis_google: agent ? 'https://g.page/r/plomberie-exemple/review' : 'https://g.page/r/demenagements-exemple/review',
       resume: agent ? { actif: true, heure: '18:00', cellulaire: '', destination: 'cellulaires' } : { actif: true, heure: '18:00', cellulaire: '514 555-0100', destination: 'cellulaire' },
+      no_tps: '', no_tvq: '', relance_soumission: true,
       relances_paiement: true, avis_apres_paiement: true, debit_preautorise: false,
       modele_rappel: MODELE_RAPPEL, modele_rappel_defaut: MODELE_RAPPEL,
       stripe: { disponible: true, relie: true, actif: true, soumis: true },
@@ -328,6 +330,7 @@ export function initialiser(mode) {
     },
   };
   if (agent) plombier(); else demenageur();
+  soumissionsDemo.initialiser({ personnes: () => D.personnes, maintenant, iso, nouvelId, parametres: () => D.parametres, commerce: () => D.commerce, t });
 }
 
 export function session() {
@@ -341,17 +344,18 @@ export function session() {
 // ─── Règles du contrat §4 ──────────────────────────────────────────────────
 const parQuand = (a, b) => ms(a.quand) - ms(b.quand);
 const ouvreDossier = e => e.sorte === 'demande' || (e.sorte === 'appel' && (e.besoin || e.urgence));
-const entrant = e => ouvreDossier(e) || e.sorte === 'appel_manque' || e.sorte === 'texto_recu';
+const entrant = e => ouvreDossier(e) || e.sorte === 'appel_manque' || e.sorte === 'texto_recu' || soumissionsDemo.estEntrant(e);
 const reponse = e => (e.sorte === 'texto_envoye' && !e.auto) || (e.sorte === 'appel' && (e.suite === 'transfert' || e.suite === 'rendez_vous'))
   || e.sorte === 'rendez_vous' || (e.sorte === 'suivi' && e.type === 'relance') || e.sorte === 'paiement_demande' || e.sorte === 'paiement_recu'
-  || e.sorte === 'traite' || (e.sorte === 'statut' && !e.auto);
-const RAISONS = { urgence: 'Urgence', appel_manque: 'Appel manqué', appel: 'Demande par appel', texto: 'Texto sans réponse', formulaire: 'Formulaire du site', chatbot: 'Assistant du site', manuel: 'Ajout manuel' };
+  || e.sorte === 'traite' || (e.sorte === 'statut' && !e.auto) || soumissionsDemo.estReponse(e);
+const RAISONS = { urgence: 'Urgence', appel_manque: 'Appel manqué', appel: 'Demande par appel', texto: 'Texto sans réponse', formulaire: 'Formulaire du site', chatbot: 'Assistant du site', manuel: 'Ajout manuel', ...soumissionsDemo.RAISONS };
 const SERVICE_RE = /service|besoin|type|travaux/i;
 
 function codeEntrant(e) {
   if (e.sorte === 'appel') return e.urgence ? 'urgence' : 'appel';
   if (e.sorte === 'appel_manque') return 'appel_manque';
   if (e.sorte === 'texto_recu') return 'texto';
+  if (soumissionsDemo.RAISONS[e.sorte]) return e.sorte;
   return e.source || 'formulaire';
 }
 
@@ -368,6 +372,7 @@ function apercuDe(e) {
   if (!e) return '';
   if (e.sorte === 'appel') return court(e.besoin || '');
   if (e.sorte === 'appel_manque') return '';
+  if (e.sorte === 'soumission_acceptee' || e.sorte === 'soumission_refusee') return `Soumission de ${String((e.montant_cents / 100).toFixed(2)).replace('.', ',')} $`;
   if (e.sorte === 'texto_recu') return court(e.texte || ((e.photos || []).length ? 'Photo' : ''));
   if (e.sorte === 'demande') {
     const d = (e.details || []).find(([l]) => SERVICE_RE.test(l));
@@ -382,7 +387,7 @@ function analyser(p) {
   let debut = 0, ferme = false;
   ev.forEach((e, i) => {
     if (ouvreDossier(e) && ferme) { debut = i; ferme = false; }
-    if (e.sorte === 'paiement_recu' || (e.sorte === 'statut' && e.statut === 'refusee')) ferme = true;
+    if (e.sorte === 'paiement_recu' || (e.sorte === 'statut' && e.statut === 'refusee') || e.sorte === 'soumission_refusee') ferme = true;
   });
   const dossier = ev.slice(debut);
   let st = 'nouvelle';
@@ -396,13 +401,15 @@ function analyser(p) {
     let s = null;
     if (e.sorte === 'suivi' && e.type === 'relance') s = 'soumission';
     else if (e.sorte === 'statut' && !e.auto) s = e.statut;
+    else if (soumissionsDemo.statutDe(e)) s = soumissionsDemo.statutDe(e);
     else if (['rendez_vous', 'paiement_demande', 'paiement_attente', 'paiement_recu'].includes(e.sorte)) s = 'acceptee';
     if (s && s !== stVie) { stVie = s; vie.push({ statut: s, quand: e.quand }); }
-    if (e.sorte === 'paiement_recu' || (e.sorte === 'statut' && e.statut === 'refusee')) fermeVie = true;
+    if (e.sorte === 'paiement_recu' || (e.sorte === 'statut' && e.statut === 'refusee') || e.sorte === 'soumission_refusee') fermeVie = true;
   }
   for (const e of dossier) {
     if (e.sorte === 'suivi' && e.type === 'relance') noter('soumission', e.quand);
     else if (e.sorte === 'statut' && !e.auto) noter(e.statut, e.quand);
+    else if (soumissionsDemo.statutDe(e)) noter(soumissionsDemo.statutDe(e), e.quand);
     else if (['rendez_vous', 'paiement_demande', 'paiement_attente', 'paiement_recu'].includes(e.sorte)) noter('acceptee', e.quand);
   }
   let auto = null;
@@ -1191,6 +1198,7 @@ export function repondre(methode, adresse, corps) {
   const u = new URL(adresse, 'https://demo.invalid');
   const q = u.searchParams;
   if (/^\/portal\/espace\/(employe|quart|conge\/)/.test(u.pathname)) return employesDemo.repondre(methode, u.pathname, corps, q);
+  if (/^\/portal\/espace\/soumission/.test(u.pathname)) return soumissionsDemo.repondre(methode, u.pathname, corps, q);
   if (methode !== 'GET') return ecrire(methode, u.pathname, corps, q);
   switch (u.pathname) {
     case '/portal/espace/accueil': return accueil();
