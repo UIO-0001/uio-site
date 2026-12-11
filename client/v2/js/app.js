@@ -236,6 +236,8 @@ function entrer() {
   dernierRafraichi = Date.now();
 }
 
+const MESSAGE_SORTIE = 'uio-v2-sortie';      // sessionStorage : le message de sortir(), montré après le rechargement
+
 function sortir(message) {
   entre = false;
   fermerMenuCompte();
@@ -251,6 +253,16 @@ function sortir(message) {
   $('#app').hidden = true;
   vider($('#ecran'));
   document.title = 'Espace client';
+  // Un autre compte peut se connecter juste après sur cet appareil : la page repart à neuf (rechargée), pour
+  // qu'aucune réponse encore en route (mot de l'équipe, accueil, agenda du jour, session renouvelée…) ni rien
+  // de gardé en mémoire par les écrans ne passe d'un compte à l'autre. Le message va à l'écran de connexion
+  // par sessionStorage. Si le stockage garde la session malgré tout, pas de rechargement (il tournerait en
+  // rond) : l'écran de connexion s'affiche sur place, comme avant.
+  if (!session.lire()) {
+    try { if (message) sessionStorage.setItem(MESSAGE_SORTIE, message); } catch (e) { /* le message se perd, rien d'autre */ }
+    location.reload();
+    return;
+  }
   afficherConnexion($('#connexion'), { message, apres: entrer });
 }
 
@@ -342,9 +354,11 @@ async function demarrer() {
     entrer();
     return;
   }
+  let message = '';                                 // « Votre session est terminée… » d'avant le rechargement (sortir)
+  try { message = sessionStorage.getItem(MESSAGE_SORTIE) || ''; sessionStorage.removeItem(MESSAGE_SORTIE); } catch (e) { message = ''; }
   const s = session.lire();
   if (!s) {
-    afficherConnexion($('#connexion'), { message: '', apres: entrer });
+    afficherConnexion($('#connexion'), { message, apres: entrer });
     return;
   }
   etat.session = s;
