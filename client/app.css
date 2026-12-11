@@ -1079,3 +1079,137 @@ dialog.feuille[open] { animation: monte .22s cubic-bezier(.16, 1, .3, 1); }
 .sc-t small { font-size: 12px; color: var(--t2); }
 .sc-l li { align-items: center; }
 .sc-note { margin: 8px 0 0; font-size: 12px; color: var(--t2); }
+
+/* ═══ Connexion : une aurore boréale aux couleurs du logo, vue à travers une vitre dépolie (Yacine, 11 déc.) ═══
+   Des voiles orange, pêche et bleus ondulent lentement derrière la page ; le flou et le grain du verre les
+   adoucissent. La carte de connexion est une vitre claire qui flotte devant, et « Se connecter » prend le bleu
+   vif du logo. Rien ne bouge avec « Réduire les animations » ; carte pleine avec « Réduire la transparence ». */
+#connexion { position: relative; isolation: isolate; }
+.aurore-cx {
+  --cx-o: 255, 138, 61; --cx-p: 255, 183, 125; --cx-b: 58, 134, 255; --cx-c: 127, 178, 255; --cx-f: .5;
+  position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none;
+  background: radial-gradient(130% 85% at 50% 0%, #FFFFFF 0%, #F4F5F8 62%, #EEF1F7 100%);
+}
+/* Les voiles : un arc de lumière (anneau d'ellipse masqué), coloré d'un bout à l'autre, très flou */
+.aurore-cx i {
+  position: absolute; left: 50%; top: var(--y); width: var(--l); height: var(--h); margin-left: calc(var(--l) / -2);
+  background: linear-gradient(90deg, rgba(var(--c1), 0) 6%, rgba(var(--c1), var(--cx-f)) 28%, rgba(var(--c2), var(--cx-f)) 52%, rgba(var(--c3), var(--cx-f)) 76%, rgba(var(--c3), 0) 94%);
+  -webkit-mask: radial-gradient(farthest-side at 50% 100%, transparent 64%, #000 74%, #000 83%, transparent 96%);
+  mask: radial-gradient(farthest-side at 50% 100%, transparent 64%, #000 74%, #000 83%, transparent 96%);
+  filter: blur(var(--flou, 26px)); transform-origin: 50% 100%; will-change: transform;
+  animation: cx-voile var(--d) ease-in-out infinite alternate; animation-delay: var(--r, 0s);
+}
+.aurore-cx i:nth-child(1) { --y: -6vh; --l: max(190vw, 150vh); --h: 52vh; --c1: var(--cx-b); --c2: var(--cx-c); --c3: var(--cx-p); --d: 23s; --r: -4s; }
+.aurore-cx i:nth-child(2) { --y: 6vh; --l: max(170vw, 135vh); --h: 48vh; --c1: var(--cx-o); --c2: var(--cx-p); --c3: var(--cx-b); --d: 29s; --r: -13s; --flou: 32px; }
+.aurore-cx i:nth-child(3) { --y: 18vh; --l: max(210vw, 165vh); --h: 56vh; --c1: var(--cx-c); --c2: var(--cx-b); --c3: var(--cx-o); --d: 19s; --r: -9s; --flou: 22px; }
+.aurore-cx i:nth-child(4) { --y: 44vh; --l: max(230vw, 180vh); --h: 60vh; --c1: var(--cx-p); --c2: var(--cx-o); --c3: var(--cx-c); --d: 34s; --r: -21s; --flou: 40px; opacity: .7; }
+@keyframes cx-voile {
+  0% { transform: translate3d(-6%, 0, 0) rotate(-4deg) scaleY(.9); }
+  50% { transform: translate3d(2%, -3%, 0) rotate(2deg) scaleY(1.12); }
+  100% { transform: translate3d(7%, 2%, 0) rotate(-1deg) scaleY(.96); }
+}
+/* Le rideau : les rayons d'une aurore, plus vifs en bas, qui montent et s'effacent ; il ondule lentement */
+.aurore-cx u {
+  position: absolute; left: -30%; width: 160%; top: 2vh; height: 50vh; text-decoration: none;
+  /* deux trames de périodes différentes : des rayons irréguliers, jamais un motif régulier */
+  background:
+    repeating-linear-gradient(90deg, rgba(var(--cx-c), 0) 0, rgba(var(--cx-c), .75) 9px, rgba(var(--cx-b), .3) 17px, rgba(var(--cx-c), 0) 31px, rgba(var(--cx-c), 0) 53px),
+    repeating-linear-gradient(90deg, rgba(var(--cx-p), 0) 0, rgba(var(--cx-p), .55) 14px, rgba(var(--cx-o), .2) 26px, rgba(var(--cx-p), 0) 41px, rgba(var(--cx-p), 0) 89px),
+    repeating-linear-gradient(90deg, rgba(var(--cx-b), 0) 0, rgba(var(--cx-b), .4) 22px, rgba(var(--cx-b), 0) 47px, rgba(var(--cx-b), 0) 137px);
+  -webkit-mask: linear-gradient(180deg, transparent 0%, rgba(0, 0, 0, .35) 40%, #000 78%, transparent 96%), linear-gradient(90deg, transparent 8%, #000 34%, #000 66%, transparent 92%);
+  -webkit-mask-composite: source-in; mask: linear-gradient(180deg, transparent 0%, rgba(0, 0, 0, .35) 40%, #000 78%, transparent 96%), linear-gradient(90deg, transparent 8%, #000 34%, #000 66%, transparent 92%);
+  mask-composite: intersect;
+  filter: blur(11px); opacity: calc(var(--cx-f) * .85); transform-origin: 50% 100%; will-change: transform;
+  animation: cx-rideau 17s ease-in-out infinite alternate;
+}
+@keyframes cx-rideau {
+  0% { transform: translate3d(-4%, 0, 0) rotate(-7deg) skewX(-16deg) scaleY(.92); }
+  50% { transform: translate3d(3%, -2%, 0) rotate(-3deg) skewX(10deg) scaleY(1.1); }
+  100% { transform: translate3d(6%, 1%, 0) rotate(-6deg) skewX(-6deg) scaleY(.98); }
+}
+/* Les lueurs du logo : l'orange en haut à gauche, le bleu en bas à droite */
+.aurore-cx b {
+  position: absolute; width: var(--t); aspect-ratio: 1; border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(var(--c), .3), rgba(var(--c), 0));
+  will-change: transform; animation: cx-lueur var(--d) ease-in-out infinite alternate;
+}
+.aurore-cx b:nth-of-type(1) { --t: max(70vmax, 520px); --c: var(--cx-o); --d: 21s; left: -26vmax; top: -24vmax; }
+.aurore-cx b:nth-of-type(2) { --t: max(80vmax, 600px); --c: var(--cx-b); --d: 26s; right: -30vmax; bottom: -30vmax; animation-delay: -8s; }
+@keyframes cx-lueur { to { transform: translate3d(6%, 5%, 0) scale(1.12); } }
+/* La vitre : un reflet en biais et le grain du verre dépoli */
+.aurore-cx::after {
+  content: ""; position: absolute; inset: 0;
+  background:
+    linear-gradient(118deg, rgba(255, 255, 255, .34) 0%, rgba(255, 255, 255, 0) 30%, rgba(255, 255, 255, 0) 64%, rgba(255, 255, 255, .18) 100%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .9 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E");
+  background-size: 100% 100%, 180px 180px; opacity: .55; mix-blend-mode: soft-light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="clair"]) .aurore-cx { --cx-f: .62; background: radial-gradient(130% 90% at 50% 0%, #17223B 0%, #0E1420 58%, #0A0E17 100%); }
+  :root:not([data-theme="clair"]) .aurore-cx i, :root:not([data-theme="clair"]) .aurore-cx b, :root:not([data-theme="clair"]) .aurore-cx u { mix-blend-mode: screen; }
+  :root:not([data-theme="clair"]) .aurore-cx::after { opacity: .4; }
+}
+:root[data-theme="sombre"] .aurore-cx { --cx-f: .62; background: radial-gradient(130% 90% at 50% 0%, #17223B 0%, #0E1420 58%, #0A0E17 100%); }
+:root[data-theme="sombre"] .aurore-cx i, :root[data-theme="sombre"] .aurore-cx b, :root[data-theme="sombre"] .aurore-cx u { mix-blend-mode: screen; }
+:root[data-theme="sombre"] .aurore-cx::after { opacity: .4; }
+
+/* La carte : une vitre claire qui flotte devant l'aurore, un liseré de lumière sur le bord */
+.connexion { position: relative; }
+.connexion .carte {
+  position: relative; border-radius: 22px; padding: 28px 24px 24px;
+  background: color-mix(in srgb, var(--surf) 70%, transparent);
+  border: 1px solid rgba(255, 255, 255, .7);
+  box-shadow: 0 1px 2px rgba(16, 24, 40, .06), 0 14px 30px -12px rgba(16, 24, 40, .22), 0 40px 80px -30px rgba(40, 60, 120, .35), inset 0 1px 0 rgba(255, 255, 255, .85);
+  -webkit-backdrop-filter: blur(26px) saturate(180%); backdrop-filter: blur(26px) saturate(180%);
+}
+.connexion .carte::before {
+  content: ""; position: absolute; inset: -1px; border-radius: inherit; padding: 1.5px; pointer-events: none;
+  background: linear-gradient(140deg, rgba(255, 255, 255, 1), rgba(255, 255, 255, .25) 28%, rgba(var(--cx-b, 58, 134, 255), .25) 62%, rgba(255, 183, 125, .55) 100%);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude;
+}
+.connexion__marque img { width: 44px; height: 44px; box-shadow: 0 6px 18px -6px rgba(58, 134, 255, .55), 0 0 0 1px rgba(255, 255, 255, .6); }
+.connexion__marque b { font-size: 17px; }
+/* « Se connecter » : le bleu vif du logo, en relief, avec sa lueur */
+.connexion form .bt.p {
+  min-height: 50px; border: 0; border-radius: 14px; font-size: 16.5px; font-weight: 700; letter-spacing: .01em; color: #FFFFFF;
+  background: linear-gradient(180deg, #3D82F8 0%, #2461E5 100%);
+  box-shadow: 0 1px 2px rgba(16, 24, 40, .18), 0 10px 24px -10px rgba(58, 134, 255, .9), inset 0 1px 0 rgba(255, 255, 255, .32), inset 0 -1px 0 rgba(0, 0, 0, .12);
+  position: relative; overflow: hidden; isolation: isolate;
+  transition: transform .18s cubic-bezier(.2, .8, .2, 1), box-shadow .18s cubic-bezier(.2, .8, .2, 1), filter .18s;
+}
+.connexion form .bt.p::after {
+  content: ""; position: absolute; z-index: -1; top: 0; bottom: 0; left: -60%; width: 45%; pointer-events: none;
+  background: linear-gradient(100deg, rgba(255, 255, 255, 0), rgba(255, 255, 255, .28), rgba(255, 255, 255, 0));
+  transform: skewX(-18deg); animation: cx-reflet 5.5s ease-in-out 1.2s infinite;
+}
+@keyframes cx-reflet { 0%, 70% { left: -60%; } 100% { left: 130%; } }
+@media (hover: hover) {
+  .connexion form .bt.p:not([disabled]):hover {
+    transform: translateY(-1px); filter: brightness(1.05); color: #FFFFFF; background-image: linear-gradient(180deg, #3D82F8 0%, #2461E5 100%);
+    box-shadow: 0 2px 4px rgba(16, 24, 40, .18), 0 16px 32px -12px rgba(58, 134, 255, 1), inset 0 1px 0 rgba(255, 255, 255, .32), inset 0 -1px 0 rgba(0, 0, 0, .12);
+  }
+}
+.connexion form .bt.p:not([disabled]):active { transform: translateY(0) scale(.985); filter: brightness(.97); }
+.connexion form .bt.p:focus-visible { outline: 3px solid color-mix(in srgb, #3A86FF 55%, transparent); outline-offset: 3px; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="clair"]) .connexion .carte { background: color-mix(in srgb, var(--surf) 58%, transparent); border-color: rgba(255, 255, 255, .1); box-shadow: 0 24px 60px -20px rgba(0, 0, 0, .8), inset 0 1px 0 rgba(255, 255, 255, .08); }
+  :root:not([data-theme="clair"]) .connexion .carte::before { background: linear-gradient(140deg, rgba(255, 255, 255, .35), rgba(255, 255, 255, .05) 30%, rgba(58, 134, 255, .3) 64%, rgba(255, 138, 61, .35) 100%); }
+  :root:not([data-theme="clair"]) .connexion__marque img { box-shadow: 0 6px 22px -6px rgba(58, 134, 255, .6), 0 0 0 1px rgba(255, 255, 255, .12); }
+}
+:root[data-theme="sombre"] .connexion .carte { background: color-mix(in srgb, var(--surf) 58%, transparent); border-color: rgba(255, 255, 255, .1); box-shadow: 0 24px 60px -20px rgba(0, 0, 0, .8), inset 0 1px 0 rgba(255, 255, 255, .08); }
+:root[data-theme="sombre"] .connexion .carte::before { background: linear-gradient(140deg, rgba(255, 255, 255, .35), rgba(255, 255, 255, .05) 30%, rgba(58, 134, 255, .3) 64%, rgba(255, 138, 61, .35) 100%); }
+:root[data-theme="sombre"] .connexion__marque img { box-shadow: 0 6px 22px -6px rgba(58, 134, 255, .6), 0 0 0 1px rgba(255, 255, 255, .12); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="clair"]) .connexion__marque div { text-shadow: 0 1px 10px rgba(5, 8, 15, .7); } :root:not([data-theme="clair"]) .connexion__marque span { color: #C9CFD8; } }
+:root[data-theme="sombre"] .connexion__marque div { text-shadow: 0 1px 10px rgba(5, 8, 15, .7); }
+:root[data-theme="sombre"] .connexion__marque span { color: #C9CFD8; }
+/* Le bloc « Je n'ai pas de compte » : la même vitre */
+.connexion__sans { background: color-mix(in srgb, var(--surf) 72%, transparent); border-color: rgba(255, 255, 255, .6); -webkit-backdrop-filter: blur(20px) saturate(170%); backdrop-filter: blur(20px) saturate(170%); }
+@media (prefers-reduced-motion: reduce) {
+  .aurore-cx i, .aurore-cx b, .aurore-cx u, .connexion form .bt.p::after { animation: none; }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .connexion .carte, .connexion__sans { background: var(--surf); -webkit-backdrop-filter: none; backdrop-filter: none; }
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .connexion .carte, .connexion__sans { background: var(--surf); }
+}

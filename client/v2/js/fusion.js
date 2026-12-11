@@ -33,12 +33,21 @@ export const googleOffert = () => !!(google().disponible && !google().relie);
 
 // ─── Connecter son agenda Google (OAuth) ──────────────────────────────────
 // Le serveur donne l'adresse de Google ; le patron y accepte la permission, puis Google le ramène à
-// agenceuio.ca/client/fusion/?code=…&state=… (renvoyé tel quel à /client/ par client/fusion/aller.js) : retourGoogle lit ces valeurs au démarrage et les efface de
+// agenceuio.ca/client/fusion/?code=…&state=… (renvoyé tel quel ici par client/fusion/aller.js, grâce à l'état noté avant de partir) : retourGoogle lit ces valeurs au démarrage et les efface de
 // l'adresse, finirGoogle les envoie au serveur une fois le patron connecté (POST …/google/finir).
 export async function connecterGoogle(apres = null) {
   try {
     const r = await envoyer('/portal/espace/fusion/google/relier', {});
-    if (r && r.url) { location.assign(r.url); return; }
+    if (r && r.url) {
+      // Google ramène le patron à /client/fusion/ (l'adresse inscrite chez Google), qui renvoie à /client/ : on note
+      // l'état de cette demande pour que client/fusion/aller.js ramène ici, à la v2, celui qui est parti d'ici.
+      try {
+        const st = new URL(r.url).searchParams.get('state');
+        if (st) localStorage.setItem('uio-retour-google', JSON.stringify({ app: 'v2', state: st, t: Date.now() }));
+      } catch (e) { /* stockage refusé : le retour se fait à /client/, et la connexion s'y finit quand même */ }
+      location.assign(r.url);
+      return;
+    }
     etat.fusion = null;                     // démo : relié sur place
     await chargerFusion();
     annoncer('Votre agenda Google est connecté.');

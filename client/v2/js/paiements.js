@@ -9,6 +9,9 @@ import { invalider } from './donnees.js';
 import { virementInterac, marquerPaye, relanceManuelle } from './feuilles.js';
 
 const VUES = [['a_recevoir', 'À recevoir'], ['a_confirmer', 'À confirmer'], ['recus', 'Reçus']];
+// Les derniers nombres des vues : l'écran redessiné les montre tout de suite, les onglets gardent leur largeur
+// (la pastille de verre glisse sans sauter quand les totaux arrivent)
+let derniersNombres = null;
 
 export async function afficher(zone, args, vivant) {
   const vue = VUES.some(([k]) => k === args[0]) ? args[0] : 'a_recevoir';
@@ -17,7 +20,7 @@ export async function afficher(zone, args, vivant) {
     VUES.map(([k, t]) => el('button', {
       type: 'button', 'aria-pressed': String(k === vue), dataset: { vue: k },
       on: { click: () => { location.hash = k === 'a_recevoir' ? '#paiements' : '#paiements/' + k; } },
-    }, t, el('small', { class: 'num' }))));
+    }, t, el('small', { class: 'num' }, derniersNombres && derniersNombres.s === etat.session ? nombre(derniersNombres.n[k] || 0) : ''))));
   const liste = el('div', { class: 'cl-zone' }, squelette(4));
   vider(zone, enteteEcran('Paiements'), kpis, vues, liste);
   const charger = async () => {
@@ -84,6 +87,7 @@ function montrerTotaux(kpis, vues, t) {
     kpi('À confirmer', argent(cf.total_cents), cf.nombre ? pluriel(cf.nombre, 'virement Interac', 'virements Interac') : 'Aucun virement'),
     kpi('Reçu en 30 jours', argent(r30.total_cents), `7 derniers jours : ${argent(r7.total_cents)}`));
   const n = { a_recevoir: ar.nombre, a_confirmer: cf.nombre, recus: r30.nombre };
+  derniersNombres = { s: etat.session, n };          // seulement pour cette session (une autre connexion repart à vide)
   for (const b of vues.querySelectorAll('button')) b.querySelector('small').textContent = nombre(n[b.dataset.vue] || 0);
 }
 

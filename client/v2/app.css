@@ -189,6 +189,12 @@ sup { font-size: .68em; line-height: 0; vertical-align: .5em; }
 .connexion h1 { font-size: 24px; font-weight: 700; letter-spacing: -.01em; margin-bottom: 20px; }
 .connexion form { display: flex; flex-direction: column; gap: 16px; }
 .connexion__aide { margin-top: 16px; font-size: 14px; color: var(--t2); text-align: center; }
+.connexion__pas { display: block; width: 100%; min-height: 44px; margin-top: 12px; border: 0; border-radius: 10px; background: transparent; color: var(--lien); font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; }
+.connexion__pas:hover { background: var(--action-t); }
+.connexion__sans { margin-top: 8px; padding: 18px; border: 1px solid var(--trait, rgba(31, 41, 55, .1)); border-radius: 14px; background: var(--surf, #fff); font-size: 14px; color: var(--t2); text-wrap: pretty; }
+.connexion__sans[hidden] { display: none; }
+.connexion__choix { display: flex; gap: 8px; margin-top: 14px; }
+.connexion__choix .bt { flex: 1; }
 .mdp { position: relative; }
 .mdp input { padding-right: 96px; }
 .mdp button { position: absolute; right: 4px; top: 50%; transform: translateY(-50%); }
@@ -1987,3 +1993,226 @@ dialog.feuille::backdrop { -webkit-backdrop-filter: blur(6px) saturate(120%); ba
 
 /* Nombre à décider sur un onglet (congés) : une pastille rouge, comme une notification (Yacine, 10 déc. : « c'est mélangeant ») */
 .vues button small.vues-n, .vues button[aria-pressed] small.vues-n { display: inline-flex; align-items: center; justify-content: center; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 10px; background: var(--urg); color: var(--sur-urg); font-size: 12px; font-weight: 700; line-height: 1; opacity: 1; }
+
+/* ═══ Verre liquide (Yacine, 11 déc.) ═══════════════════════════════════════
+   Une pastille de verre glisse sous le choix (verre.js) : barre du bas du téléphone, barre de gauche de
+   l'ordinateur, contrôles segmentés. --verre-piste dit où elle va : seulement là où le choix est une piste
+   (au téléphone, les puces de Dossiers restent des puces). Sans verre.js, rien ne change. */
+#onglets, #cote .nav, .seg { --verre-piste: 1; }
+.puces { --verre-piste: 0; }
+@media (min-width: 1024px) { .puces { --verre-piste: 1; } }
+@media (max-width: 599.98px) { .puces.vues { --verre-piste: 1; } }
+:root {
+  --vp-fond: linear-gradient(180deg, rgba(255, 255, 255, .98) 0%, rgba(255, 255, 255, .86) 100%);
+  --vp-rebord: rgba(255, 255, 255, .95);
+  --vp-lueur: rgba(255, 255, 255, .8);
+  --vp-ombre: 0 1px 2px rgba(16, 24, 40, .1), 0 3px 9px -3px rgba(16, 24, 40, .2);
+  --vp-ombre-levee: 0 2px 4px rgba(16, 24, 40, .08), 0 12px 26px -8px rgba(16, 24, 40, .32);
+  --vp-teinte: linear-gradient(180deg, color-mix(in srgb, var(--action) 9%, rgba(255, 255, 255, .72)) 0%, color-mix(in srgb, var(--action) 17%, rgba(255, 255, 255, .42)) 100%);
+  --vp-teinte-levee: linear-gradient(180deg, rgba(255, 255, 255, .62) 0%, rgba(255, 255, 255, .24) 100%);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="clair"]) {
+    --vp-fond: linear-gradient(180deg, rgba(74, 80, 90, .96) 0%, rgba(52, 57, 65, .94) 100%);
+    --vp-rebord: rgba(255, 255, 255, .2);
+    --vp-lueur: rgba(255, 255, 255, .12);
+    --vp-ombre: 0 1px 2px rgba(0, 0, 0, .4), 0 4px 12px -4px rgba(0, 0, 0, .6);
+    --vp-ombre-levee: 0 2px 4px rgba(0, 0, 0, .4), 0 14px 30px -8px rgba(0, 0, 0, .75);
+    --vp-teinte: linear-gradient(180deg, color-mix(in srgb, var(--action) 30%, rgba(255, 255, 255, .08)) 0%, color-mix(in srgb, var(--action) 20%, rgba(255, 255, 255, .03)) 100%);
+    --vp-teinte-levee: linear-gradient(180deg, rgba(255, 255, 255, .2) 0%, rgba(255, 255, 255, .07) 100%);
+  }
+}
+:root[data-theme="sombre"] {
+  --vp-fond: linear-gradient(180deg, rgba(74, 80, 90, .96) 0%, rgba(52, 57, 65, .94) 100%);
+  --vp-rebord: rgba(255, 255, 255, .2);
+  --vp-lueur: rgba(255, 255, 255, .12);
+  --vp-ombre: 0 1px 2px rgba(0, 0, 0, .4), 0 4px 12px -4px rgba(0, 0, 0, .6);
+  --vp-ombre-levee: 0 2px 4px rgba(0, 0, 0, .4), 0 14px 30px -8px rgba(0, 0, 0, .75);
+  --vp-teinte: linear-gradient(180deg, color-mix(in srgb, var(--action) 30%, rgba(255, 255, 255, .08)) 0%, color-mix(in srgb, var(--action) 20%, rgba(255, 255, 255, .03)) 100%);
+  --vp-teinte-levee: linear-gradient(180deg, rgba(255, 255, 255, .2) 0%, rgba(255, 255, 255, .07) 100%);
+}
+.a-verre { position: relative; isolation: isolate; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
+.a-verre > :not(.verre-pastille) { position: relative; z-index: 1; }
+#onglets.a-verre { touch-action: none; }
+#onglets.a-verre a { -webkit-touch-callout: none; }
+.a-verre:not(.nav) a, .a-verre:not(.nav) svg { -webkit-user-drag: none; }
+.a-verre.glissable:not(#onglets) { touch-action: pan-y; }
+.a-verre.tient, .a-verre.tient * { cursor: grabbing; }
+.verre-pastille {
+  position: absolute; left: 0; top: 0; z-index: 0; width: 0; height: 0; pointer-events: none; opacity: 0;
+  border-radius: var(--verre-rayon, 8px); transform-origin: 50% 50%; will-change: transform, width, height;
+  background: var(--vp-fond); box-shadow: var(--vp-ombre);
+  transition: opacity .18s var(--doux), box-shadow .22s var(--doux), background .22s var(--doux);
+}
+.verre-pastille.vue { opacity: 1; }
+/* La lumière d'une goutte : un reflet en haut, plus vif quand elle file */
+.verre-pastille::before {
+  content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+  background: radial-gradient(120% 95% at 30% -12%, var(--vp-lueur), transparent 58%);
+  opacity: calc(.55 + var(--vif, 0) * .45);
+}
+/* Son rebord : un liseré clair en haut à gauche et en bas à droite, comme le verre du logo */
+.verre-pastille::after {
+  content: ""; position: absolute; inset: 0; border-radius: inherit; padding: 1px; pointer-events: none;
+  background: linear-gradient(150deg, var(--vp-rebord), transparent 38%, transparent 62%, color-mix(in srgb, var(--vp-rebord) 55%, transparent));
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude;
+}
+.verre-pastille.leve { box-shadow: var(--vp-ombre-levee); }
+/* Barre du bas : une capsule teintée qui, tenue sous le doigt, devient du verre clair qui déborde de la barre */
+#onglets { --verre-rayon: 21px; }
+#onglets .verre-pastille { background: var(--vp-teinte); box-shadow: 0 1px 2px rgba(16, 24, 40, .06); }
+#onglets .verre-pastille.leve {
+  background: var(--vp-teinte-levee); box-shadow: var(--vp-ombre-levee);
+  -webkit-backdrop-filter: blur(2px) saturate(170%) brightness(1.06); backdrop-filter: blur(2px) saturate(170%) brightness(1.06);
+}
+#cote .nav { --verre-rayon: 8px; }
+#cote .verre-pastille { background: var(--surf); box-shadow: var(--palier-1), var(--bt-reflet); }
+.seg, .puces { --verre-rayon: 8px; }
+/* Le choix n'a plus son propre fond : c'est la pastille qui le porte */
+#onglets.a-verre a[aria-current="page"] { background: transparent; }
+#cote .nav.a-verre a[aria-current="page"] { background: transparent; box-shadow: none; }
+.puces.a-verre button[aria-pressed="true"], .puces.a-verre button.parent { background: transparent; box-shadow: none; border-color: transparent; }
+.seg.a-verre label:has(input:checked) { background: transparent; box-shadow: none; }
+/* Barre de gauche : pendant qu'on déplace un onglet (menu.js), la pastille s'efface et l'onglet reprend son fond */
+#cote .nav.a-verre.trie > .verre-pastille { opacity: 0; transition-duration: .08s; }
+#cote .nav.a-verre.trie a[aria-current="page"] { background: var(--surf); box-shadow: var(--palier-1), var(--bt-reflet); }
+@media (prefers-reduced-transparency: reduce) {
+  .verre-pastille, #onglets .verre-pastille.leve { -webkit-backdrop-filter: none; backdrop-filter: none; }
+  #onglets .verre-pastille, #onglets .verre-pastille.leve { background: color-mix(in srgb, var(--action) 14%, var(--surf)); }
+  .verre-pastille::before { display: none; }
+}
+@media print { .verre-pastille { display: none; } }
+
+/* ═══ Connexion : une aurore boréale aux couleurs du logo, vue à travers une vitre dépolie (Yacine, 11 déc.) ═══
+   Des voiles orange, pêche et bleus ondulent lentement derrière la page ; le flou et le grain du verre les
+   adoucissent. La carte de connexion est une vitre claire qui flotte devant, et « Se connecter » prend le bleu
+   vif du logo. Rien ne bouge avec « Réduire les animations » ; carte pleine avec « Réduire la transparence ». */
+#connexion { position: relative; isolation: isolate; }
+.aurore-cx {
+  --cx-o: 255, 138, 61; --cx-p: 255, 183, 125; --cx-b: 58, 134, 255; --cx-c: 127, 178, 255; --cx-f: .5;
+  position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none;
+  background: radial-gradient(130% 85% at 50% 0%, #FFFFFF 0%, #F4F5F8 62%, #EEF1F7 100%);
+}
+/* Les voiles : un arc de lumière (anneau d'ellipse masqué), coloré d'un bout à l'autre, très flou */
+.aurore-cx i {
+  position: absolute; left: 50%; top: var(--y); width: var(--l); height: var(--h); margin-left: calc(var(--l) / -2);
+  background: linear-gradient(90deg, rgba(var(--c1), 0) 6%, rgba(var(--c1), var(--cx-f)) 28%, rgba(var(--c2), var(--cx-f)) 52%, rgba(var(--c3), var(--cx-f)) 76%, rgba(var(--c3), 0) 94%);
+  -webkit-mask: radial-gradient(farthest-side at 50% 100%, transparent 64%, #000 74%, #000 83%, transparent 96%);
+  mask: radial-gradient(farthest-side at 50% 100%, transparent 64%, #000 74%, #000 83%, transparent 96%);
+  filter: blur(var(--flou, 26px)); transform-origin: 50% 100%; will-change: transform;
+  animation: cx-voile var(--d) ease-in-out infinite alternate; animation-delay: var(--r, 0s);
+}
+.aurore-cx i:nth-child(1) { --y: -6vh; --l: max(190vw, 150vh); --h: 52vh; --c1: var(--cx-b); --c2: var(--cx-c); --c3: var(--cx-p); --d: 23s; --r: -4s; }
+.aurore-cx i:nth-child(2) { --y: 6vh; --l: max(170vw, 135vh); --h: 48vh; --c1: var(--cx-o); --c2: var(--cx-p); --c3: var(--cx-b); --d: 29s; --r: -13s; --flou: 32px; }
+.aurore-cx i:nth-child(3) { --y: 18vh; --l: max(210vw, 165vh); --h: 56vh; --c1: var(--cx-c); --c2: var(--cx-b); --c3: var(--cx-o); --d: 19s; --r: -9s; --flou: 22px; }
+.aurore-cx i:nth-child(4) { --y: 44vh; --l: max(230vw, 180vh); --h: 60vh; --c1: var(--cx-p); --c2: var(--cx-o); --c3: var(--cx-c); --d: 34s; --r: -21s; --flou: 40px; opacity: .7; }
+@keyframes cx-voile {
+  0% { transform: translate3d(-6%, 0, 0) rotate(-4deg) scaleY(.9); }
+  50% { transform: translate3d(2%, -3%, 0) rotate(2deg) scaleY(1.12); }
+  100% { transform: translate3d(7%, 2%, 0) rotate(-1deg) scaleY(.96); }
+}
+/* Le rideau : les rayons d'une aurore, plus vifs en bas, qui montent et s'effacent ; il ondule lentement */
+.aurore-cx u {
+  position: absolute; left: -30%; width: 160%; top: 2vh; height: 50vh; text-decoration: none;
+  /* deux trames de périodes différentes : des rayons irréguliers, jamais un motif régulier */
+  background:
+    repeating-linear-gradient(90deg, rgba(var(--cx-c), 0) 0, rgba(var(--cx-c), .75) 9px, rgba(var(--cx-b), .3) 17px, rgba(var(--cx-c), 0) 31px, rgba(var(--cx-c), 0) 53px),
+    repeating-linear-gradient(90deg, rgba(var(--cx-p), 0) 0, rgba(var(--cx-p), .55) 14px, rgba(var(--cx-o), .2) 26px, rgba(var(--cx-p), 0) 41px, rgba(var(--cx-p), 0) 89px),
+    repeating-linear-gradient(90deg, rgba(var(--cx-b), 0) 0, rgba(var(--cx-b), .4) 22px, rgba(var(--cx-b), 0) 47px, rgba(var(--cx-b), 0) 137px);
+  -webkit-mask: linear-gradient(180deg, transparent 0%, rgba(0, 0, 0, .35) 40%, #000 78%, transparent 96%), linear-gradient(90deg, transparent 8%, #000 34%, #000 66%, transparent 92%);
+  -webkit-mask-composite: source-in; mask: linear-gradient(180deg, transparent 0%, rgba(0, 0, 0, .35) 40%, #000 78%, transparent 96%), linear-gradient(90deg, transparent 8%, #000 34%, #000 66%, transparent 92%);
+  mask-composite: intersect;
+  filter: blur(11px); opacity: calc(var(--cx-f) * .85); transform-origin: 50% 100%; will-change: transform;
+  animation: cx-rideau 17s ease-in-out infinite alternate;
+}
+@keyframes cx-rideau {
+  0% { transform: translate3d(-4%, 0, 0) rotate(-7deg) skewX(-16deg) scaleY(.92); }
+  50% { transform: translate3d(3%, -2%, 0) rotate(-3deg) skewX(10deg) scaleY(1.1); }
+  100% { transform: translate3d(6%, 1%, 0) rotate(-6deg) skewX(-6deg) scaleY(.98); }
+}
+/* Les lueurs du logo : l'orange en haut à gauche, le bleu en bas à droite */
+.aurore-cx b {
+  position: absolute; width: var(--t); aspect-ratio: 1; border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(var(--c), .3), rgba(var(--c), 0));
+  will-change: transform; animation: cx-lueur var(--d) ease-in-out infinite alternate;
+}
+.aurore-cx b:nth-of-type(1) { --t: max(70vmax, 520px); --c: var(--cx-o); --d: 21s; left: -26vmax; top: -24vmax; }
+.aurore-cx b:nth-of-type(2) { --t: max(80vmax, 600px); --c: var(--cx-b); --d: 26s; right: -30vmax; bottom: -30vmax; animation-delay: -8s; }
+@keyframes cx-lueur { to { transform: translate3d(6%, 5%, 0) scale(1.12); } }
+/* La vitre : un reflet en biais et le grain du verre dépoli */
+.aurore-cx::after {
+  content: ""; position: absolute; inset: 0;
+  background:
+    linear-gradient(118deg, rgba(255, 255, 255, .34) 0%, rgba(255, 255, 255, 0) 30%, rgba(255, 255, 255, 0) 64%, rgba(255, 255, 255, .18) 100%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .9 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E");
+  background-size: 100% 100%, 180px 180px; opacity: .55; mix-blend-mode: soft-light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="clair"]) .aurore-cx { --cx-f: .62; background: radial-gradient(130% 90% at 50% 0%, #17223B 0%, #0E1420 58%, #0A0E17 100%); }
+  :root:not([data-theme="clair"]) .aurore-cx i, :root:not([data-theme="clair"]) .aurore-cx b, :root:not([data-theme="clair"]) .aurore-cx u { mix-blend-mode: screen; }
+  :root:not([data-theme="clair"]) .aurore-cx::after { opacity: .4; }
+}
+:root[data-theme="sombre"] .aurore-cx { --cx-f: .62; background: radial-gradient(130% 90% at 50% 0%, #17223B 0%, #0E1420 58%, #0A0E17 100%); }
+:root[data-theme="sombre"] .aurore-cx i, :root[data-theme="sombre"] .aurore-cx b, :root[data-theme="sombre"] .aurore-cx u { mix-blend-mode: screen; }
+:root[data-theme="sombre"] .aurore-cx::after { opacity: .4; }
+
+/* La carte : une vitre claire qui flotte devant l'aurore, un liseré de lumière sur le bord */
+.connexion { position: relative; }
+.connexion .carte {
+  position: relative; border-radius: 22px; padding: 28px 24px 24px;
+  background: color-mix(in srgb, var(--surf) 70%, transparent);
+  border: 1px solid rgba(255, 255, 255, .7);
+  box-shadow: 0 1px 2px rgba(16, 24, 40, .06), 0 14px 30px -12px rgba(16, 24, 40, .22), 0 40px 80px -30px rgba(40, 60, 120, .35), inset 0 1px 0 rgba(255, 255, 255, .85);
+  -webkit-backdrop-filter: blur(26px) saturate(180%); backdrop-filter: blur(26px) saturate(180%);
+}
+.connexion .carte::before {
+  content: ""; position: absolute; inset: -1px; border-radius: inherit; padding: 1.5px; pointer-events: none;
+  background: linear-gradient(140deg, rgba(255, 255, 255, 1), rgba(255, 255, 255, .25) 28%, rgba(var(--cx-b, 58, 134, 255), .25) 62%, rgba(255, 183, 125, .55) 100%);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude;
+}
+.connexion__marque img { width: 44px; height: 44px; box-shadow: 0 6px 18px -6px rgba(58, 134, 255, .55), 0 0 0 1px rgba(255, 255, 255, .6); }
+.connexion__marque b { font-size: 17px; }
+/* « Se connecter » : le bleu vif du logo, en relief, avec sa lueur */
+.connexion form .bt.p {
+  min-height: 50px; border: 0; border-radius: 14px; font-size: 16.5px; font-weight: 700; letter-spacing: .01em; color: #FFFFFF;
+  background: linear-gradient(180deg, #3D82F8 0%, #2461E5 100%);
+  box-shadow: 0 1px 2px rgba(16, 24, 40, .18), 0 10px 24px -10px rgba(58, 134, 255, .9), inset 0 1px 0 rgba(255, 255, 255, .32), inset 0 -1px 0 rgba(0, 0, 0, .12);
+  position: relative; overflow: hidden; isolation: isolate;
+  transition: transform .18s cubic-bezier(.2, .8, .2, 1), box-shadow .18s cubic-bezier(.2, .8, .2, 1), filter .18s;
+}
+.connexion form .bt.p::after {
+  content: ""; position: absolute; z-index: -1; top: 0; bottom: 0; left: -60%; width: 45%; pointer-events: none;
+  background: linear-gradient(100deg, rgba(255, 255, 255, 0), rgba(255, 255, 255, .28), rgba(255, 255, 255, 0));
+  transform: skewX(-18deg); animation: cx-reflet 5.5s ease-in-out 1.2s infinite;
+}
+@keyframes cx-reflet { 0%, 70% { left: -60%; } 100% { left: 130%; } }
+@media (hover: hover) {
+  .connexion form .bt.p:not([disabled]):hover {
+    transform: translateY(-1px); filter: brightness(1.05); color: #FFFFFF; background-image: linear-gradient(180deg, #3D82F8 0%, #2461E5 100%);
+    box-shadow: 0 2px 4px rgba(16, 24, 40, .18), 0 16px 32px -12px rgba(58, 134, 255, 1), inset 0 1px 0 rgba(255, 255, 255, .32), inset 0 -1px 0 rgba(0, 0, 0, .12);
+  }
+}
+.connexion form .bt.p:not([disabled]):active { transform: translateY(0) scale(.985); filter: brightness(.97); }
+.connexion form .bt.p:focus-visible { outline: 3px solid color-mix(in srgb, #3A86FF 55%, transparent); outline-offset: 3px; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="clair"]) .connexion .carte { background: color-mix(in srgb, var(--surf) 58%, transparent); border-color: rgba(255, 255, 255, .1); box-shadow: 0 24px 60px -20px rgba(0, 0, 0, .8), inset 0 1px 0 rgba(255, 255, 255, .08); }
+  :root:not([data-theme="clair"]) .connexion .carte::before { background: linear-gradient(140deg, rgba(255, 255, 255, .35), rgba(255, 255, 255, .05) 30%, rgba(58, 134, 255, .3) 64%, rgba(255, 138, 61, .35) 100%); }
+  :root:not([data-theme="clair"]) .connexion__marque img { box-shadow: 0 6px 22px -6px rgba(58, 134, 255, .6), 0 0 0 1px rgba(255, 255, 255, .12); }
+}
+:root[data-theme="sombre"] .connexion .carte { background: color-mix(in srgb, var(--surf) 58%, transparent); border-color: rgba(255, 255, 255, .1); box-shadow: 0 24px 60px -20px rgba(0, 0, 0, .8), inset 0 1px 0 rgba(255, 255, 255, .08); }
+:root[data-theme="sombre"] .connexion .carte::before { background: linear-gradient(140deg, rgba(255, 255, 255, .35), rgba(255, 255, 255, .05) 30%, rgba(58, 134, 255, .3) 64%, rgba(255, 138, 61, .35) 100%); }
+:root[data-theme="sombre"] .connexion__marque img { box-shadow: 0 6px 22px -6px rgba(58, 134, 255, .6), 0 0 0 1px rgba(255, 255, 255, .12); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="clair"]) .connexion__marque div { text-shadow: 0 1px 10px rgba(5, 8, 15, .7); } :root:not([data-theme="clair"]) .connexion__marque span { color: #C9CFD8; } }
+:root[data-theme="sombre"] .connexion__marque div { text-shadow: 0 1px 10px rgba(5, 8, 15, .7); }
+:root[data-theme="sombre"] .connexion__marque span { color: #C9CFD8; }
+/* Le bloc « Je n'ai pas de compte » : la même vitre */
+.connexion__sans { background: color-mix(in srgb, var(--surf) 72%, transparent); border-color: rgba(255, 255, 255, .6); -webkit-backdrop-filter: blur(20px) saturate(170%); backdrop-filter: blur(20px) saturate(170%); }
+@media (prefers-reduced-motion: reduce) {
+  .aurore-cx i, .aurore-cx b, .aurore-cx u, .connexion form .bt.p::after { animation: none; }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .connexion .carte, .connexion__sans { background: var(--surf); -webkit-backdrop-filter: none; backdrop-filter: none; }
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .connexion .carte, .connexion__sans { background: var(--surf); }
+}
