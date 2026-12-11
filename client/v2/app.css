@@ -201,6 +201,8 @@ sup { font-size: .68em; line-height: 0; vertical-align: .5em; }
   background: var(--surf); color: var(--encre); font-size: 16px; line-height: 1.35;
 }
 textarea.entree { min-height: 88px; resize: vertical; }
+/* La zone de texte grandit avec ce qu'on écrit, sans poignée (Safari 26.2+, Chrome) ; sinon la poignée reste */
+@supports (field-sizing: content) { textarea.entree { field-sizing: content; resize: none; max-height: 60vh; } }
 .entree::placeholder { color: var(--t3); }
 .entree:focus { outline: 2px solid var(--focus); outline-offset: 0; border-color: var(--focus); }
 .entree[aria-invalid="true"] { border-color: var(--urg); }
@@ -244,16 +246,16 @@ textarea.entree { min-height: 88px; resize: vertical; }
 @media (prefers-reduced-motion: reduce) { .inter input, .inter input::after { transition-duration: .01s; } }
 
 /* Contrôle segmenté (groupe de boutons radio) */
-.seg { display: inline-grid; grid-auto-flow: column; grid-auto-columns: 1fr; border: 1px solid var(--trait2); border-radius: 8px; overflow: hidden; background: var(--surf); }
-.seg label { position: relative; display: flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 14px; font-size: 14px; font-weight: 600; color: var(--t2); border-left: 1px solid var(--trait2); cursor: pointer; text-align: center; }
-.seg label:first-child { border-left: 0; }
+.seg { display: inline-grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 2px; padding: 2px; border-radius: 10px; background: var(--piste, rgba(16, 24, 40, .055)); box-shadow: inset 0 1px 2px rgba(16, 24, 40, .07); }
+.seg label { position: relative; display: flex; align-items: center; justify-content: center; min-height: 40px; padding: 0 12px; border-radius: 8px; font-size: 14px; font-weight: 600; color: var(--t2); cursor: pointer; text-align: center; -webkit-tap-highlight-color: transparent; }
 .seg input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
-.seg label:has(input:checked) { background: var(--action-t); color: var(--lien); box-shadow: inset 0 0 0 1.5px var(--lien); }
-.seg label:has(input:focus-visible) { outline: 2px solid var(--focus); outline-offset: -4px; }
+.seg label:has(input:checked) { background: var(--pouce, var(--surf)); color: var(--encre); box-shadow: 0 1px 2px rgba(16, 24, 40, .1), 0 3px 8px -3px rgba(16, 24, 40, .18); }
+.seg label:has(input:focus-visible) { outline: 2px solid var(--focus); outline-offset: -2px; }
+@media (hover: hover) { .seg label:not(:has(input:checked)):hover { color: var(--encre); } }
 .seg-champ legend, .champ > legend { margin-bottom: 6px; }
 .seg-champ .seg { display: grid; }
 .seg-3 { display: grid; width: 100%; max-width: 440px; }
-@media (min-width: 1024px) and (pointer: fine) { .seg label { min-height: 38px; } }
+@media (min-width: 1024px) and (pointer: fine) { .seg label { min-height: 34px; } }
 
 /* Choix en liste (feuilles « Marquer comme payé », « Modifier le statut ») */
 .choix-liste { display: flex; flex-direction: column; border: 1px solid var(--trait2); border-radius: 10px; overflow: hidden; }
@@ -455,6 +457,7 @@ textarea.entree { min-height: 88px; resize: vertical; }
 .cr-total .grand { font-size: 28px; font-weight: 700; letter-spacing: -.01em; line-height: 1.15; margin-top: 2px; }
 .cr-total .detail { font-size: 14px; color: var(--t2); margin-top: 4px; }
 .cr-total .detail b { color: var(--urg); font-weight: 600; }
+.cr-total .detail b.att { color: var(--att); }
 .cr-recu { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 12px 16px; border-top: 1px solid var(--trait); font-size: 14px; color: var(--t2); }
 .cr-recu b { font-size: 16px; color: var(--encre); font-weight: 700; }
 .cr-virement { padding: 12px 16px 14px; border-top: 1px solid var(--trait); background: var(--bleu-t); }
@@ -523,7 +526,7 @@ textarea.entree { min-height: 88px; resize: vertical; }
 @media (min-width: 1024px) {
   .puces { background: var(--gris-t); border-radius: 9px; padding: 3px; margin: 0; gap: 4px; }
   .puces button { min-height: 34px; border: 0; background: transparent; padding: 0 12px; border-radius: 7px; }
-  .puces button[aria-pressed="true"] { background: var(--surf); color: var(--encre); box-shadow: 0 1px 2px rgba(16, 24, 40, .12); }
+  .puces button[aria-pressed="true"] { background: var(--pouce); color: var(--encre); box-shadow: 0 1px 2px rgba(16, 24, 40, .12); }
 }
 
 table.tab { width: 100%; border-collapse: collapse; }
@@ -693,6 +696,8 @@ table.tab { width: 100%; border-collapse: collapse; }
 .coord-l { display: flex; flex-direction: column; }
 .coord-l > div { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 44px; padding: 4px 0; border-top: 1px solid var(--trait); font-size: 15px; }
 .coord-l > div:first-child { border-top: 0; padding-top: 0; }
+/* Téléphone : téléphone, courriel et adresse sont déjà en haut de la fiche ; la 1re rangée visible n'a pas de filet */
+@media (max-width: 599.98px) { .coord-l > .tel-cache + div:not(.tel-cache) { border-top: 0; padding-top: 0; } }
 .coord-l a { display: inline-flex; align-items: center; justify-content: flex-end; min-height: 44px; margin: -4px 0; }
 .coord-l span { color: var(--t2); flex: none; }
 .coord-l b, .coord-l a { font-weight: 500; text-align: right; overflow-wrap: anywhere; min-width: 0; }
@@ -735,7 +740,10 @@ table.tab { width: 100%; border-collapse: collapse; }
 @media (min-width: 1024px) { .ag-l { grid-template-columns: 150px minmax(0, 1fr) auto; align-items: center; gap: 16px; padding: 14px 18px; } }
 
 /* ─── Rapport mensuel ──────────────────────────────────────────────────── */
-.mois-nav { display: flex; gap: 8px; }
+.mois-nav { display: flex; align-items: center; gap: 2px; }
+.mois-nav b { min-width: 150px; }
+/* Téléphone : les flèches du mois sous le titre, à gauche, comme la semaine des Employés */
+@media (max-width: 1023.98px) { .entete .actions:has(> .mois-nav) { margin-left: -10px; width: 100%; order: 3; } }
 .rap-grille { display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr); align-items: start; }
 @media (min-width: 1024px) { .rap-grille { gap: 20px; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
 .chiffres-l { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -776,6 +784,12 @@ table.tab { width: 100%; border-collapse: collapse; }
 /* ─── Paramètres, Plus, Aide ───────────────────────────────────────────── */
 .reg { max-width: 760px; }
 .reg .carte + .carte { margin-top: 16px; }
+/* Grand écran : deux colonnes de réglages, plus de grand vide à droite */
+@media (min-width: 1200px) {
+  .reg { max-width: none; columns: 2; column-gap: 16px; }
+  .reg .carte { break-inside: avoid; margin: 0 0 16px; }
+  .reg .carte + .carte { margin-top: 0; }
+}
 @media (min-width: 1024px) { .reg .carte + .carte { margin-top: 20px; } }
 .reg-l { padding: 14px 16px; border-top: 1px solid var(--trait); display: flex; flex-direction: column; gap: 10px; }
 .reg-l:first-child { border-top: 0; }
@@ -815,6 +829,13 @@ details.marche ol { list-style: decimal; padding-left: 20px; font-size: 15px; co
 .menu-l b { display: block; font-weight: 600; font-size: 16px; }
 .menu-l span { display: block; font-size: 14px; color: var(--t2); }
 .menu-l .ch { color: var(--t4); width: 20px; height: 20px; }
+/* Icône en carré de couleur, comme les Réglages de l'iPhone */
+.menu-l span.ic-carre, span.ic-carre {
+  --ic: #8E8E93; flex: none; display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px; border-radius: 8px;
+  color: #fff; background: linear-gradient(180deg, color-mix(in srgb, var(--ic) 80%, #fff), var(--ic)); box-shadow: inset 0 0 0 .5px rgba(0, 0, 0, .06);
+}
+.menu-l span.ic-carre svg.i { width: 18px; height: 18px; color: #fff; stroke-width: 2; }
+.menu-l small.vues-n { display: inline-flex; align-items: center; justify-content: center; min-width: 22px; height: 22px; padding: 0 7px; border-radius: 11px; background: var(--urg); color: var(--sur-urg); font-size: 12.5px; font-weight: 700; }
 button.menu-l { width: 100%; background: none; border: 0; border-top: 1px solid var(--trait); font: inherit; text-align: left; cursor: pointer; }
 button.menu-l:first-child { border-top: 0; }
 
@@ -1223,6 +1244,22 @@ button.em-etiq:hover { text-decoration: underline; text-underline-offset: 2px; }
   .em-el.eq > .pst { justify-self: start; }
 }
 
+/* Avatar d'un employé (initiales sur sa couleur, ou sa photo) */
+span.av, .em-el span.av, .em-ql span.av, .dm-choix span.av {
+  --av: #8E8E93; position: relative; flex: none; width: 38px; height: 38px; border-radius: 50%; overflow: hidden;
+  display: inline-flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 650; font-style: normal; letter-spacing: .02em;
+  color: #fff; background: linear-gradient(180deg, color-mix(in srgb, var(--av) 72%, #fff), var(--av));
+  box-shadow: inset 0 0 0 .5px rgba(0, 0, 0, .08);
+}
+span.av.p { width: 28px; height: 28px; font-size: 11px; }
+span.av img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.em-nm-av { display: inline-flex; align-items: center; gap: 10px; }
+@media (max-width: 559.98px) {
+  .em-el.eq { grid-template-columns: auto minmax(0, 1fr); column-gap: 12px; }
+  .em-el.eq > .av { grid-row: span 2; align-self: start; }
+  .em-el.eq > .pst { grid-column: 2; }
+}
+
 /* Feuilles : quart, employé, journée */
 .em-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 @media (max-width: 380px) { .em-2 { grid-template-columns: 1fr; } }
@@ -1436,6 +1473,7 @@ button.em-etiq:hover { text-decoration: underline; text-underline-offset: 2px; }
   --bt-p-reflet: inset 0 1px 0 rgba(255, 255, 255, .24), inset 0 -1px 0 rgba(0, 0, 0, .08);
   --carte-bord: rgba(16, 24, 40, .08);
   --piste: rgba(16, 24, 40, .055);
+  --pouce: #FFFFFF;   /* la pastille choisie d'un contrôle segmenté */
   --anneau: 0 0 0 3px color-mix(in srgb, var(--action) 22%, transparent);
 }
 @media (prefers-color-scheme: dark) {
@@ -1456,6 +1494,7 @@ button.em-etiq:hover { text-decoration: underline; text-underline-offset: 2px; }
     --bt-p-reflet: inset 0 1px 0 rgba(255, 255, 255, .3), inset 0 -1px 0 rgba(0, 0, 0, .12);
     --carte-bord: rgba(255, 255, 255, .07);
     --piste: rgba(255, 255, 255, .06);
+    --pouce: #353A42;
   }
 }
 :root[data-theme="sombre"] {
@@ -1475,6 +1514,7 @@ button.em-etiq:hover { text-decoration: underline; text-underline-offset: 2px; }
   --bt-p-reflet: inset 0 1px 0 rgba(255, 255, 255, .3), inset 0 -1px 0 rgba(0, 0, 0, .12);
   --carte-bord: rgba(255, 255, 255, .07);
   --piste: rgba(255, 255, 255, .06);
+  --pouce: #353A42;
 }
 body { background: var(--page-fond); background-color: var(--page); background-attachment: fixed; }
 
@@ -1508,7 +1548,6 @@ body { background: var(--page-fond); background-color: var(--page); background-a
 .entree { border-radius: 10px; box-shadow: inset 0 1px 2px rgba(16, 24, 40, .06); transition: border-color .15s var(--doux), box-shadow .15s var(--doux); }
 @media (hover: hover) { .entree:hover:not(:focus) { border-color: var(--t4); } }
 .entree:focus { outline: none; border-color: var(--action); box-shadow: var(--anneau), inset 0 1px 2px rgba(16, 24, 40, .06); }
-.seg { border-radius: 10px; box-shadow: var(--palier-1); }
 .seg label { transition: background-color .15s var(--doux), color .15s var(--doux), box-shadow .15s var(--doux); }
 
 /* Choix : onglets en pastilles et jours */
@@ -1734,7 +1773,7 @@ dialog.feuille::backdrop { -webkit-backdrop-filter: blur(6px) saturate(120%); ba
   /* Employés : trois onglets (Congés et Paie dans Équipe), en contrôle segmenté sur une ligne */
   .vues { flex-wrap: nowrap; overflow-x: visible; background: var(--piste); box-shadow: inset 0 1px 2px rgba(16, 24, 40, .07); border-radius: 11px; padding: 3px; gap: 3px; margin: 0 0 14px; }
   .vues button { flex: 1 1 auto; justify-content: center; min-height: 40px; padding: 0 8px; border: 0; background: transparent; box-shadow: none; border-radius: 8px; font-size: 15px; white-space: nowrap; color: var(--t2); }
-  .vues button[aria-pressed="true"], .vues button.parent { background: var(--surf); color: var(--encre); box-shadow: 0 1px 2px rgba(16, 24, 40, .1), 0 3px 8px -3px rgba(16, 24, 40, .18), var(--bt-reflet); }
+  .vues button[aria-pressed="true"], .vues button.parent { background: var(--pouce); color: var(--encre); box-shadow: 0 1px 2px rgba(16, 24, 40, .1), 0 3px 8px -3px rgba(16, 24, 40, .18), var(--bt-reflet); }
   .em-retour { display: inline-flex; align-items: center; gap: 4px; align-self: flex-start; min-height: 44px; margin: -8px 0 2px; font-size: 15px; font-weight: 600; color: var(--action); text-decoration: none; }
   .em-retour svg.i { width: 18px; height: 18px; }
   .em-raccourcis { margin-bottom: 12px; }

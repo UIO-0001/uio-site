@@ -62,7 +62,8 @@ const NAV_BAS = [
   { nom: 'aide', titre: 'Aide', icone: 'aide' },
 ];
 const ONGLETS = [
-  { nom: 'tableau', titre: 'Tableau de bord', icone: 'tableau', pastille: true },
+  // « court » : le mot de la barre du bas, sur une seule ligne comme dans une app d'iPhone
+  { nom: 'tableau', titre: 'Tableau de bord', court: 'Tableau', icone: 'tableau', pastille: true },
   { nom: 'clients', titre: 'Clients', icone: 'clients' },
   { nom: 'paiements', titre: 'Paiements', icone: 'argent' },
   { nom: 'agenda', titre: 'Agenda', icone: 'agenda', si: agendaReel },
@@ -80,7 +81,7 @@ function entreprise() {
 }
 
 function lienNav(n, onglet, glissable = false) {
-  const a = el('a', { href: '#' + n.nom, dataset: { nav: n.nom } }, icone(n.icone), el('span', null, n.titre));
+  const a = el('a', { href: '#' + n.nom, dataset: { nav: n.nom }, 'aria-label': onglet && n.court ? n.titre : null }, icone(n.icone), el('span', null, onglet && n.court ? n.court : n.titre));
   if (n.pastille) a.append(el('em', { class: 'pastille-attente', hidden: true }));
   if (glissable) {
     a.setAttribute('aria-describedby', 'nav-aide');

@@ -58,6 +58,11 @@ function champTexte({ id, libelle, valeur, type = 'text', max = 254, cle, transf
   return el('div', { class: 'champ' }, el('label', { for: id }, libelle), entree, etatC);
 }
 
+const coupureCourriel = a => {
+  const i = String(a || '').indexOf('@');
+  return i > 0 ? [a.slice(0, i + 1), el('wbr'), a.slice(i + 1)] : [a];
+};
+
 function interrupteur({ id, titre, sous = null, coche, changer, desactive = false }) {
   const entree = el('input', { type: 'checkbox', role: 'switch', id, checked: !!coche, disabled: desactive });
   const etatC = el('p', { class: 'etat-champ', 'aria-live': 'polite' });
@@ -133,7 +138,8 @@ function cartePaiements(p, d) {
   if (ix && ix.disponible && ix.adresse) {
     const bloc = el('div', { class: 'reg-l' },
       el('div', { class: 'champ' }, el('span', { class: 'lb', id: 'pa-transfert-l' }, 'Adresse de transfert des avis Interac'),
-        el('div', { class: 'copie' }, el('code', { 'aria-labelledby': 'pa-transfert-l' }, ix.adresse),
+        // Coupée après le « @ » si elle ne tient pas sur une ligne (jamais au milieu d'un mot)
+        el('div', { class: 'copie' }, el('code', { 'aria-labelledby': 'pa-transfert-l' }, ...coupureCourriel(ix.adresse)),
           el('button', { type: 'button', class: 'bt', on: { click: async () => annoncerCopie(await copier(ix.adresse), 'Adresse copiée.') } }, icone('copier'), 'Copier'))),
       el('details', { class: 'marche' }, el('summary', null, 'Marche à suivre (Gmail)'),
         el('ol', null,

@@ -2,18 +2,18 @@
 // tant que l’app n’est pas installée). « Aide » : les gestes de l'app
 // en quelques lignes, et l'adresse de l'agence.
 import { etat } from './etat.js';
-import { el, vider, icone, carte, enteteEcran, initiales } from './ui.js';
+import { el, vider, icone, carte, enteteEcran, initiales, enCarre } from './ui.js';
 import { ligneInstallation } from './installer.js';
 
 export function afficher(zone) {
   const compte = etat.compte || {};
   const service = compte.service || null;
   const entrees = [
-    document.querySelector('#onglets a[data-nav="employes"]') ? null : ['#employes', 'employes', 'Employés', 'Horaire, équipe, congés, paie'],
-    document.querySelector('#onglets a[data-nav="agenda"]') || !document.querySelector('#cote a[data-nav="agenda"]') ? null : ['#agenda', 'agenda', 'Agenda', 'Rendez-vous, et connexion de votre agenda Google'],
-    ['#rapport', 'rapport', 'Rapport', 'Mois, site et chatbot : demandes, travaux, paiements, visites'],
-    ['#parametres', 'reglages', 'Paramètres', 'Paiements, résumé du soir, notifications, apparence'],
-    ['#aide', 'aide', 'Aide', 'Les gestes de l’app, nous joindre'],
+    document.querySelector('#onglets a[data-nav="employes"]') ? null : ['#employes', 'employes', 'Employés', 'Horaire, équipe, congés, paie', '#21A3BC'],
+    document.querySelector('#onglets a[data-nav="agenda"]') || !document.querySelector('#cote a[data-nav="agenda"]') ? null : ['#agenda', 'agenda', 'Agenda', 'Rendez-vous, et connexion de votre agenda Google', '#F2453D'],
+    ['#rapport', 'rapport', 'Rapport', 'Mois, site et chatbot : demandes, travaux, paiements, visites', '#5E5CE6'],
+    ['#parametres', 'reglages', 'Paramètres', 'Paiements, résumé du soir, notifications, apparence', '#8E8E93'],
+    ['#aide', 'aide', 'Aide', 'Les gestes de l’app, nous joindre', '#0A7AFF'],
   ];
   vider(zone,
     enteteEcran('Plus'),
@@ -23,9 +23,9 @@ export function afficher(zone) {
           el('i', { 'aria-hidden': 'true' }, initiales(compte.entreprise || '')),
           el('div', null, el('b', null, compte.entreprise || 'Votre entreprise'),
             el('span', null, service && service.forfait ? `Forfait ${service.forfait}` : 'Espace client')))),
-      el('nav', { class: 'carte', 'aria-label': 'Plus' }, entrees.filter(Boolean).map(([href, ic, titre, sous]) => el('a', { class: 'menu-l', href },
-        icone(ic), el('div', null, el('b', null, titre), el('span', null, sous)), icone('chev', 'ch'))),
-        ligneInstallation())));
+      el('nav', { class: 'carte', 'aria-label': 'Plus' }, entrees.filter(Boolean).map(([href, ic, titre, sous, teinte]) => enCarre(el('a', { class: 'menu-l', href },
+        icone(ic), el('div', null, el('b', null, titre), el('span', null, sous)), icone('chev', 'ch')), teinte)),
+        enCarre(ligneInstallation(), '#28B54C'))));
 }
 
 const AIDE = [

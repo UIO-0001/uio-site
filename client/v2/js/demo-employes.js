@@ -220,6 +220,7 @@ function journee(iso, besoin = 0, a = null, b = null, client = '') {
     else if (couvre(e.dispos, iso)) libres.push({ id: e.id, nom: e.nom, poste: e.poste, precise: !!e.dispos });
     else indispos.push({ id: e.id, nom: e.nom, raison: 'dispos' });
   }
+  for (const x of [...places, ...libres, ...indispos]) x.couleur = (parId(x.id) || {}).couleur || 'bleu';
   const r = { date: iso, titre: titreJour(iso), ferie: ferie(iso), equipe: actifs().length, places, libres, indisponibles: indispos, a_combler: du.filter(q => !q.employe).length, quarts: du.length };
   if (besoin) Object.assign(r, { besoin, nb_places: places.length, nb_libres: libres.length, couverts: places.length + libres.length, possible: places.length + libres.length >= besoin, manque: Math.max(0, besoin - places.length - libres.length) });
   return r;

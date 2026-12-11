@@ -8,7 +8,7 @@
 // Serveur : employes.py (GET /portal/espace/demenagements, POST /portal/espace/demenagement/equipe).
 // Les heures de chaque quart se déduisent des heures communes ; l'horaire (grille) reste pour tout ajuster à la main.
 import {
-  el, vider, squelette, erreurEcran, ouvrirFeuille, annoncer, boutonOccupe, hex, icone, pluriel, nombre, prenom,
+  el, vider, squelette, erreurEcran, ouvrirFeuille, annoncer, boutonOccupe, hex, icone, pluriel, nombre, prenom, avatar,
   maintenant, MOIS,
 } from './ui.js';
 import { lire, envoyer } from './api.js';
@@ -281,7 +281,7 @@ export function feuilleEquipe({ dem, libelle = 'Déménagements', apres }) {
           if (!l.ajuste) { de.value = debut.value; a.value = fin.value; }
           return el('div', { class: 'dm-ligne' + (bloque ? ' bloque' : '') },
             el('div', { class: 'dm-l1' },
-              el('label', { class: 'dm-choix', for: id }, coche,
+              el('label', { class: 'dm-choix', for: id }, coche, avatar(x, 'p'),
                 el('span', { class: 'tx' }, el('b', null, x.nom), el('small', { class: 'dm-etat ' + x.categorie }, etatTexte(x)))),
               ajuster),
             detail);

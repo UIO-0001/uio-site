@@ -8,7 +8,7 @@
 import {
   annoncerCopie,
   el, vider, carte, enteteEcran, squelette, erreurEcran, ouvrirFeuille, confirmer, annoncer, boutonOccupe, hex,
-  copier, ouvrirLien, argent, nombre, pluriel, maintenant, icone, prenom,
+  copier, ouvrirLien, argent, nombre, pluriel, maintenant, icone, prenom, avatar, enCarre,
 } from './ui.js';
 import { lire, envoyer } from './api.js';
 import { plusJours, lundiDe, isoJour } from './demo-employes.js';
@@ -713,12 +713,13 @@ function dessinerEquipe(zone, s, charger) {
   const inviter = () => el('button', { type: 'button', class: 'bt p', on: { click: () => feuilleInviter(charger) } }, 'Inviter un employé');
   const ouvrir = e => feuilleEmploye({ employe: e, apres: charger });
   const raccourcis = () => el('nav', { class: 'carte em-raccourcis tel-seul', 'aria-label': 'Congés et paie' },
-    el('a', { class: 'menu-l', href: '#employes/conges' }, icone('agenda'),
+    enCarre(el('a', { class: 'menu-l', href: '#employes/conges' }, icone('drapeau'),
       el('div', null, el('b', null, 'Congés'),
         el('span', { class: congesATraiter ? 'em-r-att' : null }, congesATraiter ? pluriel(congesATraiter, 'demande à décider', 'demandes à décider') : 'Demandes et congés acceptés')),
-      icone('chev', 'ch')),
-    el('a', { class: 'menu-l', href: '#employes/paie' }, icone('argent'),
-      el('div', null, el('b', null, 'Paie'), el('span', null, 'Heures et paie de la période')), icone('chev', 'ch')));
+      congesATraiter ? el('small', { class: 'num vues-n', 'aria-hidden': 'true' }, nombre(congesATraiter)) : null,
+      icone('chev', 'ch')), '#F57C1F'),
+    enCarre(el('a', { class: 'menu-l', href: '#employes/paie' }, icone('argent'),
+      el('div', null, el('b', null, 'Paie'), el('span', null, 'Heures et paie de la période')), icone('chev', 'ch')), '#28B54C'));
   if (!s.employes.length) {
     vider(zone, raccourcis(), carte('Équipe', { id: 'eq-l' }, el('div', { class: 'em-vide-eq' },
       el('b', null, 'Aucun employé'),
@@ -729,12 +730,13 @@ function dessinerEquipe(zone, s, charger) {
   const tableau = el('table', { class: 'tab' },
     el('thead', null, el('tr', null, ['Employé', 'Poste', 'Taux horaire', 'Disponibilités', 'Compte'].map(x => el('th', { scope: 'col' }, x)))),
     el('tbody', null, s.employes.map(e => el('tr', { class: 'cliquable', on: { click: () => ouvrir(e) } },
-      el('td', null, el('button', { type: 'button', class: 'nm em-nm-b', on: { click: ev => { ev.stopPropagation(); ouvrir(e); } } }, e.nom)),
+      el('td', null, el('span', { class: 'em-nm-av' }, avatar(e, 'p'), el('button', { type: 'button', class: 'nm em-nm-b', on: { click: ev => { ev.stopPropagation(); ouvrir(e); } } }, e.nom))),
       el('td', null, e.poste || '—'),
       el('td', { class: 'num nw' }, taux(e) || '—'),
       el('td', { class: 'sb' }, resumeDispos(e.dispos)),
       el('td', null, pastilleCompte(e))))));
   const liste = el('div', null, s.employes.map(e => el('button', { type: 'button', class: 'em-el eq', on: { click: () => ouvrir(e) } },
+    avatar(e),
     el('div', { class: 'tx' }, el('b', null, e.nom),
       el('span', null, [e.poste || 'Employé', taux(e)].filter(Boolean).join(' · ')),
       el('span', { class: 'sb' }, resumeDispos(e.dispos))),
@@ -1006,7 +1008,7 @@ function dessinerConges(zone, s, liste, charger, quarts = []) {
           el('button', { type: 'button', class: 'bt', on: { click: e => decider(c, 'refuse', e.currentTarget) } }, 'Refuser'),
           el('button', { type: 'button', class: 'bt p', on: { click: e => decider(c, 'accepte', e.currentTarget) } }, 'Accepter'))))
         : el('p', { class: 'vide' }, 'Aucune demande à traiter.')),
-    carte('Congés acceptés', { compte: acceptes.length, id: 'co-a', droite: el('button', { type: 'button', class: 'bt p', on: { click: () => feuilleAjoutConge({ s, apres: charger }) } }, 'Ajouter un congé') },
+    carte('Congés acceptés', { compte: acceptes.length, id: 'co-a', droite: el('button', { type: 'button', class: 'bt', on: { click: () => feuilleAjoutConge({ s, apres: charger }) } }, icone('ajout'), 'Ajouter un congé') },
       acceptes.length ? acceptes.map(c => el('div', { class: 'em-co' }, tx(c),
         el('div', { class: 'bts' }, pastille('Accepté', 'ok'),
           el('button', { type: 'button', class: 'bt', on: { click: () => annuler(c) } }, 'Annuler le congé'))))

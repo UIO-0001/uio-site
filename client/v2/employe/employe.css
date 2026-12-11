@@ -176,19 +176,31 @@ body.emp-seul .emp-ecran { padding-bottom: 32px; }
 }
 
 /* ─── Quarts : cartes sur téléphone, adresses, camion, hors ligne, notifications ─── */
-.emp-cartes { display: flex; flex-direction: column; gap: 10px; padding: 10px 12px 12px; }
-.emp-qc { border: 1px solid var(--trait); border-radius: 12px; background: var(--surf); display: flex; flex-direction: column; min-width: 0; }
-.emp-qc .emp-l-main { border-radius: 12px 12px 0 0; }
+.emp-cartes { display: flex; flex-direction: column; }
+/* Un quart = une rangée de la carte de la semaine (pas de carte dans la carte), séparée par un filet */
+.emp-qc { display: flex; flex-direction: column; min-width: 0; border-top: 1px solid var(--trait); }
+.emp-qc:first-child { border-top: 0; }
 .emp-qc.emp-vise, tr.emp-vise { outline: 2px solid var(--action); outline-offset: -2px; }
-.emp-qc-d { display: flex; flex-direction: column; gap: 6px; padding: 2px 14px 10px 62px; }
-.emp-qc-l { display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 8px; font-size: 14px; align-items: baseline; }
-.emp-qc-l > span { color: var(--t3); font-size: 13px; }
+.emp-qc-d { display: flex; flex-direction: column; gap: 4px; padding: 0 16px 10px 62px; }
+.emp-qc-l { display: grid; grid-template-columns: 86px minmax(0, 1fr); gap: 8px; font-size: 14px; align-items: baseline; }
+.emp-qc-l > span { display: inline-flex; align-items: center; gap: 6px; color: var(--t3); font-size: 13px; }
+.emp-qc-l > span svg.i { width: 15px; height: 15px; color: var(--t4); }
+.emp-qc-l > span.ic-depart svg.i { color: var(--action); }
+.emp-qc-l > span.ic-arrivee svg.i { color: var(--ok); }
 .emp-qc-l > div { min-width: 0; overflow-wrap: anywhere; }
-.emp-qc-pied { padding: 0 12px 12px 62px; display: flex; }
+.emp-qc-l .emp-itin { padding: 3px 0; }
+.emp-qc-pied { padding: 2px 16px 14px 62px; display: flex; }
 .emp-qc-pied .bt { min-height: 44px; }
 .emp-itin { color: var(--lien); font-weight: 500; text-decoration: none; display: inline-block; padding: 6px 0; }
 .emp-itin:hover { text-decoration: underline; }
 .emp-tab td { vertical-align: top; }
+/* Ordinateur : le tableau des quarts respire (les adresses ne se cassent plus à chaque mot) */
+.emp-tab th, .emp-tab td { padding-left: 12px; padding-right: 12px; }
+.emp-tab th:first-child, .emp-tab td:first-child { padding-left: 18px; }
+.emp-tab td:nth-child(3) { min-width: 140px; }
+.emp-tab td:nth-child(4), .emp-tab td:nth-child(5) { min-width: 120px; }
+.emp-tab td:nth-child(7) { min-width: 100px; }
+@media (min-width: 1240px) { .emp-ecran, .emp-barre-in { max-width: 1180px; } }
 .emp-avis-b { flex: 1; min-width: 150px; min-height: 44px; text-align: left; font: inherit; font-weight: 600; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
 .emp-avis-b:hover { text-decoration: underline; }
 .emp-hors { width: 100%; font-size: 13px; color: var(--t2); }

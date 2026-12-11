@@ -245,7 +245,8 @@ function blocComptes(zone, a) {
   if (ar.nombre) {
     detail.append(pluriel(ar.nombre, 'demande de paiement', 'demandes de paiement'));
     if (rt.nombre) detail.append(', dont ', el('b', null, `${nombre(rt.nombre)} en retard (${argent(rt.total_cents)})`));
-    if (aConfirmer.nombre) detail.append(', dont ', el('b', null, `${nombre(aConfirmer.nombre)} à confirmer (${argent(aConfirmer.total_cents)})`));
+    // « À confirmer » n'est pas un retard : en ambre, pas en rouge
+    if (aConfirmer.nombre) detail.append(', dont ', el('b', { class: 'att' }, `${nombre(aConfirmer.nombre)} à confirmer (${argent(aConfirmer.total_cents)})`));
   } else {
     detail.append('Aucun paiement en attente.');
   }

@@ -379,7 +379,7 @@ function sectionSemaine(s) {
     const c = congeDu(q.date);
     if (c) return pastilleConge(c);
     return q.confirme_le ? pastille('Confirmé', 'ok')
-      : el('button', { type: 'button', class: 'bt', on: { click: e => { e.stopPropagation(); confirmerQuart(q, e.currentTarget); } } }, 'Confirmer');
+      : el('button', { type: 'button', class: 'bt p', on: { click: e => { e.stopPropagation(); confirmerQuart(q, e.currentTarget); } } }, icone('check'), 'Confirmer');
   };
   const tableau = el('table', { class: 'tab emp-tab' },
     el('thead', null, el('tr', null, ['Jour', 'Heures', 'Travail', 'Départ', 'Arrivée', 'Camion', 'Équipe', 'Statut'].map(x => el('th', { scope: 'col' }, x)))),
@@ -395,7 +395,9 @@ function sectionSemaine(s) {
       el('td', null, equipeDe(q) || '—'),
       el('td', { class: 'nw' }, statut(q))))));
   // Téléphone : une carte par quart, pleine largeur
-  const ligne = (nom, contenu) => (contenu ? el('div', { class: 'emp-qc-l' }, el('span', null, nom), el('div', null, contenu)) : null);
+  // Une icône par ligne (départ, arrivée, camion…) pour retrouver l'info d'un coup d'œil
+  const ligne = (nom, contenu, ic, ton = '') => (contenu ? el('div', { class: 'emp-qc-l' },
+    el('span', { class: ton ? 'ic-' + ton : null }, icone(ic), nom), el('div', null, contenu)) : null);
   const liste = el('div', { class: 'emp-cartes' }, s.quarts.map(q => el('div', { class: 'emp-qc', dataset: { q: q.id } },
     el('button', { type: 'button', class: 'emp-l-main', on: { click: () => detail(q) } },
       el('span', { class: 'emp-date' + (q.date === auj() ? ' auj' : '') },
@@ -405,11 +407,11 @@ function sectionSemaine(s) {
         el('span', null, q.travail || heures(q.minutes)),
         el('span', { class: 'sb num' }, dureeTexte(q)))),
     el('div', { class: 'emp-qc-d' },
-      ligne('Départ', q.adresse ? lienAdresse(q.adresse) : null),
-      ligne('Arrivée', q.arrivee ? lienAdresse(q.arrivee) : null),
-      ligne('Camion', q.camion),
-      ligne('Pause', pauseTexte(q)),
-      ligne('Équipe', equipeDe(q))),
+      ligne('Départ', q.adresse ? lienAdresse(q.adresse) : null, 'itineraire', 'depart'),
+      ligne('Arrivée', q.arrivee ? lienAdresse(q.arrivee) : null, 'drapeau', 'arrivee'),
+      ligne('Camion', q.camion, 'camion'),
+      ligne('Pause', pauseTexte(q), 'pause'),
+      ligne('Équipe', equipeDe(q), 'equipe')),
     el('div', { class: 'emp-qc-pied' }, statut(q)))));
   return el('div', { class: 'cl-zone' }, el('section', { class: 'carte' },
     el('div', { class: 'th' }, el('h2', null, titreSemaine(s.L)), el('span', { class: 'droite num' }, heures(total))),
