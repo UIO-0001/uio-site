@@ -353,15 +353,38 @@ function semaineDemenagements(L) {
 }
 const prenomDe = nom => String(nom || '').split(' ')[0];
 
-// Les temps de trajet de la démonstration : un exemple stable pour chaque paire d'adresses (comme le cache du
-// serveur, trajets.py ; aucun appel à Google)
+// Les temps de trajet de la démonstration. Les trajets des fiches de la démo reçoivent les vrais chiffres de Google
+// (GET /carte/demo/trajets, au démarrage de la démo : retenirTrajetsGoogle), car la carte Google de la fiche montre
+// aussi les siens ; toute autre paire d'adresses, ou un serveur muet : un exemple stable (comme le cache du serveur).
+const normaleTrajet = t => sansAccents(t).replace(/[^a-z0-9]+/g, ' ').trim();     // comme trajets.cle_paire
+// Où Google doit chercher une adresse de la démo : les quartiers de Montréal et les villes autour, au Québec
+// (sans cela, « Rosemont » peut tomber en Ontario) ; les adresses sans ville sont à Sainte-Julie. Les paires
+// obtenues doivent être celles de PAIRES_DEMO du serveur (trajets.py).
+const QUARTIERS_MTL = new Set(['rosemont', 'plateau mont royal', 'villeray', 'verdun', 'lasalle', 'vieux montreal', 'griffintown',
+  'mile end', 'outremont', 'saint laurent', 'ahuntsic', 'hochelaga', 'anjou', 'cote des neiges']);
+const LIEUX_CARTE = { ndg: 'Notre-Dame-de-Grâce, Montréal, QC', 'entrepot puis blainville': 'Blainville, QC', vaudreuil: 'Vaudreuil-Dorion, QC' };
+export function lieuCarte(t) {
+  const n = normaleTrajet(t);
+  if (LIEUX_CARTE[n]) return LIEUX_CARTE[n];
+  if (QUARTIERS_MTL.has(n)) return `${t}, Montréal, QC`;
+  if (/^\d/.test(n)) return `${t}, Sainte-Julie, QC`;
+  return /\b(qc|quebec)\b/.test(n) ? t : `${t}, QC`;
+}
+const trajetsGoogle = new Map();
+const clePaire = (a, b) => normaleTrajet(a) + '|' + normaleTrajet(b);
+export function retenirTrajetsGoogle(liste) {
+  for (const x of liste || []) {
+    if (x && x.depart && x.arrivee && x.minutes > 0 && x.km > 0) trajetsGoogle.set(clePaire(x.depart, x.arrivee), { minutes: x.minutes, km: x.km });
+  }
+}
 export function trajetExemple(a, b) {
-  const normale = t => sansAccents(t).replace(/[^a-z0-9]+/g, ' ').trim();          // comme trajets.cle_paire
+  const normale = normaleTrajet;
   if (!a || !b || normale(a) === normale(b)) return null;
   let h = 7;
   for (const ch of normale(a) + '|' + normale(b)) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
-  const minutes = 11 + (h % 32);
-  const km = Math.round((minutes * 0.68 + ((h >>> 6) % 5)) * 10) / 10;
+  const google = trajetsGoogle.get(clePaire(lieuCarte(a), lieuCarte(b)));
+  const minutes = google ? google.minutes : 11 + (h % 32);
+  const km = google ? google.km : Math.round((minutes * 0.68 + ((h >>> 6) % 5)) * 10) / 10;
   const d = minutes < 60 ? `${minutes} min` : `${Math.floor(minutes / 60)} h ${String(minutes % 60).padStart(2, '0')}`;
   return { minutes, km, texte: `${d} · ${km >= 10 ? Math.round(km) : String(km).replace('.', ',')} km` };
 }

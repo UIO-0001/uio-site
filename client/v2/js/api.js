@@ -1,6 +1,6 @@
 // Le seul chemin vers le serveur : jeton « Bearer », délai de 60 s, « Le serveur se réveille… »
 // après 4 s (le serveur gratuit dort après 15 min sans visite), erreurs lisibles, 401 → connexion.
-// En démonstration, aucune requête : demo.js répond avec les mêmes formes JSON.
+// En démonstration, demo.js répond avec les mêmes formes JSON (sa seule requête : l'adresse de la carte Google).
 import { etat, ErreurApi } from './etat.js';
 
 export const BACKEND = 'https://uio-backend.onrender.com';
@@ -41,7 +41,7 @@ const MESSAGES = {
 export async function api(chemin, { methode = 'GET', corps = null, sansJeton = false, delai = DELAI_MS } = {}) {
   if (etat.demo) {
     await new Promise(r => setTimeout(r, 40));
-    const rep = etat.demo.repondre(methode, chemin, corps);
+    const rep = await etat.demo.repondre(methode, chemin, corps);     // une réponse, ou une promesse (la carte)
     if (rep && rep.__erreur) throw new ErreurApi(rep.error, rep.statut || 400, rep.code || '');
     return rep === undefined ? {} : JSON.parse(JSON.stringify(rep));
   }
