@@ -6,7 +6,6 @@
 @media (min-width: 1024px) {
   .emp-ecran { max-width: 1040px; margin: 0 auto; padding: 0 32px 56px; }
 }
-.emp .bandeau-demo { position: sticky; top: 0; z-index: 35; }
 
 /* ─── Barre du haut (ordinateur) ──────────────────────────────────────── */
 .emp-barre { display: none; }
@@ -18,7 +17,6 @@
 @media (min-width: 1024px) {
   .emp-barre { display: block; position: sticky; top: 0; z-index: 30; background: var(--surf); border-bottom: 1px solid var(--trait); }
   .emp-barre[hidden] { display: none; }
-  .emp .bandeau-demo + .emp-barre { top: 32px; }
   .emp-barre-in { max-width: 1040px; height: 60px; margin: 0 auto; padding: 0 32px; display: flex; align-items: stretch; gap: 36px; }
   .emp-id { display: flex; align-items: center; gap: 10px; min-width: 0; }
   .emp-id b { display: block; font-size: 15px; font-weight: 700; line-height: 1.2; white-space: nowrap; }

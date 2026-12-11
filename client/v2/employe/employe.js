@@ -1187,7 +1187,6 @@ async function demarrer() {
     etat.horloge = () => new Date(base + (Date.now() - t0));
     demo.initialiser(etat.horloge);
     etat.demo = demo;
-    document.getElementById('bandeau-demo').hidden = false;
     if (lien) return invitation(lien[1]);
     jeton = 'demo';
     return router();

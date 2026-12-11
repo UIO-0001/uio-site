@@ -421,7 +421,7 @@ function carteApparence() {
     id: 'pr-vibrations', titre: 'Vibrations', coche: vibrationsActives(),
     changer: async oui => { reglerVibrations(oui); return true; },
   }), interrupteur({
-    id: 'pr-aurore', titre: 'Aurore en fond', sous: 'Les couleurs du logo, très douces, derrière le contenu.', coche: auroreActive(),
+    id: 'pr-aurore', titre: 'Aurore en fond', sous: 'Des vagues de lumière aux couleurs du logo, derrière le contenu.', coche: auroreActive(),
     changer: async oui => { reglerAurore(oui); return true; },
   }));
   // Ordre de la barre de gauche : seulement s'il a été changé en glissant les onglets (menu.js)

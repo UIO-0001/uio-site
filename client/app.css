@@ -1081,61 +1081,25 @@ dialog.feuille[open] { animation: monte .22s cubic-bezier(.16, 1, .3, 1); }
 .sc-note { margin: 8px 0 0; font-size: 12px; color: var(--t2); }
 
 /* ═══ Connexion : une aurore boréale aux couleurs du logo, vue à travers une vitre dépolie (Yacine, 11 déc.) ═══
-   Des voiles orange, pêche et bleus ondulent lentement derrière la page ; le flou et le grain du verre les
-   adoucissent. La carte de connexion est une vitre claire qui flotte devant, et « Se connecter » prend le bleu
-   vif du logo. Rien ne bouge avec « Réduire les animations » ; carte pleine avec « Réduire la transparence ». */
+   Des rideaux de lumière orange, pêche et bleus ondulent en vagues sur tout l'écran (js/aurore.js, dessinés dans
+   un canevas) ; le grain et le reflet du verre les adoucissent. La carte de connexion est une vitre claire qui
+   flotte devant, et « Se connecter » prend le bleu vif du logo. Avec « Réduire les animations », l'aurore est
+   immobile ; carte pleine avec « Réduire la transparence ». */
 #connexion { position: relative; isolation: isolate; }
 .aurore-cx {
-  --cx-o: 255, 138, 61; --cx-p: 255, 183, 125; --cx-b: 58, 134, 255; --cx-c: 127, 178, 255; --cx-f: .5;
+  --cx-b: 58, 134, 255; --aurore-force: 1;
   position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none;
-  background: radial-gradient(130% 85% at 50% 0%, #FFFFFF 0%, #F4F5F8 62%, #EEF1F7 100%);
-}
-/* Les voiles : un arc de lumière (anneau d'ellipse masqué), coloré d'un bout à l'autre, très flou */
-.aurore-cx i {
-  position: absolute; left: 50%; top: var(--y); width: var(--l); height: var(--h); margin-left: calc(var(--l) / -2);
-  background: linear-gradient(90deg, rgba(var(--c1), 0) 6%, rgba(var(--c1), var(--cx-f)) 28%, rgba(var(--c2), var(--cx-f)) 52%, rgba(var(--c3), var(--cx-f)) 76%, rgba(var(--c3), 0) 94%);
-  -webkit-mask: radial-gradient(farthest-side at 50% 100%, transparent 64%, #000 74%, #000 83%, transparent 96%);
-  mask: radial-gradient(farthest-side at 50% 100%, transparent 64%, #000 74%, #000 83%, transparent 96%);
-  filter: blur(var(--flou, 26px)); transform-origin: 50% 100%; will-change: transform;
-  animation: cx-voile var(--d) ease-in-out infinite alternate; animation-delay: var(--r, 0s);
-}
-.aurore-cx i:nth-child(1) { --y: -6vh; --l: max(190vw, 150vh); --h: 52vh; --c1: var(--cx-b); --c2: var(--cx-c); --c3: var(--cx-p); --d: 23s; --r: -4s; }
-.aurore-cx i:nth-child(2) { --y: 6vh; --l: max(170vw, 135vh); --h: 48vh; --c1: var(--cx-o); --c2: var(--cx-p); --c3: var(--cx-b); --d: 29s; --r: -13s; --flou: 32px; }
-.aurore-cx i:nth-child(3) { --y: 18vh; --l: max(210vw, 165vh); --h: 56vh; --c1: var(--cx-c); --c2: var(--cx-b); --c3: var(--cx-o); --d: 19s; --r: -9s; --flou: 22px; }
-.aurore-cx i:nth-child(4) { --y: 44vh; --l: max(230vw, 180vh); --h: 60vh; --c1: var(--cx-p); --c2: var(--cx-o); --c3: var(--cx-c); --d: 34s; --r: -21s; --flou: 40px; opacity: .7; }
-@keyframes cx-voile {
-  0% { transform: translate3d(-6%, 0, 0) rotate(-4deg) scaleY(.9); }
-  50% { transform: translate3d(2%, -3%, 0) rotate(2deg) scaleY(1.12); }
-  100% { transform: translate3d(7%, 2%, 0) rotate(-1deg) scaleY(.96); }
-}
-/* Le rideau : les rayons d'une aurore, plus vifs en bas, qui montent et s'effacent ; il ondule lentement */
-.aurore-cx u {
-  position: absolute; left: -30%; width: 160%; top: 2vh; height: 50vh; text-decoration: none;
-  /* deux trames de périodes différentes : des rayons irréguliers, jamais un motif régulier */
   background:
-    repeating-linear-gradient(90deg, rgba(var(--cx-c), 0) 0, rgba(var(--cx-c), .75) 9px, rgba(var(--cx-b), .3) 17px, rgba(var(--cx-c), 0) 31px, rgba(var(--cx-c), 0) 53px),
-    repeating-linear-gradient(90deg, rgba(var(--cx-p), 0) 0, rgba(var(--cx-p), .55) 14px, rgba(var(--cx-o), .2) 26px, rgba(var(--cx-p), 0) 41px, rgba(var(--cx-p), 0) 89px),
-    repeating-linear-gradient(90deg, rgba(var(--cx-b), 0) 0, rgba(var(--cx-b), .4) 22px, rgba(var(--cx-b), 0) 47px, rgba(var(--cx-b), 0) 137px);
-  -webkit-mask: linear-gradient(180deg, transparent 0%, rgba(0, 0, 0, .35) 40%, #000 78%, transparent 96%), linear-gradient(90deg, transparent 8%, #000 34%, #000 66%, transparent 92%);
-  -webkit-mask-composite: source-in; mask: linear-gradient(180deg, transparent 0%, rgba(0, 0, 0, .35) 40%, #000 78%, transparent 96%), linear-gradient(90deg, transparent 8%, #000 34%, #000 66%, transparent 92%);
-  mask-composite: intersect;
-  filter: blur(11px); opacity: calc(var(--cx-f) * .85); transform-origin: 50% 100%; will-change: transform;
-  animation: cx-rideau 17s ease-in-out infinite alternate;
+    radial-gradient(70vmax 70vmax at -8% -10%, rgba(255, 138, 61, .14), rgba(255, 138, 61, 0) 70%),
+    radial-gradient(80vmax 80vmax at 108% 110%, rgba(58, 134, 255, .14), rgba(58, 134, 255, 0) 70%),
+    radial-gradient(130% 85% at 50% 0%, #FFFFFF 0%, #F4F5F8 62%, #EEF1F7 100%);
 }
-@keyframes cx-rideau {
-  0% { transform: translate3d(-4%, 0, 0) rotate(-7deg) skewX(-16deg) scaleY(.92); }
-  50% { transform: translate3d(3%, -2%, 0) rotate(-3deg) skewX(10deg) scaleY(1.1); }
-  100% { transform: translate3d(6%, 1%, 0) rotate(-6deg) skewX(-6deg) scaleY(.98); }
+/* Le canevas de l'aurore : il apparaît en douceur à la première image */
+.aurore-cx canvas {
+  position: absolute; inset: 0; width: 100%; height: 100%; display: block;
+  opacity: 0; transition: opacity 1.4s cubic-bezier(.2, .8, .2, 1);
 }
-/* Les lueurs du logo : l'orange en haut à gauche, le bleu en bas à droite */
-.aurore-cx b {
-  position: absolute; width: var(--t); aspect-ratio: 1; border-radius: 50%;
-  background: radial-gradient(closest-side, rgba(var(--c), .3), rgba(var(--c), 0));
-  will-change: transform; animation: cx-lueur var(--d) ease-in-out infinite alternate;
-}
-.aurore-cx b:nth-of-type(1) { --t: max(70vmax, 520px); --c: var(--cx-o); --d: 21s; left: -26vmax; top: -24vmax; }
-.aurore-cx b:nth-of-type(2) { --t: max(80vmax, 600px); --c: var(--cx-b); --d: 26s; right: -30vmax; bottom: -30vmax; animation-delay: -8s; }
-@keyframes cx-lueur { to { transform: translate3d(6%, 5%, 0) scale(1.12); } }
+.aurore-cx canvas.pret { opacity: 1; }
 /* La vitre : un reflet en biais et le grain du verre dépoli */
 .aurore-cx::after {
   content: ""; position: absolute; inset: 0;
@@ -1145,12 +1109,10 @@ dialog.feuille[open] { animation: monte .22s cubic-bezier(.16, 1, .3, 1); }
   background-size: 100% 100%, 180px 180px; opacity: .55; mix-blend-mode: soft-light;
 }
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme="clair"]) .aurore-cx { --cx-f: .62; background: radial-gradient(130% 90% at 50% 0%, #17223B 0%, #0E1420 58%, #0A0E17 100%); }
-  :root:not([data-theme="clair"]) .aurore-cx i, :root:not([data-theme="clair"]) .aurore-cx b, :root:not([data-theme="clair"]) .aurore-cx u { mix-blend-mode: screen; }
+  :root:not([data-theme="clair"]) .aurore-cx { background: radial-gradient(130% 90% at 50% 0%, #17223B 0%, #0E1420 58%, #0A0E17 100%); }
   :root:not([data-theme="clair"]) .aurore-cx::after { opacity: .4; }
 }
-:root[data-theme="sombre"] .aurore-cx { --cx-f: .62; background: radial-gradient(130% 90% at 50% 0%, #17223B 0%, #0E1420 58%, #0A0E17 100%); }
-:root[data-theme="sombre"] .aurore-cx i, :root[data-theme="sombre"] .aurore-cx b, :root[data-theme="sombre"] .aurore-cx u { mix-blend-mode: screen; }
+:root[data-theme="sombre"] .aurore-cx { background: radial-gradient(130% 90% at 50% 0%, #17223B 0%, #0E1420 58%, #0A0E17 100%); }
 :root[data-theme="sombre"] .aurore-cx::after { opacity: .4; }
 
 /* La carte : une vitre claire qui flotte devant l'aurore, un liseré de lumière sur le bord */
@@ -1205,7 +1167,8 @@ dialog.feuille[open] { animation: monte .22s cubic-bezier(.16, 1, .3, 1); }
 /* Le bloc « Je n'ai pas de compte » : la même vitre */
 .connexion__sans { background: color-mix(in srgb, var(--surf) 72%, transparent); border-color: rgba(255, 255, 255, .6); -webkit-backdrop-filter: blur(20px) saturate(170%); backdrop-filter: blur(20px) saturate(170%); }
 @media (prefers-reduced-motion: reduce) {
-  .aurore-cx i, .aurore-cx b, .aurore-cx u, .connexion form .bt.p::after { animation: none; }
+  .connexion form .bt.p::after { animation: none; }
+  .aurore-cx canvas { transition: none; }
 }
 @media (prefers-reduced-transparency: reduce) {
   .connexion .carte, .connexion__sans { background: var(--surf); -webkit-backdrop-filter: none; backdrop-filter: none; }
