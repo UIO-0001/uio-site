@@ -96,6 +96,20 @@ export function initialiser(h) {
   };
 }
 
+// L'accueil de l'espace client : l'équipe d'aujourd'hui d'après les quarts PUBLIÉS (jamais un brouillon,
+// ni le brouillon de remplacement d'un quart publié, qui garde l'original jusqu'à sa publication)
+export function equipeDuJour() {
+  const auj = isoJour(horloge());
+  const du = D.Q.filter(q => q.etat === 'publie' && q.date === auj).sort((a, b) => a.debut.localeCompare(b.debut) || a.fin.localeCompare(b.fin));
+  return {
+    quarts: du.filter(q => q.employe).map(q => ({
+      debut: q.debut, fin: q.fin, employe: (D.emp.find(e => e.id === q.employe) || {}).nom || '', travail: q.travail, adresse: q.adresse,
+      arrivee: q.arrivee || '', camion: q.camion || '', client: q.client || '',
+    })),
+    a_combler: du.filter(q => !q.employe).length,
+  };
+}
+
 const actifs = () => D.emp.filter(e => e.actif);
 const parId = i => actifs().find(e => e.id === i);
 const enConge = (eid, iso) => D.C.some(c => c.employe === eid && c.etat === 'accepte' && c.du <= iso && iso <= c.au);
