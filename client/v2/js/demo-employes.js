@@ -353,6 +353,28 @@ function semaineDemenagements(L) {
 }
 const prenomDe = nom => String(nom || '').split(' ')[0];
 
+// Les temps de trajet de la démonstration : un exemple stable pour chaque paire d'adresses (comme le cache du
+// serveur, trajets.py ; aucun appel à Google)
+export function trajetExemple(a, b) {
+  const normale = t => sansAccents(t).replace(/[^a-z0-9]+/g, ' ').trim();          // comme trajets.cle_paire
+  if (!a || !b || normale(a) === normale(b)) return null;
+  let h = 7;
+  for (const ch of normale(a) + '|' + normale(b)) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+  const minutes = 11 + (h % 32);
+  const km = Math.round((minutes * 0.68 + ((h >>> 6) % 5)) * 10) / 10;
+  const d = minutes < 60 ? `${minutes} min` : `${Math.floor(minutes / 60)} h ${String(minutes % 60).padStart(2, '0')}`;
+  return { minutes, km, texte: `${d} · ${km >= 10 ? Math.round(km) : String(km).replace('.', ',')} km` };
+}
+export function trajetsSemaine(semaine) {
+  const L = lundiDe(semaine || isoJour(horloge()));
+  const trajets = {};
+  for (const d of semaineDemenagements(L).demenagements) {
+    const t = trajetExemple(d.depart, d.arrivee);
+    if (t) trajets[d.id] = t;
+  }
+  return { disponible: true, semaine: L, trajets };
+}
+
 function equipeDemenagement(c) {
   const pe = String(c.personne || '');
   const p = personnesDemo().find(x => x.id === pe);

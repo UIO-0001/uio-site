@@ -29,6 +29,7 @@
   --ombre-nav: 0 -1px 0 rgba(16, 24, 40, .04);
   --focus: #3B6296;
   --inter-allume: #34C759; --inter-eteint: rgba(120, 120, 128, .2);   /* interrupteur : les couleurs de l'iPhone */
+  --ton-bleu: #0A6CE8; --ton-vert: #1E9446; --ton-orange: #DE6A0C; --ton-rouge: #DE3329; --ton-gris: #7C7C84;   /* icônes teintées des détails */
   --police: "Hanken Grotesk", "Helvetica Neue", Arial, sans-serif;
   --bas: env(safe-area-inset-bottom, 0px);
   --haut: env(safe-area-inset-top, 0px);
@@ -55,6 +56,7 @@
     --ombre-nav: none;
     --focus: #9DBBE3;
     --inter-allume: #30D158; --inter-eteint: rgba(120, 120, 128, .36);
+    --ton-bleu: #409CFF; --ton-vert: #30D158; --ton-orange: #FF9F0A; --ton-rouge: #FF5A50; --ton-gris: #98989F;
   }
 }
 :root[data-theme="sombre"] {
@@ -77,6 +79,7 @@
   --ombre-nav: none;
   --focus: #9DBBE3;
   --inter-allume: #30D158; --inter-eteint: rgba(120, 120, 128, .36);
+  --ton-bleu: #409CFF; --ton-vert: #30D158; --ton-orange: #FF9F0A; --ton-rouge: #FF5A50; --ton-gris: #98989F;
 }
 
 /* ─── Base ─────────────────────────────────────────────────────────────── */
@@ -632,6 +635,51 @@ table.tab { width: 100%; border-collapse: collapse; }
   .dl dt { border-bottom: 0; padding-bottom: 0; font-size: 14px; }
   .dl dd { padding-left: 16px; padding-top: 2px; }
 }
+/* Détails de la demande : icônes teintées (service, date, départ, arrivée), la date en gras */
+.dl-ic dt { display: flex; align-items: flex-start; gap: 8px; }
+.dl-ic .dt-ic { flex: none; display: inline-grid; place-items: center; width: 18px; height: 20px; color: var(--ton-gris); }
+.dl-ic .dt-ic svg.i { width: 17px; height: 17px; stroke-width: 1.9; }
+.dl-ic .dt-ic.ton-bleu { color: var(--ton-bleu); }
+.dl-ic .dt-ic.ton-vert { color: var(--ton-vert); }
+.dl-ic .dt-ic.ton-orange { color: var(--ton-orange); }
+.dl-ic .dt-ic.ton-rouge { color: var(--ton-rouge); }
+.dl dd.fort { font-weight: 650; color: var(--encre); }
+@media (max-width: 379.98px) { .dl-ic dd { padding-left: 42px; } }
+
+/* Trajet : petite carte Google Maps, temps de route, itinéraire */
+.f-trajet { margin: 8px 16px 14px; }
+.f-carte { position: relative; height: 200px; border-radius: 12px; overflow: hidden; border: 1px solid var(--trait); background: var(--surf-2); }
+.f-carte iframe { display: block; width: 100%; height: 100%; border: 0; }
+.f-carte-svg { display: block; width: 100%; height: 100%; }
+.f-carte-svg .fond { fill: #EDF0F3; }
+.f-carte-svg .eau { fill: none; stroke: #C4DDF5; stroke-width: 22; }
+.f-carte-svg .rue { fill: none; stroke: #FFFFFF; stroke-width: 9; }
+.f-carte-svg .rue.p { stroke-width: 4.5; }
+.f-carte-svg .route-ombre { fill: none; stroke: #0850A8; stroke-width: 11; stroke-linecap: round; opacity: .22; }
+.f-carte-svg .route { fill: none; stroke: #0A7AFF; stroke-width: 6.5; stroke-linecap: round; stroke-linejoin: round; }
+.f-carte-svg .pt-depart { fill: #0A7AFF; stroke: #FFFFFF; stroke-width: 4; }
+.f-carte-svg .pt-arrivee { fill: #28B54C; stroke: #FFFFFF; stroke-width: 2.5; }
+.f-carte-svg .pt-trou { fill: #FFFFFF; }
+.f-carte-note { position: absolute; left: 10px; bottom: 10px; padding: 3px 9px; border-radius: 999px; font-size: 12px; font-weight: 600; color: var(--t2); background: color-mix(in srgb, var(--surf) 86%, transparent); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
+.f-trajet-l { display: flex; align-items: center; gap: 12px; margin-top: 12px; }
+.f-trajet-ic { flex: none; display: inline-grid; place-items: center; width: 36px; height: 36px; border-radius: 10px; color: #FFFFFF; background: linear-gradient(180deg, #2E8CFF, #0A6CE8); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .28); }
+.f-trajet-ic svg.i { width: 20px; height: 20px; }
+.f-trajet-t { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.f-trajet-t b { font-size: 16px; font-weight: 650; color: var(--encre); }
+.f-trajet-t small { font-size: 13.5px; color: var(--t2); }
+.f-trajet-l .bt { flex: none; }
+@media (min-width: 1024px) { .f-trajet { margin: 10px 18px 16px; } .f-carte { height: 240px; } }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="clair"]) .f-carte-svg .fond { fill: #1F252C; }
+  :root:not([data-theme="clair"]) .f-carte-svg .eau { stroke: #1D3A57; }
+  :root:not([data-theme="clair"]) .f-carte-svg .rue { stroke: #2E363F; }
+  :root:not([data-theme="clair"]) .f-carte-svg .pt-depart, :root:not([data-theme="clair"]) .f-carte-svg .pt-arrivee { stroke: #1F252C; }
+}
+:root[data-theme="sombre"] .f-carte-svg .fond { fill: #1F252C; }
+:root[data-theme="sombre"] .f-carte-svg .eau { stroke: #1D3A57; }
+:root[data-theme="sombre"] .f-carte-svg .rue { stroke: #2E363F; }
+:root[data-theme="sombre"] .f-carte-svg .pt-depart, :root[data-theme="sombre"] .f-carte-svg .pt-arrivee { stroke: #1F252C; }
+
 .message { margin: 14px 16px 16px; padding: 12px 14px; background: var(--surf-2); border: 1px solid var(--trait); border-radius: 8px; font-size: 15px; white-space: pre-line; }
 .message small { display: block; font-size: 13px; color: var(--t2); font-weight: 600; margin-bottom: 4px; }
 @media (min-width: 1024px) { .message { margin-left: 18px; margin-right: 18px; } }
@@ -1373,6 +1421,10 @@ span.av img { position: absolute; inset: 0; width: 100%; height: 100%; object-fi
 .dm-nom { font-size: 17px; font-weight: 650; color: var(--encre); text-decoration: none; overflow-wrap: anywhere; }
 .dm-nom:hover { text-decoration: underline; text-underline-offset: 2px; }
 .dm-service, .dm-trajet { font-size: 14px; color: var(--t2); overflow-wrap: anywhere; }
+.dm-corps .dm-trajet { display: flex; flex-wrap: wrap; align-items: center; column-gap: 8px; row-gap: 3px; }
+.dm-duree { display: inline-flex; align-items: center; gap: 4px; padding: 1px 8px 1px 6px; border-radius: 999px; font-size: 13px; font-weight: 600; color: var(--ton-bleu); background: color-mix(in srgb, var(--ton-bleu) 11%, transparent); white-space: nowrap; vertical-align: 1px; }
+.dm-duree svg.i { width: 14px; height: 14px; }
+.dm-info dd .dm-duree { margin-left: 6px; }
 .dm-equipe { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
 .dm-pastilles { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
 .dm-eq { display: inline-flex; align-items: center; gap: 4px; padding: 3px 10px; border-radius: 999px; font-size: 14px; font-weight: 600; background: var(--surf-2); border: 1px solid var(--trait2); color: var(--encre); }

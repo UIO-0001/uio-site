@@ -39,6 +39,23 @@ const hhmm = m => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 6
 const pauseAuto = (d, f) => { let b = minutes(f) - minutes(d); if (b <= 0) b += 1440; return b > 300 ? 30 : 0; };
 const fleche = (a, b) => [a, b].filter(Boolean).join(` →${NB}`);
 
+// Les temps de trajet (Google Maps, trajets.py) arrivent après les cartes : chacune reçoit sa durée quand elle est
+// prête ; gardés pour la feuille de l'équipe et le prochain affichage.
+const TRAJETS = new Map();
+const pastilleTrajet = t => el('span', { class: 'dm-duree num', title: 'Temps de route en voiture, selon Google Maps' }, icone('trajet'), t.texte);
+async function chargerTrajets(zone, L, vivant) {
+  try {
+    const r = await lire('/portal/espace/trajets?semaine=' + L);
+    if (!vivant() || !r || !r.disponible) return;
+    for (const [id, t] of Object.entries(r.trajets || {})) {
+      if (!t || !t.texte) continue;
+      TRAJETS.set(id, t);
+      const ligne = zone.querySelector(`.dm-carte[data-dem="${CSS.escape(id)}"] .dm-trajet`);
+      if (ligne && !ligne.querySelector('.dm-duree')) ligne.append(pastilleTrajet(t));
+    }
+  } catch (e) { /* le temps de trajet est un plus : sans lui, les cartes restent les mêmes */ }
+}
+
 // Le mot de l'unité : « déménageurs » chez un déménageur, « employés » ailleurs
 const unites = libelle => (libelle === 'Déménagements' ? ['déménageur', 'déménageurs'] : ['employé', 'employés']);
 
@@ -51,6 +68,7 @@ export async function onglet(zone, L, vivant) {
       libelleOnglet(s.libelle);
       if (typeof s.conges_a_decider === 'number') compterConges(s.conges_a_decider);
       dessiner(zone, s, charger);
+      if ((s.demenagements || []).some(d => d.depart && d.arrivee)) chargerTrajets(zone, L, vivant);
     } catch (e) { if (vivant()) erreurEcran(zone, e, charger); }
   };
   await charger();
@@ -94,14 +112,15 @@ function carteDemenagement(d, s, charger) {
   const vide = !d.equipe.length;
   const action = d.passe && !vide ? 'Heures réelles' : vide ? 'Assigner l’équipe' : 'Modifier l’équipe';
   const etat = etatDe(d);
-  return el('div', { class: 'dm-carte' + (d.passe ? ' passe' : '') },
+  const trajet = TRAJETS.get(d.id);
+  return el('div', { class: 'dm-carte' + (d.passe ? ' passe' : ''), dataset: { dem: d.id } },
     el('div', { class: 'dm-haut' },
       el('b', { class: 'dm-heure num' + (d.heure || d.debut ? '' : ' a-fixer') }, heureTxt),
       etat),
     el('div', { class: 'dm-corps' },
       el('a', { class: 'dm-nom', href: '#client/' + d.personne }, d.nom),
       d.service ? el('span', { class: 'dm-service' }, d.service) : null,
-      d.depart || d.arrivee ? el('span', { class: 'dm-trajet' }, fleche(d.depart, d.arrivee)) : null),
+      d.depart || d.arrivee ? el('span', { class: 'dm-trajet' }, el('span', null, fleche(d.depart, d.arrivee)), trajet ? pastilleTrajet(trajet) : null) : null),
     d.equipe.length || d.a_combler ? el('div', { class: 'dm-equipe' },
       d.equipe.length ? el('ul', { class: 'dm-pastilles', 'aria-label': 'Équipe' }, d.equipe.map(pastilleEmploye)) : null,
       d.a_combler ? el('span', { class: 'dm-combler' }, pluriel(d.a_combler, 'place à combler', 'places à combler')) : null)
@@ -346,7 +365,8 @@ export function feuilleEquipe({ dem, libelle = 'Déménagements', apres }) {
 
       const info = dem.service || dem.depart || dem.arrivee ? el('dl', { class: 'dm-info' },
         dem.service ? [el('dt', null, 'Service'), el('dd', null, dem.service)] : null,
-        dem.depart || dem.arrivee ? [el('dt', null, 'Trajet'), el('dd', null, fleche(dem.depart, dem.arrivee))] : null) : null;
+        dem.depart || dem.arrivee ? [el('dt', null, 'Trajet'), el('dd', null, fleche(dem.depart, dem.arrivee),
+          TRAJETS.get(dem.id) ? pastilleTrajet(TRAJETS.get(dem.id)) : null)] : null) : null;
       // Téléphone : les heures communes en une ligne (« 8 h – 16 h · pause 30 min · Camion 2 »), « Modifier » les ouvre.
       // Ouvertes d'office quand l'heure est à fixer ou pour les heures réelles.
       const champsHeures = el('div', { class: 'dm-heures' },

@@ -1220,6 +1220,17 @@ export function repondre(methode, adresse, corps) {
       const voulue = q.get('demande');
       return { conversations: voulue ? convs.filter(c => c.id === voulue) : convs.slice(0, 50) };
     }
+    case '/portal/espace/trajets': return employesDemo.trajetsSemaine(q.get('semaine'));
+    case '/portal/espace/trajet': {
+      const p = parId(q.get('id'));
+      if (!p) return erreur(404, 'Ce client est introuvable.', 'introuvable');
+      const dmd = [...p.ev].reverse().find(e => e.sorte === 'demande' && (e.details || []).some(([l]) => /D[ée]part|Arriv/.test(l)));
+      const v = l => ((dmd && dmd.details) || []).find(([x]) => x === l)?.[1] || '';
+      const depart = v('Départ') || p.adresse || '', arrivee = v('Arrivée');
+      if (!depart || !arrivee) return { disponible: true, trajet: null };
+      const lien = `https://www.google.com/maps/dir/?api=1&origin=${encodeURIComponent(depart)}&destination=${encodeURIComponent(arrivee)}&travelmode=driving`;
+      return { disponible: true, apercu: true, trajet: { depart, arrivee, lien, carte: '', ...(employesDemo.trajetExemple(depart, arrivee) || {}) } };
+    }
     case '/portal/espace/clients': return clients(q);
     case '/portal/espace/client': {
       const p = parId(q.get('id'));
