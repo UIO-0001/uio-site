@@ -51,7 +51,7 @@ export function initialiser(contexte) {
   LISTE = [];
   const amelie = C.personnes().find(p => p.nom === 'Amélie Côté');
   const simon = C.personnes().find(p => p.nom === 'Simon Lévesque');
-  if (amelie) fabriquer(amelie, { quand: C.t(-7, '10:40'), vue: C.t(-6, '08:15'), decide: C.t(-4, '08:50'), etat: 'acceptee', lignes: LIGNES_DEM, depot: 30000, nom: 'Amélie Côté' });
+  if (amelie) fabriquer(amelie, { quand: C.t(-5, '15:30'), vue: C.t(-5, '19:10'), decide: C.t(-4, '08:50'), etat: 'acceptee', lignes: LIGNES_DEM, depot: 30000, nom: 'Amélie Côté' });
   if (simon) fabriquer(simon, { quand: C.t(-12, '14:20'), vue: C.t(-11, '18:02'), etat: 'vue', lignes: LIGNES_PET });
 }
 

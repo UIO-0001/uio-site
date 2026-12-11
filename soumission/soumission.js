@@ -99,7 +99,8 @@
     if (isNaN(d.getTime())) return '';
     try {
       var o = { day: 'numeric', month: 'long', year: 'numeric', timeZone: jourSeul ? 'UTC' : 'America/Toronto' };
-      return new Intl.DateTimeFormat(locale(), o).format(d);
+      var texte = new Intl.DateTimeFormat(locale(), o).format(d);
+      return locale().indexOf('fr') === 0 ? texte.replace(/^1 /, '1er ') : texte;   // « 1er décembre »
     } catch (e) { return d.toISOString().slice(0, 10); }
   }
   function annoncer(texte) {
