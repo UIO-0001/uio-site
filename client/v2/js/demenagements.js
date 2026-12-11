@@ -66,8 +66,9 @@ function barre(s, charger) {
       el('button', { type: 'button', class: 'bt q ic', 'aria-label': 'Semaine suivante', on: { click: () => aller(plusJours(L, 7)) } }, icone('chev')),
       L !== auj ? el('button', { type: 'button', class: 'bt q', on: { click: () => aller(auj) } }, 'Cette semaine') : null),
     el('div', { class: 'em-act' },
-      el('button', { type: 'button', class: 'bt', on: { click: () => feuilleAjout({ libelle: s.libelle, apres: charger }) } },
-        s.libelle === 'Déménagements' ? 'Ajouter un déménagement' : 'Ajouter un travail')));
+      // Téléphone : un bouton rond « + » sur la ligne de la semaine (le texte reste lu par le lecteur d'écran)
+      el('button', { type: 'button', class: 'bt dm-ajout', on: { click: () => feuilleAjout({ libelle: s.libelle, apres: charger }) } },
+        icone('ajout'), el('span', { class: 'txt' }, s.libelle === 'Déménagements' ? 'Ajouter un déménagement' : 'Ajouter un travail'))));
 }
 
 const pastille = (texte, sorte) => el('span', { class: 'pst ' + sorte }, el('i', { 'aria-hidden': 'true' }), texte);
@@ -102,12 +103,14 @@ function carteDemenagement(d, s, charger) {
       d.depart || d.arrivee ? el('span', { class: 'dm-trajet' }, fleche(d.depart, d.arrivee)) : null),
     d.equipe.length || d.a_combler ? el('div', { class: 'dm-equipe' },
       d.equipe.length ? el('ul', { class: 'dm-pastilles', 'aria-label': 'Équipe' }, d.equipe.map(pastilleEmploye)) : null,
-      d.a_combler ? el('span', { class: 'dm-combler' }, pluriel(d.a_combler, 'place à combler', 'places à combler')) : null) : null,
+      d.a_combler ? el('span', { class: 'dm-combler' }, pluriel(d.a_combler, 'place à combler', 'places à combler')) : null)
+      : el('div', { class: 'dm-equipe tel-seul' }, el('span', { class: 'dm-sans' }, 'Aucune équipe'),
+        el('span', { class: 'dm-assigner', 'aria-hidden': 'true' }, d.passe ? 'Heures réelles' : 'Assigner l’équipe')),
     el('div', { class: 'dm-bas' },
       el('button', {
         type: 'button', class: 'bt', 'aria-label': `${action}, ${d.nom}, ${jourCourt(d.date)}`,
         on: { click: () => feuilleEquipe({ dem: d, libelle: s.libelle, apres: charger }) },
-      }, action)));
+      }, el('span', { class: 'tel-cache' }, action), icone('chev', 'tel-seul'))));            // téléphone : toute la carte se touche
 }
 
 function dessiner(zone, s, charger) {
@@ -117,7 +120,7 @@ function dessiner(zone, s, charger) {
   const places = liste.reduce((t, d) => t + d.a_combler, 0);
   const envoyer_ = liste.filter(d => d.a_envoyer).length;
   const resume = liste.length ? el('p', { class: 'em-totaux' },
-    el('span', null, el('b', { class: 'num' }, nombre(liste.length)), liste.length > 1 ? ` ${s.libelle.toLowerCase()}` : ` ${s.libelle === 'Déménagements' ? 'déménagement' : 'travail'}`),
+    el('span', { class: 'tel-cache' }, el('b', { class: 'num' }, nombre(liste.length)), liste.length > 1 ? ` ${s.libelle.toLowerCase()}` : ` ${s.libelle === 'Déménagements' ? 'déménagement' : 'travail'}`),
     sans ? el('span', { class: 'em-t-att' }, el('b', { class: 'num' }, nombre(sans)), sans > 1 ? ' sans équipe' : ' sans équipe') : null,
     places ? el('span', { class: 'em-t-att' }, el('b', { class: 'num' }, nombre(places)), places > 1 ? ' places à combler' : ' place à combler') : null,
     envoyer_ ? el('span', null, el('b', { class: 'num' }, nombre(envoyer_)), envoyer_ > 1 ? ' à envoyer' : ' à envoyer') : null) : null;
@@ -340,24 +343,46 @@ export function feuilleEquipe({ dem, libelle = 'Déménagements', apres }) {
       sansEnvoi.addEventListener('click', () => enregistrer(false, sansEnvoi));
       heuresBt.addEventListener('click', () => enregistrer(false, heuresBt));
 
-      const info = el('dl', { class: 'dm-info' },
+      const info = dem.service || dem.depart || dem.arrivee ? el('dl', { class: 'dm-info' },
         dem.service ? [el('dt', null, 'Service'), el('dd', null, dem.service)] : null,
-        el('dt', null, 'Date'), el('dd', null, titreJour(dem.date)),
-        dem.depart || dem.arrivee ? [el('dt', null, 'Trajet'), el('dd', null, fleche(dem.depart, dem.arrivee))] : null);
+        dem.depart || dem.arrivee ? [el('dt', null, 'Trajet'), el('dd', null, fleche(dem.depart, dem.arrivee))] : null) : null;
+      // Téléphone : les heures communes en une ligne (« 8 h – 16 h · pause 30 min · Camion 2 »), « Modifier » les ouvre.
+      // Ouvertes d'office quand l'heure est à fixer ou pour les heures réelles.
+      const champsHeures = el('div', { class: 'dm-heures' },
+        el('div', { class: 'champ' }, el('label', { for: 'dm-debut' }, 'Début'), debut),
+        el('div', { class: 'champ' }, el('label', { for: 'dm-fin' }, 'Fin'), fin),
+        el('div', { class: 'champ' }, el('label', { for: 'dm-pause' }, 'Pause'), pause),
+        el('div', { class: 'champ' }, el('label', { for: 'dm-camion' }, 'Camion'), camion));
+      const ouvert = passe || !(dem.debut || dem.heure);
+      const resumeTx = el('span', { class: 'tx num' });
+      const majResume = () => {
+        const p = Number(pause.value);
+        resumeTx.textContent = [plage({ debut: debut.value, fin: fin.value }), p ? `pause ${p}${NB}min` : 'sans pause', camion.value.trim() || null]
+          .filter(Boolean).join(' · ');
+      };
+      const lienH = el('span', { class: 'lien' }, ouvert ? 'Masquer' : 'Modifier');
+      const bascule = el('button', { type: 'button', class: 'dm-hres tel-seul', 'aria-expanded': String(ouvert), 'aria-controls': 'dm-heures-bloc' },
+        resumeTx, lienH);
+      const blocHeures = el('div', { class: 'dm-hbloc' + (ouvert ? '' : ' replie'), id: 'dm-heures-bloc' }, bascule, champsHeures);
+      bascule.addEventListener('click', () => {
+        const replie = blocHeures.classList.toggle('replie');
+        bascule.setAttribute('aria-expanded', String(!replie));
+        lienH.textContent = replie ? 'Modifier' : 'Masquer';
+        if (!replie) debut.focus();
+      });
+      for (const c of [debut, fin, pause]) c.addEventListener('change', majResume);
+      camion.addEventListener('input', majResume);
+      majResume();
       corps.append(
         info,
-        el('div', { class: 'dm-heures' },
-          el('div', { class: 'champ' }, el('label', { for: 'dm-debut' }, 'Début'), debut),
-          el('div', { class: 'champ' }, el('label', { for: 'dm-fin' }, 'Fin'), fin),
-          el('div', { class: 'champ' }, el('label', { for: 'dm-pause' }, 'Pause'), pause),
-          el('div', { class: 'champ' }, el('label', { for: 'dm-camion' }, 'Camion'), camion)),
+        blocHeures,
         el('div', { class: 'dm-sect' }, el('h3', { class: 'dm-t' }, libelle === 'Déménagements' ? 'Déménageurs' : 'Employés'), compte, liste),
         passe ? null : el('div', { class: 'dm-places' },
           el('div', null, el('b', null, 'Places à combler'), el('small', null, 'Quarts sans employé, offerts aux employés')),
           el('div', { class: 'dm-pas' }, moins, nbPlaces, plus)),
         err,
-        passe ? el('div', { class: 'rangee-bt' }, heuresBt)
-          : el('div', { class: 'rangee-bt' }, envoyerBt, sansEnvoi));
+        passe ? el('div', { class: 'rangee-bt dmf-pied' }, heuresBt)
+          : el('div', { class: 'rangee-bt dmf-pied' }, envoyerBt, sansEnvoi));
       maj();
       lireJournee();
     },
