@@ -12,8 +12,6 @@ import * as fiche from './fiche.js';
 import * as paiements from './paiements.js';
 import * as agenda from './agenda.js';
 import * as rapport from './rapport.js';
-import * as site from './site.js';
-import * as chatbot from './chatbot.js';
 import * as parametres from './parametres.js';
 import * as plus from './plus.js';
 import * as employes from './employes.js';
@@ -22,6 +20,7 @@ import { chargerFusion, agendaRelie, googleOffert, retourGoogle, finirGoogle } f
 import { ordonner, rendreGlissable } from './menu.js';
 
 const avecAgenda = () => !!(etat.drapeaux.agenda || agendaRelie() || googleOffert());   // fusion : agenda de l'agent, agenda Google relié, ou à connecter
+const agendaReel = () => !!(etat.drapeaux.agenda || agendaRelie());                     // un agenda existe vraiment (barre du bas du téléphone)
 
 // ─── Trusted Types : la seule adresse de script permise, celle du service worker ─────────
 let politique = null;
@@ -44,9 +43,7 @@ const ECRANS = {
   paiements: { titre: 'Paiements', module: paiements },
   employes: { titre: 'Employés', module: employes },
   agenda: { titre: 'Agenda', module: agenda, si: avecAgenda },
-  rapport: { titre: 'Rapport mensuel', module: rapport },
-  site: { titre: 'Votre site', module: site, si: site.siteOffert },
-  chatbot: { titre: 'Chatbot', module: chatbot, si: chatbot.chatbotOffert },
+  rapport: { titre: 'Rapport', module: rapport },
   parametres: { titre: 'Paramètres', module: parametres },
   plus: { titre: 'Plus', module: plus },
   aide: { titre: 'Aide', module: { afficher: plus.afficherAide } },
@@ -58,9 +55,7 @@ const NAV = [
   { nom: 'paiements', titre: 'Paiements', icone: 'argent' },
   { nom: 'employes', titre: 'Employés', icone: 'employes' },
   { nom: 'agenda', titre: 'Agenda', icone: 'agenda', si: avecAgenda },
-  { nom: 'rapport', titre: 'Rapport mensuel', icone: 'rapport' },
-  { nom: 'site', titre: 'Votre site', icone: 'site', si: site.siteOffert },
-  { nom: 'chatbot', titre: 'Chatbot', icone: 'chatbot', si: chatbot.chatbotOffert },
+  { nom: 'rapport', titre: 'Rapport', icone: 'rapport' },
 ];
 const NAV_BAS = [
   { nom: 'parametres', titre: 'Paramètres', icone: 'reglages' },
@@ -70,8 +65,8 @@ const ONGLETS = [
   { nom: 'tableau', titre: 'Tableau de bord', icone: 'tableau', pastille: true },
   { nom: 'clients', titre: 'Clients', icone: 'clients' },
   { nom: 'paiements', titre: 'Paiements', icone: 'argent' },
-  { nom: 'agenda', titre: 'Agenda', icone: 'agenda', si: avecAgenda },
-  { nom: 'employes', titre: 'Employés', icone: 'employes', si: () => !avecAgenda() },   // avec l'agenda : dans « Plus »
+  { nom: 'agenda', titre: 'Agenda', icone: 'agenda', si: agendaReel },
+  { nom: 'employes', titre: 'Employés', icone: 'employes', si: () => !agendaReel() },   // avec un agenda : dans « Plus »
   { nom: 'plus', titre: 'Plus', icone: 'plus' },
 ];
 
@@ -142,7 +137,7 @@ function courant() {
 
 function marquerCourant() {
   const c = courant();
-  const surPlus = ['rapport', 'site', 'chatbot', 'parametres', 'aide', 'plus'].includes(c) || (c === 'employes' && avecAgenda());
+  const surPlus = ['rapport', 'parametres', 'aide', 'plus'].includes(c) || (c === 'employes' && agendaReel()) || (c === 'agenda' && !agendaReel());
   for (const a of document.querySelectorAll('#cote a[data-nav]')) {
     if (a.dataset.nav === c) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
   }
@@ -157,6 +152,7 @@ function lireRoute() {
   const brut = decodeURIComponent((location.hash || '').replace(/^#/, ''));
   const [nom, ...args] = brut.split('/').filter(Boolean);
   if (nom === 'demandes') return { nom: 'tableau', args: [] };          // anciens liens des notifications
+  if (nom === 'site' || nom === 'chatbot') return { nom: 'rapport', args: [nom] };   // anciennes adresses : onglets du Rapport
   return { nom: ECRANS[nom] ? nom : 'tableau', args };
 }
 
@@ -259,9 +255,8 @@ etat.surAccueil = a => {
     session.garder(etat.session);
   }
   const agendaAvant = !!$('#cote a[data-nav="agenda"]');
-  const siteAvant = !!$('#cote a[data-nav="site"]');
-  const chatbotAvant = !!$('#cote a[data-nav="chatbot"]');
-  if (agendaAvant !== avecAgenda() || siteAvant !== site.siteOffert() || chatbotAvant !== chatbot.chatbotOffert()) coquille();
+  const barreAvant = !!$('#onglets a[data-nav="agenda"]');
+  if (agendaAvant !== avecAgenda() || barreAvant !== agendaReel()) coquille();
   else {
     const marque = $('#cote .marque b');
     if (marque && marque.textContent !== entreprise()) coquille();

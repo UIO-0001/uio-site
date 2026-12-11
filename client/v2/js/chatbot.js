@@ -7,13 +7,13 @@ import { lire } from './api.js';
 
 export const chatbotOffert = () => !!(etat.drapeaux && etat.drapeaux.demandes);
 
-export async function afficher(zone, args, vivant) {
-  vider(zone, enteteEcran('Chatbot', { sous: 'Les conversations qui ont mené à une demande' }), el('div', { class: 'pile' }, squelette(4)));
+export async function afficher(zone, args, vivant, ent = (sous, actions) => enteteEcran('Chatbot', { sous, actions })) {
+  vider(zone, ent('Les conversations qui ont mené à une demande'), el('div', { class: 'pile' }, squelette(4)));
   const charger = async () => {
     try {
       const r = await lire('/portal/espace/fusion/chatbot');
       if (!vivant()) return;
-      montrer(zone, (r && r.conversations) || []);
+      montrer(zone, (r && r.conversations) || [], ent);
     } catch (e) {
       if (vivant()) erreurEcran(zone, e, charger);
     }
@@ -34,8 +34,8 @@ const apercu = c => {
   return t.length > 110 ? t.slice(0, 110).replace(/\s+\S*$/, '') + '…' : t;
 };
 
-function montrer(zone, convs) {
-  const entete = enteteEcran('Chatbot', { sous: 'Les conversations qui ont mené à une demande' });
+function montrer(zone, convs, ent) {
+  const entete = ent('Les conversations qui ont mené à une demande');
   if (!convs.length) {
     vider(zone, entete, carte('Aucune conversation pour l’instant', {},
       el('p', { class: 'vide-p' }, 'Quand un visiteur laisse une demande à l’assistant de votre site, la conversation s’affiche ici et dans la fiche du client.')));
