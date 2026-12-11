@@ -17,6 +17,7 @@ import * as chatbot from './chatbot.js';
 import * as parametres from './parametres.js';
 import * as plus from './plus.js';
 import { chargerFusion, agendaRelie, googleOffert, retourGoogle, finirGoogle } from './fusion.js';
+import { carteCompte, fermerMenuCompte } from './compte.js';
 
 const avecAgenda = () => !!(etat.drapeaux.agenda || agendaRelie() || googleOffert());   // fusion : agenda de l'agent, agenda Google relié, ou à connecter
 
@@ -96,8 +97,10 @@ function coquille() {
     el('div', { class: 'nav' }, visibles(NAV).map(n => lienNav(n))),
     el('div', { class: 'cote-bas' },
       el('div', { class: 'nav' }, NAV_BAS.map(n => lienNav(n))),
-      el('div', { class: 'compte' }, el('i', { 'aria-hidden': 'true' }, initiales(nomCompte)),
-        el('div', null, el('b', null, nomCompte), el('span', null, service && service.forfait ? `Forfait ${service.forfait}` : 'Compte principal')))));
+      carteCompte({
+        nom: nomCompte, sous: service && service.forfait ? `Forfait ${service.forfait}` : 'Compte principal',
+        entreprise: entreprise(), utilisateur: (etat.session && etat.session.nom) || '',
+      })));
   vider($('#onglets'), visibles(ONGLETS).map(n => lienNav(n, true)));
   pastilles();
   marquerCourant();
@@ -213,6 +216,7 @@ function entrer() {
 
 function sortir(message) {
   entre = false;
+  fermerMenuCompte();
   rendu += 1;
   session.oublier();
   etat.session = null;
@@ -281,7 +285,7 @@ async function rafraichirSiPossible(forcer = false) {
 document.addEventListener('visibilitychange', () => { if (!document.hidden) rafraichirSiPossible(); });
 setInterval(() => rafraichirSiPossible(true), 60000);
 window.addEventListener('hashchange', router);
-window.matchMedia('(min-width: 1024px)').addEventListener('change', () => { if (entre) rafraichir(); });
+window.matchMedia('(min-width: 1024px)').addEventListener('change', () => { fermerMenuCompte(); if (entre) rafraichir(); });
 
 // ─── Service worker (coquille hors ligne, notifications) ───────────────────
 function serviceWorker() {

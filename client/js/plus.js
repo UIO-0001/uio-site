@@ -1,8 +1,8 @@
 // « Plus » (téléphone) : le compte, Rapport mensuel, Paramètres, Aide, « Installer l’app » (installer.js,
-// tant que l’app n’est pas installée). « Aide » : les gestes de l'app
+// tant que l’app n’est pas installée), « Se déconnecter ». « Aide » : les gestes de l'app
 // en quelques lignes, et l'adresse de l'agence.
 import { etat } from './etat.js';
-import { el, vider, icone, carte, enteteEcran, initiales } from './ui.js';
+import { el, vider, icone, carte, enteteEcran, initiales, confirmer, boutonOccupe, annoncer } from './ui.js';
 import { ligneInstallation } from './installer.js';
 import { siteOffert } from './site.js';
 import { chatbotOffert } from './chatbot.js';
@@ -27,7 +27,26 @@ export function afficher(zone) {
             el('span', null, service && service.forfait ? `Forfait ${service.forfait}` : 'Espace client')))),
       el('nav', { class: 'carte', 'aria-label': 'Plus' }, entrees.filter(Boolean).map(([href, ic, titre, sous]) => el('a', { class: 'menu-l', href },
         icone(ic), el('div', null, el('b', null, titre), el('span', null, sous)), icone('chev', 'ch'))),
-        ligneInstallation())));
+        ligneInstallation()),
+      carteSortie()));
+}
+
+// « Se déconnecter », seul en rouge au bas de l'écran, comme dans les Réglages de l'iPhone (l'ordinateur
+// a le menu de la carte du compte, compte.js). Une confirmation d'abord : sur un téléphone, un doigt glisse.
+function carteSortie() {
+  const bt = el('button', { type: 'button', class: 'menu-l menu-sortir' }, 'Se déconnecter');
+  bt.addEventListener('click', async () => {
+    const oui = await confirmer({ titre: 'Se déconnecter', texte: 'Pour revenir : votre nom d’utilisateur et votre mot de passe.', oui: 'Se déconnecter', danger: true });
+    if (!oui) return;
+    boutonOccupe(bt, true);
+    try {
+      await etat.seDeconnecter(false);
+    } catch (e) {
+      boutonOccupe(bt, false);
+      annoncer((e && e.message) || 'Déconnexion impossible. Réessayez.', { erreur: true });
+    }
+  });
+  return el('div', { class: 'carte' }, bt);
 }
 
 const AIDE = [

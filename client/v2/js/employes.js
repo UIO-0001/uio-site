@@ -8,7 +8,7 @@
 import {
   annoncerCopie,
   el, vider, carte, enteteEcran, squelette, erreurEcran, ouvrirFeuille, confirmer, annoncer, boutonOccupe, hex,
-  copier, ouvrirLien, argent, nombre, pluriel, maintenant, icone, prenom, avatar, enCarre,
+  copier, ouvrirLien, argent, nombre, pluriel, maintenant, icone, prenom, avatar, enCarre, jourLong, quandPhrase, telephone,
 } from './ui.js';
 import { lire, envoyer } from './api.js';
 import { plusJours, lundiDe, isoJour } from './demo-employes.js';
@@ -43,6 +43,7 @@ const jourIdx = iso => { const [a, m, j] = iso.split('-').map(Number); return (n
 export const jourCourt = iso => { const [, m, j] = iso.split('-').map(Number); return `${JOURS_C[jourIdx(iso)]} ${j} ${MOIS_C[m - 1]}`; };
 const jourNum = iso => Number(iso.slice(8, 10));
 const dates = c => (c.du === c.au ? jourCourt(c.du) : `${jourCourt(c.du)} au ${jourCourt(c.au)}`);
+const joursEntre = (du, au) => Math.round((Date.parse(au + 'T12:00:00Z') - Date.parse(du + 'T12:00:00Z')) / 864e5);
 function semaineTitre(L) {
   const fin = plusJours(L, 6);
   const [, m1, j1] = L.split('-').map(Number);
@@ -567,7 +568,7 @@ function feuilleQuart({ s, quart = null, date = '', employe = '', apres }) {
       payee.addEventListener('change', majDuree);
       majDuree();
 
-      // Client : la liste Clients de l'app ; le choix remplit travail et adresses
+      // Client : la liste Dossiers de l'app ; le choix remplit travail et adresses
       let clientId = q.client || '';
       const chercher = el('input', { class: 'entree', id: 'qu-client', type: 'search', autocomplete: 'off', maxlength: '60', placeholder: 'Rechercher un client' });
       const resultats = el('div', { class: 'em-clients', role: 'listbox', 'aria-label': 'Clients', hidden: true });
@@ -990,7 +991,8 @@ function dessinerConges(zone, s, liste, charger, quarts = []) {
         if (revoir.length) feuilleARevoir({ s, conge: c, quarts: revoir, nom: nomDe(c), apres: charger });
       } else annoncerAvis(r, nomDe(c), 'Congé refusé.');
       charger();
-    } catch (e) { annoncer(e.message, { erreur: true }); boutonOccupe(bt, false); }
+      return true;
+    } catch (e) { annoncer(e.message, { erreur: true }); boutonOccupe(bt, false); return false; }
   };
   // Les quarts de l'employé pendant le congé : à savoir avant d'accepter, à réassigner une fois accepté
   const pendant = c => quarts.filter(q => q.employe === c.employe && c.du <= q.date && q.date <= c.au)
@@ -1002,19 +1004,75 @@ function dessinerConges(zone, s, liste, charger, quarts = []) {
     const texte = t.length === 1
       ? `${accepte ? 'Quart à réassigner' : 'Quart prévu'} : ${jourCourt(t[0].date)}, ${plage(t[0])}${t[0].travail ? ' · ' + t[0].travail : ''}`
       : `${t.length} ${accepte ? 'quarts à réassigner' : 'quarts prévus pendant ce congé'}`;
-    return accepte
-      ? el('a', { class: 'sb em-co-q', href: '#employes/horaire/' + t[0].date }, texte)
-      : el('span', { class: 'sb num em-co-q' }, texte);
+    // Dans la rangée, du texte seulement (toute la rangée ouvre les détails) ; les liens vers la semaine
+    // sont dans la feuille des détails
+    return el('span', { class: 'sb num em-co-q' + (accepte ? ' a-revoir' : '') }, texte);
   };
-  const annuler = async c => {
-    if (!await confirmer({ titre: 'Annuler le congé', texte: `Le congé de ${nomDe(c)} (${dates(c)}) est annulé et l’employé en est prévenu. Ses quarts ne sont pas rétablis.`, oui: 'Annuler le congé', danger: true })) return;
+  // retour : rouvre les détails quand le patron revient sur sa décision (« Retour » de la confirmation)
+  const annuler = async (c, retour = null) => {
+    if (!await confirmer({ titre: 'Annuler le congé', texte: `Le congé de ${nomDe(c)} (${dates(c)}) est annulé et l’employé en est prévenu. Ses quarts ne sont pas rétablis.`, oui: 'Annuler le congé', danger: true })) {
+      if (retour) retour();
+      return;
+    }
     try {
       const r = await envoyer('/portal/espace/conge/annuler', { id: c.id });
       annoncerAvis(r, nomDe(c), 'Congé annulé.');
       charger();
     } catch (e) { annoncer(e.message, { erreur: true }); }
   };
-  const tx = c => el('div', { class: 'tx' }, el('b', null, nomDe(c)),
+
+  // Toucher une demande (ou un congé accepté) : ses détails en grand dans une feuille (Yacine, 11 déc. :
+  // « c'est écrit en petit ») : les dates en toutes lettres, le motif complet, les quarts touchés avec un
+  // lien vers leur semaine, appeler ou texter l'employé, puis Accepter / Refuser ou « Annuler le congé ».
+  const ouvrirConge = c => {
+    const e = emp[c.employe] || { nom: nomDe(c) };
+    const demande = c.etat === 'demande';
+    const t = pendant(c);
+    const n = joursEntre(c.du, c.au) + 1;
+    const dans = joursEntre(auj, c.du);
+    const quandDebut = c.du <= auj && auj <= c.au ? 'En cours' : dans === 1 ? 'Commence demain' : dans > 1 ? `Commence dans ${dans} jours` : 'Passé';
+    const majuscule = x => x.charAt(0).toUpperCase() + x.slice(1);
+    ouvrirFeuille({
+      titre: demande ? 'Demande de congé' : 'Congé accepté',
+      focusChamp: false,
+      construire(corps, f) {
+        const contact = [e.poste, e.telephone ? telephone(e.telephone) : ''].filter(Boolean).join(' · ');
+        corps.append(
+          el('div', { class: 'co-tete' }, avatar(e, 'g'),
+            el('div', null, el('b', null, nomDe(c)), contact ? el('span', null, contact) : null)),
+          el('div', { class: 'co-dates' + (demande ? ' att' : '') },
+            c.du === c.au
+              ? el('b', null, majuscule(jourLong(c.du)))
+              : [el('b', null, `Du ${jourLong(c.du)}`), el('b', null, `au ${jourLong(c.au)}`)],
+            el('span', null, `${n} ${n > 1 ? 'jours' : 'jour'} · ${quandDebut}`)),
+          el('section', { class: 'co-bloc' }, el('h3', null, 'Motif'),
+            c.motif ? el('p', { class: 'co-motif' }, c.motif) : el('p', { class: 'co-vide' }, 'Aucun motif écrit.')),
+          el('section', { class: 'co-bloc' }, el('h3', null, !t.length ? 'Quarts' : demande ? 'Quarts prévus ces jours-là' : 'Quarts à réassigner'),
+            t.length
+              ? el('div', { class: 'co-quarts' }, t.map(q => el('a', { class: 'co-q', href: '#employes/horaire/' + q.date },
+                el('div', null, el('b', { class: 'num' }, `${jourCourt(q.date)} · ${plage(q)}`), q.travail ? el('span', null, q.travail) : null),
+                icone('chev', 'ch'))))
+              : el('p', { class: 'co-vide' }, 'Aucun quart prévu ces jours-là.')),
+          c.quand ? el('p', { class: 'co-quand' }, `${demande ? 'Demandé' : 'Accepté'} ${quandPhrase(c.quand)}`) : null,
+          e.telephone ? el('div', { class: 'duo' },
+            el('a', { class: 'bt', href: 'tel:' + e.telephone }, icone('tel'), 'Appeler'),
+            el('a', { class: 'bt', href: 'sms:' + e.telephone }, icone('sms'), 'Texto')) : null);
+        if (demande) {
+          const accepter = el('button', { type: 'button', class: 'bt p plein' }, 'Accepter');
+          const refuser = el('button', { type: 'button', class: 'bt plein' }, 'Refuser');
+          accepter.addEventListener('click', async () => { if (await decider(c, 'accepte', accepter)) f.fermer(); });
+          refuser.addEventListener('click', async () => { if (await decider(c, 'refuse', refuser)) f.fermer(); });
+          corps.append(el('div', { class: 'rangee-bt' }, accepter, refuser));
+        } else {
+          corps.append(el('div', { class: 'rangee-bt' }, el('button', {
+            type: 'button', class: 'bt plein danger', on: { click: () => annuler(c, () => ouvrirConge(c)) },
+          }, 'Annuler le congé')));
+        }
+      },
+    });
+  };
+  const tx = c => el('button', { type: 'button', class: 'tx em-co-ouvrir', 'aria-haspopup': 'dialog', on: { click: () => ouvrirConge(c) } },
+    el('b', null, nomDe(c), icone('chev', 'em-co-ch')),
     el('span', { class: 'num' }, dates(c) + (c.motif ? ` · ${c.motif}` : '')),
     ligneQuarts(c),
     c.etat === 'demande' && c.quand ? el('span', { class: 'sb' }, `Demandé le ${dateCourte(c.quand)}`) : null);

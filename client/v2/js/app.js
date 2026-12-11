@@ -18,6 +18,7 @@ import * as employes from './employes.js';
 import { preparer as preparerRetour } from './retour.js';
 import { chargerFusion, agendaRelie, googleOffert, retourGoogle, finirGoogle } from './fusion.js';
 import { ordonner, rendreGlissable } from './menu.js';
+import { carteCompte, fermerMenuCompte } from './compte.js';
 
 const avecAgenda = () => !!(etat.drapeaux.agenda || agendaRelie() || googleOffert());   // fusion : agenda de l'agent, agenda Google relié, ou à connecter
 const agendaReel = () => !!(etat.drapeaux.agenda || agendaRelie());                     // un agenda existe vraiment (barre du bas du téléphone)
@@ -38,7 +39,7 @@ try {
 
 const ECRANS = {
   tableau: { titre: 'Tableau de bord', module: tableau },
-  clients: { titre: 'Clients', module: clients },
+  clients: { titre: 'Dossiers', module: clients },          // « Clients » avant le 11 déc. : un client et ses travaux
   client: { titre: 'Client', module: fiche },
   paiements: { titre: 'Paiements', module: paiements },
   employes: { titre: 'Employés', module: employes },
@@ -51,7 +52,7 @@ const ECRANS = {
 
 const NAV = [
   { nom: 'tableau', titre: 'Tableau de bord', icone: 'tableau', pastille: true },
-  { nom: 'clients', titre: 'Clients', icone: 'clients' },
+  { nom: 'clients', titre: 'Dossiers', icone: 'dossiers' },
   { nom: 'paiements', titre: 'Paiements', icone: 'argent' },
   { nom: 'employes', titre: 'Employés', icone: 'employes' },
   { nom: 'agenda', titre: 'Agenda', icone: 'agenda', si: avecAgenda },
@@ -64,7 +65,7 @@ const NAV_BAS = [
 const ONGLETS = [
   // « court » : le mot de la barre du bas, sur une seule ligne comme dans une app d'iPhone
   { nom: 'tableau', titre: 'Tableau de bord', court: 'Tableau', icone: 'tableau', pastille: true },
-  { nom: 'clients', titre: 'Clients', icone: 'clients' },
+  { nom: 'clients', titre: 'Dossiers', icone: 'dossiers' },
   { nom: 'paiements', titre: 'Paiements', icone: 'argent' },
   { nom: 'agenda', titre: 'Agenda', icone: 'agenda', si: agendaReel },
   { nom: 'employes', titre: 'Employés', icone: 'employes', si: () => !agendaReel() },   // avec un agenda : dans « Plus »
@@ -107,8 +108,10 @@ function coquille() {
     annonceNav,
     el('div', { class: 'cote-bas' },
       el('div', { class: 'nav' }, NAV_BAS.map(n => lienNav(n))),
-      el('div', { class: 'compte' }, el('i', { 'aria-hidden': 'true' }, initiales(nomCompte)),
-        el('div', null, el('b', null, nomCompte), el('span', null, service && service.forfait ? `Forfait ${service.forfait}` : 'Compte principal')))));
+      carteCompte({
+        nom: nomCompte, sous: service && service.forfait ? `Forfait ${service.forfait}` : 'Compte principal',
+        entreprise: entreprise(), utilisateur: (etat.session && etat.session.nom) || '',
+      })));
   vider($('#onglets'), visibles(ONGLETS).map(n => lienNav(n, true)));
   rendreGlissable(principale, annonceNav);
   pastilles();
@@ -234,6 +237,7 @@ function entrer() {
 
 function sortir(message) {
   entre = false;
+  fermerMenuCompte();
   rendu += 1;
   session.oublier();
   etat.session = null;
@@ -302,7 +306,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) rafr
 setInterval(() => rafraichirSiPossible(true), 60000);
 window.addEventListener('hashchange', router);
 window.addEventListener('uio-menu', () => { if (entre) coquille(); });   // ordre du menu rétabli (Paramètres)
-window.matchMedia('(min-width: 1024px)').addEventListener('change', () => { if (entre) rafraichir(); });
+window.matchMedia('(min-width: 1024px)').addEventListener('change', () => { fermerMenuCompte(); if (entre) rafraichir(); });
 
 // ─── Service worker (coquille hors ligne, notifications) ───────────────────
 function serviceWorker() {

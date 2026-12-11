@@ -100,7 +100,7 @@ async function charger(zone, id, versReponse, vivant, garder = false) {
 function retour() {
   const p = etat.precedente;
   const hash = p ? p.hash : '#clients';
-  const nom = p ? NOMS_ECRANS[p.nom] : 'Clients';
+  const nom = p ? NOMS_ECRANS[p.nom] : NOMS_ECRANS.clients;
   return el('a', { class: 'retour', href: hash }, icone('retour'), nom);
 }
 

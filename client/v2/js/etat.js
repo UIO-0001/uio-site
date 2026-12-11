@@ -19,8 +19,8 @@ export const etat = {
   rafraichirEcran: () => {},      // posé par app.js : l'écran courant relit le serveur (après « Annuler »)
 };
 
-// Les écrans d'où l'on ouvre une fiche (lien de retour « ‹ Clients », onglet allumé)
-export const NOMS_ECRANS = { tableau: 'Tableau de bord', clients: 'Clients', paiements: 'Paiements', employes: 'Employés', agenda: 'Agenda', rapport: 'Rapport' };
+// Les écrans d'où l'on ouvre une fiche (lien de retour « ‹ Dossiers », onglet allumé)
+export const NOMS_ECRANS = { tableau: 'Tableau de bord', clients: 'Dossiers', paiements: 'Paiements', employes: 'Employés', agenda: 'Agenda', rapport: 'Rapport' };
 
 export class ErreurApi extends Error {
   constructor(message, statut = 0, code = '') {
