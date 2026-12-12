@@ -1,7 +1,7 @@
-// Dossiers (l'écran « Clients » : un client et ses travaux) : puces Tous / À traiter / Soumissions / Acceptés / Impayés, recherche, tableau (ordinateur)
-// ou liste (téléphone), 25 par page, « Exporter (Excel) », « Nouveau client ».
+// Dossiers (un dossier = un client et ses travaux) : puces Tous / À traiter / Soumissions / Acceptés / Impayés, recherche,
+// tableau (ordinateur) ou liste (téléphone), 25 par page, « Exporter (Excel) », « Nouveau dossier ».
 import {
-  el, vider, icone, enteteEcran, squelette, erreurEcran, argent, nombre, quand, attendre, estOrdi,
+  el, vider, icone, enteteEcran, squelette, erreurEcran, argent, nombre, attendre, estOrdi, heure, jourMois, ecartJours,
   pastilleStatut, pastillePaiement, pastilleUrgence, STATUTS, PAIEMENTS, cleJour, morceaux, maintenant, annoncer,
 } from './ui.js';
 import { lire } from './api.js';
@@ -20,9 +20,9 @@ export async function afficher(zone, args, vivant) {
 
   const recherche = el('input', {
     class: 'entree', type: 'search', id: 'cl-q', autocomplete: 'off', spellcheck: 'false', enterkeyhint: 'search',
-    placeholder: ordi ? 'Rechercher un nom, un numéro ou un courriel' : 'Nom, numéro ou courriel', value: memoire.q,
+    placeholder: 'Nom, numéro ou courriel', value: memoire.q,
   });
-  const puces = el('div', { class: 'puces', role: 'group', 'aria-label': 'Filtrer les clients' },
+  const puces = el('div', { class: 'puces', role: 'group', 'aria-label': 'Filtrer les dossiers' },
     FILTRES.map(([k, t]) => el('button', {
       type: 'button', 'aria-pressed': String(k === filtre), dataset: { filtre: k },
       on: { click: () => { location.hash = k === 'tous' ? '#clients' : '#clients/' + k; } },
@@ -30,11 +30,11 @@ export async function afficher(zone, args, vivant) {
   const resultats = el('div', { class: 'cl-zone' });
   const actions = [];
   if (ordi) actions.push(el('button', { type: 'button', class: 'bt', on: { click: e => exporter(e.currentTarget) } }, icone('export'), 'Exporter (Excel)'));
-  actions.push(el('button', { type: 'button', class: 'bt p', on: { click: () => nouveauClient({ apres: r => { location.hash = '#client/' + r.id; } }) } }, icone('ajout'), 'Nouveau client'));
+  actions.push(el('button', { type: 'button', class: 'bt p', on: { click: () => nouveauClient({ apres: r => { location.hash = '#client/' + r.id; } }) } }, icone('ajout'), 'Nouveau dossier'));
   vider(zone,
     enteteEcran('Dossiers', { actions }),
     el('div', { class: 'outils' },
-      el('div', { class: 'recherche' }, icone('cherche'), el('label', { class: 'sr', for: 'cl-q' }, 'Rechercher un client'), recherche),
+      el('div', { class: 'recherche' }, icone('cherche'), el('label', { class: 'sr', for: 'cl-q' }, 'Rechercher un dossier'), recherche),
       puces),
     resultats);
   resultats.append(squelette(5));
@@ -66,10 +66,20 @@ function contact(c) {
   return c.tel || c.courriel || '';
 }
 
+// Dernière activité, sans l'année en cours : « Aujourd'hui, 9 h 48 », « Hier, 19 h 40 », « 4 déc. », « 29 oct. 2025 ».
+// Au téléphone, la forme courte (« 9 h 48 », « Hier ») tient toujours en entier à côté des travaux.
+function activite(d, court = false) {
+  if (!d) return '';
+  const n = ecartJours(d);
+  if (n === 0) return court ? heure(d) : `Aujourd’hui, ${heure(d)}`;
+  if (n === 1) return court ? 'Hier' : `Hier, ${heure(d)}`;
+  return jourMois(d);
+}
+
 function montrer(zone, r, charger) {
   const clients = r.clients || [];
   if (!clients.length) {
-    const vide = memoire.filtre === 'tous' && !memoire.q ? 'Aucun client.' : 'Aucun résultat.';
+    const vide = memoire.filtre === 'tous' && !memoire.q ? 'Aucun dossier.' : 'Aucun résultat.';
     vider(zone, el('div', { class: 'carte' }, el('p', { class: 'vide' }, vide)));
     return;
   }
@@ -78,7 +88,7 @@ function montrer(zone, r, charger) {
     : null;
 
   // Ordinateur : tableau (quand la largeur le permet ; sinon la même liste qu'au téléphone)
-  const tableau = el('table', { class: 'tab' },
+  const tableau = el('table', { class: 'tab tab-dossiers' },
     el('thead', null, el('tr', null,
       el('th', { scope: 'col', class: 'ind' }, 'Client'), el('th', { scope: 'col' }, 'Travaux'), el('th', { scope: 'col' }, 'Statut'),
       el('th', { scope: 'col' }, 'Paiement'), el('th', { scope: 'col', class: 'mt' }, 'Montant'), el('th', { scope: 'col' }, 'Dernière activité'))),
@@ -95,7 +105,7 @@ function montrer(zone, r, charger) {
         el('td', null, pastilleStatut(c.statut, true)),
         el('td', null, c.paiement ? pastillePaiement(c.paiement.etat) : el('span', { class: 'vide-c' }, '—')),
         el('td', { class: 'mt num' }, c.paiement ? argent(c.paiement.montant_cents) : el('span', { class: 'vide-c' }, '—')),
-        el('td', { class: 'nw sb' }, quand(c.derniere)));
+        el('td', { class: 'nw sb' }, activite(c.derniere)));
       tr.addEventListener('click', e => { if (!e.target.closest('a, button')) location.hash = '#client/' + c.id; });
       return tr;
     })));
@@ -107,13 +117,16 @@ function montrer(zone, r, charger) {
         el('span', null, c.nom),
         c.attend ? el('span', { class: 'sr' }, ' (à traiter)') : null,
         c.urgence ? pastilleUrgence() : null),
-      el('div', { class: 'mt2' }, [c.apercu, quand(c.derniere)].filter(Boolean).join(' · '))),
+      // Seuls les travaux se coupent : la date reste entière
+      el('div', { class: 'mt2' },
+        c.apercu ? el('span', { class: 'mt2-t' }, c.apercu) : null,
+        c.derniere ? el('span', { class: 'mt2-d' }, activite(c.derniere, true)) : null)),
     el('div', { class: 'dr' },
       c.paiement ? pastillePaiement(c.paiement.etat) : pastilleStatut(c.statut, true),
       c.paiement ? el('b', { class: 'num' }, argent(c.paiement.montant_cents)) : null))));
 
   const pied = el('div', { class: 'tab-pied' },
-    el('span', null, r.pages > 1 ? `Page ${nombre(r.page)} sur ${nombre(r.pages)}` : `${nombre(clients.length)} ${clients.length > 1 ? 'clients' : 'client'}`),
+    el('span', null, r.pages > 1 ? `Page ${nombre(r.page)} sur ${nombre(r.pages)}` : `${nombre(clients.length)} ${clients.length > 1 ? 'dossiers' : 'dossier'}`),
     el('div', { class: 'bts' },
       !estOrdi() ? el('button', { type: 'button', class: 'bt', on: { click: e => exporter(e.currentTarget) } }, icone('export'), 'Exporter (Excel)') : null,
       r.pages > 1 ? el('button', { type: 'button', class: 'bt', disabled: r.page <= 1, on: { click: () => { memoire.page -= 1; charger(); haut(); } } }, 'Précédent') : null,
@@ -174,7 +187,7 @@ async function exporter(bouton) {
     document.body.append(a);
     a.click();
     setTimeout(() => { URL.revokeObjectURL(url); a.remove(); }, 1000);
-    annoncer(`${nombre(tous.length)} ${tous.length > 1 ? 'clients exportés' : 'client exporté'}.`);
+    annoncer(`${nombre(tous.length)} ${tous.length > 1 ? 'dossiers exportés' : 'dossier exporté'}.`);
   } catch (e) {
     annoncer(e.message, { erreur: true });
   } finally {

@@ -47,7 +47,7 @@ function carteRecherches(r) {
     return carte('Ce que les gens cherchent sur Google', {}, el('p', { class: 'vide-p' }, 'Pas lisible pour le moment. Réessayez plus tard.'));
   }
   const liste = (r.recherches || []).filter(x => x.texte);
-  const resume = `${nombre(r.affichages || 0)} affichages dans Google · ${nombre(r.clics || 0)} clics`;
+  const resume = `28 derniers jours · ${nombre(r.affichages || 0)} affichages · ${nombre(r.clics || 0)} clics`;
   return carte('Ce que les gens cherchent sur Google', {}, el('div', { class: 'site-bloc' },
     el('p', { class: 'sc-sous' }, resume),
     liste.length
@@ -55,16 +55,15 @@ function carteRecherches(r) {
         el('span', { class: 'sc-t' }, el('span', { title: x.texte }, x.texte),
           el('small', null, `${nombre(x.affichages)} affichage${x.affichages > 1 ? 's' : ''}${x.position ? ` · position ${String(x.position).replace('.', ',')}` : ''}`)),
         el('b', { class: 'num' }, `${nombre(x.clics)} clic${x.clics > 1 ? 's' : ''}`))))
-      : el('p', { class: 'vide-p' }, 'Pas encore assez de recherches pour les montrer (Google cache les recherches rares).'),
-    r.clics_caches ? el('p', { class: 'sc-note' }, `+ ${nombre(r.clics_caches)} clic${r.clics_caches > 1 ? 's' : ''} venant de recherches que Google ne montre pas (trop rares, pour protéger la vie privée).`) : null,
-    el('p', { class: 'sc-note' }, 'Les 28 derniers jours complets, selon Google Search Console.')));
+      : el('p', { class: 'vide-p' }, 'Pas encore assez de recherches.'),
+    r.clics_caches ? el('p', { class: 'sc-note' }, `+ ${nombre(r.clics_caches)} clic${r.clics_caches > 1 ? 's' : ''} de recherches trop rares pour être montrées`) : null));
 }
 
 function montrer(zone, v, ent) {
-  const entete = ent(v && v.source === 'ga4' ? '30 derniers jours · Google Analytics' : '30 derniers jours');
+  const entete = ent('30 derniers jours');
   if (!v || v.disponible === false) {
     vider(zone, entete, carte('Pas encore de statistiques', {},
-      el('p', { class: 'vide-p' }, 'Les visites de votre site s’afficheront ici dès que Google Analytics sera relié à votre espace. Écrivez à l’équipe UIO pour l’activer.')));
+      el('p', { class: 'vide-p' }, 'Vos visites s’afficheront ici dès que Google Analytics sera relié. Écrivez-nous pour l’activer.')));
     return;
   }
   const t = (v.total && v.total.visites) || 0;
@@ -75,7 +74,7 @@ function montrer(zone, v, ent) {
   const tuiles = [['Visites', nombre(t), ecart === null ? '' : `${ecart > 0 ? '+' : ''}${nombre(ecart)} % vs 30 jours d’avant`, ecart !== null && ecart < 0]];
   if (v.visiteurs) tuiles.push(['Visiteurs', nombre(v.visiteurs), v.nouveaux ? `dont ${nombre(v.nouveaux)} nouveaux` : '']);
   if (v.duree_moyenne_s) tuiles.push(['Temps moyen', duree(v.duree_moyenne_s), 'par visite']);
-  if (v.engagement) tuiles.push(['Visites engagées', `${nombre(v.engagement)} %`, 'restées 10 s ou plus, ou 2 pages']);
+  if (v.engagement) tuiles.push(['Visites engagées', `${nombre(v.engagement)} %`, '']);
   if (v.total && v.total.pages) tuiles.push(['Pages vues', nombre(v.total.pages), '']);
   const chiffres = el('div', { class: 'site-tuiles' }, tuiles.map(([lb, vl, sous, baisse]) => el('div', { class: 'carte site-tuile' },
     el('div', { class: 'lb' }, lb), el('div', { class: 'vl num' }, vl), sous ? el('small', { class: baisse ? 'baisse' : '' }, sous) : null)));

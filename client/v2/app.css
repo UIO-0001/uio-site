@@ -2183,3 +2183,104 @@ dialog.feuille::backdrop { -webkit-backdrop-filter: blur(6px) saturate(120%); ba
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   .connexion .carte, .connexion__sans { background: var(--surf); }
 }
+
+/* ═══ Passe pro B : dossiers, fiche, feuilles, Plus, Paramètres ═══ */
+/* Dossiers : le nom n'est pas souligné au repos (toute la ligne s'ouvre) ; au téléphone, seuls les travaux
+   se coupent, la date reste entière */
+.tab-dossiers a.nm { text-decoration: none; }
+.tab-dossiers a.nm:hover { text-decoration: underline; text-decoration-color: currentColor; }
+.liste-clients .mt2 { display: flex; min-width: 0; font-size: 13px; }
+.liste-clients .mt2-t { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.liste-clients .mt2-d { flex: none; }
+.liste-clients .mt2-t + .mt2-d::before { content: "·"; margin: 0 6px; }
+
+/* Fiche : un seul geste principal (Appeler), Texto, « ⋯ » ; les coordonnées en liens discrets */
+.f-tete h1 { font-size: 28px; }
+.f-tete .ligne-st .lien { font-size: 15px; }
+.f-tete .coord a { color: inherit; text-decoration: none; padding: 11px 0; margin: -11px 0; }
+.f-tete .coord a:hover { color: var(--encre); text-decoration: underline; text-underline-offset: 2px; }
+.f-tete .coord .f-tel { white-space: nowrap; }
+.f-appele { font-size: 13px; }
+.f-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.f-actions > .bt:not(.ic) { flex: 1 1 140px; }
+@media (min-width: 1024px) { .f-actions { flex-wrap: nowrap; } .f-actions > .bt:not(.ic) { flex: none; } }
+@media (max-width: 599.98px) {
+  .f-actions > .bt { flex: 1 1 0; flex-direction: row; gap: 7px; min-height: 44px; padding: 0 12px; border-radius: 10px; font-size: 15px; white-space: nowrap; }
+  .f-actions > .bt svg.i { width: 17px; height: 17px; }
+  .f-actions > .bt.ic { flex: none; width: 44px; padding: 0; }
+}
+/* « ⋯ » dans l'en-tête d'une carte : la cible reste de 44 px sans grandir l'en-tête */
+.carte > .th .droite .bt.ic { margin: -7px -4px -7px 0; }
+
+/* Demande : des libellés gris, des valeurs simples ; la date des travaux en gras */
+.f-dem .dl dd { font-weight: 400; color: var(--encre); }
+.f-dem .dl dd.fort { font-weight: 600; }
+.f-dem .message { font-size: 15px; }
+/* Trajet : « 25 min de route · 19 km » et Itinéraire ; une icône grise, pas de tuile de couleur */
+.f-carte { box-shadow: none; }
+.f-carte-charge { font-size: 13px; }
+.f-carte-charge svg.i { color: var(--t3); opacity: 1; }
+.f-trajet-ic { width: 20px; height: 20px; border-radius: 0; background: none; box-shadow: none; color: var(--t3); }
+.f-trajet-ic svg.i { width: 20px; height: 20px; }
+.f-trajet-t { font-size: 15px; font-weight: 600; color: var(--encre); }
+.f-trajet-l.seul { margin-top: 0; }
+.f-trajet-l .bt { flex: none; }
+
+/* Historique */
+.f-hist .ev__d { font-size: 13px; }
+.f-hist .reponse .lb, .f-hist .reponse .arret { font-size: 13px; }
+
+/* Paiement et soumissions : le montant, quelques lignes grises, puis les gestes, sans trait entre les deux */
+.f-paie .paie-montant { font-size: 28px; }
+.f-paie .paie-d, .so-corps .paie-d { font-size: 13px; }
+.f-paie .paie-d b, .so-corps .paie-d b { font-weight: 600; }
+.f-paie .boutons:first-child { margin-top: 0; }
+.f-paie .bloc + .bloc { border-top: 0; padding-top: 0; }
+.f-paie .bloc + .bloc .boutons { margin-top: 0; }
+.so-corps .so-tete { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.so-corps .so-ligne .paie-montant { font-size: 20px; }
+.so-corps .so-tete .bt.ic { margin: -6px -4px -6px 0; }
+.f-rel .relance-l b { font-size: 15px; }
+.f-rel .relance-l .bt.q { margin-left: -10px; }
+
+/* Note interne : « Enregistrée » se voit, en vert, avec un crochet */
+.f-note .note-etat { display: flex; align-items: center; gap: 5px; }
+.f-note .note-etat svg.i { width: 15px; height: 15px; flex: none; }
+.f-note .note-etat.ok { color: var(--ok); font-weight: 600; }
+.f-note .note-etat.err { color: var(--urg); font-weight: 600; }
+
+/* Feuilles : l'objet du courriel se lit d'un coup d'œil ; le courriel entier s'ouvre au besoin */
+.apercu-courriel .ac-sujet { font-size: 15px; }
+.ac-voir > summary { display: flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 14px; color: var(--lien); font-size: 15px; font-weight: 600; cursor: pointer; list-style: none; }
+.ac-voir > summary::-webkit-details-marker { display: none; }
+.ac-voir > summary svg.i { width: 16px; height: 16px; flex: none; transition: transform .15s; }
+.ac-voir[open] > summary { border-bottom: 1px solid var(--trait); }
+.ac-voir[open] > summary svg.i { transform: rotate(90deg); }
+@media (prefers-reduced-motion: reduce) { .ac-voir > summary svg.i { transition: none; } }
+
+/* Plus : un titre par ligne, sans sous-titre */
+.menu-plus .menu-l { min-height: 52px; }
+.menu-plus .menu-l > div > span { display: none; }
+.menu-plus .menu-l b { font-size: 17px; font-weight: 400; }
+button.menu-l.menu-sortir { font-size: 17px; font-weight: 400; }
+.compte-carte .compte b { font-size: 17px; }
+.compte-carte .compte span { font-size: 13px; }
+
+/* Paramètres : ce qu'on change souvent en haut ; « Avancé » fermé en bas */
+.reg .inter small, .reg-l .ligne small { font-size: 13px; }
+details.reg-avance { margin-top: 24px; }
+details.reg-avance > summary { display: flex; align-items: center; gap: 8px; min-height: 44px; font-size: 17px; font-weight: 600; color: var(--encre); cursor: pointer; list-style: none; }
+details.reg-avance > summary::-webkit-details-marker { display: none; }
+details.reg-avance > summary svg.i { width: 18px; height: 18px; color: var(--t3); transition: transform .15s; }
+details.reg-avance[open] > summary svg.i { transform: rotate(90deg); }
+details.reg-avance > .reg { margin-top: 12px; }
+@media (min-width: 1024px) { details.reg-avance { margin-top: 28px; } }
+@media (prefers-reduced-motion: reduce) { details.reg-avance > summary svg.i { transition: none; } }
+.reg details.marche > summary { font-size: 15px; }
+.reg details.marche .aide-avis { margin: 8px 0 0; }
+.reg details.marche[open] > summary { margin-bottom: 4px; }
+.reg.reg-seul { columns: auto; max-width: 760px; }
+.reg details.marche > summary::after { transform: rotate(-45deg); margin: 0 0 0 10px; }
+.reg details.marche[open] > summary::after { transform: rotate(45deg); margin: -4px 0 0 10px; }
+.so-corps > .bloc > .boutons:first-child { margin-top: 0; }
+.f-note .note-etat:empty { min-height: 0; margin-top: 0; }
