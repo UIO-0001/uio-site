@@ -13,28 +13,23 @@ export function fermerMenuCompte() {
   if (fermerOuvert) fermerOuvert(false);
 }
 
-// nom : la personne (ou l'entreprise) ; sous : « Forfait Complet » ; utilisateur : le nom de connexion
-export function carteCompte({ nom, sous, entreprise = '', utilisateur = '' }) {
+// nom : la personne (ou l'entreprise) ; sous : le nom de connexion quand il diffère du nom, sinon rien
+export function carteCompte({ nom, sous = '' }) {
   fermerMenuCompte();              // la barre est redessinée : l'ancien menu part avec ses écouteurs
   const bouton = el('button', {
     type: 'button', class: 'compte', id: 'compte-bt',
     'aria-haspopup': 'menu', 'aria-expanded': 'false', 'aria-controls': 'menu-compte',
   },
     el('i', { 'aria-hidden': 'true' }, initiales(nom)),
-    el('div', null, el('b', null, nom), el('span', null, sous)),
+    el('div', null, el('b', null, nom), sous ? el('span', null, sous) : null),
     icone('haut-bas', 'compte-ch'));
   const reglages = el('a', { role: 'menuitem', class: 'mc-l', href: '#parametres', tabindex: '-1' }, icone('reglages'), 'Paramètres');
   const sortir = el('button', { type: 'button', role: 'menuitem', class: 'mc-l mc-sortir', tabindex: '-1' }, icone('sortie'), 'Se déconnecter');
   const choix = [reglages, sortir];
   const liste = el('div', { role: 'menu', id: 'menu-compte', 'aria-labelledby': 'compte-bt' },
     reglages, el('div', { class: 'mc-sep', role: 'separator' }), sortir);
-  const connecte = utilisateur && utilisateur !== nom ? utilisateur : '';      // la carte montre déjà le nom
-  const tete = entreprise || connecte
-    ? el('div', { class: 'mc-tete' },
-      entreprise ? el('b', null, entreprise) : null,
-      connecte ? el('span', null, `Connecté : ${connecte}`) : null)
-    : null;
-  const boite = el('div', { class: 'menu-compte', hidden: true }, tete, liste);
+  // La carte dit déjà qui est connecté, et le haut de la barre l'entreprise : le menu n'a que ses deux choix
+  const boite = el('div', { class: 'menu-compte', hidden: true }, liste);
   const zone = el('div', { class: 'compte-zone' }, bouton, boite);
 
   const dehors = e => { if (!zone.contains(e.target)) fermer(false); };

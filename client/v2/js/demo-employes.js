@@ -68,24 +68,25 @@ export function initialiser(h, idClient = () => '') {
   // Cette semaine : le déménagement Tremblay est lié à un client (départ, arrivée, camion)
   // Les quarts des déménagements de la semaine sont liés aux clients de la démonstration (demo.js) : Olivier Bouchard
   // (équipe envoyée), Amélie Côté (envoyée, une place à combler), Étienne Marchand (changement à envoyer)
-  const tremblay = { client: idClient('Olivier Bouchard'), arrivee: '120 rue des Pins', camion: 'Camion 2' };
-  ajout(0, 'em_a1', '08:00', '16:00', 'Déménagement de bureau Bouchard', '45 rue Laurier', 'publie', true, 30, tremblay);
-  ajout(0, 'em_b2', '08:00', '16:00', 'Déménagement de bureau Bouchard', '45 rue Laurier', 'publie', true, 30, tremblay);
-  ajout(0, 'em_d4', '08:00', '16:00', 'Déménagement de bureau Bouchard', '45 rue Laurier', 'publie', false, 30, tremblay);
-  const cote = { client: idClient('Amélie Côté'), arrivee: '33 rue du Parc', camion: 'Camion 1' };
-  ajout(1, 'em_a1', '07:30', '15:30', 'Déménagement Côté', '1200 boul. des Érables', 'publie', true, 30, cote);
-  ajout(1, 'em_c3', '07:30', '15:30', 'Déménagement Côté', '1200 boul. des Érables', 'publie', false, 30, cote);
-  ajout(1, '', '07:30', '15:30', 'Déménagement Côté', '1200 boul. des Érables', 'brouillon', false, 30, cote);
+  // Les lieux des quarts sont ceux des demandes (Départ, Arrivée), comme les paires de trajets de la démo (trajets.py)
+  const tremblay = { client: idClient('Olivier Bouchard'), arrivee: 'Griffintown', camion: 'Camion 2' };
+  ajout(0, 'em_a1', '08:00', '16:00', 'Déménagement de bureau Bouchard', 'Vieux-Montréal', 'publie', true, 30, tremblay);
+  ajout(0, 'em_b2', '08:00', '16:00', 'Déménagement de bureau Bouchard', 'Vieux-Montréal', 'publie', true, 30, tremblay);
+  ajout(0, 'em_d4', '08:00', '16:00', 'Déménagement de bureau Bouchard', 'Vieux-Montréal', 'publie', false, 30, tremblay);
+  const cote = { client: idClient('Amélie Côté'), arrivee: 'LaSalle', camion: 'Camion 1' };
+  ajout(1, 'em_a1', '07:30', '15:30', 'Déménagement Côté', 'Verdun', 'publie', true, 30, cote);
+  ajout(1, 'em_c3', '07:30', '15:30', 'Déménagement Côté', 'Verdun', 'publie', false, 30, cote);
+  ajout(1, '', '07:30', '15:30', 'Déménagement Côté', 'Verdun', 'brouillon', false, 30, cote);
   ajout(2, 'em_b2', '09:00', '13:00', 'Petite livraison', '', 'publie', true, 0);
   // Plus de 5 h sans pause : avertissement doux
   ajout(2, 'em_c3', '08:00', '15:00', 'Livraison de meubles', '', 'publie', false, 0);
   // Quart publié modifié : l'employé voit encore 8 h – 17 h jusqu'à la publication ; le brouillon tient sa place dans la grille
-  const bedard = { camion: 'Camion 1', arrivee: '14 rue des Lilas', client: idClient('Étienne Marchand') };
-  ajout(3, 'em_a1', '08:00', '17:00', 'Déménagement Marchand', '88 rue Principale', 'publie', true, 30, bedard);
-  ajout(3, 'em_b2', '08:00', '17:00', 'Déménagement Marchand', '88 rue Principale', 'publie', false, 30, bedard);
-  ajout(3, 'em_d4', '08:00', '17:00', 'Déménagement Marchand', '88 rue Principale', 'publie', true, 30, bedard);
+  const bedard = { camion: 'Camion 1', arrivee: '14, rue des Lilas', client: idClient('Étienne Marchand') };
+  ajout(3, 'em_a1', '08:00', '17:00', 'Déménagement Marchand', '88, rue Principale', 'publie', true, 30, bedard);
+  ajout(3, 'em_b2', '08:00', '17:00', 'Déménagement Marchand', '88, rue Principale', 'publie', false, 30, bedard);
+  ajout(3, 'em_d4', '08:00', '17:00', 'Déménagement Marchand', '88, rue Principale', 'publie', true, 30, bedard);
   const orig = Q[Q.length - 2];
-  ajout(3, 'em_b2', '07:30', '16:30', 'Déménagement Marchand', '88 rue Principale', 'brouillon', false, 30, { ...bedard, remplace: orig.id });
+  ajout(3, 'em_b2', '07:30', '16:30', 'Déménagement Marchand', '88, rue Principale', 'brouillon', false, 30, { ...bedard, remplace: orig.id });
   ajout(4, 'em_c3', '13:00', '18:00', 'Désencombrement', '', 'brouillon', false);
   ajout(4, 'em_e5', '13:00', '18:00', 'Désencombrement', '', 'brouillon', false);
   ajout(5, '', '08:00', '14:00', 'Déménagement Morin', '310 ch. du Lac', 'publie', false);

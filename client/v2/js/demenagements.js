@@ -42,7 +42,7 @@ const fleche = (a, b) => [a, b].filter(Boolean).join(` →${NB}`);
 // Les temps de trajet (Google Maps, trajets.py) arrivent après les cartes : chacune reçoit sa durée quand elle est
 // prête ; gardés pour la feuille de l'équipe et le prochain affichage.
 const TRAJETS = new Map();
-const pastilleTrajet = t => el('span', { class: 'dm-duree num', title: 'Temps de route en voiture, sans circulation, selon Google Maps' }, icone('trajet'), t.texte);
+const pastilleTrajet = t => el('span', { class: 'dm-duree num', title: 'Temps de route en voiture' }, icone('trajet'), t.texte);
 async function chargerTrajets(zone, L, vivant) {
   try {
     const r = await lire('/portal/espace/trajets?semaine=' + L);
@@ -473,7 +473,7 @@ export function ligneEquipeFiche(carteEl, client, details) {
       };
       const noms = d.equipe.map(x => prenom(x.nom)).join(', ');
       vider(zone,
-        el('div', { class: 'dm-fiche-t' }, el('span', { class: 'dm-fiche-l' }, `Équipe${NB}:`), el('span', null, noms || 'Aucune',
+        el('div', { class: 'dm-fiche-t' }, el('span', { class: 'dm-fiche-l' }, `Équipe${NB}:`), el('span', null, noms || 'À assigner',
           d.a_combler ? ` · ${pluriel(d.a_combler, 'place à combler', 'places à combler')}` : '')),
         el('button', {
           type: 'button', class: 'bt', on: { click: () => feuilleEquipe({ dem: d, libelle: s.libelle, apres: dessiner }) },

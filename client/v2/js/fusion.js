@@ -1,6 +1,6 @@
 // Ce que l'espace client (agenceuio.ca/client/) a de plus que l'ancienne app : agenda Google, mot de l'équipe…
 // - l'agenda Google du commerce relié à l'app : lire ses rendez-vous et en planifier (GET/POST /portal/espace/fusion*) ;
-// - le mot de l'équipe (venu de l'ancien espace client.html) en haut du tableau de bord ;
+// - le mot de l'équipe (venu de l'ancien espace client.html), une ligne masquable du tableau de bord ;
 // - la raison quand une demande de paiement n'est pas possible (au lieu d'un bouton absent) ;
 // - « Connecter mon agenda Google » : le patron relie SON agenda d'un bouton (une permission à accepter chez Google).
 import { etat } from './etat.js';
@@ -125,11 +125,8 @@ export function carteGoogle(apres = null, { parametres = false } = {}) {
   return el('section', { class: 'carte g-agenda', 'aria-labelledby': 'g-t' },
     el('div', { class: 'g-i', 'aria-hidden': 'true' }, icone('agenda')),
     el('div', { class: 'g-c' },
-      el('h2', { id: 'g-t' }, 'Connectez votre agenda Google'),
-      el('p', null, g.agenda_agence
-        ? 'Ajoutez votre agenda personnel : vous verrez tous vos rendez-vous au même endroit, et ceux que vous planifiez ici s’y ajoutent.'
-        : 'Voyez vos rendez-vous dans l’app et planifiez vos rencontres avec vos clients : elles s’ajoutent directement à votre agenda Google.'),
-      el('small', null, 'Google vous demandera une seule permission : voir et ajouter des événements dans votre agenda. Vous pouvez la retirer quand vous voulez.'),
+      el('h2', { id: 'g-t' }, 'Agenda Google'),
+      el('p', null, 'Vos rendez-vous et ceux que vous planifiez ici, au même endroit.'),
       bouton));
 }
 
@@ -161,86 +158,91 @@ function carteGoogleParametres(g, apres) {
 }
 
 // ─── Le mot de l'équipe ────────────────────────────────────────────────────
+// Une ligne discrète, masquable : « Masquer » est gardé sur cet appareil par l'empreinte du texte, donc un
+// nouveau mot reparaît une fois.
+const MOT_MASQUE = 'uio-v2-mot-masque';          // les empreintes des derniers mots masqués (10 au plus)
+function empreinte(t) {
+  let h = 0x811c9dc5;
+  for (const c of String(t)) h = Math.imul(h ^ c.codePointAt(0), 16777619);
+  return (h >>> 0).toString(16);
+}
+function motsMasques() {
+  try { const l = JSON.parse(localStorage.getItem(MOT_MASQUE) || '[]'); return Array.isArray(l) ? l : []; } catch (e) { return []; }
+}
+
 export function carteMot() {
-  const mot = etat.fusion && etat.fusion.mot;
+  const mot = String((etat.fusion && etat.fusion.mot) || '').trim();
   if (!mot) return null;
-  return el('section', { class: 'carte mot-equipe', 'aria-labelledby': 'mot-t' },
-    el('div', { class: 'mot-i', 'aria-hidden': 'true' }, 'U'),
-    el('div', { class: 'mot-c' },
-      el('h2', { id: 'mot-t' }, 'Le mot de l’équipe'),
-      el('p', { class: 'mot-x' }, mot),
-      el('small', null, 'L’équipe d’Agence UIO')));
+  const cle = empreinte(mot);
+  if (motsMasques().includes(cle)) return null;
+  const bandeau = el('aside', { class: 'mot-bandeau', 'aria-label': 'Annonce' }, el('p', { class: 'mot-x' }, mot));
+  bandeau.append(el('button', {
+    type: 'button', class: 'bt q ic', title: 'Masquer', 'aria-label': 'Masquer cette annonce', on: {
+      click: () => {
+        try { localStorage.setItem(MOT_MASQUE, JSON.stringify([cle, ...motsMasques().filter(x => x !== cle)].slice(0, 10))); } catch (x) { /* masquée pour cette visite */ }
+        const ecran = document.getElementById('ecran');
+        bandeau.remove();
+        if (ecran) ecran.focus({ preventScroll: true });
+      },
+    },
+  }, icone('annuler')));
+  return bandeau;
 }
 
 // ─── « Pour bien démarrer » ───────────────────────────────────────────────
-// Ce que le patron règle lui-même, bien visible en haut du tableau de bord : seulement ce qui manque,
-// chaque ligne avec son bouton (le bon champ des Paramètres s'ouvre). La carte disparaît quand tout est
-// fait ; « Plus tard » la cache 7 jours sur cet appareil.
-const PLUS_TARD = 'fusion.demarrer.plus_tard';
+// Ce que le patron règle lui-même : seulement ce qui manque, une ligne par réglage, et la ligne est le geste
+// (le bon champ des Paramètres s'ouvre, ou la connexion à Google). La carte disparaît quand tout est fait ;
+// « Masquer » la retire de cet appareil (tout reste dans Paramètres).
+const PLUS_TARD = 'fusion.demarrer.plus_tard';   // l'ancien « Plus tard » (7 jours), encore respecté
 const PLUS_TARD_MS = 7 * 864e5;
-const MASQUE = 'uio-v2-demarrer-masque';          // « 1 » : masqué pour de bon sur cet appareil
-function demarrerMasque() { try { return localStorage.getItem(MASQUE) === '1'; } catch (e) { return false; } }
-export const NOTIFS_ICI = 'fusion.notifs';       // « 1 » : les notifications sont activées sur cet appareil
+const MASQUE = 'uio-v2-demarrer-masque';          // « 1 » : masqué pour de bon sur cet appareil
+function demarrerMasque() {
+  try {
+    return localStorage.getItem(MASQUE) === '1' || Date.now() - Number(localStorage.getItem(PLUS_TARD) || 0) < PLUS_TARD_MS;
+  } catch (e) { return false; }
+}
+export const NOTIFS_ICI = 'fusion.notifs';       // « 1 » : les notifications sont activées sur cet appareil
 
 export function etapesDemarrer(p) {
   const g = google();
   const r = p.resume || {};
   const s = p.stripe;
   const etapes = [];
-  if (g.disponible || g.relie) {
-    etapes.push({ fait: !!g.relie, titre: 'Connecter votre agenda Google', sous: 'Vos rendez-vous dans l’app, et ceux que vous planifiez dans votre agenda.', google: true });
-  }
-  if (s && s.disponible) {
-    etapes.push({ fait: !!s.relie, titre: 'Accepter les cartes de crédit', sous: 'Reliez un compte Stripe : vos clients paient en ligne.', cible: 'pr-paiements' });
-  }
-  etapes.push({ fait: !!p.courriel_interac, titre: 'Ajouter votre courriel Interac', sous: 'Il s’ajoute à vos demandes de paiement.', cible: 'pa-interac' });
-  etapes.push({ fait: !!p.lien_avis_google, titre: 'Ajouter votre lien d’avis Google', sous: 'Pour demander un avis à vos clients satisfaits.', cible: 'ra-lien' });
-  // Les notifications s'activent appareil par appareil (Paramètres › Notifications) : « fait » sur CET appareil
+  if (g.disponible || g.relie) etapes.push({ fait: !!g.relie, titre: 'Connecter votre agenda Google', google: true });
+  if (s && s.disponible) etapes.push({ fait: !!s.relie, titre: 'Accepter les cartes de crédit', cible: 'pr-paiements' });
+  etapes.push({ fait: !!p.courriel_interac, titre: 'Ajouter votre courriel Interac', cible: 'pa-interac' });
+  etapes.push({ fait: !!p.lien_avis_google, titre: 'Ajouter votre lien d’avis Google', cible: 'ra-lien' });
+  // Les notifications s'activent appareil par appareil (Paramètres › Notifications) : « fait » sur CET appareil.
+  // iPhone : seulement dans l'app installée (Paramètres le dit).
   const pousse = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
-  const iphone = surIos() && !dansLApp();               // iPhone : seulement dans l'app installée
+  const iphone = surIos() && !dansLApp();
   if ((etat.drapeaux || {}).notifications !== false && (pousse || iphone)) {
-    etapes.push({
-      fait: localStorage.getItem(NOTIFS_ICI) === '1', titre: 'Activer les notifications',
-      sous: iphone ? 'Sur iPhone, installez d’abord l’app (Plus › Installer l’app), puis activez-les.'
-        : 'Une alerte sur cet appareil à chaque nouvelle demande.',
-      cible: 'pr-notifs',
-    });
+    let ici = false;
+    try { ici = localStorage.getItem(NOTIFS_ICI) === '1'; } catch (e) { /* stockage refusé */ }
+    etapes.push({ fait: ici, titre: 'Activer les notifications', cible: 'pr-notifs' });
   }
   if (r.actif && r.destination !== 'cellulaires') {
-    etapes.push({ fait: !!r.cellulaire, titre: 'Recevoir le résumé du soir', sous: 'Ajoutez votre cellulaire : un texto chaque soir avec ce qui vous attend.', cible: 'rs-cell' });
+    etapes.push({ fait: !!r.cellulaire, titre: 'Recevoir le résumé du soir par texto', cible: 'rs-cell' });
   }
   return etapes;
 }
 
 export function carteDemarrer(p, apres = null) {
-  if (!p) return null;
-  if (demarrerMasque()) return null;
-  const etapes = etapesDemarrer(p);
-  const restent = etapes.filter(e => !e.fait);
+  if (!p || demarrerMasque()) return null;
+  const restent = etapesDemarrer(p).filter(e => !e.fait);
   if (!restent.length) return null;
-  if (Date.now() - Number(localStorage.getItem(PLUS_TARD) || 0) < PLUS_TARD_MS) return null;
-  const c = carte('Pour bien démarrer', { id: 'tdb-demarrer', classe: 'demarrer' },
-    el('p', { class: 'dm-avance' }, `${etapes.length - restent.length} sur ${etapes.length} réglé${etapes.length - restent.length > 1 ? 's' : ''}`),
-    restent.map(e => el('div', { class: 'dm-l' },
-      el('div', { class: 'dm-c' }, el('b', null, e.titre), el('small', null, e.sous)),
-      e.google
-        ? el('button', { type: 'button', class: 'bt', on: { click: () => connecterGoogle(apres) } }, icone('agenda'), 'Connecter')
-        : el('a', { class: 'bt', href: '#parametres', on: { click: () => sessionStorage.setItem('fusion.cible', e.cible) } }, 'Régler'))),
-    el('div', { class: 'dm-pied' },
-      el('button', {
-        type: 'button', class: 'bt q', on: {
-          click: () => { localStorage.setItem(PLUS_TARD, String(Date.now())); c.remove(); annoncer('Vous retrouverez ces réglages dans Paramètres.', { neutre: true }); },
-        },
-      }, 'Plus tard'),
-      el('button', {
-        type: 'button', class: 'bt q', on: {
-          click: () => {
-            try { localStorage.setItem(MASQUE, '1'); } catch (x) { /* stockage refusé : masqué pour cette visite */ }
-            c.remove();
-            annoncer('« Pour bien démarrer » est masqué sur cet appareil.', { neutre: true });
-          },
-        },
-      }, 'Masquer')));
+  const masquer = el('button', { type: 'button', class: 'bt q ic', title: 'Masquer', 'aria-label': 'Masquer « Pour bien démarrer »' }, icone('annuler'));
+  const c = carte('Pour bien démarrer', { id: 'tdb-demarrer', classe: 'pbd', droite: masquer },
+    el('ul', { class: 'pbd-liste' }, restent.map(e => el('li', null, e.google
+      ? el('button', { type: 'button', class: 'pbd-l', on: { click: () => connecterGoogle(apres) } }, el('span', null, e.titre), icone('chev'))
+      : el('a', { class: 'pbd-l', href: '#parametres', on: { click: () => sessionStorage.setItem('fusion.cible', e.cible) } }, el('span', null, e.titre), icone('chev'))))));
+  masquer.addEventListener('click', () => {
+    try { localStorage.setItem(MASQUE, '1'); } catch (x) { /* stockage refusé : masqué pour cette visite */ }
+    const ecran = document.getElementById('ecran');
+    c.remove();
+    if (ecran) ecran.focus({ preventScroll: true });
+    annoncer('Ces réglages restent dans Paramètres.', { neutre: true });
+  });
   return c;
 }
 

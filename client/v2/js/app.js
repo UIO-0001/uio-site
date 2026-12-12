@@ -20,7 +20,6 @@ import { chargerFusion, agendaRelie, googleOffert, retourGoogle, finirGoogle } f
 import { ordonner, rendreGlissable } from './menu.js';
 import { carteCompte, fermerMenuCompte } from './compte.js';
 import { demarrerVerre } from './verre.js';
-import { demarrerAurore } from './aurore.js';
 
 const avecAgenda = () => !!(etat.drapeaux.agenda || agendaRelie() || googleOffert());   // fusion : agenda de l'agent, agenda Google relié, ou à connecter
 const agendaReel = () => !!(etat.drapeaux.agenda || agendaRelie());                     // un agenda existe vraiment (barre du bas du téléphone)
@@ -41,7 +40,7 @@ try {
 
 const ECRANS = {
   tableau: { titre: 'Tableau de bord', module: tableau },
-  clients: { titre: 'Dossiers', module: clients },          // « Clients » avant le 11 déc. : un client et ses travaux
+  clients: { titre: 'Dossiers', module: clients },          // « Clients » avant le 11 déc. : un client et ses travaux
   client: { titre: 'Client', module: fiche },
   paiements: { titre: 'Paiements', module: paiements },
   employes: { titre: 'Employés', module: employes },
@@ -70,7 +69,7 @@ const ONGLETS = [
   { nom: 'clients', titre: 'Dossiers', icone: 'dossiers' },
   { nom: 'paiements', titre: 'Paiements', icone: 'argent' },
   { nom: 'agenda', titre: 'Agenda', icone: 'agenda', si: agendaReel },
-  { nom: 'employes', titre: 'Employés', icone: 'employes', si: () => !agendaReel() },   // avec un agenda : dans « Plus »
+  { nom: 'employes', titre: 'Employés', icone: 'employes', si: () => !agendaReel() },   // avec un agenda : dans « Plus »
   { nom: 'plus', titre: 'Plus', icone: 'plus' },
 ];
 
@@ -96,24 +95,22 @@ function lienNav(n, onglet, glissable = false) {
 function coquille() {
   const visibles = liste => liste.filter(n => !n.si || n.si());
   const compte = etat.compte || {};
-  const service = compte.service || null;
   const contact = compte.contact || ((etat.session && etat.session.compte) || {}).contact;
-  const nomCompte = contact || entreprise();          // jamais le nom d'utilisateur : il reste dans le menu du compte
+  const nomCompte = contact || entreprise();
+  const utilisateur = (etat.session && etat.session.nom) || '';
   // Onglets du haut : dans l'ordre choisi par le patron, qui les glisse (menu.js)
   const principale = el('div', { class: 'nav nav-principale' }, ordonner(visibles(NAV)).map(n => lienNav(n, false, true)));
   const annonceNav = el('p', { class: 'sr', 'aria-live': 'polite' });
   vider($('#cote'),
     el('div', { class: 'marque' }, el('i', { 'aria-hidden': 'true' }, initiales(entreprise())),
-      el('div', null, el('b', null, entreprise()), el('span', null, 'Espace client'))),
+      el('div', null, el('b', null, entreprise()))),
     principale,
     el('p', { class: 'sr', id: 'nav-aide' }, 'Glissez pour changer l’ordre, ou Alt et flèche haut ou bas.'),
     annonceNav,
     el('div', { class: 'cote-bas' },
       el('div', { class: 'nav' }, NAV_BAS.map(n => lienNav(n))),
-      carteCompte({
-        nom: nomCompte, sous: service && service.forfait ? `Forfait ${service.forfait}` : 'Compte principal',
-        entreprise: entreprise(), utilisateur: (etat.session && etat.session.nom) || '',
-      })));
+      // La personne (sinon l'entreprise) ; dessous, le nom de connexion seulement s'il est différent
+      carteCompte({ nom: nomCompte, sous: utilisateur && utilisateur !== nomCompte ? utilisateur : '' })));
   vider($('#onglets'), visibles(ONGLETS).map(n => lienNav(n, true)));
   rendreGlissable(principale, annonceNav);
   pastilles();
@@ -172,7 +169,7 @@ async function router() {
   if (!entre) return;
   const route = lireRoute();
   const def = ECRANS[route.nom];
-  if (!etat.fusion) await chargerFusion();          // fusion : agenda et bouton « Rendez-vous » de la fiche
+  if (!etat.fusion) await chargerFusion();          // fusion : agenda et bouton « Rendez-vous » de la fiche
   if (def.si && !def.si()) {
     if (!etat.accueil) { try { await chargerAccueil(); } catch (e) { /* l'écran dira l'erreur */ } }
     await chargerFusion();
@@ -190,7 +187,8 @@ async function router() {
   const jeton = ++rendu;
   const vivant = () => jeton === rendu;
   const zone = $('#ecran');
-  document.title = `${(ECRANS[route.nom] || ECRANS.tableau).titre} · ${entreprise()}`;
+  // L'onglet du navigateur : le nom de l'entreprise, précédé de l'écran (le tableau de bord : le nom seul)
+  document.title = route.nom === 'tableau' ? entreprise() : `${(ECRANS[route.nom] || ECRANS.tableau).titre} · ${entreprise()}`;
   marquerCourant();
   const surPlace = avant && avant.nom === route.nom && avant.args[0] === route.args[0] && route.nom !== 'tableau';
   if (!surPlace) {
@@ -226,6 +224,7 @@ function entrer() {
   $('#connexion').hidden = true;
   $('#app').hidden = false;
   entre = true;
+  document.title = entreprise();                    // l'écran ajoutera son nom (« Paiements · … »)
   coquille();
   router();
   if (!etat.demo) session.renouveler().catch(() => { /* le jeton actuel reste bon */ });
@@ -253,7 +252,7 @@ function sortir(message) {
   if (d.open) d.close();
   $('#app').hidden = true;
   vider($('#ecran'));
-  document.title = 'Espace client';
+  document.title = 'Connexion';
   // Un autre compte peut se connecter juste après sur cet appareil : la page repart à neuf (rechargée), pour
   // qu'aucune réponse encore en route (mot de l'équipe, accueil, agenda du jour, session renouvelée…) ni rien
   // de gardé en mémoire par les écrans ne passe d'un compte à l'autre. Le message va à l'écran de connexion
@@ -350,11 +349,10 @@ function serviceWorker() {
 // ─── Démarrage ─────────────────────────────────────────────────────────────
 async function demarrer() {
   initialiserFeuille();
-  preparerRetour();                                 // « cling », crochet, vibration (retour.js)
+  preparerRetour();                                 // « cling », crochet, vibration (retour.js)
   try { demarrerVerre(); } catch (e) { console.warn('[espace] verre', e); }   // la pastille de verre qui glisse (verre.js)
-  try { demarrerAurore($('.aurore-fond canvas'), 'fond'); } catch (e) { console.warn('[espace] aurore', e); }   // l'aurore du fond (aurore.js)
   serviceWorker();
-  retourGoogle();                                   // fusion : Google ramène le patron (?code&state) après « Connecter mon agenda »
+  retourGoogle();                                   // fusion : Google ramène le patron (?code&state) après « Connecter mon agenda »
   const mode = new URLSearchParams(location.search).get('demo');
   if (mode === '1' || mode === 'agent') {
     const demo = await import('./demo.js');
@@ -366,7 +364,7 @@ async function demarrer() {
     entrer();
     return;
   }
-  let message = '';                                 // « Votre session est terminée… » d'avant le rechargement (sortir)
+  let message = '';                                 // « Votre session est terminée… » d'avant le rechargement (sortir)
   try { message = sessionStorage.getItem(MESSAGE_SORTIE) || ''; sessionStorage.removeItem(MESSAGE_SORTIE); } catch (e) { message = ''; }
   const s = session.lire();
   if (!s) {

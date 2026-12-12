@@ -721,7 +721,7 @@ const COMPTES = {
 };
 const pastilleCompte = e => { const [t, sorte] = COMPTES[e.compte] || COMPTES.aucun; return pastille(t, sorte); };
 const dateCourte = iso => (iso ? jourCourt(iso.slice(0, 10)) : '');
-const point = t => (t.endsWith('.') ? t : t + '.');      // « … 12 déc. » finit déjà par un point
+const point = t => (t.endsWith('.') ? t : t + '.');      // « … 12 déc. » finit déjà par un point
 const taux = e => (e.taux_cents ? `${argent(e.taux_cents)} / h` : '');
 
 function dessinerEquipe(zone, s, charger) {
@@ -944,7 +944,7 @@ function feuilleEmploye({ employe, apres }) {
       corps.append(form, el('button', {
         type: 'button', class: 'bt plein q danger', on: {
           click: async () => {
-            if (!await confirmer({ titre: 'Retirer de l’équipe', texte: `${x.nom} quitte la liste ; ses quarts à venir reprennent « à combler », non publiés, et son accès est coupé. Ses heures passées restent dans la paie.`, oui: 'Retirer', danger: true })) return;
+            if (!await confirmer({ titre: 'Retirer de l’équipe', texte: `${x.nom} quitte la liste ; ses quarts à venir reprennent « à combler », non publiés, et son accès est coupé. Ses heures passées restent dans la paie.`, oui: 'Retirer', danger: true })) return;
             try { const r = await envoyer('/portal/espace/employe/retirer', { id: x.id }); annoncer(r.quarts_a_combler ? `Employé retiré. ${pluriel(r.quarts_a_combler, 'quart à combler', 'quarts à combler')}, non publié${r.quarts_a_combler > 1 ? 's' : ''}.` : 'Employé retiré.', { discret: true }); apres(); } catch (e) { annoncer(e.message, { erreur: true }); }
           },
         },

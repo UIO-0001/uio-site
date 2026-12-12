@@ -34,7 +34,7 @@
 /* ─── En-tête d'écran ─────────────────────────────────────────────────── */
 .emp-tete { display: flex; align-items: flex-end; flex-wrap: wrap; gap: 2px 12px; padding: 18px 0 0; }
 .emp-tete .emp-co { width: 100%; font-size: 13px; font-weight: 600; color: var(--t2); }
-.emp-tete h1 { font-size: 26px; font-weight: 700; letter-spacing: -.01em; line-height: 1.2; }
+.emp-tete h1 { font-size: 24px; font-weight: 700; letter-spacing: -.01em; line-height: 1.2; }
 .emp-tete .actions { margin-left: auto; }
 .emp-tete .sous { width: 100%; font-size: 15px; color: var(--t2); }
 @media (min-width: 1024px) {
@@ -62,7 +62,7 @@
 .emp-l > .bt { flex: none; min-height: 40px; padding: 0 14px; font-size: 15px; }
 .emp-date { width: 38px; flex: none; display: flex; flex-direction: column; align-items: center; gap: 1px; line-height: 1.15; }
 .emp-date > span { font-size: 12px; font-weight: 600; color: var(--t2); }
-.emp-date b { font-size: 18px; font-weight: 650; padding: 0 5px; border-radius: 6px; }
+.emp-date b { font-size: 17px; font-weight: 600; padding: 0 5px; border-radius: 6px; }
 .emp-date.auj b { background: var(--action); color: var(--sur-action); }
 .emp-l .tx { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
 .emp-l .tx b { font-size: 16px; font-weight: 600; }
@@ -138,7 +138,7 @@ body.emp-seul .emp-ecran { padding-bottom: 32px; }
 .emp-carte .squelette { min-height: 120px; }
 .emp-aide { width: 100%; max-width: 420px; display: flex; flex-direction: column; gap: 6px; padding: 0 4px; font-size: 14px; line-height: 1.5; color: var(--t2); }
 .emp-aide a { font-weight: 600; color: var(--encre); }
-.emp-message { padding: 10px 12px; border-radius: 8px; background: var(--att-t); color: var(--att); font-size: 14.5px; font-weight: 600; }
+.emp-message { padding: 10px 12px; border-radius: 8px; background: var(--att-t); color: var(--att); font-size: 15px; font-weight: 600; }
 .emp-mdp { position: relative; }
 .emp-mdp .entree { width: 100%; padding-right: 52px; }
 .emp-voir {
@@ -146,7 +146,7 @@ body.emp-seul .emp-ecran { padding-bottom: 32px; }
   background: transparent; color: var(--t3); display: flex; align-items: center; justify-content: center; cursor: pointer;
 }
 .emp-voir:hover, .emp-voir[aria-pressed="true"] { color: var(--encre); }
-.emp-regles { list-style: none; margin: 2px 0 0; padding: 0; display: flex; gap: 6px 16px; flex-wrap: wrap; font-size: 13.5px; color: var(--t3); font-weight: 600; }
+.emp-regles { list-style: none; margin: 2px 0 0; padding: 0; display: flex; gap: 6px 16px; flex-wrap: wrap; font-size: 14px; color: var(--t3); font-weight: 600; }
 .emp-regles li { display: inline-flex; align-items: center; gap: 6px; }
 .emp-regles i {
   width: 16px; height: 16px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center;
@@ -155,7 +155,7 @@ body.emp-seul .emp-ecran { padding-bottom: 32px; }
 .emp-regles svg.i { width: 10px; height: 10px; stroke-width: 3; }
 .emp-regles li.ok { color: var(--ok); }
 .emp-regles li.ok i { background: var(--ok); border-color: var(--ok); color: var(--surf); }
-.emp-accueil .erreur-champ { color: var(--urg); font-size: 14.5px; }
+.emp-accueil .erreur-champ { color: var(--urg); font-size: 15px; }
 
 /* ─── Relief et verre (10 déc.) : la barre du haut flotte en verre au-dessus du contenu ─── */
 @media (min-width: 1024px) {
@@ -189,7 +189,7 @@ body.emp-seul .emp-ecran { padding-bottom: 32px; }
 .emp-qc-l .emp-itin { padding: 3px 0; }
 .emp-qc-pied { padding: 2px 16px 14px 62px; display: flex; }
 .emp-qc-pied .bt { min-height: 44px; }
-.emp-itin { color: var(--lien); font-weight: 500; text-decoration: none; display: inline-block; padding: 6px 0; }
+.emp-itin { color: var(--lien); font-weight: 400; text-decoration: none; display: inline-block; padding: 6px 0; }
 .emp-itin:hover { text-decoration: underline; }
 .emp-tab td { vertical-align: top; }
 /* Ordinateur : le tableau des quarts respire (les adresses ne se cassent plus à chaque mot) */
@@ -204,7 +204,7 @@ body.emp-seul .emp-ecran { padding-bottom: 32px; }
 .emp-hors { width: 100%; font-size: 13px; color: var(--t2); }
 .emp-notifs { align-items: flex-start; flex-wrap: wrap; }
 .emp-notifs > span { flex: 1; min-width: 200px; display: flex; flex-direction: column; gap: 2px; }
-.emp-notifs small { font-size: 13.5px; color: var(--t2); font-weight: 400; }
+.emp-notifs small { font-size: 14px; color: var(--t2); font-weight: 400; }
 .emp-r-b { flex: none; }
 .emp-dl a.emp-itin { padding: 0; }
 .emp-qc .tx { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
@@ -215,7 +215,7 @@ body.emp-seul .emp-ecran { padding-bottom: 32px; }
 .emp-qc .emp-l-main:hover { background: var(--survol); }
 
 /* ─── Comptes « pro » (11 déc.) : photo du profil, code par courriel, mot de passe oublié ─── */
-span.av.xg { width: 88px; height: 88px; font-size: 32px; font-weight: 600; letter-spacing: .01em; }
+span.av.xg { width: 88px; height: 88px; font-size: 28px; font-weight: 600; letter-spacing: .01em; }
 span.av > svg.i { width: 52%; height: 52%; stroke-width: 1.5; }
 /* Le rond de la photo : un liseré clair, une petite ombre, l'appareil photo dans le coin (comme Contacts) */
 .emp-photo-b {
@@ -244,8 +244,8 @@ span.av > svg.i { width: 52%; height: 52%; stroke-width: 1.5; }
 .emp-profil { display: flex; align-items: center; gap: 18px; padding: 20px 18px; }
 .emp-profil .emp-photo-b { padding: 0; flex: none; }
 .emp-profil-tx { min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; }
-.emp-profil-tx b { font-size: 21px; font-weight: 700; letter-spacing: -.01em; line-height: 1.25; overflow-wrap: anywhere; }
-.emp-profil-tx > span { font-size: 14.5px; color: var(--t2); }
+.emp-profil-tx b { font-size: 20px; font-weight: 700; letter-spacing: -.01em; line-height: 1.25; overflow-wrap: anywhere; }
+.emp-profil-tx > span { font-size: 15px; color: var(--t2); }
 .emp-lien {
   min-height: 44px; margin: -6px 0 -10px; padding: 0; border: 0; background: none; cursor: pointer;
   font: inherit; font-size: 15px; font-weight: 600; color: var(--lien);
@@ -254,7 +254,7 @@ span.av > svg.i { width: 52%; height: 52%; stroke-width: 1.5; }
 
 /* Sous le courriel : confirmé (vert), pas encore confirmé (ambre) */
 .emp-courriel-etat { display: flex; align-items: center; flex-wrap: wrap; gap: 2px 12px; min-height: 22px; }
-.emp-ce { display: inline-flex; align-items: center; gap: 6px; font-size: 13.5px; font-weight: 600; }
+.emp-ce { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 600; }
 .emp-ce.ok { color: var(--ok); }
 .emp-ce.ok svg.i { width: 15px; height: 15px; stroke-width: 2.6; }
 .emp-ce.non { color: var(--att); }
@@ -272,19 +272,19 @@ span.av > svg.i { width: 52%; height: 52%; stroke-width: 1.5; }
 
 /* Le code à 6 chiffres : une grande case, chiffres espacés et centrés */
 .entree.emp-code-in {
-  min-height: 60px; font-size: 28px; font-weight: 650; letter-spacing: .32em; text-align: center;
+  min-height: 60px; font-size: 28px; font-weight: 600; letter-spacing: .32em; text-align: center;
   padding-left: calc(12px + .32em); font-variant-numeric: tabular-nums;
 }
 .entree.emp-code-in::placeholder { color: var(--t4); opacity: .7; }
 .emp-code-actions { display: flex; justify-content: space-between; align-items: center; gap: 4px 8px; flex-wrap: wrap; margin-top: -4px; }
-.emp-code-actions .bt.q { min-height: 44px; padding: 0 6px; font-size: 14.5px; }
+.emp-code-actions .bt.q { min-height: 44px; padding: 0 6px; font-size: 15px; }
 .emp-code-actions .bt.q:disabled { color: var(--t3); opacity: 1; background: none; }
-.emp-code-ou { font-size: 13.5px; color: var(--t3); text-align: center; }
+.emp-code-ou { font-size: 14px; color: var(--t3); text-align: center; }
 .feuille .emp-code { margin-top: 4px; }
 
 /* Ordinateur : la photo et le nom en haut à droite mènent au Compte */
 @media (min-width: 1024px) {
   .emp-qui { display: inline-flex; align-items: center; gap: 8px; padding: 4px 10px 4px 4px; border-radius: 999px; text-decoration: none; color: var(--t2); font-weight: 600; }
   .emp-qui:hover { background: var(--survol); color: var(--encre); }
-  .emp-qui span.av.p { width: 30px; height: 30px; font-size: 11.5px; }
+  .emp-qui span.av.p { width: 30px; height: 30px; font-size: 12px; }
 }

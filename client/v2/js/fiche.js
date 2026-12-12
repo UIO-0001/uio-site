@@ -1,12 +1,13 @@
-// La fiche d'un client : en-tête (nom, statut, « Modifier le statut », Appeler / Texto / Courriel /
-// Itinéraire), Demande et Historique à gauche ; Paiement, Textos planifiés, Note interne et
-// Coordonnées dans le panneau de droite (contrat §4, §6.6, §11).
+// La fiche d'un client (son dossier) : en-tête (nom, statut, « Modifier le statut », coordonnées, et trois gestes :
+// Appeler, Texto, « ⋯ »), Demande et Historique à gauche ; Paiement, Soumissions, Textos planifiés et Note interne
+// dans le panneau de droite (contrat §4, §6.6, §11). Un seul geste principal par carte ; le reste dans un « ⋯ ».
+// Un bloc vide ne se montre pas.
 import { etat, NOMS_ECRANS } from './etat.js';
 import {
   annoncerCopie,
-  el, vider, icone, carte, squelette, erreurEcran, argent, quandHeure, heure, jourMois, jourSemaine,
+  el, vider, icone, carte, squelette, erreurEcran, argent, heure, jourMois, jourSemaine, ecartJours,
   pastilleStatut, pastillePaiement, pastilleUrgence, STATUTS, SOURCES, MOYENS, PAYE_OUVERT, hex, attendre,
-  annoncer, copier, confirmer, duree, itineraire, boutonOccupe, maintenant, estOrdi, sansAccents,
+  annoncer, copier, confirmer, duree, itineraire, boutonOccupe, maintenant, estOrdi, sansAccents, ouvrirFeuille,
 } from './ui.js';
 import { lire, envoyer } from './api.js';
 import { invalider } from './donnees.js';
@@ -117,23 +118,26 @@ function construire(zone, r, { versReponse = false, garder = false, vivant }) {
   document.title = `${c.nom} · ${(etat.compte && etat.compte.entreprise) || 'Espace client'}`;
 
   // ─── En-tête ───
+  // Les coordonnées ne sont écrites qu'ici (le courriel et l'adresse s'ouvrent d'un toucher) ; trois gestes :
+  // Appeler (sinon Écrire), Texto, et « ⋯ » pour le reste (rendez-vous, coordonnées, retirer de la liste).
   const appele = el('span', { class: 'f-appele', hidden: !c.appele_le }, icone('tel-sortant'), appeleTexte(c.appele_le));
   const ligneSt = el('div', { class: 'ligne-st' },
     pastilleStatut(c.statut),
     el('button', { type: 'button', class: 'lien', dataset: { garde: 'statut' }, on: { click: () => modifierStatut({ client: c, apres: recharger }) } }, 'Modifier le statut'));
   const coord = el('div', { class: 'coord' },
-    c.tel ? el('span', null, icone('tel'), c.tel) : null,
-    c.courriel ? el('span', null, icone('courriel'), c.courriel) : null,
-    c.adresse ? el('span', null, icone('itineraire'), c.adresse) : null);
+    c.tel ? el('span', { class: 'f-tel' }, icone('tel'), c.tel) : null,
+    c.courriel ? (peut.courriel ? el('a', { href: 'mailto:' + c.courriel }, icone('courriel'), c.courriel) : el('span', null, icone('courriel'), c.courriel)) : null,
+    c.adresse ? (peut.itineraire
+      ? el('a', { href: itineraire(c.adresse), target: '_blank', rel: 'noopener noreferrer' }, icone('itineraire'), c.adresse)
+      : el('span', null, icone('itineraire'), c.adresse)) : null,
+    c.langue === 'en' ? el('span', null, 'Anglophone') : null);
   const actions = el('div', { class: 'f-actions' });
   if (peut.appeler && c.numero) {
-    actions.append(boutonAppeler(c, { classe: 'bt', surAppel: iso => { c.appele_le = iso; appele.hidden = false; vider(appele, icone('tel-sortant'), appeleTexte(iso)); } }));
+    actions.append(boutonAppeler(c, { classe: 'bt p', surAppel: iso => { c.appele_le = iso; appele.hidden = false; vider(appele, icone('tel-sortant'), appeleTexte(iso)); } }));
+  } else if (peut.courriel && c.courriel) {
+    actions.append(el('a', { class: 'bt p', href: 'mailto:' + c.courriel }, icone('courriel'), 'Écrire'));
   }
-  if (!(peut.repondre || peut.texto) && c.numero) {
-    // Sans textos du serveur : le texto part du téléphone du patron (application Messages)
-    actions.append(el('a', { class: 'bt', href: 'sms:' + c.numero }, icone('sms'), 'Texto'));
-  }
-  if (peut.repondre || peut.texto) {
+  if (peut.repondre) {
     actions.append(el('button', {
       type: 'button', class: 'bt', on: {
         click: () => {
@@ -142,13 +146,11 @@ function construire(zone, r, { versReponse = false, garder = false, vivant }) {
         },
       },
     }, icone('sms'), 'Texto'));
+  } else if (c.numero) {
+    // Sans fil de textos du commerce : le texto part du téléphone du patron (application Messages)
+    actions.append(el('a', { class: 'bt', href: 'sms:' + c.numero }, icone('sms'), 'Texto'));
   }
-  if (peut.courriel && c.courriel) actions.append(el('a', { class: 'bt', href: 'mailto:' + c.courriel }, icone('courriel'), 'Courriel'));
-  if (peut.itineraire && c.adresse) {
-    actions.append(el('a', { class: 'bt', href: itineraire(c.adresse), target: '_blank', rel: 'noopener noreferrer' }, icone('itineraire'), 'Itinéraire'));
-  }
-  const rv = boutonRendezVous(c, { apres: recharger });          // fusion : l'agenda Google du commerce
-  if (rv) actions.append(rv);
+  actions.append(boutonPlus('Autres actions', () => menuFiche(c, recharger), 'plus'));
   const attente = c.attend
     ? el('div', { class: 'f-attente' + (c.raison === 'Urgence' ? ' urg' : '') },
       el('div', { class: 'f-attente__t' },
@@ -169,24 +171,24 @@ function construire(zone, r, { versReponse = false, garder = false, vivant }) {
   const tete = el('div', { class: 'f-tete' },
     el('div', { class: 'f-tete__g' },
       el('div', { class: 'titre' }, el('h1', null, c.nom)),
-      ligneSt, coord),
-    actions.children.length ? actions : null);
+      ligneSt, coord.children.length ? coord : null),
+    actions);
 
   // ─── Colonnes ───
   // Ordinateur : Demande et Historique à gauche, le panneau à droite. Téléphone : une seule colonne,
   // dans l'ordre de lecture (le DOM suit l'ordre affiché ; l'écran se redessine au changement de largeur).
-  const dem = carteDemande(r);
-  const histo = carteHistorique(zone, r, recharger);
+  const courante = demandeCourante(r.fil);
+  const dem = carteDemande(r, courante);
+  const histo = carteHistorique(zone, r, recharger, courante);
   const paie = cartePaiement(r, recharger);
   const soum = carteSoumissions(r, recharger);
   const rel = carteRelances(r, recharger);
   const note = carteNote(c);
-  const coordonnees = carteCoordonnees(c, peut, recharger);
   const grille = estOrdi()
     ? el('div', { class: 'f-grille' },
       el('div', { class: 'f-gauche' }, dem, histo),
-      el('div', { class: 'f-panneau' }, paie, soum, rel, note, coordonnees))
-    : el('div', { class: 'f-grille' }, dem, paie, soum, rel, histo, note, coordonnees);
+      el('div', { class: 'f-panneau' }, paie, soum, rel, note))
+    : el('div', { class: 'f-grille' }, dem, paie, soum, rel, histo, note);
 
   dernier = { r, recharger };
   vider(zone, retour(), tete, attente, grille);
@@ -197,63 +199,108 @@ function construire(zone, r, { versReponse = false, garder = false, vivant }) {
   }
 }
 
-// ─── Demande (la plus récente : formulaire, assistant, ajout, ou appel) ────
-// Une icône teintée seulement pour ce qui compte (service, date, départ, arrivée) ; la source et la réception
-// en gris ; les autres lignes gardent la place vide, pour que les libellés restent alignés.
-function iconeDetail(libelle) {
-  const t = sansAccents(libelle);
-  if (/arriv|destination|livraison|nouvelle adresse|dechargement/.test(t)) return ['drapeau', 'vert'];
-  if (/depart|actuelle|ramassage|chargement|origine|adresse/.test(t)) return ['itineraire', 'bleu'];
-  if (/date|echeance|quand|moment/.test(t)) return ['agenda', 'rouge', true];
-  if (/service|travaux|type de|besoin/.test(t)) return ['boite', 'orange'];
-  return [null, null];
+// ─── « ⋯ » : les gestes moins fréquents, dans une feuille de boutons pleine largeur ───
+function boutonPlus(libelle, ouvrir, garde = null, classe = 'bt ic') {
+  return el('button', {
+    type: 'button', class: classe, 'aria-label': libelle, title: libelle, 'aria-haspopup': 'dialog',
+    dataset: garde ? { garde } : null, on: { click: ouvrir },
+  }, icone('plus'));
 }
-const ICONES_SOURCES = { formulaire: 'formulaire', chatbot: 'chatbot', manuel: 'note', appel: 'tel' };
 
-function carteDemande(r) {
+// gestes : [libellé, geste, danger] (la feuille se ferme d'abord) ou un bouton déjà prêt (il ouvre sa propre feuille)
+function menuGestes({ titre, sous = '', gestes }) {
+  ouvrirFeuille({
+    titre, sous, focusChamp: false,
+    construire(corps, f) {
+      corps.append(el('div', { class: 'rangee-bt' }, gestes.filter(Boolean).map(g => (g instanceof Element ? g
+        : el('button', { type: 'button', class: 'bt plein' + (g[2] ? ' danger' : ''), on: { click: () => { f.fermer(); g[1](); } } }, g[0])))));
+    },
+  });
+}
+
+function menuFiche(c, recharger) {
+  const rv = boutonRendezVous(c, { classe: 'bt plein', apres: recharger });     // fusion : l'agenda Google du commerce
+  if (rv) rv.replaceChildren('Planifier un rendez-vous');
+  menuGestes({
+    titre: c.nom,
+    gestes: [
+      rv,
+      [c.tel && c.courriel ? 'Modifier les coordonnées' : (c.tel ? 'Ajouter un courriel' : 'Ajouter un téléphone'),
+        () => modifierCoordonnees({ client: c, apres: r => { if (r.id && r.id !== c.id) location.hash = '#client/' + r.id; else recharger(); } })],
+      [c.retiree ? 'Remettre dans la liste' : 'Retirer de la liste', () => retirerDossier(c, recharger)],
+    ],
+  });
+}
+
+// « Retirer de la liste » : un essai, un doublon. Rien n'est effacé ; « Remettre dans la liste » le ramène.
+async function retirerDossier(c, recharger) {
+  const retirer = !c.retiree;
+  if (retirer) {
+    const oui = await confirmer({ titre: 'Retirer de la liste', texte: `${c.nom} quittera la liste des dossiers et « À traiter ». Rien n’est effacé.`, oui: 'Retirer', non: 'Garder' });
+    if (!oui) return;
+  }
+  try {
+    await envoyer('/portal/espace/client/retirer', { id: c.id, retirer });
+    invalider();
+    annoncer(retirer ? 'Retiré de la liste.' : 'Remis dans la liste.', { discret: true });
+    if (retirer) location.hash = '#clients'; else recharger();
+  } catch (x) { annoncer(x.message, { erreur: true }); }
+}
+
+// Une date courte : « Aujourd’hui, 8 h 30 », « Hier, 16 h », sinon « 4 déc., 9 h 15 » (l'année seulement si ce n'est pas celle-ci)
+function quandCourt(d) {
+  if (!d) return '';
+  const n = ecartJours(d);
+  if (n === 0) return `Aujourd’hui, ${heure(d)}`;
+  if (n === 1) return `Hier, ${heure(d)}`;
+  return `${jourMois(d)}, ${heure(d)}`;
+}
+
+// ─── Demande (la plus récente : formulaire, assistant, ajout, ou appel) ────
+// Ce que le client demande, tel qu'il l'a écrit ; la date des travaux en gras. D'où et quand la demande est arrivée
+// est déjà dans l'Historique.
+function demandeCourante(fil) {
+  const f = fil || [];
+  for (let i = f.length - 1; i >= 0; i -= 1) {
+    const e = f[i];
+    if (e.sorte === 'demande' || (e.sorte === 'appel' && (e.besoin || e.urgence))) return e;
+  }
+  return null;
+}
+const cleEvenement = e => (e ? `${e.sorte}|${e.quand}` : '');
+
+function carteDemande(r, derniere) {
   const client = r.client;
-  const fil = r.fil || [];
-  let derniere = null;
-  for (let i = fil.length - 1; i >= 0; i -= 1) {
-    const e = fil[i];
-    if (e.sorte === 'demande' || (e.sorte === 'appel' && (e.besoin || e.urgence))) { derniere = e; break; }
-  }
   if (!derniere) return null;
-  const lignes = [];                                  // [libellé, valeur, icône, teinte, en gras]
+  const lignes = [];                                  // [libellé, valeur, en gras]
   if (derniere.sorte === 'demande') {
-    // Ce que le client demande d'abord (service, date, adresses), puis d'où et quand c'est arrivé
-    for (const [l, v] of derniere.details || []) if (v && v !== '—') lignes.push([l, v, ...iconeDetail(l)]);
-    lignes.push(['Source', SOURCES[derniere.source] || 'Demande', ICONES_SOURCES[derniere.source] || 'formulaire', 'gris']);
-    lignes.push(['Reçue', quandHeure(derniere.quand), 'horloge', 'gris']);
-  } else {
-    lignes.push(['Source', 'Appel', 'tel', 'gris']);
-    lignes.push(['Reçue', quandHeure(derniere.quand), 'horloge', 'gris']);
-    if (derniere.besoin) lignes.push(['Besoin', derniere.besoin, 'boite', 'orange']);
-    if (derniere.duree_s) lignes.push(['Durée', duree(derniere.duree_s)]);
+    for (const [l, v] of derniere.details || []) if (v && v !== '—') lignes.push([l, v, /date|echeance|quand|moment/.test(sansAccents(l))]);
+  } else if (derniere.besoin) {
+    lignes.push(['Besoin', derniere.besoin]);
   }
+  const message = derniere.resume
+    ? el('div', { class: 'message' }, el('small', null, derniere.sorte === 'demande' ? 'Message du client' : 'Résumé de l’appel'), derniere.resume)
+    : null;
+  if (!lignes.length && !message) return null;
   // Téléphone : les 4 premières lignes, « Voir tous les détails » pour le reste
   const VISIBLES = 4;
   const plus = i => (i >= VISIBLES ? 'dl-plus' : '');
-  const dl = el('dl', { class: 'dl dl-ic' + (lignes.length > VISIBLES + 1 ? ' dl-replie' : '') },
-    lignes.map(([l, v, ic, ton, fort], i) => [
-      el('dt', { class: plus(i) || null },
-        el('span', { class: 'dt-ic' + (ic ? ' ton-' + ton : ''), 'aria-hidden': 'true' }, ic ? icone(ic) : null), el('span', null, l)),
-      el('dd', { class: [plus(i), fort ? 'fort' : ''].filter(Boolean).join(' ') || null }, v)]));
+  const dl = lignes.length ? el('dl', { class: 'dl' + (lignes.length > VISIBLES + 1 ? ' dl-replie' : '') },
+    lignes.map(([l, v, fort], i) => [
+      el('dt', { class: plus(i) || null }, l),
+      el('dd', { class: [plus(i), fort ? 'fort' : ''].filter(Boolean).join(' ') || null }, v)])) : null;
   const voir = lignes.length > VISIBLES + 1 ? el('button', {
     type: 'button', class: 'lien dl-voir tel-seul', 'aria-expanded': 'false',
     on: { click: e => { const o = dl.classList.toggle('dl-replie'); e.currentTarget.setAttribute('aria-expanded', String(!o)); e.currentTarget.textContent = o ? `Voir tous les détails (${lignes.length - VISIBLES} de plus)` : 'Moins de détails'; } },
   }, `Voir tous les détails (${lignes.length - VISIBLES} de plus)`) : null;
-  const message = derniere.sorte === 'demande'
-    ? (derniere.resume ? el('div', { class: 'message' }, el('small', null, 'Message du client'), derniere.resume) : null)
-    : (derniere.resume ? el('div', { class: 'message' }, el('small', null, 'Résumé de l’appel'), derniere.resume) : null);
-  const c = carte('Demande', { id: 'f-demande' }, dl, voir, client ? blocTrajet(client) : null, message);
+  const c = carte('Demande', { id: 'f-demande', classe: 'f-dem' }, dl, voir, client ? blocTrajet(client) : null, message);
   if (derniere.sorte === 'demande' && client) ligneEquipeFiche(c, client, derniere.details);
   return c;
 }
 
 // ─── Trajet (Google Maps) : la petite carte, le temps de route et l'itinéraire, sous les adresses ───
 // Le serveur choisit les adresses (dernière demande, sinon les quarts du client) ; sans clé Google, seulement
-// le lien vers Google Maps ; une seule adresse : rien (le bouton « Itinéraire » de l'en-tête y mène déjà).
+// le lien « Itinéraire » ; une seule adresse : rien (l'adresse de l'en-tête s'ouvre déjà dans Google Maps).
 const dureeRoute = m => (m < 60 ? `${m} min` : `${Math.floor(m / 60)} h${m % 60 ? ' ' + String(m % 60).padStart(2, '0') : ''}`);
 const kmRoute = km => (km >= 10 ? `${Math.round(km)} km` : `${String(km).replace('.', ',')} km`);
 
@@ -272,16 +319,14 @@ function blocTrajet(client) {
           referrerpolicy: 'strict-origin-when-cross-origin', allowfullscreen: true,
         }))
       : null;
-    // Le temps de Google sans circulation (la carte, elle, montre celui du moment) ; la carte porte déjà le logo de Google
-    const [titre, sous] = t.minutes ? [`${dureeRoute(t.minutes)} de route`, `${kmRoute(t.km)}, sans circulation${t.carte ? '' : ', selon Google Maps'}`]
-      : t.introuvable ? ['Trajet', 'Google Maps ne trouve pas une des adresses.']
-        : ['Voir le trajet', 'Dans Google Maps'];
+    // Le temps sans circulation (la carte, elle, montre celui du moment)
+    const texte = t.minutes ? `${dureeRoute(t.minutes)} de route · ${kmRoute(t.km)}` : (t.introuvable ? 'Trajet introuvable' : '');
+    const bouton = el('a', { class: 'bt', href: t.lien, target: '_blank', rel: 'noopener noreferrer' }, icone('itineraire'), 'Itinéraire');
     vider(zone, carteEl,
-      el('div', { class: 'f-trajet-l' },
-        el('span', { class: 'f-trajet-ic', 'aria-hidden': 'true' }, icone('trajet')),
-        el('div', { class: 'f-trajet-t' }, el('b', { class: t.minutes ? 'num' : null }, titre), el('small', null, sous)),
-        el('a', { class: 'bt f-trajet-bt', href: t.lien, target: '_blank', rel: 'noopener noreferrer', 'aria-label': 'Itinéraire dans Google Maps', title: 'Itinéraire dans Google Maps' },
-          icone('itineraire'), el('span', { class: 'tel-cache' }, 'Itinéraire'))));
+      el('div', { class: 'f-trajet-l' + (texte ? '' : ' seul') },
+        texte ? el('span', { class: 'f-trajet-ic', 'aria-hidden': 'true' }, icone('trajet')) : null,
+        texte ? el('b', { class: 'f-trajet-t' + (t.minutes ? ' num' : '') }, texte) : null,
+        bouton));
     zone.hidden = false;
   }).catch(() => { /* le trajet est un plus : sans lui, la demande reste la même */ });
   return zone;
@@ -298,7 +343,8 @@ const SUITES = {
 };
 const ENVOIS = { texto_commerce: 'par texto', messages_patron: 'par Messages', courriel_patron: 'par courriel', copie: 'message copié' };
 
-function evenement(e) {
+// dejaVu : l'appel déjà montré dans la carte Demande (son besoin et son résumé n'y sont pas répétés)
+function evenement(e, dejaVu = false) {
   let ic = 'point', ton = '', titre = '', detail = null, texte = null, photos = null;
   switch (e.sorte) {
     case 'demande':
@@ -309,8 +355,8 @@ function evenement(e) {
     case 'appel':
       ic = 'tel'; ton = e.urgence ? 'ur' : '';
       titre = e.urgence ? 'Appel urgent' : 'Appel reçu';
-      detail = [e.besoin, e.duree_s ? duree(e.duree_s) : '', e.hors_heures ? 'hors des heures d’ouverture' : '', SUITES[e.suite] || ''].filter(Boolean).join(' · ');
-      if (e.resume) texte = el('p', { class: 'ev__txt' }, e.resume);
+      detail = [dejaVu ? '' : e.besoin, e.duree_s ? duree(e.duree_s) : '', e.hors_heures ? 'hors des heures d’ouverture' : '', SUITES[e.suite] || ''].filter(Boolean).join(' · ');
+      if (e.resume && !dejaVu) texte = el('p', { class: 'ev__txt' }, e.resume);
       break;
     case 'appel_manque':
       ic = 'tel-manque'; ton = 'ur'; titre = 'Appel manqué'; detail = 'Raccroché pendant le message d’accueil';
@@ -388,18 +434,23 @@ function evenement(e) {
   return el('li', { class: 'ev' },
     el('span', { class: 'pt' + (ton ? ' ' + ton : ''), 'aria-hidden': 'true' }, icone(ic)),
     el('div', { class: 'ev__c' },
-      el('div', { class: 'ev__l1' }, el('b', null, titre), el('time', { datetime: e.quand }, quandHeure(e.quand))),
+      el('div', { class: 'ev__l1' }, el('b', null, titre), el('time', { datetime: e.quand }, quandCourt(e.quand))),
       detail ? el('div', { class: 'ev__d' }, detail) : null,
       texte, photos));
 }
 
-function carteHistorique(zone, r, recharger) {
+function carteHistorique(zone, r, recharger, courante = null) {
   const c = r.client;
   const peut = r.peut || {};
   const liste = el('ol', { class: 'histo', 'aria-label': 'Événements, du plus récent au plus ancien' });
   const dessiner = fil => {
-    vider(liste, (fil || []).slice().reverse().map(evenement).filter(Boolean));
-    if (!liste.children.length) liste.append(el('li', { class: 'vide' }, 'Aucun événement.'));
+    const vu = courante && courante.sorte === 'appel' ? cleEvenement(courante) : '';
+    // Un texto planifié est déjà dans « Textos planifiés » (avec « Annuler ») : pas une 2e fois ici
+    const planifies = new Set((c.relances || []).map(x => `${x.type}|${x.du}`));
+    vider(liste, (fil || []).slice().reverse()
+      .filter(e => !(e.sorte === 'suivi' && e.etat === 'prevu' && planifies.has(`${e.type}|${e.du}`)))
+      .map(e => evenement(e, !!vu && cleEvenement(e) === vu)).filter(Boolean));
+    liste.hidden = !liste.children.length;
   };
   dessiner(r.fil);
   let reponse = null;
@@ -410,7 +461,7 @@ function carteHistorique(zone, r, recharger) {
       const t = el('textarea', { class: 'entree', id: 'f-reponse', maxlength: String(TEXTE_MAX), rows: '3', 'aria-describedby': 'f-reponse-compte', dataset: { garde: 'reponse' } });
       const compte = el('span', { class: 'compte-c num', id: 'f-reponse-compte' }, `0 / ${TEXTE_MAX}`);
       const err = el('p', { class: 'erreur-champ', role: 'alert', hidden: true });
-      const bouton = el('button', { type: 'button', class: 'bt t', disabled: true }, icone('envoyer'), 'Envoyer');
+      const bouton = el('button', { type: 'button', class: 'bt p', disabled: true }, icone('envoyer'), 'Envoyer');
       let cle = hex(8);
       t.addEventListener('input', () => {
         compte.textContent = `${t.value.length} / ${TEXTE_MAX}`;
@@ -446,32 +497,33 @@ function carteHistorique(zone, r, recharger) {
         el('div', { class: 'barre-r' }, compte, bouton));
     }
   }
-  return carte('Historique', { id: 'f-histo' }, reponse, liste);
+  if (!reponse && liste.hidden) return null;
+  return carte('Historique', { id: 'f-histo', classe: 'f-hist' }, reponse, liste);
 }
 
 // ─── Paiement ──────────────────────────────────────────────────────────────
+// Un seul geste principal, celui qui fait avancer le paiement, un second à côté ; le reste dans « ⋯ ».
 function cartePaiement(r, recharger) {
   const c = r.client;
   const peut = r.peut || {};
   const d = etat.drapeaux || {};
   const p = c.paiement;
-  const blocs = [];
-  const boutons = el('div', { class: 'boutons' });
-  let pied = null;
   const nouvelle = () => demandePaiement({ personne: c, apres: recharger });
-  const boutonNoter = () => (peut.noter_paiement
-    ? el('button', { type: 'button', class: 'bt', on: { click: () => noterPaiement({ personne: c, apres: recharger }) } }, icone('check'), 'Noter un paiement reçu')
-    : null);
+  const noter = () => noterPaiement({ personne: c, apres: recharger });
 
   if (!p) {
-    const premiers = [
-      peut.demander_paiement ? el('button', { type: 'button', class: 'bt p', dataset: { garde: 'dp' }, on: { click: nouvelle } }, icone('argent'), 'Envoyer une demande de paiement') : boutonPaiementBloque(c),
-      boutonNoter(),
-    ].filter(Boolean);
-    blocs.push(el('div', { class: 'bloc' },
-      el('p', { class: 'paie-d' }, 'Aucune demande de paiement.'),
-      premiers.length ? el('div', { class: 'boutons' }, premiers) : null));
-    return carte('Paiement', { id: 'f-paiement' }, blocs);
+    // La demande de paiement est la prochaine étape d'un client accepté : le geste principal, seulement là
+    const accepte = c.statut === 'acceptee';
+    let demander;
+    if (peut.demander_paiement) {
+      demander = el('button', { type: 'button', class: accepte ? 'bt p' : 'bt', dataset: { garde: 'dp' }, on: { click: nouvelle } }, icone('argent'), 'Envoyer une demande de paiement');
+    } else {
+      demander = boutonPaiementBloque(c);
+      demander.classList.toggle('p', accepte);
+    }
+    return carte('Paiement', { id: 'f-paiement', classe: 'f-paie' }, el('div', { class: 'bloc' }, el('div', { class: 'boutons' },
+      demander,
+      peut.noter_paiement ? el('button', { type: 'button', class: 'bt q', on: { click: noter } }, 'Noter un paiement reçu') : null)));
   }
 
   const ouvert = PAYE_OUVERT.has(p.etat);
@@ -480,6 +532,7 @@ function cartePaiement(r, recharger) {
     el('div', { class: 'paie-l' }, pastillePaiement(p.etat),
       p.etat === 'paye' && p.envoi === 'aucun' ? null : el('span', { class: 'paie-d' }, `${p.envoi === 'aucun' ? 'Noté le' : 'Demandée le'} ${jourMois(p.quand)}`)));
   if (p.description) tete.append(el('p', { class: 'paie-d' }, p.description));
+  if (p.etat === 'a_confirmer') tete.append(el('p', { class: 'paie-d' }, `Virement Interac reçu${p.virement && p.virement.de ? ` de ${p.virement.de}` : ''}`));
   if (p.reference && p.envoi !== 'aucun') tete.append(el('p', { class: 'paie-d' }, 'Référence ', el('b', null, p.reference)));
   if (p.etat === 'paye') tete.append(el('p', { class: 'paie-d' }, `Payé le ${jourMois(p.paye_le || p.quand)} · ${MOYENS[p.moyen] || 'autre'}`));
   const relances = [...new Set([...(p.relances || []), ...(p.relance ? [p.relance] : [])])].filter(x => Date.parse(x) > 0).sort();   // relances = parties, relance = la prochaine prévue
@@ -488,101 +541,76 @@ function cartePaiement(r, recharger) {
     const passees = relances.filter(x => Date.parse(x) <= t);
     const futures = relances.filter(x => Date.parse(x) > t);
     if (passees.length) tete.append(el('p', { class: 'paie-d' }, passees.length > 1 ? `Relances envoyées : ${passees.map(x => jourMois(x)).join(' et ')}` : `Relance envoyée le ${jourMois(passees[0])}`));
-    if (ouvert && futures.length) tete.append(el('p', { class: 'paie-d' }, `${futures.length > 1 ? 'Relances prévues' : 'Relance prévue'} : ${futures.map(x => jourMois(x)).join(' et ')}, ${heure(futures[futures.length - 1])}`));
+    // La prochaine relance, si « Textos planifiés » ne la montre pas déjà (avec « Annuler »)
+    const planifiee = (c.relances || []).some(x => x.type === 'paiement_rappel');
+    if (ouvert && futures.length && !planifiee) tete.append(el('p', { class: 'paie-d' }, `${futures.length > 1 ? 'Relances prévues' : 'Relance prévue'} : ${futures.map(x => jourMois(x)).join(' et ')}, ${heure(futures[futures.length - 1])}`));
   }
-  blocs.push(tete);
 
+  // Les gestes (b : le bouton touché, absent quand le geste vient du « ⋯ »)
+  const occupe = (b, oui) => { if (b) boutonOccupe(b, oui); };
+  const marquer = () => marquerPaye({ dp: p, nom: c.nom, apres: recharger });
+  const relancer = async b => {
+    if (!(d.textos && c.numero && !c.arret)) { relanceManuelle({ dp: p, client: c }); return; }
+    const oui = await confirmer({ titre: 'Relancer par texto', texte: `${argent(p.montant_cents)} · ${c.nom}`, oui: 'Envoyer la relance' });
+    if (!oui) return;
+    occupe(b, true);
+    try { await envoyer('/portal/espace/paiement/relancer', { id: p.id, cle: hex(8) }); invalider(); annoncer('Relance envoyée.'); recharger(); } catch (x) { annoncer(x.message, { erreur: true }); occupe(b, false); }
+  };
+  const annulerDemande = async () => {
+    const oui = await confirmer({ titre: 'Annuler la demande', texte: `La demande de ${argent(p.montant_cents)} ne sera plus due.`, oui: 'Annuler la demande', non: 'Garder', danger: true });
+    if (!oui) return;
+    try { await envoyer('/portal/espace/paiement/annuler', { id: p.id, cle: hex(8) }); invalider(); annoncer('Demande annulée.'); recharger(); } catch (x) { annoncer(x.message, { erreur: true }); }
+  };
+  const confirmerVirement = async () => {
+    try {
+      const l = await lire('/portal/espace/paiements?vue=a_confirmer');
+      const ip = (l.virements || []).find(v => v.demande && (v.demande.id === p.id || v.demande === p.id)) || (l.virements || [])[0];
+      if (!ip) { annoncer('Ce virement a déjà été traité.', { neutre: true }); recharger(); return; }
+      if (typeof ip.demande === 'string') ip.demande = { id: ip.demande, nom: c.nom, montant_cents: p.montant_cents, quand: p.quand };
+      virementInterac({ ip, apres: recharger });
+    } catch (e) { annoncer(e.message, { erreur: true }); }
+  };
+  const impaye = async () => {
+    const oui = await confirmer({ titre: 'Marquer comme impayé', texte: `${argent(p.montant_cents)} · ${c.nom}`, oui: 'Marquer comme impayé', non: 'Retour' });
+    if (!oui) return;
+    try { await envoyer('/portal/espace/paiement/impaye', { id: p.id, cle: hex(8) }); invalider(); annoncer('Marqué comme impayé.'); recharger(); } catch (x) { annoncer(x.message, { erreur: true }); }
+  };
+  const bouton = (libelle, geste, { classe = 'bt', ic = null, garde = null } = {}) => el('button', {
+    type: 'button', class: classe, dataset: garde ? { garde } : null, on: { click: e => geste(e.currentTarget) },
+  }, ic ? icone(ic) : null, libelle);
+
+  const boutons = [];
+  const menu = [];                                     // [libellé, geste, danger]
+  const lien = p.lien && d.carte ? ['Copier le lien', async () => annoncerCopie(await copier(p.lien), 'Lien copié.')] : null;
+  const annuler = ['Annuler la demande', annulerDemande, true];
   if (p.etat === 'a_confirmer') {
-    blocs.push(el('div', { class: 'bloc' }, el('div', { class: 'encart' },
-      el('div', { class: 'lb' }, 'Virement Interac à confirmer'),
-      el('p', null, `${argent(p.montant_cents)}${p.virement && p.virement.de ? ` de ${p.virement.de}` : ''}`),
-      el('button', {
-        type: 'button', class: 'bt t', dataset: { garde: 'ip' }, on: {
-          click: async () => {
-            try {
-              const l = await lire('/portal/espace/paiements?vue=a_confirmer');
-              const ip = (l.virements || []).find(v => v.demande && (v.demande.id === p.id || v.demande === p.id)) || (l.virements || [])[0];
-              if (!ip) { annoncer('Ce virement a déjà été traité.', { neutre: true }); recharger(); return; }
-              if (typeof ip.demande === 'string') ip.demande = { id: ip.demande, nom: c.nom, montant_cents: p.montant_cents, quand: p.quand };
-              virementInterac({ ip, apres: recharger });
-            } catch (e) { annoncer(e.message, { erreur: true }); }
-          },
-        },
-      }, 'Confirmer le virement'))));
-  }
-
-  if (ouvert) {
-    if (p.lien && d.carte) {
-      boutons.append(el('button', {
-        type: 'button', class: 'bt', on: { click: async () => annoncerCopie(await copier(p.lien), 'Lien copié.') },
-      }, icone('lien'), 'Copier le lien'));
-    }
-    if (p.etat !== 'attente') {
-      if (d.textos && c.numero && !c.arret) {
-        boutons.append(el('button', {
-          type: 'button', class: 'bt', on: {
-            click: async e => {
-              const b = e.currentTarget;
-              const oui = await confirmer({ titre: 'Relancer par texto', texte: `${argent(p.montant_cents)} · ${c.nom}`, oui: 'Envoyer la relance' });
-              if (!oui) return;
-              boutonOccupe(b, true);
-              try { await envoyer('/portal/espace/paiement/relancer', { id: p.id, cle: hex(8) }); invalider(); annoncer('Relance envoyée.'); recharger(); } catch (x) { annoncer(x.message, { erreur: true }); boutonOccupe(b, false); }
-            },
-          },
-        }, icone('envoyer'), 'Relancer'));
-      } else {
-        boutons.append(el('button', { type: 'button', class: 'bt', on: { click: () => relanceManuelle({ dp: p, client: c }) } }, icone('envoyer'), 'Relancer'));
-      }
-    }
-    boutons.append(el('button', {
-      type: 'button', class: 'bt t', dataset: { garde: 'paye' }, on: { click: () => marquerPaye({ dp: p, nom: c.nom, apres: recharger }) },
-    }, icone('check'), 'Marquer comme payé'));
-    pied = el('div', { class: 'paie-pied' }, el('button', {
-      type: 'button', class: 'bt q danger', on: {
-        click: async e => {
-          const b = e.currentTarget;
-          const oui = await confirmer({ titre: 'Annuler la demande', texte: `La demande de ${argent(p.montant_cents)} ne sera plus due.`, oui: 'Annuler la demande', non: 'Garder', danger: true });
-          if (!oui) return;
-          boutonOccupe(b, true);
-          try { await envoyer('/portal/espace/paiement/annuler', { id: p.id, cle: hex(8) }); invalider(); annoncer('Demande annulée.'); recharger(); } catch (x) { annoncer(x.message, { erreur: true }); boutonOccupe(b, false); }
-        },
-      },
-    }, 'Annuler la demande'));
+    boutons.push(bouton('Confirmer le virement', confirmerVirement, { classe: 'bt p', ic: 'check', garde: 'ip' }));
+    menu.push(['Marquer comme payé', marquer], ['Relancer', () => relancer()], lien, annuler);
+  } else if (p.etat === 'attente') {
+    menu.push(['Marquer comme payé', marquer], lien, annuler);
+  } else if (p.etat === 'retard') {
+    boutons.push(bouton('Relancer', relancer, { classe: 'bt p', ic: 'envoyer' }), bouton('Marquer comme payé', marquer, { garde: 'paye' }));
+    menu.push(lien, annuler);
+  } else if (p.etat === 'demande') {
+    boutons.push(bouton('Marquer comme payé', marquer, { classe: 'bt p', ic: 'check', garde: 'paye' }), bouton('Relancer', relancer));
+    menu.push(lien, annuler);
   } else if (p.etat === 'paye') {
-    if (peut.demander_paiement) {
-      boutons.append(el('button', { type: 'button', class: 'bt', dataset: { garde: 'dp' }, on: { click: nouvelle } }, icone('argent'), 'Nouvelle demande'));
-    }
-    const noter = boutonNoter();
-    if (noter) boutons.append(noter);
     if (peut.avis) {
-      boutons.prepend(el('button', {
-        type: 'button', class: 'bt p', on: {
-          click: async e => {
-            const b = e.currentTarget;
-            boutonOccupe(b, true);
-            try { const x = await envoyer('/portal/espace/client/avis', { id: c.id, cle: hex(8) }); annoncer(x.phrase || 'Demande d’avis Google envoyée.'); recharger(); } catch (x) { annoncer(x.message, { erreur: true }); boutonOccupe(b, false); }
-          },
-        },
-      }, icone('etoile'), 'Demander un avis Google'));
+      boutons.push(bouton('Demander un avis Google', async b => {
+        occupe(b, true);
+        try { const x = await envoyer('/portal/espace/client/avis', { id: c.id, cle: hex(8) }); annoncer(x.phrase || 'Demande d’avis Google envoyée.'); recharger(); } catch (x) { annoncer(x.message, { erreur: true }); occupe(b, false); }
+      }, { classe: 'bt p', ic: 'etoile' }));
     } else if (!d.textos && d.avis && (c.numero || c.courriel)) {
-      boutons.prepend(el('button', { type: 'button', class: 'bt p', on: { click: () => avisManuel({ client: c }) } }, icone('etoile'), 'Demander un avis Google'));
+      boutons.push(bouton('Demander un avis Google', () => avisManuel({ client: c }), { classe: 'bt p', ic: 'etoile' }));
     }
-    if (['comptant', 'cheque', 'autre', 'interac'].includes(p.moyen)) {
-      boutons.append(el('button', {
-        type: 'button', class: 'bt q', on: {
-          click: async e => {
-            const b = e.currentTarget;
-            const oui = await confirmer({ titre: 'Marquer comme impayé', texte: `${argent(p.montant_cents)} · ${c.nom}`, oui: 'Marquer comme impayé', non: 'Retour' });
-            if (!oui) return;
-            boutonOccupe(b, true);
-            try { await envoyer('/portal/espace/paiement/impaye', { id: p.id, cle: hex(8) }); invalider(); annoncer('Marqué comme impayé.'); recharger(); } catch (x) { annoncer(x.message, { erreur: true }); boutonOccupe(b, false); }
-          },
-        },
-      }, 'Marquer comme impayé'));
-    }
+    if (peut.demander_paiement) boutons.push(bouton('Nouvelle demande', nouvelle, { garde: 'dp' }));
+    if (peut.noter_paiement) menu.push(['Noter un paiement reçu', noter]);
+    if (['comptant', 'cheque', 'autre', 'interac'].includes(p.moyen)) menu.push(['Marquer comme impayé', impaye]);
   }
-  if (boutons.children.length || pied) blocs.push(el('div', { class: 'bloc' }, boutons.children.length ? boutons : null, pied));
-  return carte('Paiement', { id: 'f-paiement' }, blocs);
+  const gestes = menu.filter(Boolean);
+  const plus = gestes.length ? boutonPlus('Autres actions du paiement', () => menuGestes({ titre: 'Paiement', sous: `${argent(p.montant_cents)} · ${c.nom}`, gestes }), 'paie-plus') : null;
+  return carte('Paiement', { id: 'f-paiement', classe: 'f-paie', droite: plus }, tete,
+    boutons.length ? el('div', { class: 'bloc' }, el('div', { class: 'boutons' }, boutons)) : null);
 }
 
 // ─── Textos planifiés (relances de l'agent, rappels, demandes d'avis) ──────
@@ -598,13 +626,13 @@ function carteRelances(r, recharger) {
   const c = r.client;
   const liste = c.relances || [];
   if (!liste.length) return null;
-  return carte('Textos planifiés', { id: 'f-relances' }, el('div', { class: 'bloc' },
+  return carte('Textos planifiés', { id: 'f-relances', classe: 'f-rel' }, el('div', { class: 'bloc' },
     liste.map(x => {
       const [libelle, annuler] = PLANIFIES[x.type] || ['Texto planifié', 'Annuler le texto'];
       return el('div', { class: 'relance-l' },
         el('b', null, `${libelle} : ${jourSemaine(x.du, true)}`),
         el('button', {
-          type: 'button', class: 'bt', dataset: { garde: 'sv-' + x.id }, on: {
+          type: 'button', class: 'bt q', dataset: { garde: 'sv-' + x.id }, on: {
             click: async e => {
               const b = e.currentTarget;
               boutonOccupe(b, true);
@@ -620,76 +648,40 @@ function carteRelances(r, recharger) {
     })));
 }
 
-// ─── Note interne (enregistrée toute seule) ────────────────────────────────
+// ─── Note interne (enregistrée toute seule ; « Enregistrée » le dit) ─────────
 function carteNote(c) {
-  const t = el('textarea', { class: 'entree', id: 'f-note', maxlength: '1000', rows: '4', 'aria-labelledby': 'f-note-t', 'aria-describedby': 'f-note-etat', dataset: { garde: 'note' } });
+  const t = el('textarea', {
+    class: 'entree', id: 'f-note', maxlength: '1000', rows: '3', placeholder: 'Ajouter une note pour l’équipe…',
+    'aria-labelledby': 'f-note-t', 'aria-describedby': 'f-note-etat', dataset: { garde: 'note' },
+  });
   t.value = c.note || '';
   enregistre.set(t, t.value);
   const etatN = el('p', { class: 'note-etat', id: 'f-note-etat', 'aria-live': 'polite' });
+  const montrer = (sorte, texte) => {
+    etatN.className = 'note-etat' + (sorte ? ' ' + sorte : '');
+    vider(etatN, sorte === 'ok' ? icone('check') : null, texte);
+  };
   let derniere = c.note || '';
   const enregistrer = async () => {
     const v = t.value.trim();
     if (v === derniere.trim()) return;
-    etatN.textContent = 'Enregistrement…';
+    montrer('', 'Enregistrement…');
     try {
       const r = await envoyer('/portal/espace/client/note', { id: c.id, note: v });
       derniere = r.note !== undefined ? r.note : v;
       c.note = derniere;                                 // un nouveau dessin repart de la note enregistrée
       enregistre.set(t, derniere);
-      etatN.textContent = `Enregistrée à ${heure(new Date())}.`;
+      if (t.value.trim() === derniere.trim()) montrer('ok', 'Enregistrée');
     } catch (e) {
-      etatN.textContent = e.message;
+      montrer('err', e.message);
     }
   };
   const plusTard = attendre(enregistrer, 1200);
-  t.addEventListener('input', plusTard);
+  t.addEventListener('input', () => {
+    if (t.value.trim() !== derniere.trim() && etatN.classList.contains('ok')) montrer('', '');
+    plusTard();
+  });
   t.addEventListener('blur', enregistrer);
   t.addEventListener('uio-enregistrer', enregistrer);
-  return carte('Note interne', { id: 'f-note-t' }, el('div', { class: 'bloc' }, t, etatN));
+  return carte('Note interne', { id: 'f-note-t', classe: 'f-note' }, el('div', { class: 'bloc' }, t, etatN));
 }
-
-// ─── Coordonnées ───────────────────────────────────────────────────────────
-function carteCoordonnees(c, peut, recharger) {
-  const lignes = [];
-  if (c.tel) lignes.push(['Téléphone', c.numero ? el('a', { href: 'tel:' + c.numero }, c.tel) : c.tel]);
-  if (c.courriel) lignes.push(['Courriel', el('a', { href: 'mailto:' + c.courriel }, c.courriel)]);
-  if (c.adresse) lignes.push(['Adresse', peut.itineraire ? el('a', { href: itineraire(c.adresse), target: '_blank', rel: 'noopener noreferrer' }, c.adresse) : c.adresse]);
-  lignes.push(['Langue', c.langue === 'en' ? 'Anglais' : 'Français']);
-  if (c.arret) lignes.push(['Textos', 'Refusés (STOP)']);
-  return carte('Coordonnées', { id: 'f-coord' }, el('div', { class: 'bloc' },
-    el('div', { class: 'coord-l' }, lignes.map(([l, v]) => el('div', { class: ['Téléphone', 'Courriel', 'Adresse'].includes(l) ? 'tel-cache' : null },
-      el('span', null, l), typeof v === 'string' ? el('b', null, v) : v))),
-    el('div', { class: 'boutons' }, el('button', {
-      type: 'button', class: 'bt', on: {
-        click: () => modifierCoordonnees({
-          client: c,
-          apres: r => { if (r.id && r.id !== c.id) location.hash = '#client/' + r.id; else recharger(); },
-        }),
-      },
-    }, c.tel && c.courriel ? 'Modifier les coordonnées' : (c.tel ? 'Ajouter un courriel' : 'Ajouter un téléphone'))),
-    boutonRetirer(c, recharger)));
-}
-
-// « Retirer de la liste » : un essai, un doublon. Rien n'est effacé ; « Remettre » le ramène.
-function boutonRetirer(c, recharger) {
-  const retirer = !c.retiree;
-  return el('div', { class: 'boutons' }, el('button', {
-    type: 'button', class: 'bt q', on: {
-      click: async e => {
-        const b = e.currentTarget;
-        if (retirer) {
-          const oui = await confirmer({ titre: 'Retirer de la liste', texte: `${c.nom} ne sera plus dans vos clients ni « À traiter ». Rien n’est effacé : vous pourrez le remettre.`, oui: 'Retirer', non: 'Retour' });
-          if (!oui) return;
-        }
-        boutonOccupe(b, true);
-        try {
-          await envoyer('/portal/espace/client/retirer', { id: c.id, retirer });
-          invalider();
-          annoncer(retirer ? 'Retiré de la liste.' : 'Remis dans la liste.', { discret: true });
-          if (retirer) location.hash = '#clients'; else recharger();
-        } catch (x) { annoncer(x.message, { erreur: true }); boutonOccupe(b, false); }
-      },
-    },
-  }, retirer ? 'Retirer de la liste' : 'Remettre dans la liste'));
-}
-

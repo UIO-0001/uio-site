@@ -746,7 +746,7 @@ function paiements(q) {
 
 // Version fusion : l'agenda Google (rendez-vous de l'agent + ceux planifiés dans l'app)
 const RDV_APP = [];
-let GOOGLE_DEMO = false;                // « Connecter mon agenda Google » touché dans la démo
+let GOOGLE_DEMO = false;                // « Connecter mon agenda Google » touché dans la démo
 function vueRdvApp(r) {
   return { evenement: r.evenement, heure: iso(ms(r.debut)).slice(11, 16), fin: iso(ms(r.fin)).slice(11, 16), journee: false,
     titre: `RDV — ${r.nom}`, nom: r.nom, id: r.personne, motif: r.motif, adresse: r.adresse,
@@ -886,7 +886,7 @@ function visites() {
       { texte: 'prix déménagement 4 1/2', clics: 12, affichages: 540, position: 9.7 },
       { texte: 'camion déménagement avec déménageurs', clics: 8, affichages: 690, position: 12.3 },
     ] },
-    evenements: [{ cle: 'clic_appel', nom: 'Clics sur « Appeler »', nombre: 23 }, { cle: 'generate_lead', nom: 'Formulaires envoyés', nombre: 9 }, { cle: 'clic_courriel', nom: 'Clics sur le courriel', nombre: 6 }],
+    evenements: [{ cle: 'clic_appel', nom: 'Clics sur « Appeler »', nombre: 23 }, { cle: 'generate_lead', nom: 'Formulaires envoyés', nombre: 9 }, { cle: 'clic_courriel', nom: 'Clics sur le courriel', nombre: 6 }],
     pages_populaires: [
       { chemin: '/', titre: 'Accueil', vues: Math.round(pages * 0.38) },
       { chemin: '/soumission', titre: 'Soumission en ligne', vues: Math.round(pages * 0.22) },
@@ -975,7 +975,7 @@ function ecrire(methode, chemin, corps, q) {
     case '/portal/espace/client/traite':
       if (!p) return erreur(404, 'Introuvable.', 'introuvable');
       return deja(c.cle, () => { p.ev.push({ ...traite(maintenantIso()), cle: c.cle }); return { ok: true, client: clientComplet(p).client }; });
-    case '/portal/espace/client/traite/annuler': {          // « Annuler » : ce « Traité » ne compte plus
+    case '/portal/espace/client/traite/annuler': {          // « Annuler » : ce « Traité » ne compte plus
       if (!p) return erreur(404, 'Introuvable.', 'introuvable');
       const i = c.cle ? p.ev.findIndex(e => e.sorte === 'traite' && e.cle === c.cle) : -1;
       if (i >= 0) p.ev.splice(i, 1);
@@ -1268,7 +1268,7 @@ export function repondre(methode, adresse, corps) {
     case '/portal/espace/fusion': return {
       agenda: GOOGLE_DEMO || !!D.drapeaux.agenda, conversations: !!D.drapeaux.agent,
       google: { disponible: true, relie: GOOGLE_DEMO, courriel: GOOGLE_DEMO ? 'patron.demo@gmail.com' : '', agenda_agence: !!D.drapeaux.agenda },
-      mot: 'Bonjour. Nouveau : connectez votre agenda Google (onglet Agenda) pour planifier vos rencontres directement depuis la fiche d’un client. Bonne semaine, l’équipe UIO.',
+      mot: 'Nouveau : envoyez vos soumissions en ligne depuis la fiche d’un client. Votre client l’accepte d’un clic.',
     };
     case '/portal/espace/fusion/agenda': return agendaFusion(q);
     case '/portal/espace/mois': return mois(q);
