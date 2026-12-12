@@ -219,6 +219,15 @@ function demenageur() {
     demande(t(-12, '14:10'), 'manuel', [['Service', 'Déménagement d’un piano droit']]),
     traite(t(-12, '14:12')),
   ]);
+  // Une petite livraison (les libellés du formulaire de Mobilo) : la fiche montre une épingle sur le lieu de la
+  // livraison, sans trajet depuis « Ramassage chez » (souvent un magasin ou un vendeur, pas une adresse)
+  d('Laurence Daigle', '4505550124', 'laurence.daigle@exemple.ca', '1600, chemin du Fer-à-Cheval, Sainte-Julie', [
+    demande(t(-4, '19:12'), 'formulaire', [['Service', 'Petite livraison'], ['Date souhaitée', '9 décembre 2026 à 9 h'],
+      ['Ramassage chez', 'Marketplace, Boucherville'], ['Item à livrer', 'Commode et table de chevet'],
+      ['Adresse livraison', '1600, chemin du Fer-à-Cheval'], ['Étage livraison', '2e étage']],
+    'Le vendeur aide à charger. L’escalier du 2e est étroit.'),
+    traite(t(-4, '20:05')), statut(t(-3, '09:40'), 'acceptee'),
+  ]);
   D.personnes = P;
   // Paiements : 2 en retard, 1 virement Interac à confirmer, 2 reçus cette semaine
   paiement(sophie, t(-4, '17:20'), 98000, { description: 'Déménagement du 2 décembre' });
@@ -1248,12 +1257,21 @@ export function repondre(methode, adresse, corps) {
     }
     case '/portal/espace/trajets': return trajetsPrets.then(() => employesDemo.trajetsSemaine(q.get('semaine')));
     case '/portal/espace/trajet': {
+      // Comme trajets._adresses_de et trajets.lieux : la dernière demande qui a des adresses, sinon l'adresse du
+      // client ; un vrai trajet, ou un seul lieu (une livraison, une seule adresse) : une épingle, sans temps de route
       const p = parId(q.get('id'));
       if (!p) return erreur(404, 'Ce client est introuvable.', 'introuvable');
-      const dmd = [...p.ev].reverse().find(e => e.sorte === 'demande' && (e.details || []).some(([l]) => /D[ée]part|Arriv/.test(l)));
-      const v = l => ((dmd && dmd.details) || []).find(([x]) => x === l)?.[1] || '';
-      const depart = v('Départ') || p.adresse || '', arrivee = v('Arrivée');
-      if (!depart || !arrivee) return { disponible: true, trajet: null };
+      const dmd = [...p.ev].reverse().find(e => e.sorte === 'demande' && (a => a.depart || a.arrivee)(employesDemo.adressesDemande(e.details)));
+      const adr = dmd ? employesDemo.adressesDemande(dmd.details) : { depart: '', arrivee: '' };
+      const service = ((dmd && dmd.details) || []).find(([l]) => /^service/i.test(l))?.[1] || '';
+      const [depart, arrivee] = employesDemo.lieux(adr.depart || p.adresse || '', adr.arrivee, service);
+      if (!depart) return { disponible: true, trajet: null };
+      if (!arrivee) {                   // une simple adresse (sans départ ni arrivée) : pas de carte, comme avant
+        const livraison = employesDemo.estLivraison(service) && depart === String(adr.arrivee || '').trim();
+        const epingle = (dmd && employesDemo.formeTrajet(dmd.details)) || employesDemo.estLivraison(service);
+        return (epingle ? carteDemo(employesDemo.lieuCarte(depart), '') : Promise.resolve('')).then(carte => ({ disponible: true, trajet: {
+          lieu: depart, livraison, depart, arrivee: '', lien: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(depart)}`, carte } }));
+      }
       const lien = `https://www.google.com/maps/dir/?api=1&origin=${encodeURIComponent(depart)}&destination=${encodeURIComponent(arrivee)}&travelmode=driving`;
       return Promise.all([carteDemo(employesDemo.lieuCarte(depart), employesDemo.lieuCarte(arrivee)), trajetsPrets])
         .then(([carte]) => ({ disponible: true, trajet: { depart, arrivee, lien, carte, ...(employesDemo.trajetExemple(depart, arrivee) || {}) } }));

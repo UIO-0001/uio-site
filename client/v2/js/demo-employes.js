@@ -77,7 +77,9 @@ export function initialiser(h, idClient = () => '') {
   ajout(1, 'em_a1', '07:30', '15:30', 'Déménagement Côté', 'Verdun', 'publie', true, 30, cote);
   ajout(1, 'em_c3', '07:30', '15:30', 'Déménagement Côté', 'Verdun', 'publie', false, 30, cote);
   ajout(1, '', '07:30', '15:30', 'Déménagement Côté', 'Verdun', 'brouillon', false, 30, cote);
-  ajout(2, 'em_b2', '09:00', '13:00', 'Petite livraison', '', 'publie', true, 0);
+  // La petite livraison de Laurence Daigle (demo.js) : ramassage chez un vendeur, puis le lieu de la livraison
+  ajout(2, 'em_b2', '09:00', '13:00', 'Petite livraison', 'Marketplace, Boucherville', 'publie', true, 0,
+    { client: idClient('Laurence Daigle'), arrivee: '1600, chemin du Fer-à-Cheval', camion: 'Camion 2' });
   // Plus de 5 h sans pause : avertissement doux
   ajout(2, 'em_c3', '08:00', '15:00', 'Livraison de meubles', '', 'publie', false, 0);
   // Quart publié modifié : l'employé voit encore 8 h – 17 h jusqu'à la publication ; le brouillon tient sa place dans la grille
@@ -302,10 +304,48 @@ function dateEtHeure(valeur) {
 const detailsDe = p => p.ev.filter(e => e.sorte === 'demande').flatMap(e => e.details || []);
 const valeurDetail = (p, motif) => { const l = [...p.ev].reverse().filter(e => e.sorte === 'demande'); for (const e of l) { const d = (e.details || []).find(x => motif.test(sansAccents(x[0]))); if (d) return d[1]; } return ''; };
 const refuse = p => { const s = [...p.ev].reverse().find(e => e.sorte === 'statut'); return !!s && s.statut === 'refusee'; };
+// Le départ et l'arrivée d'une demande, comme employes._adresses_demande du serveur (libellés « Départ », « Arrivée »,
+// « Ramassage chez », « Adresse livraison »…) ; puis un vrai trajet ou un seul lieu, comme trajets.lieux : une
+// livraison (le lieu de la livraison), une seule adresse ou « N/A » → une épingle, sans temps de route.
+const MOTS_ADRESSE = ['adresse', 'address', 'ramassage', 'depart', 'destination', 'arrivee', 'livraison', 'chargement', 'dechargement'];
+export function adressesDemande(details) {
+  let depart = '', arrivee = '', general = '';
+  for (const [l, v] of details || []) {
+    const lib = sansAccents(l), val = String(v || '').trim();
+    if (!val || val === '—' || !MOTS_ADRESSE.some(m => lib.includes(m))) continue;
+    if (['arriv', 'destination', 'livraison', 'nouvelle', 'dechargement', 'to '].some(m => lib.includes(m))) arrivee = arrivee || val;
+    else if (['depart', 'ramassage', 'actuelle', 'chargement', 'from'].some(m => lib.includes(m))) depart = depart || val;
+    else general = general || val;
+  }
+  return { depart: depart || general, arrivee };
+}
+// Une demande « en trajet » (départ, arrivée, ramassage, livraison), comme trajets.forme_trajet : son seul lieu reçoit
+// une épingle ; une simple « Adresse » (un plombier) : pas de carte, l'adresse de l'en-tête suffit
+const MOTS_TRAJET = ['depart', 'ramassage', 'actuelle', 'chargement', 'from', 'arriv', 'destination', 'livraison', 'nouvelle', 'dechargement'];
+export const formeTrajet = details => (details || []).some(([l, v]) => String(v || '').trim() && MOTS_TRAJET.some(m => sansAccents(l).includes(m)));
+const PAS_UN_LIEU = /^(n a|na|n d|nd|aucune?|rien|none|idem|meme( adresse)?|same( address)?|a confirmer|inconnue?|tbd)$/;
+function estUnLieu(t) {
+  const n = sansAccents(t).replace(/[^a-z0-9]+/g, ' ').trim();
+  return n.replace(/[^a-z]/g, '').length >= 2 && !PAS_UN_LIEU.test(n) && !(/(juste une livraison|just (a )?delivery|delivery only)/.test(n) && !/\d/.test(n));
+}
+export const estLivraison = service => {
+  const n = sansAccents(service).replace(/[^a-z0-9]+/g, ' ');
+  return /\b(livraisons?|livrer|deliver(y|ies)?)\b/.test(n) && !/\b(demenag\w*|mov(e|es|ing|ers?)|relocat\w*)\b/.test(n);
+};
+export function lieux(depart, arrivee, service) {
+  const a = estUnLieu(depart) ? String(depart).trim() : '', b = estUnLieu(arrivee) ? String(arrivee).trim() : '';
+  const livraison = estLivraison(service);
+  if (a && b && normaleTrajet(a) !== normaleTrajet(b) && !livraison) return [a, b];
+  return [livraison && b ? b : a || b, ''];
+}
 function clientsDemo() {
   const liste = personnesDemo();
   if (!liste.length) return CLIENTS;
-  return liste.map(p => ({ id: p.id, nom: p.nom, service: valeurDetail(p, /^service/), depart: valeurDetail(p, /depart/), arrivee: valeurDetail(p, /arrivee|destination/) }));
+  return liste.map(p => {
+    const dem = [...p.ev].reverse().find(e => e.sorte === 'demande');
+    const adr = adressesDemande(dem && dem.details);
+    return { id: p.id, nom: p.nom, service: valeurDetail(p, /^service/), depart: valeurDetail(p, /depart/) || adr.depart, arrivee: valeurDetail(p, /arrivee|destination/) || adr.arrivee };
+  });
 }
 function groupesDemenagements(isos) {
   const groupes = new Map();
@@ -317,7 +357,8 @@ function groupesDemenagements(isos) {
         const [date, heure] = dateEtHeure(valeur);
         if (!date || !isos.includes(date) || groupes.has(p.id + '|' + date)) continue;
         const det = Object.fromEntries((dem.details || []).map(([k, v]) => [sansAccents(k), v]));
-        groupes.set(p.id + '|' + date, { personne: p.id, nom: p.nom, date, heure, service: det.service || '', depart: det.depart || p.adresse || '', arrivee: det.arrivee || '' });
+        const adr = adressesDemande(dem.details);
+        groupes.set(p.id + '|' + date, { personne: p.id, nom: p.nom, date, heure, service: det.service || '', depart: adr.depart || p.adresse || '', arrivee: adr.arrivee || '' });
       }
     }
   }
@@ -368,7 +409,7 @@ export function lieuCarte(t) {
   const n = normaleTrajet(t);
   if (LIEUX_CARTE[n]) return LIEUX_CARTE[n];
   if (QUARTIERS_MTL.has(n)) return `${t}, Montréal, QC`;
-  if (/^\d/.test(n)) return `${t}, Sainte-Julie, QC`;
+  if (/^\d/.test(n)) return String(t).split(',').length > 2 ? `${t}, QC` : `${t}, Sainte-Julie, QC`;   // « 48, chemin du Lac-Vert, Val-des-Monts » a sa ville
   return /\b(qc|quebec)\b/.test(n) ? t : `${t}, QC`;
 }
 const trajetsGoogle = new Map();
@@ -393,7 +434,8 @@ export function trajetsSemaine(semaine) {
   const L = lundiDe(semaine || isoJour(horloge()));
   const trajets = {};
   for (const d of semaineDemenagements(L).demenagements) {
-    const t = trajetExemple(d.depart, d.arrivee);
+    const [a, b] = lieux(d.depart, d.arrivee, d.service);     // une livraison ou un seul lieu : pas de temps de route
+    const t = b ? trajetExemple(a, b) : null;
     if (t) trajets[d.id] = t;
   }
   return { disponible: true, semaine: L, trajets };
