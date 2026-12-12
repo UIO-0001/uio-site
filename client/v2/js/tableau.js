@@ -1,9 +1,10 @@
-// Tableau de bord : « Demandes à traiter », « Aujourd'hui », « Comptes à recevoir »,
-// « Résultats des 7 derniers jours » (contrat §5 accueil, §11).
+// Tableau de bord : « Demandes à traiter », « Aujourd'hui » (travaux ou rendez-vous du jour, avec l'équipe
+// prévue), « Comptes à recevoir », puis le mot de l'équipe et « Pour bien démarrer » (contrat §5 accueil, §11).
+// Les chiffres de la semaine (GET /portal/espace/accueil → semaine) ne sont plus montrés ici : le Rapport les a.
 import { etat } from './etat.js';
 import {
-  el, vider, icone, carte, enteteEcran, squelette, erreurEcran, argent, nombre, quand, heure, dateLongue,
-  maintenant, periode, pluriel, prenom, pastilleUrgence, pastillePaiement, jourMois, jourSemaine, avecExposant, SOURCES,
+  el, vider, icone, carte, enteteEcran, squelette, erreurEcran, argent, nombre, heure, jourMois, jourLong,
+  maintenant, ecartJours, pluriel, prenom, pastilleUrgence, avecExposant, itineraire,
 } from './ui.js';
 import { chargerAccueil, chargerParametres } from './donnees.js';
 import { boutonAppeler, boutonCourriel, boutonTraite, appeleTexte } from './actions.js';
@@ -13,12 +14,17 @@ import { carteMot, agendaRelie, carteDemarrer } from './fusion.js';
 import { lire } from './api.js';
 import { liensEquipe } from './demenagements.js';
 
-// Une salutation discrète selon l'heure, devant la date
-function salutation() {
-  const m = maintenant();
-  const h = m.getHours();
-  const mot = h >= 5 && h < 12 ? 'Bonjour' : h >= 12 && h < 18 ? 'Bon après-midi' : 'Bonsoir';
-  return `${mot} · ${dateLongue(m)}`;
+// « Lundi 7 décembre » : la date du jour, sans l'année
+function dateDuJour() {
+  const t = jourLong(maintenant());
+  return avecExposant(t.charAt(0).toUpperCase() + t.slice(1));
+}
+
+// « 8 h 12 » aujourd'hui, « Hier », puis « 3 déc. », comme une boîte de courriel
+function quandCourt(d) {
+  if (!d) return '';
+  const n = ecartJours(d);
+  return n === 0 ? heure(d) : n === 1 ? 'Hier' : jourMois(d);
 }
 
 export async function afficher(zone, args, vivant) {
@@ -26,11 +32,11 @@ export async function afficher(zone, args, vivant) {
     construire(zone, etat.accueil);
     return;
   }
-  vider(zone, enteteEcran('Tableau de bord', { sous: salutation() }),
+  vider(zone, enteteEcran('Tableau de bord', { sous: dateDuJour() }),
     bandeauInstallation(),
     el('div', { class: 'tdb' },
       el('div', { class: 'pile' }, squelette(4), squelette(3)),
-      el('div', { class: 'pile' }, squelette(3), squelette(3))));
+      el('div', { class: 'pile' }, squelette(3))));
   try {
     const a = await chargerAccueil();
     if (vivant()) construire(zone, a);
@@ -58,21 +64,24 @@ export async function relire(zone, args = [], vivant = () => true, focus = '') {
   } catch (e) { /* l'écran garde ce qu'il montre */ }
 }
 
+// Ordinateur : à gauche ce qui demande un geste (demandes, journée), à droite les comptes ; dessous, le mot de
+// l'équipe et « Pour bien démarrer ». Téléphone : le même ordre, l'un sous l'autre. Un bloc vide n'est pas dessiné.
 function construire(zone, a) {
   const redessiner = () => { if (etat.route.nom === 'tableau' && etat.accueil) construire(zone, etat.accueil); };
-  const demarrer = el('div', { class: 'tdb-demarrer' }, carteDemarrer(etat.parametres, redessiner));
+  const demarrer = el('div', { class: 'tdb-zone' }, carteDemarrer(etat.parametres, redessiner));
   if (!etat.parametres) {
     chargerParametres().then(p => { if (document.contains(demarrer)) vider(demarrer, carteDemarrer(p, redessiner)); }, () => {});
   }
   const focusId = document.activeElement && document.activeElement.closest && document.activeElement.closest('[data-garde]')
     ? document.activeElement.closest('[data-garde]').dataset.garde : '';
   vider(zone,
-    enteteEcran('Tableau de bord', { sous: salutation() }),
-    bandeauInstallation(),                              // téléphone : « Installer l’app », masquable
+    enteteEcran('Tableau de bord', { sous: dateDuJour() }),
+    bandeauInstallation(),                              // téléphone : « Installer », masquable
     el('div', { class: 'tdb' },
-      el('div', { class: 'pile' }, blocTraiter(zone, a), blocAujourdhui(a, jourGoogleFrais())),
-      el('div', { class: 'pile' }, blocComptes(zone, a), blocResultats(a))),
-    // Sous les blocs principaux : le mot de l'équipe d'Agence UIO, puis « Pour bien démarrer » (ce qui reste à régler)
+      el('div', { class: 'pile' },
+        blocTraiter(zone, a),
+        el('div', { class: 'tdb-zone', id: 'tdb-jour-zone' }, blocAujourdhui(a, jourGoogleFrais()))),
+      el('div', { class: 'pile tdb-cote' }, blocComptes(zone, a))),
     el('div', { class: 'tdb-bas' }, carteMot(), demarrer));
   if (agendaRelie() && !jourGoogleFrais()) completerJour(zone);
   if (focusId) {
@@ -85,6 +94,7 @@ function construire(zone, a) {
 // Le tableau de bord en montre 6 au plus, dans l'ordre du serveur (urgences d'abord) ; les autres
 // sont dans Dossiers → À traiter.
 const MAX_ACCUEIL = 6;
+const AUCUNE = 'Aucune demande à traiter.';
 
 function blocTraiter(zone, a) {
   const t = a.a_traiter || { total: 0, personnes: [] };
@@ -92,42 +102,53 @@ function blocTraiter(zone, a) {
   const urgences = (t.personnes || []).filter(p => p.urgence).length;
   const corps = personnes.length
     ? el('div', { class: 'att-liste' }, personnes.map(p => ligneAttente(zone, p)))
-    : el('p', { class: 'vide' }, 'Aucune demande à traiter.');
-  const c = carte('Demandes à traiter', { compte: t.total || 0, id: 'tdb-traiter' }, corps);
-  if (urgences) c.querySelector('.cpt').classList.add('urg');
+    : el('p', { class: 'vide' }, AUCUNE);
+  const c = carte('Demandes à traiter', { compte: t.total || null, id: 'tdb-traiter' }, corps);
+  if (urgences && c.querySelector('.cpt')) c.querySelector('.cpt').classList.add('urg');
   if ((t.total || 0) > personnes.length) {
     c.append(el('div', { class: 'pied-lien' }, el('a', { class: 'lien', href: '#clients/a_traiter' }, `Voir les ${nombre(t.total)} demandes`)));
   }
   return c;
 }
 
+// Une demande : le nom, ce qu'elle veut, d'où et quand elle est venue. Un seul geste en bouton (Appeler, ou
+// Écrire s'il n'y a qu'un courriel) ; Texto (ou Répondre dans l'app) et « Traité » en icônes discrètes.
 function ligneAttente(zone, p) {
-  const meta = el('div', { class: 'att__meta' }, el('span', null, quand(p.quand)));
   const appele = el('span', { class: 'att__appele', hidden: !p.appele_le }, icone('tel-sortant'), appeleTexte(p.appele_le));
-  meta.append(appele);
   const ligne = el('div', { class: 'att', dataset: { id: p.id } },
     el('div', { class: 'att__texte' },
       el('div', { class: 'att__nom' },
         el('a', { href: '#client/' + p.id, dataset: { garde: 'n-' + p.id } }, p.nom),
-        p.urgence ? pastilleUrgence() : el('span', { class: 'att__raison' }, p.raison)),
+        p.urgence ? pastilleUrgence() : null),
       p.apercu && p.apercu !== p.raison ? el('p', { class: 'att__apercu' }, p.apercu) : null,
-      meta));
+      el('div', { class: 'att__meta' },
+        el('span', null, [p.urgence ? '' : p.raison, quandCourt(p.quand)].filter(Boolean).join(' · ')),
+        appele)));
+  ligne.append(actionsAttente(zone, ligne, p, appele));
+  return ligne;
+}
+
+const lienIcone = (href, nom, titre, libelle) => el('a', { class: 'bt q ic', href, title: titre, 'aria-label': libelle }, icone(nom));
+
+function actionsAttente(zone, ligne, p, appele) {
   const actions = el('div', { class: 'att__actions' });
-  if (p.numero && p.action !== 'courriel') {
+  const parNumero = !!p.numero && p.action !== 'courriel';
+  if (parNumero) {
     actions.append(boutonAppeler(p, {
-      classe: 'bt t',
+      classe: 'bt',
       surAppel: iso => { p.appele_le = iso; appele.hidden = false; vider(appele, icone('tel-sortant'), appeleTexte(iso)); },
     }));
+  } else if (p.courriel) {
+    actions.append(boutonCourriel(p, { libelle: 'Écrire', classe: 'bt' }));
   }
-  // Au plus 3 actions avec « Traité » : Appeler, Texto ou Répondre, Traité ; le courriel seulement sans numéro
-  // (il reste sur la fiche du client).
-  const parNumero = p.numero && p.action !== 'courriel';
-  if (p.repondre) actions.append(el('a', { class: 'bt', href: `#client/${p.id}/repondre` }, icone('sms'), 'Répondre'));
-  else if (parNumero) actions.append(el('a', { class: 'bt', href: 'sms:' + p.numero }, icone('sms'), 'Texto'));
-  else if (p.courriel) actions.append(boutonCourriel(p, { classe: 'bt t' }));
-  actions.append(boutonTraite(p, { classe: 'bt', apres: () => retirer(zone, ligne, p) }));
-  ligne.append(actions);
-  return ligne;
+  if (p.repondre) actions.append(lienIcone(`#client/${p.id}/repondre`, 'sms', 'Répondre', `Répondre à ${p.nom}`));
+  else if (parNumero) actions.append(lienIcone('sms:' + p.numero, 'sms', 'Texto', `Texto à ${p.nom}`));
+  // « Traité » de actions.js (le message du bas garde son « Annuler ») : l'icône seule, le nom reste dans aria-label
+  const traite = boutonTraite(p, { classe: 'bt q ic', apres: () => retirer(zone, ligne, p) });
+  for (const n of [...traite.childNodes]) if (n.nodeType === Node.TEXT_NODE) n.remove();
+  traite.title = 'Traité';
+  actions.append(traite);
+  return actions;
 }
 
 function retirer(zone, ligne, p) {
@@ -145,9 +166,9 @@ function retirer(zone, ligne, p) {
     ligne.remove();
     if (carteT) {
       const cpt = carteT.querySelector('.cpt');
-      if (cpt && a) cpt.textContent = nombre(a.a_traiter.total);
+      if (cpt && a) { cpt.textContent = nombre(a.a_traiter.total); cpt.hidden = !a.a_traiter.total; }
       const liste = carteT.querySelector('.att-liste');
-      if (liste && !liste.children.length) liste.replaceWith(el('p', { class: 'vide' }, 'Aucune demande à traiter.'));
+      if (liste && !liste.children.length) liste.replaceWith(el('p', { class: 'vide' }, AUCUNE));
     }
     const cible = suivant && document.contains(suivant) ? suivant.querySelector('.att__nom a') : document.getElementById('tdb-traiter');
     if (cible) { if (cible.id) cible.setAttribute('tabindex', '-1'); cible.focus({ preventScroll: true }); }
@@ -156,8 +177,9 @@ function retirer(zone, ligne, p) {
 }
 
 // ─── Aujourd'hui ───────────────────────────────────────────────────────────
-// Fusion : avec l'agenda Google relié, « Aujourd'hui » montre TOUT l'agenda du jour (rendez-vous
-// personnels, ceux planifiés dans l'app, ceux de l'agent), lu dans GET /portal/espace/fusion/agenda.
+// Un travail, un rendez-vous ou une équipe = une seule ligne : l'heure, le client, ce qu'il y a à faire et
+// l'équipe prévue. Fusion : avec l'agenda Google relié, « Aujourd'hui » montre TOUT l'agenda du jour
+// (rendez-vous personnels, ceux planifiés dans l'app, ceux de l'agent), lu dans GET /portal/espace/fusion/agenda.
 const JOUR_GOOGLE_MS = 60000;
 const jourGoogleFrais = () => (agendaRelie() && etat.jourGoogle && Date.now() - etat.jourGoogle.t < JOUR_GOOGLE_MS
   ? etat.jourGoogle.r : null);
@@ -166,151 +188,155 @@ async function completerJour(zone) {
   try {
     const r = await lire('/portal/espace/fusion/agenda?jours=2');
     etat.jourGoogle = { t: Date.now(), r };
-    const vieux = zone.querySelector('section[aria-labelledby="tdb-jour"]');
-    if (vieux && etat.route.nom === 'tableau' && etat.accueil) vieux.replaceWith(blocAujourdhui(etat.accueil, r));
+    const z = zone.querySelector('#tdb-jour-zone');
+    if (z && etat.route.nom === 'tableau' && etat.accueil) vider(z, blocAujourdhui(etat.accueil, r));
   } catch (e) { /* agenda muet : la carte garde ce que dit l'accueil */ }
 }
 
 function depuisGoogle(g) {
   const [auj, dem] = g.jours || [];
   const vue = rv => ({
-    heure: rv.journee ? '' : rv.heure, nom: rv.nom || rv.titre || 'Rendez-vous', id: rv.id || null,
+    heure: rv.journee ? '' : rv.heure, journee: !!rv.journee, nom: rv.nom || rv.titre || 'Rendez-vous', id: rv.id || null,
     quoi: rv.motif || (rv.source === 'agent' ? 'Pris par l’agent répondeur' : ''), adresse: rv.adresse, itineraire: rv.itineraire,
+    source: 'agenda',
   });
   const demain = (dem && dem.rendez_vous) || [];
   const premier = demain.find(rv => !rv.journee);
   return { elements: ((auj && auj.rendez_vous) || []).map(vue), demain: { nombre: demain.length, premier: premier ? premier.heure : null } };
 }
 
+// « 08:30 » ↔ minutes depuis minuit ; la fin d'un quart de nuit passe au lendemain (22 h – 6 h)
+const minutes = h => { const [x, y] = String(h || '').split(':').map(Number); return (x || 0) * 60 + (y || 0); };
+const versHeure = m => `${String(Math.floor(m / 60) % 24).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
+
+// L'équipe du jour (quarts publiés) : une ligne par client (`client` = son id pe_…, comme `id` d'une demande
+// datée), avec le début le plus tôt, la fin la plus tard, les prénoms et les camions ; les quarts sans client,
+// une ligne par travail (mêmes heures, même travail, même camion).
+function equipesDuJour(eq) {
+  const quarts = ((eq && eq.quarts) || []).filter(q => q.debut && q.fin);
+  const doublon = new Set(quarts.map(q => prenom(q.employe)).filter((x, i, t) => t.indexOf(x) !== i));
+  const nom = q => (doublon.has(prenom(q.employe)) ? q.employe : prenom(q.employe));
+  const groupes = new Map();
+  for (const q of quarts) {
+    const k = q.client ? 'pe:' + q.client : ['t', q.debut, q.fin, q.travail || '', q.camion || ''].join('|');
+    const a = minutes(q.debut);
+    const b = minutes(q.fin) + (minutes(q.fin) <= a ? 1440 : 0);
+    if (!groupes.has(k)) groupes.set(k, { client: q.client || '', travail: q.travail || '', adresse: q.adresse || '', arrivee: q.arrivee || '', a, b, noms: [], camions: [] });
+    const g = groupes.get(k);
+    g.a = Math.min(g.a, a);
+    g.b = Math.max(g.b, b);
+    if (nom(q) && !g.noms.includes(nom(q))) g.noms.push(nom(q));
+    if (q.camion && !g.camions.includes(q.camion)) g.camions.push(q.camion);
+  }
+  return groupes;
+}
+
+// Les lignes du jour : chaque élément de l'accueil (ou de l'agenda Google) avec l'équipe de son client ; un
+// travail daté prend les heures de son équipe, un rendez-vous garde la sienne. Puis les équipes sans élément.
+function journee(j, eq) {
+  const groupes = equipesDuJour(eq);
+  const lignes = (j.elements || []).map(e => {
+    const g = e.id ? groupes.get('pe:' + e.id) || null : null;
+    if (g) groupes.delete('pe:' + e.id);
+    const heuresEquipe = !!g && e.source !== 'agenda';
+    return {
+      debut: heuresEquipe ? versHeure(g.a) : e.heure || null, fin: heuresEquipe ? versHeure(g.b) : null, journee: !!e.journee,
+      id: e.id || null, nom: e.nom, quoi: e.quoi || '', adresse: e.adresse || '', itineraire: e.itineraire || null,
+      demande: e.source === 'demande' && !!e.id, equipe: g,
+    };
+  });
+  for (const g of groupes.values()) {
+    lignes.push({
+      debut: versHeure(g.a), fin: versHeure(g.b), journee: false, id: g.client || null, nom: g.travail || 'Quart',
+      quoi: [g.adresse, g.arrivee].filter(Boolean).join(' → '), adresse: g.adresse, itineraire: g.adresse ? itineraire(g.adresse) : null,
+      demande: false, equipe: g,
+    });
+  }
+  return lignes.sort((x, y) => (!x.debut - !y.debut) || String(x.debut || '').localeCompare(String(y.debut || ''))
+    || String(x.nom).localeCompare(String(y.nom), 'fr'));
+}
+
+function ligneJour(x) {
+  const h = x.debut
+    ? el('div', { class: 'jour-l__h' }, heure(x.debut), x.fin ? el('span', { class: 'jour-l__fin' }, `à ${heure(x.fin)}`) : null)
+    : el('div', { class: 'jour-l__h sans' }, x.journee ? 'Toute la journée' : 'Heure à fixer');
+  // Le trajet (« Vieux-Montréal → Griffintown ») dit déjà où : l'adresse n'est répétée que sans lui
+  const trajet = x.quoi.includes('→');
+  const eq = x.equipe;
+  return el('div', { class: 'jour-l', dataset: x.demande && !eq ? { source: 'demande', id: x.id } : null },
+    h,
+    el('div', { class: 'jour-l__c' },
+      x.id ? el('a', { class: 'jour-l__nom', href: '#client/' + x.id }, x.nom) : el('span', { class: 'jour-l__nom' }, x.nom),
+      x.quoi ? el('div', { class: 'jour-l__quoi' }, x.quoi) : null,
+      x.adresse && !trajet ? el('div', { class: 'jour-l__adr' }, x.adresse) : null,
+      eq && eq.noms.length ? el('div', { class: 'jour-l__eq' }, icone('equipe'), el('span', null, [eq.noms.join(', '), ...eq.camions].join(' · '))) : null),
+    x.itineraire ? el('div', { class: 'jour-l__droite' },
+      el('a', {
+        class: 'bt q ic', href: x.itineraire, target: '_blank', rel: 'noopener noreferrer',
+        title: 'Itinéraire', 'aria-label': `Itinéraire vers ${x.adresse || x.nom}`,
+      }, icone('itineraire'))) : null);
+}
+
 function blocAujourdhui(a, g = null) {
   const j = g ? depuisGoogle(g) : (a.aujourdhui || { elements: [], demain: { nombre: 0 } });
   const agenda = !!g || !!(a.drapeaux && a.drapeaux.agenda);
-  const elements = j.elements || [];
-  const corps = elements.length
-    ? el('div', { class: 'jour-liste' }, elements.map(e => el('div', { class: 'jour-l', dataset: e.source === 'demande' && e.id ? { source: 'demande', id: e.id } : null },
-      el('div', { class: 'jour-l__h' + (e.heure ? '' : ' sans') }, e.heure ? heure(e.heure) : 'Toute la journée'),
-      el('div', { class: 'jour-l__c' },
-        e.id ? el('a', { class: 'jour-l__nom', href: '#client/' + e.id }, e.nom) : el('span', { class: 'jour-l__nom' }, e.nom),
-        e.quoi ? el('div', { class: 'jour-l__quoi' }, e.quoi) : null,
-        e.adresse ? el('div', { class: 'jour-l__adr' }, e.adresse) : null),
-      e.itineraire ? el('div', { class: 'jour-l__droite' },
-        el('a', { class: 'bt', href: e.itineraire, target: '_blank', rel: 'noopener noreferrer', 'aria-label': `Itinéraire vers ${e.adresse || e.nom}` }, icone('itineraire'), 'Itinéraire')) : null)))
-    : el('p', { class: 'vide' }, agenda ? 'Aucun rendez-vous aujourd’hui.' : 'Aucun travail prévu aujourd’hui.');
-  const c = carte('Aujourd’hui', { id: 'tdb-jour', droite: agenda ? el('a', { href: '#agenda' }, 'Agenda') : null }, corps, blocEquipe(a.equipe));
+  const lignes = journee(j, a.equipe);
+  const aCombler = (a.equipe && a.equipe.a_combler) || 0;
   const dm = j.demain || {};
+  if (!lignes.length && !dm.nombre && !aCombler) return null;          // rien aujourd'hui ni demain : pas de carte
+  const corps = lignes.length
+    ? el('div', { class: 'jour-liste' }, lignes.map(ligneJour))
+    : el('p', { class: 'vide' }, agenda ? 'Aucun rendez-vous aujourd’hui.' : 'Aucun travail prévu aujourd’hui.');
+  const c = carte('Aujourd’hui', { id: 'tdb-jour', droite: agenda ? el('a', { href: '#agenda' }, 'Agenda') : null }, corps);
+  if (aCombler) {
+    c.append(el('div', { class: 'jour-pied' },
+      el('a', { class: 'lien', href: '#employes/horaire' }, pluriel(aCombler, 'quart à combler', 'quarts à combler'))));
+  }
   if (dm.nombre) {
     const quoi = agenda ? pluriel(dm.nombre, 'rendez-vous', 'rendez-vous') : pluriel(dm.nombre, 'travail prévu', 'travaux prévus');
     c.append(el('div', { class: 'demain' }, `Demain : ${quoi}` + (dm.premier ? `, premier à ${heure(dm.premier)}` : '')));
   }
-  if (!agenda && a.aujourdhui && a.aujourdhui.date) liensEquipe(c, a.aujourdhui.date);
+  // Un travail daté sans équipe : « Assigner l'équipe » (demenagements.js ne lit les déménagements que s'il y en a un)
+  if (!agenda && a.aujourdhui && a.aujourdhui.date && c.querySelector('.jour-l[data-source="demande"]')) liensEquipe(c, a.aujourdhui.date);
   return c;
 }
 
-// L'équipe du jour d'après les quarts publiés : « 8 h – 16 h · Marc · Déménagement · Camion 2 »
-function blocEquipe(eq) {
-  if (!eq) return null;
-  const quarts = eq.quarts || [];
-  const nb = eq.a_combler || 0;
-  if (!quarts.length && !nb) return null;
-  const doublon = new Set(quarts.map(q => prenom(q.employe)).filter((x, i, t) => t.indexOf(x) !== i));
-  const nom = q => (doublon.has(prenom(q.employe)) ? q.employe : prenom(q.employe));
-  // Une ligne par travail (mêmes heures, même travail, même camion) : « 8 h – 16 h · Samuel, Olivier, Maxime · … »
-  const groupes = new Map();
-  for (const q of quarts) {
-    const k = [q.debut, q.fin, q.travail || '', q.camion || '', q.client || ''].join('|');
-    if (!groupes.has(k)) groupes.set(k, { ...q, noms: [] });
-    groupes.get(k).noms.push(nom(q));
-  }
-  const lignes = [...groupes.values()].map(q => {
-    const parts = [`${heure(q.debut)} – ${heure(q.fin)}`, q.noms.join(', '), q.travail || null, q.camion || null].filter(Boolean);
-    return el('li', { class: 'eq-l' }, parts.flatMap((x, i) => (i ? [el('span', { class: 'eq-sep', 'aria-hidden': 'true' }, ' · '), x] : [x])));
-  });
-  return el('div', { class: 'eq-jour' },
-    el('h3', { class: 'petit-titre' }, 'Équipe du jour'),
-    lignes.length ? el('ul', { class: 'eq-liste' }, lignes) : null,
-    nb ? el('a', { class: 'eq-combler', href: '#employes/horaire' }, pluriel(nb, 'quart à combler', 'quarts à combler')) : null);
-}
-
 // ─── Comptes à recevoir ────────────────────────────────────────────────────
+// Le total, ce qui est en retard ou à confirmer, et les virements Interac à confirmer (le seul geste ici).
+// La liste des demandes est dans Paiements.
 function blocComptes(zone, a) {
   const c = a.comptes || {};
   const ar = c.a_recevoir || { nombre: 0, total_cents: 0 };
   const rt = c.en_retard || { nombre: 0, total_cents: 0 };
-  const r7 = c.recu_7j || { nombre: 0, total_cents: 0 };
-  // Une demande qu'un virement Interac attend n'est montrée qu'une fois : dans le bloc Interac, pas dans la liste
-  const attendues = new Map();
-  for (const v of c.a_confirmer || []) if (v.demande && v.demande.id) attendues.set(v.demande.id, v.demande.montant_cents || 0);
-  const aConfirmer = { nombre: attendues.size, total_cents: [...attendues.values()].reduce((t, x) => t + x, 0) };
-  const detail = el('div', { class: 'detail' });
+  const virements = c.a_confirmer || [];
+  if (!ar.nombre && !virements.length) return null;                     // rien à recevoir : pas de carte
+  // Une demande qu'un virement Interac attend n'est comptée qu'une fois
+  const attendues = new Set(virements.filter(v => v.demande && v.demande.id).map(v => v.demande.id));
+  const parts = [];
+  if (rt.nombre) parts.push(el('span', { class: 'cr-retard' }, `${nombre(rt.nombre)} en retard`));
+  if (attendues.size) parts.push(el('span', { class: 'cr-confirmer' }, `${nombre(attendues.size)} à confirmer`));
+  const resume = parts.length ? parts.flatMap((x, i) => (i ? [' · ', x] : [x])) : [pluriel(ar.nombre, 'demande', 'demandes')];
+  const morceaux = [];
   if (ar.nombre) {
-    detail.append(pluriel(ar.nombre, 'demande de paiement', 'demandes de paiement'));
-    if (rt.nombre) detail.append(', dont ', el('b', null, `${nombre(rt.nombre)} en retard (${argent(rt.total_cents)})`));
-    // « À confirmer » n'est pas un retard : en ambre, pas en rouge
-    if (aConfirmer.nombre) detail.append(', dont ', el('b', { class: 'att' }, `${nombre(aConfirmer.nombre)} à confirmer (${argent(aConfirmer.total_cents)})`));
-  } else {
-    detail.append('Aucun paiement en attente.');
+    morceaux.push(el('div', { class: 'cr-tete' },
+      el('div', { class: 'cr-somme num' }, argent(ar.total_cents)),
+      el('div', { class: 'cr-resume' }, resume)));
   }
-  const morceaux = [el('div', { class: 'cr-total' }, el('div', { class: 'lb' }, 'À recevoir'),
-    el('div', { class: 'grand num' }, argent(ar.total_cents)), detail)];
-  for (const v of c.a_confirmer || []) {
-    morceaux.push(el('div', { class: 'cr-virement' },
-      el('div', { class: 'lb' }, 'Virement Interac à confirmer'),
-      el('div', { class: 'l1' },
-        el('b', { class: 'num' }, `${argent(v.montant_cents)}`),
-        el('button', {
-          type: 'button', class: 'bt t', dataset: { garde: 'v-' + v.id },
-          on: { click: () => virementInterac({ ip: v, apres: () => relire(zone) }) },
-        }, 'Confirmer')),
-      el('div', { class: 'l2' }, `De ${v.de} · ${quand(v.quand)}`),
-      el('div', { class: 'l2' }, v.demande ? `Demande du ${jourMois(v.demande.quand)} · ${v.demande.nom}` : 'Aucune demande correspondante')));
-  }
-  for (const l of (c.lignes || []).filter(x => !attendues.has(x.dp) && x.etat !== 'a_confirmer')) {
-    morceaux.push(el('a', { class: 'cr-ligne', href: '#client/' + l.id },
-      el('span', { class: 'nm' }, l.nom),
-      el('span', { class: 'mt num' }, argent(l.montant_cents)),
-      el('span', { class: 'sb' }, `Demandée le ${jourMois(l.quand)}` + (l.relance ? ` · relance ${jourSemaine(l.relance, true)}` : '')),
-      pastillePaiement(l.etat)));
-  }
-  morceaux.push(el('div', { class: 'cr-recu' }, el('span', null, 'Reçu ces 7 derniers jours'), el('b', { class: 'num' }, argent(r7.total_cents))));
+  for (const v of virements) morceaux.push(ligneVirement(zone, v));
   return carte('Comptes à recevoir', { id: 'tdb-comptes', droite: el('a', { href: '#paiements' }, 'Paiements') }, morceaux);
 }
 
-// ─── Résultats des 7 derniers jours ────────────────────────────────────────
-const majuscule = t => t.charAt(0).toUpperCase() + t.slice(1);
-
-function tuile(lb, vl, sd = null, classe = '') {
-  return el('div', { class: classe }, el('div', { class: 'lb' }, lb), el('div', { class: 'vl num' + (classe.includes('moyen') ? ' moyen' : '') }, vl),
-    sd ? el('div', { class: 'sd' }, sd) : null);
-}
-
-function blocResultats(a) {
-  const s = a.semaine || {};
-  const dem = s.demandes || { total: 0 };
-  const pay = s.paiements || { nombre: 0, total_cents: 0 };
-  const tuiles = [];
-  if (s.appels) {
-    tuiles.push(tuile('Demandes reçues', nombre(dem.total)));
-    tuiles.push(tuile('Appels répondus', nombre(s.appels.repondus), s.appels.hors_heures ? `${nombre(s.appels.hors_heures)} hors des heures d’ouverture` : null));
-    tuiles.push(tuile('Rendez-vous pris', nombre(s.appels.rendez_vous), s.appels.urgences ? pluriel(s.appels.urgences, 'urgence transférée', 'urgences transférées') : null));
-    tuiles.push(tuile('Paiements reçus', argent(pay.total_cents), pluriel(pay.nombre, 'paiement', 'paiements'), 'moyen'));
-  } else {
-    tuiles.push(tuile('Demandes reçues', nombre(dem.total)));
-    tuiles.push(tuile('Nouveaux clients', nombre(s.nouveaux_clients || 0)));
-    tuiles.push(tuile('Paiements reçus', argent(pay.total_cents), pluriel(pay.nombre, 'paiement', 'paiements'), 'moyen large'));
-  }
-  const sources = ['formulaire', 'chatbot', 'manuel', 'appel', 'texto'].filter(k => dem[k]);
-  const max = Math.max(1, ...sources.map(k => dem[k]));
-  const c = carte('Résultats des 7 derniers jours', { id: 'tdb-resultats' }, el('div', { class: 'res-grille res-semaine' }, tuiles));
-  if (sources.length) {
-    c.append(el('div', { class: 'res-sources' },
-      el('h3', null, 'Demandes par source'),
-      el('div', { class: 'barres' }, sources.map(k => el('div', { class: 'b' },
-        el('span', null, SOURCES[k]),
-        el('i', { class: dem[k] === max ? 'f' : '', style: { '--part': `${Math.max(2, Math.round(dem[k] / max * 100))}%` } }),
-        el('b', { class: 'num' }, nombre(dem[k])))))));
-  }
-  c.append(el('div', { class: 'res-pied' },
-    el('span', null, s.du && s.au ? avecExposant(majuscule(periode(s.du, s.au))) : ''),
-    el('a', { class: 'lien', href: '#rapport' }, 'Rapport mensuel')));
-  return c;
+// « Karine Lefebvre » / « 2 150,00 $ par Interac · 7 h 56 », puis Confirmer
+function ligneVirement(zone, v) {
+  const nom = (v.demande && v.demande.nom) || v.de || 'Expéditeur inconnu';
+  const de = v.de && v.de !== nom ? ` de ${v.de}` : '';
+  return el('div', { class: 'cr-vir' },
+    el('div', { class: 'cr-vir__t' },
+      el('div', { class: 'cr-vir__l1' }, nom),
+      el('div', { class: 'cr-vir__l2' }, el('b', { class: 'num' }, argent(v.montant_cents)),
+        ` par Interac${de} · ${v.demande ? quandCourt(v.quand) : 'sans demande correspondante'}`)),
+    el('button', {
+      type: 'button', class: 'bt', dataset: { garde: 'v-' + v.id }, 'aria-label': `Confirmer le virement Interac de ${v.de || nom}`,
+      on: { click: () => virementInterac({ ip: v, apres: () => relire(zone) }) },
+    }, 'Confirmer'));
 }

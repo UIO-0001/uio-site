@@ -1,10 +1,11 @@
 // Rapport mensuel : l'activité du mois (demandes, soumissions, travaux acceptés, paiements), les
 // demandes par source, l'agent répondeur (appels, hors des heures d'ouverture, urgences, minutes du
-// forfait) et les visites du site (30 derniers jours, lues en différé : jamais bloquantes).
+// forfait) et les visites du site (30 derniers jours, lues en différé : jamais bloquantes ; seulement
+// pour le mois en cours, puisqu'elles ne suivent pas le mois choisi).
 import { etat } from './etat.js';
 import {
   el, vider, carte, enteteEcran, squelette, erreurEcran, argent, nombre, pluriel, moisTitre, cleMois, maintenant, icone,
-  jourMois, versDate, duree, SOURCES,
+  jourMois, versDate, duree, SOURCES, MOIS,
 } from './ui.js';
 import { lire } from './api.js';
 import { chargerCentre, demandes30Jours, chargerAccueil } from './donnees.js';
@@ -30,8 +31,9 @@ export async function afficher(zone, args, vivant) {
   if (!etat.accueil) { try { await chargerAccueil(); } catch (e) { /* l'écran dira l'erreur */ } }   // les onglets offerts viennent des drapeaux
   if (!vivant()) return;
   const courant = onglet(args);
-  const entreprise = (etat.compte && etat.compte.entreprise) || 'Espace client';
-  document.title = `${ONGLETS.find(x => x[0] === courant)[2]} · ${entreprise}`;
+  const entreprise = (etat.compte && etat.compte.entreprise) || '';
+  const titre = ONGLETS.find(x => x[0] === courant)[2];
+  document.title = entreprise ? `${titre} · ${entreprise}` : titre;
   const offerts = ONGLETS.filter(x => x[3]());
   const ent = (sous, actions) => {
     const f = document.createDocumentFragment();
@@ -75,6 +77,25 @@ async function afficherMois(zone, args, vivant, ent) {
 }
 
 
+// « novembre » pour « 2026-11 » (l'année seulement si ce n'est pas l'année en cours)
+function nomMois(cle) {
+  const [a, m] = String(cle).split('-').map(Number);
+  return (MOIS[m - 1] || '') + (String(a) !== cleMois(maintenant()).slice(0, 4) ? ` ${a}` : '');
+}
+
+function moisAvant(cle) {
+  const [a, m] = String(cle).split('-').map(Number);
+  return m === 1 ? `${a - 1}-12` : `${a}-${String(m - 1).padStart(2, '0')}`;
+}
+
+// Le mois d'avant est toujours compté au complet : pendant le mois en cours, on le dit au lieu d'écrire
+// « contre » (4 demandes au 7 déc. ne sont pas une baisse par rapport à 15 en novembre)
+function comparaison(n, cle, enCours) {
+  if (typeof n !== 'number') return null;
+  const nom = nomMois(moisAvant(cle));
+  return enCours ? `${nom.charAt(0).toUpperCase()}${nom.slice(1)} au complet\u00a0:\u00a0${nombre(n)}` : `contre ${nombre(n)} en ${nom}`;
+}
+
 function ligneChiffre(n, titre, sous = null, moyen = false) {
   return el('div', null, el('span', { class: 'lb' }, titre), el('span', { class: 'n num' + (moyen ? ' moyen' : '') }, n),
     sous ? el('span', { class: 'sd' }, sous) : null);
@@ -98,8 +119,10 @@ function montrer(zone, m, rap, vivant, ent) {
   const prec = m.mois_precedent;
   const pay = m.paiements || { nombre: 0, total_cents: 0 };
 
-  const activite = carte('Activité du mois', { id: 'ra-activite' }, el('div', { class: 'chiffres-l' },
-    ligneChiffre(nombre(m.demandes || 0), 'Demandes reçues', prec ? `contre ${nombre(prec.demandes || 0)} en ${String(prec.titre || '').toLowerCase()}` : null),
+  // Le mois en cours n'est pas fini : sa période est écrite dans l'en-tête de la carte
+  const periode = enCours ? el('span', { class: 'rap-periode' }, `Jusqu’au ${jourMois(maintenant())}`) : null;
+  const activite = carte('Activité du mois', { id: 'ra-activite', droite: periode }, el('div', { class: 'chiffres-l' },
+    ligneChiffre(nombre(m.demandes || 0), 'Demandes reçues', prec ? comparaison(prec.demandes || 0, m.mois, enCours) : null),
     ligneChiffre(nombre(m.soumissions || 0), 'Soumissions envoyées'),
     ligneChiffre(nombre(m.acceptees || 0), 'Travaux acceptés', m.refusees ? pluriel(m.refusees, 'soumission refusée', 'soumissions refusées') : null),
     ligneChiffre(argent(pay.total_cents), 'Paiements reçus', pluriel(pay.nombre, 'paiement', 'paiements'), true),
@@ -114,7 +137,7 @@ function montrer(zone, m, rap, vivant, ent) {
       el('span', null, SOURCES[k]),
       el('i', { class: sources[k] === max ? 'f' : '', style: { '--part': `${Math.max(2, Math.round(sources[k] / max * 100))}%` } }),
       el('b', { class: 'num' }, nombre(sources[k]))))))
-    : el('p', { class: 'vide' }, 'Aucune demande ce mois-ci.'));
+    : el('p', { class: 'vide' }, enCours ? 'Aucune demande ce mois-ci.' : 'Aucune demande ce mois-là.'));
 
   // Gauche : l'activité et les sources ; droite : l'agent répondeur et les visites (sinon les sources)
   const gauche = el('div', { class: 'pile' }, activite);
@@ -125,7 +148,7 @@ function montrer(zone, m, rap, vivant, ent) {
   if (ap) {
     const total = ap.total !== undefined ? ap.total : ap.repondus;
     const morceaux = [el('div', { class: 'chiffres-l' },
-      ligneChiffre(nombre(total || 0), 'Appels répondus', ap.mois_precedent !== undefined && ap.mois_precedent !== null && typeof ap.mois_precedent === 'number' ? `contre ${nombre(ap.mois_precedent)} le mois précédent` : null),
+      ligneChiffre(nombre(total || 0), 'Appels répondus', comparaison(ap.mois_precedent, m.mois, enCours)),
       ligneChiffre(nombre(ap.hors_heures || 0), 'Hors des heures d’ouverture', rap && rap.heures_bureau ? `Heures de bureau : ${rap.heures_bureau}` : null),
       ligneChiffre(nombre(ap.urgences || 0), 'Urgences transférées'),
       ap.rendez_vous !== undefined ? ligneChiffre(nombre(ap.rendez_vous || 0), 'Rendez-vous pris par l’agent') : null)];
@@ -147,7 +170,7 @@ function montrer(zone, m, rap, vivant, ent) {
 
   const d = etat.drapeaux || {};
   let visites = null;
-  if (d.visites || d.ga4) {
+  if (enCours && (d.visites || d.ga4)) {
     visites = carte('Visites du site', { id: 'ra-visites', droite: el('a', { href: '#rapport/site' }, 'Tout voir') }, el('div', { class: 'squelette' }, el('i'), el('i'), el('i')));
     droite.append(visites);
   }
@@ -169,7 +192,7 @@ async function chargerVisites(c, vivant) {
   if (!v || v.disponible === false) { c.remove(); return; }
   const t = (v.total && v.total.visites) || 0;
   const avant = v.avant && v.avant.visites;
-  const corps = [el('div', { class: 'vis-tete' }, el('b', { class: 'num' }, nombre(t)), el('span', null, t > 1 ? 'visites' : 'visite'))];
+  const corps = [el('div', { class: 'vis-tete' }, el('b', { class: 'num' }, nombre(t)), el('span', null, `${t > 1 ? 'visites' : 'visite'} en 30 jours`))];
   if (avant) {
     const ecart = Math.round((t - avant) / avant * 100);
     corps.push(el('p', { class: 'vis-ecart' }, `contre ${nombre(avant)} les 30 jours d’avant `,

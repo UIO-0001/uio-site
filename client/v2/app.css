@@ -2183,3 +2183,110 @@ dialog.feuille::backdrop { -webkit-backdrop-filter: blur(6px) saturate(120%); ba
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   .connexion .carte, .connexion__sans { background: var(--surf); }
 }
+
+/* ═══ Passe pro A : tableau de bord, paiements, rapport ═══ */
+/* Un seul geste en évidence par ligne, le reste en icônes discrètes ; des tailles de 12, 13, 15, 17, 20 et 28 px ;
+   la couleur seulement pour un statut (retard, à confirmer). Rien ici ne touche les autres écrans. */
+
+/* Tableau de bord : deux colonnes, puis le mot et « Pour bien démarrer » sous la colonne principale */
+.tdb-zone { display: contents; }
+.tdb-cote:not(:has(.carte)) { display: none; }
+.tdb-bas:not(:has(.carte, .mot-bandeau)) { display: none; }
+@media (min-width: 1024px) {
+  .tdb:not(:has(> .tdb-cote .carte)) { grid-template-columns: minmax(0, 1fr); }
+  .tdb-bas { grid-template-columns: minmax(0, 1fr) clamp(300px, 26vw, 340px); }
+  .tdb-bas > *, .tdb-bas > .tdb-zone > * { grid-column: 1; }
+  .tdb:not(:has(> .tdb-cote .carte)) + .tdb-bas { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* Demandes à traiter : le nom, l'aperçu, d'où et quand ; Appeler (ou Écrire), puis Texto et Traité en icônes */
+.att__nom a { font-size: 15px; }
+.att__apercu { font-size: 15px; display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.att__meta { font-size: 13px; }
+.att__actions { align-items: center; gap: 4px; }
+.att__actions .bt.ic { flex: none; color: var(--t2); }
+.att__actions .bt.ic svg.i { display: block; }
+.att__actions .bt.ic:hover { color: var(--encre); background: var(--surf-3); }
+.att__actions .bt:not(.q) { margin-right: 4px; }
+@media (max-width: 599.98px) {
+  .att__actions .bt:not(.q) { margin-right: 2px; }
+  .att__actions .bt.q.ic { border-color: transparent; background: transparent; box-shadow: none; }
+}
+
+/* Aujourd'hui : l'heure (de l'équipe pour un travail), le client, le travail, l'équipe ; Itinéraire en icône */
+.jour-l__h { font-size: 15px; font-weight: 600; line-height: 1.3; }
+.jour-l__fin { display: block; font-size: 13px; font-weight: 400; color: var(--t2); }
+.jour-l__h.sans { font-size: 13px; font-weight: 400; color: var(--t2); line-height: 1.3; padding-top: 2px; }
+.jour-l__nom { font-size: 15px; }
+.jour-l__adr { font-size: 13px; }
+.jour-l__eq { display: flex; align-items: center; gap: 6px; margin-top: 4px; font-size: 13px; color: var(--t2); min-width: 0; }
+.jour-l__eq svg.i { width: 15px; height: 15px; color: var(--t3); }
+.jour-l__eq span { min-width: 0; overflow-wrap: anywhere; }
+.jour-l__droite .bt.q.ic { color: var(--t2); }
+.jour-l__droite .bt.q.ic:hover { color: var(--encre); background: var(--surf-3); }
+@media (max-width: 599.98px) { .jour-l__droite .bt.q.ic { border-color: transparent; background: transparent; box-shadow: none; } }
+.jour-pied { padding: 0 16px; border-top: 1px solid var(--trait); }
+.jour-pied .lien { font-size: 13px; }
+.tdb .demain { background: none; font-size: 13px; }
+@media (min-width: 1024px) { .jour-pied { padding: 0 18px; } }
+
+/* Comptes à recevoir : le total, puis ce qui demande un geste (retards, virements à confirmer) */
+.cr-tete { padding: 14px 16px 16px; }
+.cr-somme { font-size: 28px; font-weight: 700; line-height: 1.15; color: var(--encre); }
+.cr-resume { margin-top: 4px; font-size: 13px; color: var(--t2); }
+.cr-retard { color: var(--urg); font-weight: 600; }
+.cr-confirmer { color: var(--att); font-weight: 600; }
+.cr-vir { display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-top: 1px solid var(--trait); }
+.cr-vir__t { flex: 1; min-width: 0; }
+.cr-vir__l1 { font-size: 15px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cr-vir__l2 { margin-top: 2px; font-size: 13px; color: var(--t2); }
+.cr-vir__l2 b { font-weight: 600; color: var(--encre); white-space: nowrap; }
+@media (min-width: 1024px) { .cr-tete, .cr-vir { padding-left: 18px; padding-right: 18px; } }
+
+/* Le mot de l'équipe : une ligne qu'on masque */
+.mot-bandeau { display: flex; align-items: flex-start; gap: 8px; padding: 4px 4px 4px 16px; border: 1px solid var(--trait); border-radius: 12px; background: var(--surf); }
+.mot-bandeau .mot-x { flex: 1; min-width: 0; max-width: 72ch; margin: 0; padding: 11px 0; font-size: 15px; line-height: 1.45; color: var(--encre); white-space: pre-wrap; overflow-wrap: anywhere; }
+.mot-bandeau .bt.ic, .pbd .th .bt.ic, .inst-bandeau .bt.ic { color: var(--t3); }
+.mot-bandeau .bt.ic:hover, .pbd .th .bt.ic:hover, .inst-bandeau .bt.ic:hover { color: var(--encre); background: var(--surf-3); }
+
+/* « Pour bien démarrer » : une ligne par réglage, la ligne est le geste */
+.pbd .th { padding-right: 8px; }
+.pbd-liste { list-style: none; margin: 0; padding: 0; }
+.pbd-l {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 48px; padding: 10px 12px 10px 16px;
+  border: 0; border-top: 1px solid var(--trait); background: none; font: inherit; font-size: 15px; color: var(--encre); text-align: left; text-decoration: none; cursor: pointer;
+}
+.pbd-liste li:first-child .pbd-l { border-top: 0; }
+.pbd-liste li:last-child .pbd-l { border-radius: 0 0 12px 12px; }
+.pbd-l:hover { background: var(--survol); text-decoration: none; color: var(--encre); }
+.pbd-l:focus-visible { outline-offset: -2px; }
+.pbd-l svg.i { width: 16px; height: 16px; color: var(--t3); }
+@media (min-width: 1024px) { .pbd-l { padding-left: 18px; } }
+
+/* Installer l'app : une ligne discrète */
+.inst-bandeau { align-items: center; gap: 4px; padding: 4px 4px 4px 16px; border: 1px solid var(--trait); border-radius: 12px; background: var(--surf); }
+.inst-t { flex: 1; min-width: 0; margin: 0; font-size: 15px; color: var(--t2); }
+
+/* Paiements : les quatre totaux sur une bande (2 × 2 au téléphone) */
+.pay-resume { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); margin-bottom: 16px; }
+.pay-c { display: flex; flex-direction: column; gap: 2px; min-width: 0; padding: 12px 16px; }
+.pay-c:nth-child(even) { border-left: 1px solid var(--trait); }
+.pay-c:nth-child(n+3) { border-top: 1px solid var(--trait); }
+.pay-c .squelette { padding: 4px 0; gap: 8px; }
+.pay-c__lb { font-size: 13px; color: var(--t2); }
+.pay-c__vl { font-size: 20px; font-weight: 700; line-height: 1.2; color: var(--encre); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pay-c__vl.urg { color: var(--urg); }
+@media (min-width: 720px) {
+  .pay-resume { grid-template-columns: repeat(4, minmax(0, 1fr)); margin-bottom: 20px; }
+  .pay-c:nth-child(n+3) { border-top: 0; }
+  .pay-c + .pay-c { border-left: 1px solid var(--trait); }
+}
+@media (min-width: 1024px) { .pay-c { padding: 14px 18px; } }
+/* Téléphone : la date entière, la description coupée au besoin */
+.liste-l .pay-mt2 { display: flex; min-width: 0; font-size: 13px; }
+.pay-date { flex: none; }
+.pay-desc { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pay-desc::before { content: "\00B7"; content: "\00B7" / ""; margin: 0 6px; }
+
+/* Rapport : la période du mois en cours */
+.rap-periode { font-size: 13px; color: var(--t2); white-space: nowrap; }

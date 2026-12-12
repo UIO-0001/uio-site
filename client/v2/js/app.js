@@ -95,24 +95,22 @@ function lienNav(n, onglet, glissable = false) {
 function coquille() {
   const visibles = liste => liste.filter(n => !n.si || n.si());
   const compte = etat.compte || {};
-  const service = compte.service || null;
   const contact = compte.contact || ((etat.session && etat.session.compte) || {}).contact;
-  const nomCompte = contact || entreprise();          // jamais le nom d'utilisateur : il reste dans le menu du compte
+  const nomCompte = contact || entreprise();
+  const utilisateur = (etat.session && etat.session.nom) || '';
   // Onglets du haut : dans l'ordre choisi par le patron, qui les glisse (menu.js)
   const principale = el('div', { class: 'nav nav-principale' }, ordonner(visibles(NAV)).map(n => lienNav(n, false, true)));
   const annonceNav = el('p', { class: 'sr', 'aria-live': 'polite' });
   vider($('#cote'),
     el('div', { class: 'marque' }, el('i', { 'aria-hidden': 'true' }, initiales(entreprise())),
-      el('div', null, el('b', null, entreprise()), el('span', null, 'Espace client'))),
+      el('div', null, el('b', null, entreprise()))),
     principale,
     el('p', { class: 'sr', id: 'nav-aide' }, 'Glissez pour changer l’ordre, ou Alt et flèche haut ou bas.'),
     annonceNav,
     el('div', { class: 'cote-bas' },
       el('div', { class: 'nav' }, NAV_BAS.map(n => lienNav(n))),
-      carteCompte({
-        nom: nomCompte, sous: service && service.forfait ? `Forfait ${service.forfait}` : 'Compte principal',
-        entreprise: entreprise(), utilisateur: (etat.session && etat.session.nom) || '',
-      })));
+      // La personne (sinon l'entreprise) ; dessous, le nom de connexion seulement s'il est différent
+      carteCompte({ nom: nomCompte, sous: utilisateur && utilisateur !== nomCompte ? utilisateur : '' })));
   vider($('#onglets'), visibles(ONGLETS).map(n => lienNav(n, true)));
   rendreGlissable(principale, annonceNav);
   pastilles();
@@ -189,7 +187,8 @@ async function router() {
   const jeton = ++rendu;
   const vivant = () => jeton === rendu;
   const zone = $('#ecran');
-  document.title = `${(ECRANS[route.nom] || ECRANS.tableau).titre} · ${entreprise()}`;
+  // L'onglet du navigateur : le nom de l'entreprise, précédé de l'écran (le tableau de bord : le nom seul)
+  document.title = route.nom === 'tableau' ? entreprise() : `${(ECRANS[route.nom] || ECRANS.tableau).titre} · ${entreprise()}`;
   marquerCourant();
   const surPlace = avant && avant.nom === route.nom && avant.args[0] === route.args[0] && route.nom !== 'tableau';
   if (!surPlace) {
@@ -225,6 +224,7 @@ function entrer() {
   $('#connexion').hidden = true;
   $('#app').hidden = false;
   entre = true;
+  document.title = entreprise();                    // l'écran ajoutera son nom (« Paiements · … »)
   coquille();
   router();
   if (!etat.demo) session.renouveler().catch(() => { /* le jeton actuel reste bon */ });
@@ -252,7 +252,7 @@ function sortir(message) {
   if (d.open) d.close();
   $('#app').hidden = true;
   vider($('#ecran'));
-  document.title = 'Espace client';
+  document.title = 'Connexion';
   // Un autre compte peut se connecter juste après sur cet appareil : la page repart à neuf (rechargée), pour
   // qu'aucune réponse encore en route (mot de l'équipe, accueil, agenda du jour, session renouvelée…) ni rien
   // de gardé en mémoire par les écrans ne passe d'un compte à l'autre. Le message va à l'écran de connexion

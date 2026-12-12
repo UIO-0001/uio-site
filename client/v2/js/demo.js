@@ -1268,7 +1268,7 @@ export function repondre(methode, adresse, corps) {
     case '/portal/espace/fusion': return {
       agenda: GOOGLE_DEMO || !!D.drapeaux.agenda, conversations: !!D.drapeaux.agent,
       google: { disponible: true, relie: GOOGLE_DEMO, courriel: GOOGLE_DEMO ? 'patron.demo@gmail.com' : '', agenda_agence: !!D.drapeaux.agenda },
-      mot: 'Bonjour. Nouveau : connectez votre agenda Google (onglet Agenda) pour planifier vos rencontres directement depuis la fiche d’un client. Bonne semaine, l’équipe UIO.',
+      mot: 'Nouveau : envoyez vos soumissions en ligne depuis la fiche d’un client. Votre client l’accepte d’un clic.',
     };
     case '/portal/espace/fusion/agenda': return agendaFusion(q);
     case '/portal/espace/mois': return mois(q);

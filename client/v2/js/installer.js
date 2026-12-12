@@ -148,17 +148,18 @@ function guide() {
 }
 
 // ─── Les trois places ──────────────────────────────────────────────────────
-// Tableau de bord, téléphone et tablette : un bandeau, masqué 30 jours par « × ». Rien dans la page
-// quand il n’a pas à paraître : il ne peut ensuite que partir (installée, masqué), jamais revenir.
+// Tableau de bord, téléphone et tablette : une ligne discrète (« Installer », « × » la masque 30 jours).
+// Rien dans la page quand elle n’a pas à paraître : elle ne peut ensuite que partir (installée, masquée),
+// jamais revenir.
 export function bandeauInstallation() {
   if (!mobile() || !offerte(etatInstallation()) || masque()) return null;
-  const noeud = el('section', { class: 'carte inst-bandeau', 'aria-label': 'Installer l’app' });
+  const noeud = el('section', { class: 'inst-bandeau', 'aria-label': 'Installer l’app' });
   return suivre('tableau', noeud, (n, e) => {
     const montrer = mobile() && offerte(e) && !masque();
     n.hidden = !montrer;
     if (!montrer) { vider(n); return; }
     if (n.firstChild) return;    // déjà dessiné : le bouton lit l’état au toucher
-    const fermer = el('button', { type: 'button', class: 'bt q inst-x', 'aria-label': 'Masquer', title: 'Masquer' }, icone('annuler'));
+    const fermer = el('button', { type: 'button', class: 'bt q ic', 'aria-label': 'Masquer', title: 'Masquer' }, icone('annuler'));
     fermer.addEventListener('click', () => {
       masquer();
       n.hidden = true;
@@ -168,9 +169,8 @@ export function bandeauInstallation() {
       annoncer(nb(estOrdi() ? '« Installer l’app » reste dans Paramètres.' : '« Installer l’app » reste dans Plus.'), { neutre: true });
     });
     vider(n,
-      el('button', { type: 'button', class: 'inst-l', on: { click: installer } },
-        el('span', { class: 'inst-ic', 'aria-hidden': 'true' }, icone('installer')),
-        el('span', null, el('b', null, 'Installer l’app'), el('small', null, `Sur l’écran d’accueil de ${appareil()}`))),
+      el('p', { class: 'inst-t' }, nb('L’app sur votre écran d’accueil')),
+      el('button', { type: 'button', class: 'bt q', 'aria-label': 'Installer l’app', on: { click: installer } }, 'Installer'),
       fermer);
   });
 }
