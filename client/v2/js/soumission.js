@@ -1,10 +1,10 @@
-// La soumission en ligne : la carte « Soumissions » de la fiche d'un client (ses soumissions, leur état,
-// Relancer, Copier le lien, Annuler, Demander le dépôt) et la feuille « Nouvelle soumission » (lignes,
+// La soumission en ligne : la carte « Soumissions » de la fiche d'un client (ses soumissions, leur statut,
+// Demander le dépôt, Relancer, et « ⋯ » : Copier le lien, Annuler) et la feuille « Nouvelle soumission » (lignes,
 // taxes, dépôt, validité, note, envoi par courriel, par Messages ou par lien copié). Le serveur
 // (soumissions.py) écrit, envoie et suit ; le client décide sur agenceuio.ca/soumission/#<jeton>.
 import {
   el, vider, icone, carte, ouvrirFeuille, annoncer, argent, lireMontant, hex, attendre, copier, annoncerCopie,
-  ouvrirLien, confirmer, boutonOccupe, jourMois, quandHeure, estOrdi,
+  ouvrirLien, confirmer, boutonOccupe, jourMois, heure, ecartJours, estOrdi,
 } from './ui.js';
 import { lire, envoyer } from './api.js';
 import { invalider } from './donnees.js';
@@ -59,6 +59,20 @@ const valeurSeg = (racine, nom) => {
 const erreurBloc = () => el('p', { class: 'erreur-champ', role: 'alert', hidden: true });
 function montrerErreur(n, message) { n.textContent = message; n.hidden = !message; }
 
+// L'heure d'un événement du fil, comme dans la fiche : « Aujourd’hui, 8 h 30 », « Hier, 16 h », « 4 déc., 9 h 15 »
+function quandCourt(d) {
+  const n = ecartJours(d);
+  if (n === 0) return `Aujourd’hui, ${heure(d)}`;
+  if (n === 1) return `Hier, ${heure(d)}`;
+  return `${jourMois(d)}, ${heure(d)}`;
+}
+
+// Le bouton de la feuille qui se ferme : « Annuler » avant l'envoi, « Fermer » après
+function libelleFermer(f, texte) {
+  const b = f.d.querySelector('.feuille__tete > .bt');
+  if (b) b.textContent = texte;
+}
+
 // ─── Le fil de la fiche : les cinq événements d'une soumission ─────────────
 export function evenementSoumission(e) {
   let ic = 'formulaire', ton = '', titre = '', detail = null;
@@ -81,7 +95,7 @@ export function evenementSoumission(e) {
   return el('li', { class: 'ev' },
     el('span', { class: 'pt' + (ton ? ' ' + ton : ''), 'aria-hidden': 'true' }, icone(ic)),
     el('div', { class: 'ev__c' },
-      el('div', { class: 'ev__l1' }, el('b', null, titre), el('time', { datetime: e.quand }, quandHeure(e.quand))),
+      el('div', { class: 'ev__l1' }, el('b', null, titre), el('time', { datetime: e.quand }, quandCourt(e.quand))),
       detail ? el('div', { class: 'ev__d' }, detail) : null));
 }
 
@@ -94,12 +108,18 @@ export function carteSoumissions(r, recharger) {
   const dessiner = d => {
     const liste = d.soumissions || [];
     const nouvelle = () => nouvelleSoumission({ personne: c, donnees: d, apres: recharger });
-    const bouton = el('button', { type: 'button', class: 'bt' + (liste.length ? '' : ' t'), dataset: { garde: 'so' }, on: { click: nouvelle } },
+    const bouton = el('button', { type: 'button', class: 'bt', dataset: { garde: 'so' }, on: { click: nouvelle } },
       icone('formulaire'), 'Nouvelle soumission');
     vider(corps,
-      liste.length ? liste.map(s => ligneSoumission(s, c, d, recharger)) : el('div', { class: 'bloc' }, el('p', { class: 'paie-d' }, 'Aucune soumission.')),
+      liste.map(s => ligneSoumission(s, c, d, recharger)),
       el('div', { class: 'bloc' }, el('div', { class: 'boutons' }, bouton)));
     section.hidden = false;
+    // Un dépôt à demander est la suite : « Envoyer une demande de paiement » de la fiche cède le geste principal
+    if (liste.some(s => s.peut && s.peut.demander_depot)) {
+      const grille = section.closest('.f-grille');
+      const dp = grille && grille.querySelector('[data-garde="dp"].p');
+      if (dp) dp.classList.remove('p');
+    }
   };
   lire('/portal/espace/soumissions?id=' + encodeURIComponent(c.id)).then(dessiner, () => { section.hidden = true; });
   return section;
@@ -124,6 +144,9 @@ function ligneSoumission(s, c, d, recharger) {
     boutonOccupe(b, true);
     try { await fn(); } catch (x) { annoncer(x.message, { erreur: true }); } finally { boutonOccupe(b, false); }
   };
+  if (s.peut && s.peut.demander_depot) {
+    boutons.append(el('button', { type: 'button', class: 'bt p', on: { click: () => demanderDepot({ soumission: s, personne: c, apres: recharger }) } }, icone('argent'), 'Demander le dépôt'));
+  }
   if (s.peut && s.peut.relancer) {
     boutons.append(el('button', {
       type: 'button', class: 'bt', on: {
@@ -136,60 +159,71 @@ function ligneSoumission(s, c, d, recharger) {
       },
     }, icone('envoyer'), 'Relancer'));
   }
-  if (s.peut && s.peut.demander_depot) {
-    boutons.append(el('button', { type: 'button', class: 'bt t', on: { click: () => demanderDepot({ soumission: s, personne: c, apres: recharger }) } }, icone('argent'), 'Demander le dépôt'));
-  }
-  boutons.append(el('button', { type: 'button', class: 'bt', on: { click: async () => annoncerCopie(await copier(s.lien), 'Lien copié.') } }, icone('lien'), 'Copier le lien'));
-  if (s.peut && s.peut.annuler) {
-    boutons.append(el('button', {
-      type: 'button', class: 'bt q danger', on: {
-        click: async e => {
-          const b = e.currentTarget;
-          const oui = await confirmer({ titre: 'Annuler la soumission', texte: `${argent(s.total_cents)} · ${c.nom}. Le lien ne fonctionnera plus.`, oui: 'Annuler la soumission', non: 'Garder la soumission', danger: true });
-          if (!oui) return;
-          occupe(b, async () => { await envoyer('/portal/espace/soumission/annuler', { id: s.id, cle: hex(8) }); invalider(); annoncer('Soumission annulée.'); recharger(); });
-        },
-      },
-    }, 'Annuler la soumission'));
-  }
+  const plus = el('button', {
+    type: 'button', class: 'bt ic', 'aria-label': `Autres actions, soumission de ${argent(s.total_cents)}`, title: 'Autres actions', 'aria-haspopup': 'dialog',
+    on: { click: () => menuSoumission(s, c, recharger) },
+  }, icone('plus'));
   return el('div', { class: 'bloc so-ligne' },
-    el('div', { class: 'paie-montant num' }, argent(s.total_cents)),
+    el('div', { class: 'so-tete' }, el('div', { class: 'paie-montant num' }, argent(s.total_cents)), plus),
     el('div', { class: 'paie-l' }, el('span', { class: 'st ' + (ETATS[s.etat] || 'at') }, s.libelle)),
-    lignes, boutons);
+    lignes, boutons.children.length ? boutons : null);
+}
+
+// « ⋯ » d'une soumission : Copier le lien, Annuler la soumission
+function menuSoumission(s, c, recharger) {
+  const annuler = async () => {
+    const oui = await confirmer({ titre: 'Annuler la soumission', texte: `${argent(s.total_cents)} · ${c.nom}. Le lien ne fonctionnera plus.`, oui: 'Annuler la soumission', non: 'Garder la soumission', danger: true });
+    if (!oui) return;
+    try { await envoyer('/portal/espace/soumission/annuler', { id: s.id, cle: hex(8) }); invalider(); annoncer('Soumission annulée.'); recharger(); } catch (x) { annoncer(x.message, { erreur: true }); }
+  };
+  ouvrirFeuille({
+    titre: 'Soumission', sous: `${argent(s.total_cents)} · ${c.nom}`, focusChamp: false,
+    construire(corps, f) {
+      corps.append(el('div', { class: 'rangee-bt' },
+        el('button', { type: 'button', class: 'bt plein', on: { click: async () => { annoncerCopie(await copier(s.lien), 'Lien copié.'); f.fermer(); } } }, 'Copier le lien'),
+        s.peut && s.peut.annuler ? el('button', { type: 'button', class: 'bt plein danger', on: { click: () => { f.fermer(); annuler(); } } }, 'Annuler la soumission') : null));
+    },
+  });
 }
 
 // ─── Demander le dépôt (soumission acceptée, aucune demande encore) ────────
 function demanderDepot({ soumission, personne, apres }) {
+  let fait = false;
   ouvrirFeuille({
-    titre: 'Demander le dépôt', sous: `${argent(soumission.depot_cents)} · ${personne.nom}`, focusChamp: false,
+    titre: 'Demander le dépôt', sous: `${argent(soumission.depot_cents)} · ${personne.nom}`, focusChamp: false, fermer: 'Annuler',
+    apres: () => { if (fait && apres) apres(); },
     construire(corps, f) {
       const err = erreurBloc();
       const zone = el('div', { class: 'rangee-bt' });
       const bouton = el('button', { type: 'button', class: 'bt p plein', on: { click: async e => {
-        boutonOccupe(e.currentTarget, true);
+        const b = e.currentTarget;                       // après un « await », e.currentTarget est vide
+        boutonOccupe(b, true);
         try {
           const r = await envoyer('/portal/espace/soumission/depot', { id: soumission.id, cle: hex(8) });
           invalider();
+          fait = true;
           vider(zone);
           f.titre('Dépôt demandé');
+          libelleFermer(f, 'Fermer');
           const suite = [];
           if (r.courriel) {
             suite.push(el('button', { type: 'button', class: 'bt plein', on: { click: async x => {
-              boutonOccupe(x.currentTarget, true);
+              const bc = x.currentTarget;
+              boutonOccupe(bc, true);
               try {
                 const env = await envoyer('/portal/espace/fusion/paiement/courriel', { id: r.demande.id, courriel: r.courriel, cle: hex(8) });
                 annoncer(`Demande envoyée par courriel à ${env.a}.`);
-              } catch (z) { montrerErreur(err, z.message); } finally { boutonOccupe(x.currentTarget, false); }
+              } catch (z) { montrerErreur(err, z.message); } finally { boutonOccupe(bc, false); }
             } } }, icone('courriel'), 'Envoyer par courriel'));
           }
           if (r.sms_url) suite.push(el('a', { class: 'bt plein', href: r.sms_url }, icone('sms'), 'Ouvrir dans Messages'));
           suite.push(el('button', { type: 'button', class: 'bt plein', on: { click: async () => annoncerCopie(await copier(r.lien), 'Lien copié.') } }, icone('lien'), 'Copier le lien'));
           vider(corps, el('div', { class: 'fait', role: 'status' }, icone('check'), el('div', null, el('b', null, 'Demande de dépôt créée.'), el('span', null, `${argent(r.demande.montant_cents)} · aucun message n’est parti.`))),
-            err, el('div', { class: 'rangee-bt' }, ...suite, el('button', { type: 'button', class: 'bt plein', on: { click: () => { f.fermer(); apres(); } } }, 'Fermer')));
-        } catch (x) { montrerErreur(err, x.message); } finally { boutonOccupe(e.currentTarget, false); }
+            err, el('div', { class: 'rangee-bt' }, ...suite));
+        } catch (x) { montrerErreur(err, x.message); } finally { boutonOccupe(b, false); }
       } } }, icone('argent'), 'Créer la demande de dépôt');
       zone.append(bouton);
-      corps.append(el('p', { class: 'paie-d' }, 'La demande est créée sans message. Vous l’envoyez ensuite par courriel, par Messages ou en copiant le lien.'), err, zone);
+      corps.append(el('p', null, 'Rien n’est envoyé au client : vous l’envoyez ensuite.'), err, zone);
     },
   });
 }
@@ -200,8 +234,11 @@ function nouvelleSoumission({ personne, donnees, apres }) {
   const peut = donnees.peut || {};
   const cle = hex(8);
   let fait = false;
+  // Le client, sous le titre : le numéro ne se coupe jamais
+  const qui = [personne.nom, personne.tel || personne.courriel].filter(Boolean)
+    .flatMap((x, i) => (i ? [' · ', el('span', { class: 'nw' }, x)] : [x]));
   ouvrirFeuille({
-    titre: 'Nouvelle soumission',
+    titre: 'Nouvelle soumission', sous: qui, fermer: 'Annuler',
     apres: () => { if (fait && apres) apres(); },
     construire(corps, f) {
       const rangees = el('div', { class: 'so-lignes' });
@@ -210,17 +247,22 @@ function nouvelleSoumission({ personne, donnees, apres }) {
       const aide = el('p', { class: 'aide-champ', id: 'so-lignes-aide', 'aria-live': 'polite' });
       const grille = el('dl', { class: 'so-totaux', 'aria-live': 'polite' });
       const choixTaxes = segment('so-taxes', [['aucune', 'Aucune'], ['en_sus', 'En sus'], ['incluses', 'Incluses']], reg.taxes || 'aucune', 'Taxes');
-      const aideTaxes = el('p', { class: 'aide-champ' });
-      const depot = el('input', { class: 'entree', id: 'so-depot', inputmode: 'decimal', autocomplete: 'off', placeholder: '0,00', 'aria-describedby': 'so-depot-aide' });
+      // Des taxes sans numéros de TPS et de TVQ : le seul rappel de la feuille
+      const aideNumeros = !reg.no_tps || !reg.no_tvq
+        ? el('p', { class: 'aide-champ', hidden: true }, 'Ajoutez vos numéros de TPS et de TVQ dans ', el('a', { href: '#parametres', on: { click: () => { sessionStorage.setItem('fusion.cible', 'pa-no-tps'); f.fermer(); } } }, 'Paramètres'), '.')
+        : null;
+      const depot = el('input', { class: 'entree', id: 'so-depot', inputmode: 'decimal', autocomplete: 'off', placeholder: '0,00', 'aria-describedby': peut.depot ? null : 'so-depot-aide' });
       const validite = el('input', { class: 'entree', id: 'so-validite', type: 'date', value: reg.validite || '' });
       const note = el('textarea', { class: 'entree', id: 'so-note', rows: '3', maxlength: '500' });
       const canaux = [['courriel', 'Courriel'], ...(peut.messages ? [['messages', 'Texto']] : []), ['lien', 'Copier le lien']];
       const choixEnvoi = segment('so-envoi', canaux, personne.courriel ? 'courriel' : (peut.messages ? 'messages' : 'lien'), 'Envoi');
       const courriel = el('input', { class: 'entree', id: 'so-courriel', type: 'email', inputmode: 'email', autocapitalize: 'none', autocomplete: 'off', spellcheck: 'false', maxlength: '254', value: personne.courriel || '', placeholder: 'client@exemple.ca' });
       const champCourriel = champ('so-courriel', 'Courriel du client', courriel);
+      // Courriel : l'objet se lit d'un coup d'œil ; le courriel entier s'ouvre au besoin
       const sujet = el('div', { class: 'ac-sujet' });
       const cadre = el('div', { class: 'ac-cadre' });
-      const apercu = el('div', { class: 'apercu-courriel', hidden: true }, sujet, cadre);
+      const apercu = el('div', { class: 'apercu-courriel', hidden: true }, sujet,
+        el('details', { class: 'ac-voir' }, el('summary', null, 'Voir le courriel', icone('chev')), cadre));
       const zoneBouton = el('div', { class: 'rangee-bt' });
 
       const lireDepot = () => { const v = depot.value.trim(); return v ? lireMontant(v) : 0; };
@@ -237,9 +279,7 @@ function nouvelleSoumission({ personne, donnees, apres }) {
         if (taxes !== 'aucune') rangs.push(['TPS (5 %)', t.tps_cents], ['TVQ (9,975 %)', t.tvq_cents]);
         vider(grille, rangs.map(([l, v]) => el('div', null, el('dt', null, l), el('dd', { class: 'num' }, argent(v)))),
           el('div', { class: 'so-total' }, el('dt', null, 'Total'), el('dd', { class: 'num' }, argent(t.total_cents))));
-        aideTaxes.textContent = taxes === 'incluses' ? 'Les prix saisis comprennent déjà les taxes : elles sont extraites du total.'
-          : taxes === 'en_sus' ? 'Les taxes s’ajoutent aux prix saisis.' : 'Aucune taxe n’est ajoutée.';
-        aideTaxes.hidden = false;
+        if (aideNumeros) aideNumeros.hidden = taxes === 'aucune';
         for (const l of lignes) {
           const v = l.qte.value.trim() && l.prix.value.trim() ? nombreQte(l.qte.value) : null;
           const p = l.prix.value.trim() ? lireMontant(l.prix.value) : null;
@@ -353,15 +393,16 @@ function nouvelleSoumission({ personne, donnees, apres }) {
         fait = true;
         invalider();
         f.titre('Soumission envoyée');
+        libelleFermer(f, 'Fermer');
         const mode = valeurSeg(corps, 'so-envoi');
         const suite = [];
-        if (r.sms_url) suite.push(el('a', { class: 'bt t plein', href: r.sms_url }, icone('sms'), 'Ouvrir dans Messages'));
+        if (r.sms_url) suite.push(el('a', { class: 'bt plein', href: r.sms_url }, icone('sms'), 'Ouvrir dans Messages'));
         suite.push(el('button', { type: 'button', class: 'bt plein', on: { click: async () => annoncerCopie(await copier(r.lien), 'Lien copié.') } }, icone('lien'), 'Copier le lien'));
         const message = mode === 'courriel' ? `Soumission envoyée par courriel à ${r.courriel}.`
           : mode === 'messages' ? 'Soumission prête dans Messages.' : 'Soumission créée. Le lien est prêt à copier.';
         vider(corps, el('div', { class: 'fait', role: 'status' }, icone('check'), el('div', null, el('b', null, message), el('span', null, `${argent(r.soumission.total_cents)} · ${personne.nom}`))),
           r.texte ? el('div', { class: 'apercu-sms' }, r.texte) : null,
-          el('div', { class: 'rangee-bt' }, ...suite, el('button', { type: 'button', class: 'bt plein', on: { click: () => f.fermer() } }, 'Fermer')));
+          el('div', { class: 'rangee-bt' }, ...suite));
       };
 
       const envoyerSoumission = async e => {
@@ -387,26 +428,20 @@ function nouvelleSoumission({ personne, donnees, apres }) {
         const mode = valeurSeg(corps, 'so-envoi');
         champCourriel.hidden = mode !== 'courriel';
         apercu.hidden = mode !== 'courriel';
-        apercuTitre.hidden = mode !== 'courriel';
         majApercu();
       };
-      const apercuTitre = el('span', { class: 'lb' }, 'Aperçu du courriel');
 
       corps.append(
-        el('div', { class: 'champ' }, el('span', { class: 'lb' }, 'Destinataire'),
-          el('div', { class: 'destinataire' }, [personne.nom, personne.tel || personne.courriel].filter(Boolean).flatMap((x, i) => (i ? [' · ', el('span', { class: 'nw' }, x)] : [x])))),
         el('div', { class: 'champ' }, el('span', { class: 'lb' }, 'Lignes'), rangees, aide,
           el('button', { type: 'button', class: 'bt q', on: { click: () => { const d = ajouterLigne(); if (d) d.focus(); } } }, icone('ajout'), 'Ajouter une ligne')),
-        choixTaxes, aideTaxes,
-        !reg.no_tps || !reg.no_tvq
-          ? el('p', { class: 'aide-champ' }, 'Numéros de TPS et de TVQ : ', el('a', { href: '#parametres', on: { click: () => f.fermer() } }, 'Paramètres'), '. L’envoi reste possible sans eux.') : null,
+        choixTaxes, aideNumeros,
         el('div', { class: 'champ so-t-champ' }, el('span', { class: 'lb' }, 'Totaux'), grille),
         champ('so-depot', 'Dépôt à l’acceptation (facultatif)', el('div', { class: 'montant-entree' }, depot, el('span', { 'aria-hidden': 'true' }, '$')),
-          el('p', { class: 'aide-champ', id: 'so-depot-aide' }, donnees.peut && donnees.peut.depot ? 'Le client peut le payer en ligne dès qu’il accepte.' : 'Aucun mode de paiement configuré : la demande de dépôt se fait ensuite, depuis la fiche.')),
+          donnees.peut && donnees.peut.depot ? null : el('p', { class: 'aide-champ', id: 'so-depot-aide' }, 'Sans paiement en ligne : demandez le dépôt ensuite, depuis la fiche.')),
         champ('so-validite', 'Valide jusqu’au', validite),
         champ('so-note', 'Note (facultatif)', note),
         choixEnvoi, champCourriel,
-        el('div', { class: 'champ' }, apercuTitre, apercu),
+        apercu,
         err, zoneBouton);
       ajouterLigne();
       choixTaxes.addEventListener('change', maj);

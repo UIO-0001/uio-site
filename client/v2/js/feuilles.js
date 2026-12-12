@@ -1,6 +1,8 @@
 // Les feuilles (contrat §11) : « Demande de paiement », « Marquer comme payé », « Noter un paiement
-// reçu », « Virement Interac reçu », « Modifier le statut », « Nouveau client », et les messages que le
+// reçu », « Virement Interac reçu », « Modifier le statut », « Nouveau dossier », et les messages que le
 // téléphone du patron envoie lui-même (relance et demande d'avis d'un commerce sans textos).
+// Chaque feuille : un seul bouton principal (le geste) ; en haut, « Annuler » tant que rien n'est fait,
+// « Fermer » une fois le geste fait.
 import { etat } from './etat.js';
 import {
   annoncerCopie,
@@ -29,6 +31,12 @@ const valeurSeg = (racine, nom) => {
   return c ? c.value : '';
 };
 
+// Le bouton du haut de la feuille (ui.js) : « Fermer » une fois le geste fait
+function libelleFermer(f, texte) {
+  const b = f.d.querySelector('.feuille__tete > .bt');
+  if (b) b.textContent = texte;
+}
+
 function erreurBloc() {
   return el('p', { class: 'erreur-champ', role: 'alert', hidden: true });
 }
@@ -50,8 +58,11 @@ export async function demandePaiement({ personne, apres = null }) {
   // avec sa propre clé ; l'ancienne reste visible dans Paiements (on ne réenvoie jamais l'ancien montant)
   const nouvelleDemande = () => { if (fait) { fait = null; cle = hex(8); } };
 
+  // Le client, sous le titre : le numéro ne se coupe jamais
+  const qui = [personne.nom, personne.tel || telephone(personne.numero) || personne.courriel].filter(Boolean)
+    .flatMap((x, i) => (i ? [' · ', el('span', { class: 'nw' }, x)] : [x]));
   ouvrirFeuille({
-    titre: 'Demande de paiement',
+    titre: 'Demande de paiement', sous: qui, fermer: 'Annuler',
     apres: () => { if (fait && apres) apres(fait); },
     construire(corps, f) {
       const montant = el('input', {
@@ -60,7 +71,6 @@ export async function demandePaiement({ personne, apres = null }) {
       const description = el('input', { class: 'entree', id: 'dp-desc', maxlength: '80', autocomplete: 'off' });
       const langue = segment('dp-langue', [['fr', 'Français'], ['en', 'English']], personne.langue === 'en' ? 'en' : 'fr', 'Langue du message');
       const apercu = el('div', { class: 'apercu-sms charge', id: 'dp-apercu', 'aria-live': 'polite' }, 'Inscrivez le montant.');
-      const piedApercu = el('div', { class: 'apercu-pied' });
       const err = erreurBloc();
       err.id = 'dp-montant-err';
       const zoneBoutons = el('div', { class: 'rangee-bt' });
@@ -76,15 +86,11 @@ export async function demandePaiement({ personne, apres = null }) {
       const choixCanal = segment('dp-canal', canaux, canal0, 'Envoyer par');
       const canal = () => valeurSeg(corps, 'dp-canal') || canal0;
       const etiquetteApercu = el('span', { class: 'lb', id: 'dp-apercu-l' }, 'Aperçu du message');
+      // Courriel : l'objet se lit d'un coup d'œil ; le courriel entier s'ouvre au besoin
       const sujetCourriel = el('div', { class: 'ac-sujet' });
       const cadreCourriel = el('div', { class: 'ac-cadre' });
-      const apercuCourriel = el('div', { class: 'apercu-courriel', hidden: true }, sujetCourriel, cadreCourriel);
-      const versParametres = cible => el('a', {
-        href: '#parametres', on: { click: () => { sessionStorage.setItem('fusion.cible', cible); f.fermer(); } },
-      }, 'Paramètres');
-      const aideCourriel = el('p', { class: 'aide-courriel', hidden: true },
-        'En haut : le nom de votre entreprise (pour le changer, écrivez à l’équipe UIO). Signature et adresse Interac : ',
-        versParametres('pa-signature'), '.');
+      const apercuCourriel = el('div', { class: 'apercu-courriel', hidden: true }, sujetCourriel,
+        el('details', { class: 'ac-voir' }, el('summary', null, 'Voir le courriel', icone('chev')), cadreCourriel));
       // Le courriel tel que le client le verra, dessiné par l'app (aucun HTML injecté)
       const dessinerCourriel = x => {
         if (!x) { vider(cadreCourriel); return; }
@@ -133,7 +139,6 @@ export async function demandePaiement({ personne, apres = null }) {
           if (montant.value.trim()) montant.setAttribute('aria-invalid', 'true');
           sujetCourriel.textContent = apercu.textContent;
           dessinerCourriel(null);
-          vider(piedApercu);
           return;
         }
         const no = ++demandeNo;
@@ -144,7 +149,6 @@ export async function demandePaiement({ personne, apres = null }) {
             sujetCourriel.textContent = 'Objet : ' + (r.sujet || '');
             dessinerCourriel(r.parties);
             apercuCourriel.classList.remove('charge');
-            vider(piedApercu, el('span', null, `De « ${commerce()} » · Réponses envoyées à votre courriel`));
             montrerErreur(err, '');
           } catch (e) {
             if (no !== demandeNo) return;
@@ -160,9 +164,6 @@ export async function demandePaiement({ personne, apres = null }) {
           dernierTexte = r.texte || '';
           apercu.classList.remove('charge');
           apercu.textContent = dernierTexte;
-          vider(piedApercu,
-            el('span', null, r.envoi === 'texto_commerce' ? 'Part du numéro du commerce' : canal() === 'copier' ? 'À coller où vous voulez' : 'S’ouvre dans Messages'),
-            el('span', { class: 'num' }, `${dernierTexte.length} caractères`));
           montrerErreur(err, '');
         } catch (e) {
           if (no !== demandeNo) return;
@@ -208,11 +209,13 @@ export async function demandePaiement({ personne, apres = null }) {
       const referenceMontree = r => !!(r.reference_lue || (r.texte && r.demande && r.demande.reference && r.texte.includes(r.demande.reference)));
       const termine = (r, message, suite = []) => {
         f.titre('Demande de paiement');
+        libelleFermer(f, 'Fermer');
+        const gestes = suite.filter(Boolean);
         vider(corps,
           el('div', { class: 'fait', role: 'status' }, icone('check'),
             el('div', null, el('b', null, message), el('span', null, [argent(r.demande.montant_cents), personne.nom, referenceMontree(r) ? `référence ${r.demande.reference}` : ''].filter(Boolean).join(' · ')))),
           r.texte ? el('div', { class: 'apercu-sms' }, r.texte) : null,
-          el('div', { class: 'rangee-bt' }, ...suite, el('button', { type: 'button', class: 'bt plein', on: { click: () => f.fermer() } }, 'Fermer')));
+          gestes.length ? el('div', { class: 'rangee-bt' }, gestes) : null);
       };
 
       // Courriel envoyé par le serveur, au nom du commerce, d'un seul clic (sans logiciel de courriel)
@@ -256,7 +259,7 @@ export async function demandePaiement({ personne, apres = null }) {
               if (!r) return;
               if (r.sms_url) ouvrirLien(r.sms_url);
               termine(r, 'Message préparé', [
-                r.sms_url ? el('a', { class: 'bt t plein', href: r.sms_url }, icone('sms'), 'Ouvrir Messages') : null,
+                r.sms_url ? el('a', { class: 'bt plein', href: r.sms_url }, icone('sms'), 'Ouvrir Messages') : null,
                 el('button', { type: 'button', class: 'bt plein', on: { click: async () => annoncerCopie(await copier(r.texte), 'Message copié.') } }, icone('copier'), 'Copier le message'),
               ]);
             },
@@ -281,7 +284,6 @@ export async function demandePaiement({ personne, apres = null }) {
         champCourriel.hidden = c !== 'courriel';
         apercu.hidden = c === 'courriel';
         apercuCourriel.hidden = c !== 'courriel';
-        aideCourriel.hidden = c !== 'courriel';
         etiquetteApercu.textContent = { courriel: 'Aperçu du courriel', texto: 'Aperçu du texto' }[c] || 'Aperçu du message';
         vider(zoneBoutons, BOUTONS[c]());
         if (aucunMoyen) for (const b of zoneBoutons.querySelectorAll('button')) b.disabled = true;
@@ -291,21 +293,17 @@ export async function demandePaiement({ personne, apres = null }) {
       choixCanal.addEventListener('change', majCanal);
 
       corps.append(
-        el('div', { class: 'champ' }, el('span', { class: 'lb', id: 'dp-dest-l' }, 'Destinataire'),
-          el('div', { class: 'destinataire', 'aria-labelledby': 'dp-dest-l' },
-            [personne.nom, personne.tel || telephone(personne.numero) || personne.courriel].filter(Boolean)
-              .flatMap((x, i) => i ? [' · ', el('span', { class: 'nw' }, x)] : [x]))),   // le numéro ne se coupe jamais
         champ('dp-montant', 'Montant', el('div', { class: 'montant-entree' }, montant, el('span', { 'aria-hidden': 'true' }, '$'))),
         champ('dp-desc', 'Description (facultatif)', description),
         langue,
         choixCanal,
         champCourriel,
-        el('div', { class: 'champ' }, etiquetteApercu, apercu, apercuCourriel, piedApercu, aideCourriel),
+        el('div', { class: 'champ' }, etiquetteApercu, apercu, apercuCourriel),
         err);
       if (aucunMoyen) {
         corps.append(el('div', { class: 'encart' },
           el('div', { class: 'lb' }, 'Aucun mode de paiement configuré'),
-          el('a', { class: 'bt t', href: '#parametres', on: { click: () => f.fermer() } }, 'Configurer les modes de paiement')));
+          el('a', { class: 'bt', href: '#parametres', on: { click: () => f.fermer() } }, 'Configurer les modes de paiement')));
       }
       apercu.setAttribute('aria-labelledby', 'dp-apercu-l');
       corps.append(zoneBoutons);
@@ -322,7 +320,7 @@ export function marquerPaye({ dp, nom = '', apres = null }) {
   const cle = hex(8);
   let resultat = null;
   ouvrirFeuille({
-    titre: 'Marquer comme payé',
+    titre: 'Marquer comme payé', fermer: 'Annuler',
     sous: `${argent(dp.montant_cents)} · ${nom || dp.nom || ''}`.replace(/ · $/, ''),
     apres: () => { if (resultat && apres) apres(resultat); },
     construire(corps, f) {
@@ -360,7 +358,7 @@ export function noterPaiement({ personne, apres = null }) {
   const cle = hex(8);
   let resultat = null;
   ouvrirFeuille({
-    titre: 'Noter un paiement reçu',
+    titre: 'Noter un paiement reçu', fermer: 'Annuler',
     sous: personne.nom || '',
     apres: () => { if (resultat && apres) apres(resultat); },
     construire(corps, f) {
@@ -411,7 +409,7 @@ export function noterPaiement({ personne, apres = null }) {
           },
         }, el('span', null, libelle), icone('chev'))));
       corps.append(
-        el('p', { class: 'paie-d' }, 'Un paiement reçu sans demande, par exemple en argent comptant le jour des travaux. Rien n’est envoyé au client.'),
+        el('p', { class: 'paie-d' }, 'Rien n’est envoyé au client.'),
         champ('np-montant', 'Montant', el('div', { class: 'montant-entree' }, montant, el('span', { 'aria-hidden': 'true' }, '$'))),
         champ('np-desc', 'Description (facultatif)', description),
         el('div', { class: 'champ' }, el('span', { class: 'lb', id: 'np-moyen-l' }, 'Reçu en'), liste),
@@ -425,7 +423,7 @@ export function virementInterac({ ip, apres = null }) {
   const cle = hex(8);
   let change = false;
   ouvrirFeuille({
-    titre: 'Virement Interac reçu',
+    titre: 'Virement Interac reçu', fermer: 'Annuler',
     apres: () => { if (change && apres) apres(); },
     construire(corps, f) {
       const err = erreurBloc();
@@ -440,7 +438,7 @@ export function virementInterac({ ip, apres = null }) {
           ip.demande ? `${ip.demande.nom} · ${argent(ip.demande.montant_cents)} · ${jourMois(ip.demande.quand)}` : 'Aucune demande correspondante')));
       const confirmerBt = el('button', { type: 'button', class: 'bt p plein', disabled: !choisie }, icone('check'), 'Confirmer');
       const associer = el('div', { class: 'associer', hidden: true });
-      const associerBt = el('button', { type: 'button', class: 'bt plein', 'aria-expanded': 'false' }, 'Associer à une autre demande');
+      const associerBt = el('button', { type: 'button', class: 'bt q plein', 'aria-expanded': 'false' }, 'Associer à une autre demande');
       const ignorerBt = el('button', { type: 'button', class: 'bt q plein danger' }, 'Ignorer');
 
       confirmerBt.addEventListener('click', async () => {
@@ -504,7 +502,7 @@ export function modifierStatut({ client, apres = null }) {
   const cle = hex(8);
   let resultat = null;
   ouvrirFeuille({
-    titre: 'Modifier le statut',
+    titre: 'Modifier le statut', fermer: 'Annuler',
     sous: client.nom,
     apres: () => { if (resultat && apres) apres(resultat); },
     construire(corps, f) {
@@ -539,7 +537,7 @@ export function modifierStatut({ client, apres = null }) {
 export function modifierCoordonnees({ client, apres = null }) {
   let resultat = null;
   ouvrirFeuille({
-    titre: 'Coordonnées',
+    titre: 'Coordonnées', fermer: 'Annuler',
     sous: client.nom,
     apres: () => { if (resultat && apres) apres(resultat); },
     construire(corps, f) {
@@ -549,7 +547,7 @@ export function modifierCoordonnees({ client, apres = null }) {
       const bouton = el('button', { type: 'submit', class: 'bt p plein' }, 'Enregistrer');
       const form = el('form', { class: 'pile', novalidate: true },
         champ('co-tel', 'Téléphone', tel),
-        champ('co-courriel', 'Courriel', courriel, el('p', { class: 'aide-champ' }, 'Ses appels, textos et demandes avec ce numéro ou ce courriel iront dans sa fiche.')),
+        champ('co-courriel', 'Courriel', courriel),
         err, bouton);
       form.addEventListener('submit', async e => {
         e.preventDefault();
@@ -572,12 +570,12 @@ export function modifierCoordonnees({ client, apres = null }) {
   });
 }
 
-// ─── Nouveau client ────────────────────────────────────────────────────────
+// ─── Nouveau dossier (un client et ses travaux) ────────────────────────────
 export function nouveauClient({ apres = null }) {
   const cle = 'aj_' + hex(8);
   let resultat = null;
   ouvrirFeuille({
-    titre: 'Nouveau client',
+    titre: 'Nouveau dossier', fermer: 'Annuler',
     apres: () => { if (resultat && apres) apres(resultat); },
     construire(corps, f) {
       const nom = el('input', { class: 'entree', id: 'nc-nom', maxlength: '120', autocomplete: 'off', required: true, autocapitalize: 'words' });
@@ -585,9 +583,9 @@ export function nouveauClient({ apres = null }) {
       const courriel = el('input', { class: 'entree', id: 'nc-courriel', type: 'email', maxlength: '254', autocomplete: 'off', inputmode: 'email', autocapitalize: 'none', spellcheck: 'false' });
       const besoin = el('input', { class: 'entree', id: 'nc-besoin', maxlength: '120', autocomplete: 'off' });
       const err = erreurBloc();
-      const bouton = el('button', { type: 'submit', class: 'bt p plein' }, 'Enregistrer');
+      const bouton = el('button', { type: 'submit', class: 'bt p plein' }, 'Créer le dossier');
       const form = el('form', { class: 'pile', novalidate: true },
-        champ('nc-nom', 'Nom', nom),
+        champ('nc-nom', 'Nom du client', nom),
         champ('nc-tel', 'Téléphone', tel),
         champ('nc-courriel', 'Courriel', courriel, el('p', { class: 'aide-champ' }, 'Au moins un des deux.')),
         champ('nc-besoin', 'Travaux (facultatif)', besoin),
@@ -604,7 +602,7 @@ export function nouveauClient({ apres = null }) {
             nom: nom.value.trim(), telephone: tel.value.trim(), courriel: courriel.value.trim(), besoin: besoin.value.trim(), cle,
           });
           invalider();
-          annoncer(resultat.deja ? 'Ce client existe déjà.' : 'Client ajouté.');
+          annoncer(resultat.deja ? 'Ce client a déjà un dossier.' : 'Dossier créé.');
           f.fermer();
         } catch (x) {
           montrerErreur(err, x.message);
@@ -619,7 +617,7 @@ export function nouveauClient({ apres = null }) {
 // ─── Messages envoyés par le téléphone du patron (commerce sans textos) ────
 function feuilleMessage({ titre, sous, texte, numero, courriel, sujet, id = '', sorte = '' }) {
   ouvrirFeuille({
-    titre, sous,
+    titre, sous, fermer: 'Annuler',
     construire(corps, f) {
       const bts = el('div', { class: 'rangee-bt' });
       if (!estOrdi() && numero) bts.append(el('a', { class: 'bt p plein', href: lienSms(numero, texte) }, icone('sms'), 'Ouvrir dans Messages'));

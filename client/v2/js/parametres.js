@@ -1,5 +1,6 @@
-// Paramètres : Paiements (Stripe, Interac, taxes, signature), Résumé quotidien, Relances et avis,
-// Application (installer.js), Notifications de cet appareil, Apparence, Session (contrat §6.8, §8, §9, §11).
+// Paramètres : en haut ce qu'on change souvent (Paiements, Résumé du soir, Avis Google, Notifications de cet
+// appareil, Apparence) ; dans « Avancé », fermé, ce qui se règle une fois (relances automatiques, Stripe,
+// numéros de taxes, avis Interac, courriel de rappel, agenda Google, application, session) (contrat §6.8, §8, §9, §11).
 import { etat } from './etat.js';
 import {
   annoncerCopie,
@@ -81,13 +82,25 @@ function interrupteur({ id, titre, sous = null, coche, changer, desactive = fals
 
 function construire(zone, p, vivant) {
   const d = etat.drapeaux || {};
-  const cartes = [cartePaiements(p, d), carteGoogle(() => construire(zone, p, vivant), { parametres: true }), carteResume(p, d), carteRelances(p, d), carteInstallation(), carteNotifications(vivant), carteApparence(), carteSession()].filter(Boolean);
-  vider(zone, enteteEcran('Paramètres'), el('div', { class: 'reg' }, cartes));
-  // Venu de « Pour bien démarrer » : le bon réglage, au centre de l'écran
+  const refaire = () => construire(zone, p, vivant);
+  // Ce qu'on change souvent en haut ; ce qui se règle une fois, dans « Avancé » (fermé)
+  const cartes = [cartePaiements(p), carteResume(p), carteAvis(p, d), carteNotifications(vivant), carteApparence()].filter(Boolean);
+  const avancees = [carteRelances(p, d), carteCarte(p), carteTaxes(p), carteInterac(p), carteModeleRappel(p),
+    carteGoogle(refaire, { parametres: true }), carteInstallation(), carteSession()].filter(Boolean);
+  const avant = zone.querySelector('details.reg-avance');
+  const ix = p.interac || {};
+  const codeEnAttente = !!(ix.confirmation_gmail && ix.confirmation_gmail.code);
+  const avance = el('details', { class: 'reg-avance', open: (avant && avant.open) || codeEnAttente },
+    el('summary', null, el('span', null, 'Avancé'), icone('chev')),
+    el('div', { class: 'reg' }, avancees));
+  vider(zone, enteteEcran('Paramètres'), el('div', { class: 'reg' }, cartes), avance);
+  // Venu de « Pour bien démarrer » ou d'une feuille : le bon réglage, au centre de l'écran
   const cible = sessionStorage.getItem('fusion.cible');
   sessionStorage.removeItem('fusion.cible');
   const n = cible && document.getElementById(cible);
   if (n) {
+    const dans = n.closest('details');
+    if (dans) dans.open = true;
     setTimeout(() => {                 // après le focus que le routeur donne à l'écran
       n.scrollIntoView({ block: 'center' });
       if (n.matches('input, select')) n.focus({ preventScroll: true });
@@ -96,92 +109,47 @@ function construire(zone, p, vivant) {
 }
 
 // ─── Paiements ─────────────────────────────────────────────────────────────
-function cartePaiements(p, d) {
+// Stripe ici seulement s'il reste quelque chose à faire (relier, finir la vérification) ; sinon dans « Avancé »
+function boutonStripe(texte) {
+  const b = el('button', { type: 'button', class: 'bt' }, icone('carte'), texte);
+  b.addEventListener('click', async () => {
+    if (etat.demo) { annoncer('Non disponible en démonstration.', { neutre: true }); return; }
+    boutonOccupe(b, true);
+    try {
+      const r = await envoyer('/portal/espace/stripe/relier', {});
+      if (r.url && /^https:\/\/connect\.stripe\.com\//.test(r.url)) window.location.assign(r.url);
+      else throw new Error('Lien de Stripe illisible.');
+    } catch (e) {
+      annoncer(e.message, { erreur: true });
+      boutonOccupe(b, false);
+    }
+  });
+  return b;
+}
+
+const stripeAFaire = s => !!(s && s.disponible && (!s.relie || (!s.actif && !s.soumis)));
+
+function cartePaiements(p) {
   const lignes = [];
   const s = p.stripe;
-  if (s && s.disponible) {
-    let statut, bouton = null;
-    if (!s.relie) {
-      statut = el('small', null, 'Aucun compte relié');
-      bouton = 'Relier un compte Stripe';
-    } else if (s.actif) {
-      statut = el('span', { class: 'st ac' }, 'Compte relié');
-    } else {
-      statut = el('span', { class: 'st so' }, 'Vérification en cours');
-      bouton = s.soumis ? null : 'Continuer la vérification';
-    }
-    const b = bouton ? el('button', { type: 'button', class: 'bt' }, icone('carte'), bouton) : null;
-    if (b) {
-      b.addEventListener('click', async () => {
-        if (etat.demo) { annoncer('Non disponible en démonstration.', { neutre: true }); return; }
-        boutonOccupe(b, true);
-        try {
-          const r = await envoyer('/portal/espace/stripe/relier', {});
-          if (r.url && /^https:\/\/connect\.stripe\.com\//.test(r.url)) window.location.assign(r.url);
-          else throw new Error('Lien de Stripe illisible.');
-        } catch (e) {
-          annoncer(e.message, { erreur: true });
-          boutonOccupe(b, false);
-        }
-      });
-    }
+  if (stripeAFaire(s)) {
     lignes.push(el('div', { class: 'reg-l' }, el('div', { class: 'ligne' },
-      el('div', null, el('b', null, 'Paiement par carte'), el('small', null, 'Stripe')), statut), b));
+      el('div', null, el('b', null, 'Paiement par carte'), el('small', null, s.relie ? 'Vérification à terminer' : 'Aucun compte Stripe relié')),
+      boutonStripe(s.relie ? 'Continuer la vérification' : 'Relier un compte Stripe'))));
   }
-
   lignes.push(el('div', { class: 'reg-l' }, champTexte({
     id: 'pa-interac', libelle: 'Courriel pour les virements Interac', valeur: p.courriel_interac, type: 'email', cle: 'courriel_interac',
     attributs: { inputmode: 'email', autocapitalize: 'none' },
   })));
-
-  const ix = p.interac;
-  if (ix && ix.disponible && ix.adresse) {
-    const bloc = el('div', { class: 'reg-l' },
-      el('div', { class: 'champ' }, el('span', { class: 'lb', id: 'pa-transfert-l' }, 'Adresse de transfert des avis Interac'),
-        // Coupée après le « @ » si elle ne tient pas sur une ligne (jamais au milieu d'un mot)
-        el('div', { class: 'copie' }, el('code', { 'aria-labelledby': 'pa-transfert-l' }, ...coupureCourriel(ix.adresse)),
-          el('button', { type: 'button', class: 'bt', on: { click: async () => annoncerCopie(await copier(ix.adresse), 'Adresse copiée.') } }, icone('copier'), 'Copier'))),
-      el('details', { class: 'marche' }, el('summary', null, 'Marche à suivre (Gmail)'),
-        el('ol', null,
-          el('li', null, 'Dans Gmail sur un ordinateur : Paramètres, puis « Transfert et POP/IMAP ».'),
-          el('li', null, '« Ajouter une adresse de transfert » : collez l’adresse ci-dessus.'),
-          el('li', null, 'Entrez le code de confirmation affiché ici dès qu’il arrive.'),
-          el('li', null, 'Créez un filtre : De « notify@payments.interac.ca », action « Transférer à » cette adresse.'))));
-    const conf = ix.confirmation_gmail;
-    if (conf && conf.code) {
-      bloc.append(el('div', { class: 'encart' },
-        el('div', { class: 'lb' }, `Code de confirmation Gmail · reçu ${quand(conf.quand).toLowerCase()}`),
-        el('div', { class: 'copie' }, el('code', null, conf.code),
-          el('button', { type: 'button', class: 'bt', on: { click: async () => annoncerCopie(await copier(conf.code), 'Code copié.') } }, icone('copier'), 'Copier')),
-        conf.lien && /^https:\/\/(mail-settings|mail)\.google\.com\//.test(conf.lien)
-          ? el('a', { class: 'bt t', href: conf.lien, target: '_blank', rel: 'noopener noreferrer' }, 'Confirmer dans Gmail') : null));
-    }
-    lignes.push(bloc);
-  }
-
+  lignes.push(el('div', { class: 'reg-l' }, champTexte({ id: 'pa-signature', libelle: 'Signature des messages', valeur: p.signature, max: 60, cle: 'signature' })));
   lignes.push(el('div', { class: 'reg-l' }, interrupteur({
-    id: 'pa-taxes', titre: 'Montants taxes incluses', sous: '« (taxes incluses) » après le montant',
+    id: 'pa-taxes', titre: 'Ajouter « taxes incluses » aux montants',
     coche: p.mention_taxes === 'incluses', changer: (oui, e) => enregistrer({ mention_taxes: oui ? 'incluses' : '' }, e),
   })));
-  lignes.push(el('div', { class: 'reg-l' }, champTexte({ id: 'pa-signature', libelle: 'Signature des messages', valeur: p.signature, max: 60, cle: 'signature' })));
-  lignes.push(el('div', { class: 'reg-l' }, champTexte({
-    id: 'pa-no-tps', libelle: 'Numéro de TPS', valeur: p.no_tps, max: 20, cle: 'no_tps',
-    attributs: { inputmode: 'numeric', placeholder: '123456789 RT 0001' },
-  })));
-  lignes.push(el('div', { class: 'reg-l' }, champTexte({
-    id: 'pa-no-tvq', libelle: 'Numéro de TVQ', valeur: p.no_tvq, max: 20, cle: 'no_tvq',
-    attributs: { inputmode: 'numeric', placeholder: '1234567890 TQ 0001' },
-  })));
-  if (s && s.actif) {
-    lignes.push(el('div', { class: 'reg-l' }, interrupteur({
-      id: 'pa-debit', titre: 'Débit bancaire préautorisé', sous: 'Offert à partir de 500,00 $',
-      coche: p.debit_preautorise, changer: (oui, e) => enregistrer({ debit_preautorise: oui }, e),
-    })));
-  }
   return carte('Paiements', { id: 'pr-paiements' }, lignes);
 }
 
-// ─── Résumé quotidien ──────────────────────────────────────────────────────
+// ─── Résumé du soir ────────────────────────────────────────────────────────
 function carteResume(p) {
   const r = p.resume || {};
   const heures = [];
@@ -189,30 +157,25 @@ function carteResume(p) {
   const choix = el('select', { class: 'entree', id: 'rs-heure' }, heures.map(h => el('option', { value: h, selected: h === (r.heure || '18:00') }, heure(h))));
   const etatH = el('p', { class: 'etat-champ', 'aria-live': 'polite' });
   choix.addEventListener('change', () => enregistrer({ resume: { heure: choix.value } }, etatH));
-  const lignes = [
+  const cellulaires = r.destination === 'cellulaires';
+  return carte('Résumé du soir', { id: 'pr-resume' },
     el('div', { class: 'reg-l' }, interrupteur({
-      id: 'rs-actif', titre: 'Résumé du soir par texto', sous: 'À traiter, à recevoir, reçu, demain',
+      id: 'rs-actif', titre: 'Recevoir le résumé par texto', sous: cellulaires ? 'Aux cellulaires du commerce' : null,
       coche: r.actif, changer: (oui, e) => enregistrer({ resume: { actif: oui } }, e),
     })),
     el('div', { class: 'reg-l' }, el('div', { class: 'champ' }, el('label', { for: 'rs-heure' }, 'Heure d’envoi'), choix, etatH)),
-  ];
-  if (r.destination === 'cellulaires') {
-    lignes.push(el('div', { class: 'reg-l' }, el('div', { class: 'ligne' }, el('div', null, el('b', null, 'Destinataires'), el('small', null, 'Cellulaires du commerce')))));
-  } else {
-    lignes.push(el('div', { class: 'reg-l' }, champTexte({
+    cellulaires ? null : el('div', { class: 'reg-l' }, champTexte({
       id: 'rs-cell', libelle: 'Cellulaire', valeur: r.cellulaire, type: 'tel', max: 20, cle: 'cellulaire',
       transformer: v => ({ resume: { cellulaire: v } }), attributs: { inputmode: 'tel', autocomplete: 'tel' },
     })));
-  }
-  return carte('Résumé quotidien', { id: 'pr-resume' }, lignes);
 }
 
-// ─── Relances et avis ──────────────────────────────────────────────────────
-// Trouver sa fiche Google : nom + ville → liste → un clic enregistre le lien d'avis
+// ─── Avis Google ───────────────────────────────────────────────────────────
+// Trouver sa fiche Google : nom + ville → liste → un toucher enregistre le lien d'avis
 function chercheurAvis(champLien) {
   const q = el('input', { class: 'entree', id: 'ra-cherche', type: 'search', maxlength: '120', autocomplete: 'off',
-    value: [(etat.compte && etat.compte.entreprise) || ''].join(' ').trim(), placeholder: 'Nom du commerce et ville' });
-  const bouton = el('button', { type: 'button', class: 'bt t' }, icone('cherche'), 'Chercher');
+    value: [(etat.compte && etat.compte.entreprise) || ''].join(' ').trim() });
+  const bouton = el('button', { type: 'button', class: 'bt' }, icone('cherche'), 'Chercher');
   const liste = el('div', { class: 'avis-resultats', 'aria-live': 'polite' });
   const chercher = async () => {
     if (q.value.trim().length < 3) { q.focus(); return; }
@@ -240,41 +203,97 @@ function chercheurAvis(champLien) {
   };
   bouton.addEventListener('click', chercher);
   q.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); chercher(); } });
-  return el('div', { class: 'champ' }, el('label', { for: 'ra-cherche' }, 'Trouver votre commerce sur Google'),
+  return el('div', { class: 'champ' }, el('label', { for: 'ra-cherche' }, 'Nom du commerce et ville'),
     el('div', { class: 'avis-cherche' }, q, bouton), liste);
 }
 
-function carteRelances(p, d) {
-  const lignes = [];
-  if (d.textos) {
-    lignes.push(el('div', { class: 'reg-l' }, interrupteur({
-      id: 'ra-relances', titre: 'Relances de paiement par texto', sous: 'Au plus deux, à 10 h',
-      coche: p.relances_paiement, changer: (oui, e) => enregistrer({ relances_paiement: oui }, e),
-    })));
-  }
-  lignes.push(el('div', { class: 'reg-l' }, interrupteur({
-    id: 'ra-soumission', titre: 'Relancer une soumission sans réponse après 3 jours', sous: 'Par courriel, une seule fois',
-    coche: p.relance_soumission !== false, changer: (oui, e) => enregistrer({ relance_soumission: oui }, e),
-  })));
-  lignes.push(el('div', { class: 'reg-l' }, interrupteur({
-    id: 'ra-avis', titre: 'Demande d’avis Google après le paiement',
-    sous: d.textos ? 'Par texto, une fois par client par 90 jours' : 'Texto prêt à envoyer de votre téléphone',
-    coche: p.avis_apres_paiement, changer: (oui, e) => enregistrer({ avis_apres_paiement: oui }, e),
-  })));
+function carteAvis(p, d) {
   const lien = champTexte({
     id: 'ra-lien', libelle: 'Lien d’avis Google', valeur: p.lien_avis_google, type: 'url', max: 300, cle: 'lien_avis_google',
     attributs: { inputmode: 'url', autocapitalize: 'none', placeholder: 'https://g.page/r/…' },
   });
-  lignes.push(el('div', { class: 'reg-l' }, chercheurAvis(lien), lien,
-    el('p', { class: 'aide-avis' }, 'Ou collez-le vous-même : cherchez votre commerce sur Google, « Demander des avis », puis « Copier le lien ».'),
-    el('a', { class: 'lien', href: 'https://business.google.com/', target: '_blank', rel: 'noopener' }, 'Ouvrir Google Business')));
-  lignes.push(champModeleRappel(p));
-  return carte('Relances et avis', { id: 'pr-relances' }, lignes);
+  return carte('Avis Google', { id: 'pr-avis' },
+    el('div', { class: 'reg-l' }, lien,
+      el('details', { class: 'marche', open: !p.lien_avis_google }, el('summary', null, 'Trouver mon lien'),
+        chercheurAvis(lien),
+        el('p', { class: 'aide-avis' }, 'Ou sur Google : votre commerce, « Demander des avis », puis « Copier le lien ».'),
+        el('a', { class: 'lien', href: 'https://business.google.com/', target: '_blank', rel: 'noopener' }, 'Ouvrir Google Business'))),
+    el('div', { class: 'reg-l' }, interrupteur({
+      id: 'ra-avis', titre: 'Demander un avis après le paiement',
+      sous: d.textos ? null : 'Texto prêt à envoyer de votre téléphone',
+      coche: p.avis_apres_paiement, changer: (oui, e) => enregistrer({ avis_apres_paiement: oui }, e),
+    })));
+}
+
+// ─── Avancé : ce qui se règle une fois ─────────────────────────────────────
+function carteRelances(p, d) {
+  return carte('Relances automatiques', { id: 'pr-relances' },
+    d.textos ? el('div', { class: 'reg-l' }, interrupteur({
+      id: 'ra-relances', titre: 'Relancer un paiement par texto',
+      coche: p.relances_paiement, changer: (oui, e) => enregistrer({ relances_paiement: oui }, e),
+    })) : null,
+    el('div', { class: 'reg-l' }, interrupteur({
+      id: 'ra-soumission', titre: 'Relancer une soumission sans réponse après 3 jours',
+      coche: p.relance_soumission !== false, changer: (oui, e) => enregistrer({ relance_soumission: oui }, e),
+    })));
+}
+
+// Stripe relié (ou vérification envoyée) : son statut et le débit préautorisé
+function carteCarte(p) {
+  const s = p.stripe;
+  if (!s || !s.disponible || stripeAFaire(s)) return null;
+  return carte('Paiement par carte', { id: 'pr-carte' },
+    el('div', { class: 'reg-l' }, el('div', { class: 'ligne' },
+      el('div', null, el('b', null, 'Compte Stripe')),
+      s.actif ? el('span', { class: 'st ac' }, 'Relié') : el('span', { class: 'st so' }, 'Vérification en cours'))),
+    s.actif ? el('div', { class: 'reg-l' }, interrupteur({
+      id: 'pa-debit', titre: 'Débit bancaire préautorisé', sous: 'À partir de 500,00 $',
+      coche: p.debit_preautorise, changer: (oui, e) => enregistrer({ debit_preautorise: oui }, e),
+    })) : null);
+}
+
+function carteTaxes(p) {
+  return carte('Numéros de taxes', { id: 'pr-taxes' },
+    el('div', { class: 'reg-l' }, champTexte({
+      id: 'pa-no-tps', libelle: 'TPS', valeur: p.no_tps, max: 20, cle: 'no_tps',
+      attributs: { inputmode: 'numeric', placeholder: '123456789 RT 0001' },
+    })),
+    el('div', { class: 'reg-l' }, champTexte({
+      id: 'pa-no-tvq', libelle: 'TVQ', valeur: p.no_tvq, max: 20, cle: 'no_tvq',
+      attributs: { inputmode: 'numeric', placeholder: '1234567890 TQ 0001' },
+    })));
+}
+
+// Les avis Interac que le patron fait suivre à son adresse : l'app les associe à ses demandes
+function carteInterac(p) {
+  const ix = p.interac;
+  if (!ix || !ix.disponible || !ix.adresse) return null;
+  const bloc = el('div', { class: 'reg-l' },
+    el('div', { class: 'champ' }, el('span', { class: 'lb', id: 'pa-transfert-l' }, 'Faites suivre vos avis Interac à cette adresse'),
+      // Coupée après le « @ » si elle ne tient pas sur une ligne (jamais au milieu d'un mot)
+      el('div', { class: 'copie' }, el('code', { 'aria-labelledby': 'pa-transfert-l' }, ...coupureCourriel(ix.adresse)),
+        el('button', { type: 'button', class: 'bt', on: { click: async () => annoncerCopie(await copier(ix.adresse), 'Adresse copiée.') } }, icone('copier'), 'Copier'))),
+    el('details', { class: 'marche' }, el('summary', null, 'Marche à suivre (Gmail)'),
+      el('ol', null,
+        el('li', null, 'Dans Gmail sur un ordinateur : Paramètres, puis « Transfert et POP/IMAP ».'),
+        el('li', null, '« Ajouter une adresse de transfert » : collez l’adresse ci-dessus.'),
+        el('li', null, 'Entrez le code de confirmation affiché ici dès qu’il arrive.'),
+        el('li', null, 'Créez un filtre : De « notify@payments.interac.ca », action « Transférer à » cette adresse.'))));
+  const conf = ix.confirmation_gmail;
+  if (conf && conf.code) {
+    bloc.append(el('div', { class: 'encart' },
+      el('div', { class: 'lb' }, `Code de confirmation Gmail · reçu ${quand(conf.quand).toLowerCase()}`),
+      el('div', { class: 'copie' }, el('code', null, conf.code),
+        el('button', { type: 'button', class: 'bt', on: { click: async () => annoncerCopie(await copier(conf.code), 'Code copié.') } }, icone('copier'), 'Copier')),
+      conf.lien && /^https:\/\/(mail-settings|mail)\.google\.com\//.test(conf.lien)
+        ? el('a', { class: 'bt', href: conf.lien, target: '_blank', rel: 'noopener noreferrer' }, 'Confirmer dans Gmail') : null));
+  }
+  return carte('Avis de virement Interac', { id: 'pr-interac' }, bloc);
 }
 
 // Le courriel que le client reçoit la veille d'un rendez-vous (espace_fusion.composer_rappel) : prérempli avec
 // le message de base, que le commerce réécrit à sa façon. Les repères [nom]… sont remplacés au départ.
-function champModeleRappel(p) {
+function carteModeleRappel(p) {
   const base = p.modele_rappel_defaut || '';
   const zone = el('textarea', { class: 'entree', id: 'ra-modele-rappel', rows: '9', maxlength: '1500', spellcheck: 'true' });
   zone.value = p.modele_rappel || base;
@@ -290,11 +309,10 @@ function champModeleRappel(p) {
   };
   zone.addEventListener('change', sauver);
   remettre.addEventListener('click', () => { zone.value = base; sauver(); });
-  return el('div', { class: 'reg-l' },
-    el('div', { class: 'champ' }, el('label', { for: 'ra-modele-rappel' }, 'Courriel de rappel la veille d’un rendez-vous'), zone, etatC),
-    el('p', { class: 'aide-avis', id: 'ra-modele-rappel-aide' },
-      'Remplacés au départ : [nom], [entreprise], [date et heure], [adresse], [motif], [téléphone]. Une ligne sans adresse ou sans motif est retirée.'),
-    remettre);
+  return carte('Courriel de rappel', { id: 'pr-rappel' }, el('div', { class: 'reg-l' },
+    el('div', { class: 'champ' }, el('label', { for: 'ra-modele-rappel' }, 'Envoyé au client la veille d’un rendez-vous'), zone, etatC),
+    el('p', { class: 'aide-avis', id: 'ra-modele-rappel-aide' }, 'Remplacés à l’envoi : [nom], [entreprise], [date et heure], [adresse], [motif], [téléphone].'),
+    remettre));
 }
 
 // ─── Notifications de cet appareil ─────────────────────────────────────────
@@ -340,7 +358,7 @@ function carteNotifications(vivant) {
     if (!vivant()) return;
     try { if (ici) localStorage.setItem(NOTIFS_ICI, '1'); else localStorage.removeItem(NOTIFS_ICI); } catch (x) { /* rien */ }
     const n = appareils.length;
-    const resume = el('small', null, `Nouvelles demandes et paiements · appareils activés : ${n} sur ${e.max || 5}`);
+    const resume = el('small', null, 'Nouvelles demandes et paiements' + (n ? ` · ${n} appareil${n > 1 ? 's' : ''} sur ${e.max || 5}` : ''));
     if (!possible && !etat.demo) {
       const iphone = surIos() && !dansLApp();          // iPhone, iPad : les notifications passent par l’app installée
       vider(corps, el('div', { class: 'ligne' }, el('div', null, el('b', null, 'Cet appareil'),
@@ -348,7 +366,7 @@ function carteNotifications(vivant) {
         iphone ? el('button', { type: 'button', class: 'bt', on: { click: installer } }, icone('installer'), 'Installer l’app') : null));
       return;
     }
-    const b = el('button', { type: 'button', class: 'bt' }, icone('cloche'), ici ? 'Désactiver sur cet appareil' : 'Activer les notifications sur cet appareil');
+    const b = el('button', { type: 'button', class: 'bt' }, icone('cloche'), ici ? 'Désactiver sur cet appareil' : 'Activer sur cet appareil');
     b.addEventListener('click', async () => {
       boutonOccupe(b, true);
       try {
@@ -405,7 +423,7 @@ function carteApparence() {
     el('div', { class: 'seg seg-3' }, choix.map(([v, t]) => el('label', null,
       el('input', { type: 'radio', name: 'theme', value: v, checked: v === actuel, on: { change: () => appliquerTheme(v) } }), t))));
   const sons = el('div', { class: 'reg-l' }, interrupteur({
-    id: 'pr-sons', titre: 'Activer les sons', coche: sonsActifs(),
+    id: 'pr-sons', titre: 'Sons', coche: sonsActifs(),
     changer: async oui => { reglerSons(oui); return true; },
   }), interrupteur({
     id: 'pr-vibrations', titre: 'Vibrations', coche: vibrationsActives(),
@@ -413,7 +431,7 @@ function carteApparence() {
   }));
   // Ordre de la barre de gauche : seulement s'il a été changé en glissant les onglets (menu.js)
   const ordre = ordreModifie() ? el('div', { class: 'reg-l' }, el('div', { class: 'ligne' },
-    el('div', null, el('b', null, 'Barre de gauche'), el('small', null, 'Ordre changé en glissant les onglets.')),
+    el('div', null, el('b', null, 'Ordre de la barre de gauche'), el('small', null, 'Modifié')),
     el('button', { type: 'button', class: 'bt', on: { click: e => { retablirOrdre(); e.currentTarget.closest('.reg-l').remove(); annoncer('Ordre d’origine rétabli.'); } } }, 'Rétablir l’ordre'))) : null;
   return carte('Apparence', { id: 'pr-apparence' }, el('div', { class: 'reg-l' }, groupe), sons, ordre);
 }
