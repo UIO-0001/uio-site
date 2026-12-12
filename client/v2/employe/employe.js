@@ -98,15 +98,19 @@ function garder(r, nouveauCompte = true) {
 function oublier() { jeton = ''; moi = null; try { localStorage.removeItem(CLE); localStorage.removeItem(CLE_COPIE); } catch (e) { /* rien */ } }
 
 // L'horaire lu pour la dernière fois, gardé sur l'appareil de CET employé seulement
-function garderCopie(r) {
-  try { localStorage.setItem(CLE_COPIE, JSON.stringify({ employe: r.employe.id, quand: new Date().toISOString(), donnees: r })); } catch (e) { /* stockage plein ou bloqué */ }
+// La copie est liée à la session qui l'a lue (fin du jeton) : jamais montrée à un autre compte de l'appareil
+const marqueSession = j => String(j || '').slice(-16);
+function garderCopie(r, j) {
+  try { localStorage.setItem(CLE_COPIE, JSON.stringify({ employe: r.employe.id, session: marqueSession(j), quand: new Date().toISOString(), donnees: r })); } catch (e) { /* stockage plein ou bloqué */ }
 }
 function lireCopie() {
   try {
     const c = JSON.parse(localStorage.getItem(CLE_COPIE) || 'null');
-    return c && c.donnees && c.donnees.employe && c.employe === c.donnees.employe.id ? c : null;
+    return c && c.donnees && c.donnees.employe && c.employe === c.donnees.employe.id && jeton && c.session === marqueSession(jeton) ? c : null;
   } catch (e) { return null; }
 }
+// Une réponse arrivée après « Se déconnecter » ou une autre connexion ne s'affiche ni ne se garde
+class Perimee extends Error {}
 // La réponse du serveur ; sans réseau, la dernière copie, marquée « hors_ligne » avec l'heure de sa lecture
 async function lireMoi() {
   if (demo && new URLSearchParams(location.search).get('hors') === '1') {
@@ -114,11 +118,14 @@ async function lireMoi() {
     r.hors_ligne = new Date(maintenant().getTime() - 2 * 3600e3).toISOString();
     return r;
   }
+  const j = jeton;
   try {
     const r = await api('/portal/employe/moi');
-    if (!demo) garderCopie(r);
+    if (!j || jeton !== j) throw new Perimee();
+    if (!demo) garderCopie(r, j);
     return r;
   } catch (e) {
+    if (e instanceof Perimee || !j || jeton !== j) throw new Perimee();
     const c = e.code === 'reseau' ? lireCopie() : null;
     if (!c) throw e;
     return { ...c.donnees, hors_ligne: c.quand };
@@ -609,6 +616,7 @@ async function router() {
   try {
     if (!moi) moi = await lireMoi();
   } catch (e) {
+    if (e instanceof Perimee) return;
     if (e.statut !== 401) {
       coquille(nom);
       vider(z, el('div', { class: 'erreur-ecran', role: 'alert' }, el('b', null, 'Impossible d’afficher votre horaire.'), el('p', null, e.message),
@@ -1039,9 +1047,10 @@ function compte(z) {
       type: 'button', class: 'bt q danger', on: {
         click: async () => {
           if (!await confirmer({ titre: 'Se déconnecter', texte: 'Reconnexion avec votre courriel ou votre cellulaire, et votre mot de passe.', oui: 'Se déconnecter', danger: true })) return;
+          await couperNotifications();          // un téléphone partagé : plus aucun avis de ce compte ici
           oublier();
-          history.replaceState(null, '', location.pathname + location.search);
-          accueil();
+          // La page repart à neuf : aucune réponse encore en route ne s'affiche pour le compte suivant
+          location.replace(location.pathname + location.search);
         },
       },
     }, 'Se déconnecter')));
@@ -1052,6 +1061,18 @@ const b64uEnOctets = t => {
   const x = atob(String(t).replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((String(t).length + 3) % 4));
   return Uint8Array.from(x, c => c.charCodeAt(0));
 };
+// « Se déconnecter » : cet appareil ne reçoit plus les avis de cet employé (3 s au plus, sans bloquer)
+async function couperNotifications() {
+  if (demo || !('serviceWorker' in navigator) || !('PushManager' in window)) return;
+  const travail = (async () => {
+    const reg = await navigator.serviceWorker.getRegistration();
+    const sub = reg && await reg.pushManager.getSubscription();
+    if (!sub) return;
+    try { await api('/portal/employe/notifications/desactiver', { empreinte: await empreinteDe(sub.endpoint) }); } catch (e) { /* le serveur coupe l'appareil à la prochaine activation d'un autre compte */ }
+    try { await sub.unsubscribe(); } catch (e) { /* rien */ }
+  })().catch(() => {});
+  await Promise.race([travail, new Promise(r => setTimeout(r, 3000))]);
+}
 async function empreinteDe(adresse) {
   const d = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(adresse));
   return Array.from(new Uint8Array(d), b => b.toString(16).padStart(2, '0')).join('').slice(0, 32);

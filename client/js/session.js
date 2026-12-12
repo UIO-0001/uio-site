@@ -5,7 +5,7 @@ import { etat } from './etat.js';
 import { api, envoyer } from './api.js';
 import { hex } from './ui.js';
 
-const CLE = 'uio-espace-session';
+export const CLE = 'uio-espace-session';
 const CLE_APPAREIL = 'uio-espace-appareil';
 
 export function lire() {
@@ -67,8 +67,10 @@ export async function connexion(nom, motDePasse) {
 
 // Au démarrage : le serveur rend un jeton neuf quand celui-ci a plus de 7 jours, sinon le même.
 export async function renouveler() {
+  const avant = etat.session && etat.session.jeton;
   const r = await envoyer('/portal/espace/session', {});
-  if (r && r.jeton) {
+  // Une réponse arrivée après une déconnexion ou un changement de compte ne touche à rien
+  if (r && r.jeton && etat.session && etat.session.jeton === avant) {
     etat.session = { ...etat.session, jeton: r.jeton, expire: r.expire };
     garder(etat.session);
   }

@@ -39,17 +39,19 @@ export async function afficher(zone, args, vivant) {
     resultats);
   resultats.append(squelette(5));
 
+  let demande = 0;                     // seule la dernière recherche compte (« Mar » lent ne remplace pas « Marc »)
   const charger = async () => {
+    const n = ++demande;
     try {
       const r = await lire(`/portal/espace/clients?filtre=${memoire.filtre}&q=${encodeURIComponent(memoire.q)}&page=${memoire.page}`);
-      if (!vivant()) return;
+      if (!vivant() || n !== demande) return;
       memoire.compteurs = r.compteurs || memoire.compteurs;
       for (const b of puces.querySelectorAll('button')) {
         b.querySelector('small').textContent = memoire.compteurs ? nombre(memoire.compteurs[b.dataset.filtre] || 0) : '';
       }
       montrer(resultats, r, charger);
     } catch (e) {
-      if (vivant()) erreurEcran(resultats, e, charger);
+      if (vivant() && n === demande) erreurEcran(resultats, e, charger);
     }
   };
   recherche.addEventListener('input', attendre(() => { memoire.q = recherche.value.trim(); memoire.page = 1; charger(); }, 300));

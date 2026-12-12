@@ -335,7 +335,7 @@ function vueDemenagement(g) {
   const plage = frequent(base.map(q => q.debut + '|' + q.fin));
   const equipe = avec.map(q => ({
     quart: q.id, employe: q.employe, nom: (D.emp.find(e => e.id === q.employe) || {}).nom || '', debut: q.debut, fin: q.fin, pause: q.pause,
-    etat: q.etat, confirme_le: q.confirme_le, modifie: !!q.remplace,
+    etat: q.etat, confirme_le: q.confirme_le, modifie: !!q.remplace, actif: !!(D.emp.find(e => e.id === q.employe) || {}).actif,
   }));
   return {
     id: 'mv_' + (g.personne + g.date).replace(/\W/g, '').slice(-10), personne: g.personne, nom: g.nom, date: g.date, heure: g.heure, service: g.service,

@@ -409,7 +409,7 @@ function cartePaiement(r, recharger) {
   if (p.description) tete.append(el('p', { class: 'paie-d' }, p.description));
   if (p.reference && p.envoi !== 'aucun') tete.append(el('p', { class: 'paie-d' }, 'Référence ', el('b', null, p.reference)));
   if (p.etat === 'paye') tete.append(el('p', { class: 'paie-d' }, `Payé le ${jourMois(p.paye_le || p.quand)} · ${MOYENS[p.moyen] || 'autre'}`));
-  const relances = (p.relances || []).filter(x => Date.parse(x) > 0).sort();
+  const relances = [...new Set([...(p.relances || []), ...(p.relance ? [p.relance] : [])])].filter(x => Date.parse(x) > 0).sort();   // relances = parties, relance = la prochaine prévue
   if (relances.length) {
     const t = maintenant().getTime();
     const passees = relances.filter(x => Date.parse(x) <= t);

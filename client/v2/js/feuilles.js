@@ -44,8 +44,11 @@ export async function demandePaiement({ personne, apres = null }) {
   let parametres = null;
   try { parametres = await chargerParametres(); } catch (e) { parametres = null; }
   const aucunMoyen = parametres && !d.carte && !parametres.courriel_interac;
-  const cle = hex(8);
+  let cle = hex(8);
   let fait = null;
+  // Montant, description ou langue changés après une 1re création (courriel raté…) : c'est une autre demande,
+  // avec sa propre clé ; l'ancienne reste visible dans Paiements (on ne réenvoie jamais l'ancien montant)
+  const nouvelleDemande = () => { if (fait) { fait = null; cle = hex(8); } };
 
   ouvrirFeuille({
     titre: 'Demande de paiement',
@@ -168,6 +171,9 @@ export async function demandePaiement({ personne, apres = null }) {
           montrerErreur(err, e.message);
         }
       }, 350);
+      montant.addEventListener('input', nouvelleDemande);
+      description.addEventListener('input', nouvelleDemande);
+      langue.addEventListener('change', nouvelleDemande);
       montant.addEventListener('input', majApercu);
       montant.addEventListener('blur', () => {
         const c = lireCents();
@@ -212,7 +218,7 @@ export async function demandePaiement({ personne, apres = null }) {
       // Courriel envoyé par le serveur, au nom du commerce, d'un seul clic (sans logiciel de courriel)
       const parCourriel = async e => {
         const a = courriel.value.trim();
-        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(a)) {
+        if (!/^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(a)) {
           courriel.setAttribute('aria-invalid', 'true');
           montrerErreur(err, 'Écrivez le courriel du client.');
           courriel.focus();
@@ -239,7 +245,7 @@ export async function demandePaiement({ personne, apres = null }) {
           type: 'button', class: 'bt p plein', on: {
             click: async e => {
               const r = await creer(e.currentTarget, true);
-              if (r) termine(r, r.deja ? 'Demande déjà envoyée.' : 'Demande envoyée par texto.');
+              if (r) termine(r, r.deja && r.demande.envoi === 'texto_commerce' ? 'Demande déjà envoyée.' : r.deja ? 'Demande déjà créée.' : 'Demande envoyée par texto.');
             },
           },
         }, icone('envoyer'), 'Envoyer le texto'),

@@ -141,7 +141,8 @@ function marquerCourant() {
 
 // ─── Routeur ───────────────────────────────────────────────────────────────
 function lireRoute() {
-  const brut = decodeURIComponent((location.hash || '').replace(/^#/, ''));
+  let brut = '';
+  try { brut = decodeURIComponent((location.hash || '').replace(/^#/, '')); } catch (e) { brut = ''; }   // lien abîmé (#client/%E0) : le tableau de bord
   const [nom, ...args] = brut.split('/').filter(Boolean);
   if (nom === 'demandes') return { nom: 'tableau', args: [] };          // anciens liens des notifications
   return { nom: ECRANS[nom] ? nom : 'tableau', args };
@@ -214,6 +215,8 @@ function entrer() {
   dernierRafraichi = Date.now();
 }
 
+const MESSAGE_SORTIE = 'uio-v1-sortie';      // sessionStorage : le message de sortir(), montré après le rechargement
+
 function sortir(message) {
   entre = false;
   fermerMenuCompte();
@@ -229,8 +232,28 @@ function sortir(message) {
   $('#app').hidden = true;
   vider($('#ecran'));
   document.title = 'Espace client';
+  // Un autre compte peut se connecter juste après sur cet appareil : la page repart à neuf (rechargée), pour
+  // qu'aucune réponse encore en route (paramètres, accueil, session renouvelée, agenda du jour…) ni rien de
+  // gardé par les écrans ne passe d'un compte à l'autre (même correctif que le CRM v2). Le message va à
+  // l'écran de connexion par sessionStorage ; si le stockage garde la session malgré tout, pas de boucle.
+  if (!session.lire()) {
+    try { if (message) sessionStorage.setItem(MESSAGE_SORTIE, message); } catch (e) { /* le message se perd */ }
+    location.reload();
+    return;
+  }
   afficherConnexion($('#connexion'), { message, apres: entrer });
 }
+
+// Deux onglets ouverts : si un autre onglet se déconnecte ou ouvre un autre compte, celui-ci repart à neuf
+// au lieu d'écraser (garder) ou d'effacer (oublier) la session enregistrée de l'autre compte.
+window.addEventListener('storage', e => {
+  if (!entre || etat.demo || !etat.session) return;
+  if (e.key !== null && e.key !== session.CLE) return;
+  const s = session.lire();
+  const compte = x => (x && x.compte && x.compte.client_id) || '';
+  if (!s || s.nom !== etat.session.nom || compte(s) !== compte(etat.session)) { location.reload(); return; }
+  if (s.jeton !== etat.session.jeton) etat.session = { ...etat.session, jeton: s.jeton, expire: s.expire };   // renouvelé ailleurs
+});
 
 etat.surPerte = () => { if (entre && !etat.demo) sortir('Votre session est terminée. Reconnectez-vous.'); };
 etat.surAccueil = a => {
@@ -317,9 +340,11 @@ async function demarrer() {
     entrer();
     return;
   }
+  let message = '';                                 // « Votre session est terminée… » d'avant le rechargement (sortir)
+  try { message = sessionStorage.getItem(MESSAGE_SORTIE) || ''; sessionStorage.removeItem(MESSAGE_SORTIE); } catch (e) { message = ''; }
   const s = session.lire();
   if (!s) {
-    afficherConnexion($('#connexion'), { message: '', apres: entrer });
+    afficherConnexion($('#connexion'), { message, apres: entrer });
     return;
   }
   etat.session = s;
