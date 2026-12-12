@@ -300,30 +300,39 @@ function carteDemande(r, derniere) {
 
 // ─── Trajet (Google Maps) : la petite carte, le temps de route et l'itinéraire, sous les adresses ───
 // Le serveur choisit les adresses (dernière demande, sinon les quarts du client) ; sans clé Google, seulement
-// le lien « Itinéraire » ; une seule adresse : rien (l'adresse de l'en-tête s'ouvre déjà dans Google Maps).
+// le lien « Itinéraire ». Pas de vrai trajet (une livraison, une seule adresse, « N/A ») : une épingle sur le lieu,
+// sans temps de route ni itinéraire ; sans carte, rien (l'adresse de l'en-tête s'ouvre déjà dans Google Maps).
 const dureeRoute = m => (m < 60 ? `${m} min` : `${Math.floor(m / 60)} h${m % 60 ? ' ' + String(m % 60).padStart(2, '0') : ''}`);
 const kmRoute = km => (km >= 10 ? `${Math.round(km)} km` : `${String(km).replace('.', ',')} km`);
+
+// La vraie carte Google (Maps Embed, aussi dans la démo), qu'on peut déplacer et agrandir ; derrière elle, le temps
+// qu'elle charge, un fond calme et « Chargement de la carte… »
+const carteGoogle = (src, titre) => el('div', { class: 'f-carte' },
+  el('span', { class: 'f-carte-charge', 'aria-hidden': 'true' }, icone('itineraire'), 'Chargement de la carte…'),
+  el('iframe', { src, title: titre, loading: 'lazy', referrerpolicy: 'strict-origin-when-cross-origin', allowfullscreen: true }));
 
 function blocTrajet(client) {
   const zone = el('div', { class: 'f-trajet', hidden: true });
   lire('/portal/espace/trajet?id=' + encodeURIComponent(client.id)).then(r => {
     const t = r && r.trajet;
-    if (!t || !t.depart || !t.arrivee) return;
-    // La vraie carte Google (Maps Embed, aussi dans la démo) : le trajet en voiture, qu'on peut déplacer et agrandir ;
-    // derrière elle, le temps qu'elle charge, un fond calme et « Chargement de la carte… ». Sans clé : pas de carte.
-    const carteEl = t.carte
-      ? el('div', { class: 'f-carte' },
-        el('span', { class: 'f-carte-charge', 'aria-hidden': 'true' }, icone('itineraire'), 'Chargement de la carte…'),
-        el('iframe', {
-          src: t.carte, title: `Carte Google du trajet, de ${t.depart} à ${t.arrivee}`, loading: 'lazy',
-          referrerpolicy: 'strict-origin-when-cross-origin', allowfullscreen: true,
-        }))
-      : null;
-    // Le temps sans circulation (la carte, elle, montre celui du moment)
+    if (!t) return;
+    const lieu = t.lieu || (t.depart && !t.arrivee ? t.depart : '');
+    if (lieu) {
+      if (!t.carte) return;
+      vider(zone, carteGoogle(t.carte, `Carte Google : ${lieu}`),
+        el('div', { class: 'f-trajet-l' + (t.livraison ? '' : ' fin') },
+          t.livraison ? el('span', { class: 'f-trajet-ic', 'aria-hidden': 'true' }, icone('itineraire')) : null,
+          t.livraison ? el('b', { class: 'f-trajet-t' }, 'Lieu de la livraison') : null,
+          el('a', { class: 'bt', href: t.lien, target: '_blank', rel: 'noopener noreferrer' }, 'Ouvrir dans Maps')));
+      zone.hidden = false;
+      return;
+    }
+    if (!t.depart || !t.arrivee) return;
+    // Le trajet en voiture ; le temps sans circulation (la carte, elle, montre celui du moment). Sans clé : pas de carte.
     const texte = t.minutes ? `${dureeRoute(t.minutes)} de route · ${kmRoute(t.km)}` : (t.introuvable ? 'Trajet introuvable' : '');
     const bouton = el('a', { class: 'bt', href: t.lien, target: '_blank', rel: 'noopener noreferrer' }, icone('itineraire'), 'Itinéraire');
-    vider(zone, carteEl,
-      el('div', { class: 'f-trajet-l' + (texte ? '' : ' seul') },
+    vider(zone, t.carte ? carteGoogle(t.carte, `Carte Google du trajet, de ${t.depart} à ${t.arrivee}`) : null,
+      el('div', { class: 'f-trajet-l' + (texte || t.carte ? '' : ' seul') },
         texte ? el('span', { class: 'f-trajet-ic', 'aria-hidden': 'true' }, icone('trajet')) : null,
         texte ? el('b', { class: 'f-trajet-t' + (t.minutes ? ' num' : '') }, texte) : null,
         bouton));
