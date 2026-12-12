@@ -1256,7 +1256,10 @@ button.em-etiq:hover { text-decoration: underline; text-underline-offset: 2px; }
   border: 1px solid var(--trait2); border-radius: 6px; padding: 5px 7px 6px; background: var(--surf); color: var(--encre);
 }
 .em-q:hover { border-color: var(--t3); }
-.em-q b { font-size: 13px; font-weight: 600; display: flex; align-items: center; gap: 4px; white-space: nowrap; }
+.em-q b { font-size: 13px; font-weight: 600; max-width: 100%; }
+/* « 7 h 30 – » et « 15 h 30 ✓ » : deux morceaux insécables, la ligne ne se coupe qu'entre eux (colonne étroite) */
+.em-q b > span { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; font: inherit; color: inherit; max-width: none; overflow: visible; }
+.em-q .em-ok { color: var(--ok); }
 .em-q span { font-size: 12px; color: var(--t2); max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .em-q.brouillon { border-style: dashed; border-color: var(--t4); background: transparent; }
 .em-q.combler { border-style: dashed; border-color: color-mix(in srgb, var(--att) 60%, transparent); }
@@ -2291,7 +2294,6 @@ dialog.feuille::backdrop { -webkit-backdrop-filter: blur(6px) saturate(120%); ba
 .f-trajet-ic svg.i { width: 20px; height: 20px; }
 .f-trajet-t { font-size: 15px; font-weight: 600; color: var(--encre); }
 .f-trajet-l.seul { margin-top: 0; }
-.f-trajet-l.fin { justify-content: flex-end; }                 /* un seul lieu : « Ouvrir dans Maps » sous la carte */
 .f-trajet-l .bt { flex: none; }
 
 /* Historique */

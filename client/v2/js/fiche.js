@@ -319,11 +319,11 @@ function blocTrajet(client) {
     const lieu = t.lieu || (t.depart && !t.arrivee ? t.depart : '');
     if (lieu) {
       if (!t.carte) return;
+      // La carte de Google a déjà son lien « Ouvrir dans Maps » : pas de 2e bouton, seulement ce que l'épingle montre
       vider(zone, carteGoogle(t.carte, `Carte Google : ${lieu}`),
-        el('div', { class: 'f-trajet-l' + (t.livraison ? '' : ' fin') },
-          t.livraison ? el('span', { class: 'f-trajet-ic', 'aria-hidden': 'true' }, icone('itineraire')) : null,
-          t.livraison ? el('b', { class: 'f-trajet-t' }, 'Lieu de la livraison') : null,
-          el('a', { class: 'bt', href: t.lien, target: '_blank', rel: 'noopener noreferrer' }, 'Ouvrir dans Maps')));
+        t.livraison ? el('div', { class: 'f-trajet-l' },
+          el('span', { class: 'f-trajet-ic', 'aria-hidden': 'true' }, icone('itineraire')),
+          el('b', { class: 'f-trajet-t' }, 'Lieu de la livraison')) : null);
       zone.hidden = false;
       return;
     }
