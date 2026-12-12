@@ -2291,7 +2291,6 @@ dialog.feuille::backdrop { -webkit-backdrop-filter: blur(6px) saturate(120%); ba
 .f-trajet-ic svg.i { width: 20px; height: 20px; }
 .f-trajet-t { font-size: 15px; font-weight: 600; color: var(--encre); }
 .f-trajet-l.seul { margin-top: 0; }
-.f-trajet-l.fin { justify-content: flex-end; }                 /* un seul lieu : « Ouvrir dans Maps » sous la carte */
 .f-trajet-l .bt { flex: none; }
 
 /* Historique */
