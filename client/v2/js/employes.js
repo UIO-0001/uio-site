@@ -191,9 +191,13 @@ function blocQuart(q, emp, s, charger) {
     title: [q.travail, q.adresse, q.modifie ? MODIFIE : '', ...alertes.map(a => a.texte)].filter(Boolean).join(' · ') || null,
     on: { click: ev => { ev.stopPropagation(); feuilleQuart({ s, quart: q, apres: charger }); } },
   },
-  el('b', { class: 'num' }, plage(q),
-    q.confirme_le ? el('span', { class: 'em-ok', 'aria-hidden': 'true' }, icone('check')) : null,
-    alertes.length ? el('i', { class: 'em-al', 'aria-hidden': 'true' }) : null),
+  // Les heures passent sur deux lignes, seulement après le tiret, quand la colonne est étroite (portable de 1280 px) :
+  // « 7 h 30 – » puis « 15 h 30 ✓ ». Jamais coupées au milieu d'une heure, et le crochet suit toujours l'heure de fin.
+  el('b', { class: 'num' },
+    el('span', null, `${h(q.debut)} –`), ' ',
+    el('span', null, h(q.fin),
+      q.confirme_le ? el('span', { class: 'em-ok', 'aria-hidden': 'true' }, icone('check')) : null,
+      alertes.length ? el('i', { class: 'em-al', 'aria-hidden': 'true' }) : null)),
   q.travail ? el('span', { class: 'em-tr' }, q.travail) : null,
   q.modifie ? el('small', { class: 'em-mod' }, MODIFIE) : null);
   return el('div', { class: 'em-qw' }, principal,
