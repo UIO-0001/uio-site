@@ -80,7 +80,8 @@ function montrerListe(zone, vue, r, charger) {
       recus ? el('th', { scope: 'col' }, 'Moyen') : (avecRelance ? el('th', { scope: 'col' }, 'Relance') : null),
       el('th', { scope: 'col' }, 'État'), el('th', { scope: 'col', class: 'mt' }, 'Montant'))),
     el('tbody', null, demandes.map(d => {
-      const prochaine = recus ? null : (d.relances || []).find(x => Date.parse(x) > maintenant().getTime());
+      const prochaine = recus ? null : (Date.parse(d.prochaine_relance) > maintenant().getTime() ? d.prochaine_relance   // le serveur : relances = déjà parties, prochaine_relance = prévue
+        : (d.relances || []).find(x => Date.parse(x) > maintenant().getTime()));
       const tr = el('tr', { class: 'cliquable' },
         el('td', null, el('a', { class: 'nm', href: lien(d) }, d.nom), d.reference ? el('div', { class: 'sb' }, `Réf. ${d.reference}`) : null),
         el('td', { class: 'trav' }, el('span', { class: 'trav-t' }, d.description || '—')),

@@ -305,6 +305,15 @@ export function feuilleEquipe({ dem, libelle = 'Déménagements', apres }) {
               ajuster),
             detail);
         }) : el('p', { class: 'vide' }, 'Aucun employé.'));
+        // Un employé retiré depuis reste dans l'équipe de ce déménagement (ses heures restent dans la paie) :
+        // montré verrouillé, jamais envoyé (le serveur ne retire jamais son quart)
+        const retires = (dem.equipe || []).filter(q => q.actif === false && q.employe);
+        for (const q of retires) {
+          liste.append(el('div', { class: 'dm-ligne bloque' },
+            el('div', { class: 'dm-l1' },
+              el('span', { class: 'dm-choix' }, el('input', { type: 'checkbox', checked: true, disabled: true, 'aria-label': `${q.nom} (employé retiré)` }), avatar(q, 'p'),
+                el('span', { class: 'tx' }, el('b', null, q.nom), el('small', { class: 'dm-etat conge' }, `Employé retiré${NB}·${NB}${h(q.debut)} – ${h(q.fin)}`))))));
+        }
         maj();
       };
       let jeton = 0;
