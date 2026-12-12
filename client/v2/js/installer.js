@@ -74,7 +74,7 @@ window.addEventListener('beforeinstallprompt', e => {
 window.addEventListener('appinstalled', () => {
   invite = null;
   installeeAilleurs = true;
-  annoncer(nb('L’app est installée. Ouvrez-la depuis l’icône « Mon espace ».'));
+  annoncer(nb('L’app est installée. Ouvrez-la depuis l’icône « Mon espace ».'));
   signaler();
 });
 
@@ -105,7 +105,7 @@ export async function installer() {
   try {
     await e.prompt();
     const choix = await e.userChoice;
-    if (choix && choix.outcome === 'accepted') installeeAilleurs = true;   // « appinstalled » suivra
+    if (choix && choix.outcome === 'accepted') installeeAilleurs = true;   // « appinstalled » suivra
   } catch (x) {
     guide();
   }
@@ -116,28 +116,28 @@ export async function installer() {
 function etapes() {
   if (surIos()) {
     return [
-      ['Touchez le bouton Partager ', icone('partager'), ' de Safari. Vous ne le voyez pas ? Touchez « ··· » à droite de l’adresse, puis « Partager ».'],
-      ['Faites défiler, touchez « Sur l’écran d’accueil », puis « Ajouter ».'],
-      ['Ouvrez « Mon espace » depuis l’écran d’accueil et connectez-vous une fois.'],
+      ['Touchez le bouton Partager ', icone('partager'), ' de Safari. Vous ne le voyez pas ? Touchez « ··· » à droite de l’adresse, puis « Partager ».'],
+      ['Faites défiler, touchez « Sur l’écran d’accueil », puis « Ajouter ».'],
+      ['Ouvrez « Mon espace » depuis l’écran d’accueil et connectez-vous une fois.'],
     ];
   }
   if (surAndroid()) {
     return [
-      ['Ouvrez le menu du navigateur : « ⋮ » en haut à droite dans Chrome, « ≡ » en bas dans Samsung Internet.'],
-      ['Touchez « Installer l’application » ou « Ajouter à l’écran d’accueil », puis confirmez.'],
-      ['Ouvrez « Mon espace » depuis l’écran d’accueil.'],
+      ['Ouvrez le menu du navigateur : « ⋮ » en haut à droite dans Chrome, « ≡ » en bas dans Samsung Internet.'],
+      ['Touchez « Installer l’application » ou « Ajouter à l’écran d’accueil », puis confirmez.'],
+      ['Ouvrez « Mon espace » depuis l’écran d’accueil.'],
     ];
   }
   return [
-    ['Dans Chrome ou Edge, cliquez l’icône d’installation à droite de la barre d’adresse, puis « Installer ».'],
-    ['Sur un Mac avec Safari : menu Fichier, puis « Ajouter au Dock ».'],
+    ['Dans Chrome ou Edge, cliquez l’icône d’installation à droite de la barre d’adresse, puis « Installer ».'],
+    ['Sur un Mac avec Safari : menu Fichier, puis « Ajouter au Dock ».'],
   ];
 }
 
 function guide() {
   ouvrirFeuille({
     titre: 'Installer l’app',
-    sous: nb(mobile() ? `Une icône « Mon espace » sur l’écran d’accueil de ${appareil()}.` : 'L’espace client dans sa propre fenêtre, sur cet ordinateur.'),
+    sous: nb(mobile() ? `Une icône « Mon espace » sur l’écran d’accueil de ${appareil()}.` : 'L’espace client dans sa propre fenêtre, sur cet ordinateur.'),
     construire(corps) {
       corps.append(el('ol', { class: 'inst-etapes' }, etapes().map(morceaux => el('li', null, morceaux.map(m => (typeof m === 'string' ? nb(m) : m))))));
       if (surIos() && etat.drapeaux && etat.drapeaux.notifications) {
@@ -166,7 +166,7 @@ export function bandeauInstallation() {
       vider(n);
       const ecran = document.getElementById('ecran');
       if (ecran) ecran.focus({ preventScroll: true });
-      annoncer(nb(estOrdi() ? '« Installer l’app » reste dans Paramètres.' : '« Installer l’app » reste dans Plus.'), { neutre: true });
+      annoncer(nb(estOrdi() ? '« Installer l’app » reste dans Paramètres.' : '« Installer l’app » reste dans Plus.'), { neutre: true });
     });
     vider(n,
       el('p', { class: 'inst-t' }, nb('L’app sur votre écran d’accueil')),
@@ -194,19 +194,19 @@ export function carteInstallation() {
     if (e === 'app' || e === 'installee') {
       vider(n, el('div', { class: 'ligne' }, el('div', null,
         el('b', null, 'Installée sur cet appareil'),
-        el('small', null, nb(e === 'app' ? 'Vous êtes dans l’app « Mon espace ».' : 'Ouvrez-la depuis l’icône « Mon espace ».')))));
+        el('small', null, nb(e === 'app' ? 'Vous êtes dans l’app « Mon espace ».' : 'Ouvrez-la depuis l’icône « Mon espace ».')))));
     } else if (offerte(e)) {
       vider(n, el('div', { class: 'ligne' },
         el('div', null,
           el('b', null, `Installer l’app sur ${appareil()}`),
           el('small', null, nb(mobile()
-            ? 'Une icône « Mon espace » sur l’écran d’accueil : l’espace client s’ouvre d’un toucher, comme une app.'
+            ? 'Une icône « Mon espace » sur l’écran d’accueil : l’espace client s’ouvre d’un toucher, comme une app.'
             : 'L’espace client s’ouvre dans sa propre fenêtre, comme une app.'))),
         el('button', { type: 'button', class: 'bt', on: { click: installer } }, icone('installer'), 'Installer l’app')));
     } else {
       vider(n, el('div', { class: 'ligne' }, el('div', null,
         el('b', null, 'Sur votre téléphone'),
-        el('small', null, nb('Ouvrez agenceuio.ca/client/ dans le navigateur du téléphone, puis Plus et « Installer l’app ».')))));
+        el('small', null, nb('Ouvrez agenceuio.ca/client/ dans le navigateur du téléphone, puis Plus et « Installer l’app ».')))));
     }
   });
   return c;

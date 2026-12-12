@@ -54,7 +54,7 @@ export async function afficher(zone, args, vivant) {
 
 export const rafraichir = afficher;
 
-const EVENEMENTS = { clic_appel: 'Clics sur « Appeler »', clic_courriel: 'Clics sur « Courriel »', generate_lead: 'Formulaires envoyés' };
+const EVENEMENTS = { clic_appel: 'Clics sur « Appeler »', clic_courriel: 'Clics sur « Courriel »', generate_lead: 'Formulaires envoyés' };
 
 async function afficherMois(zone, args, vivant, ent) {
   const demande = /^\d{4}-\d{2}$/.test(args[0] || '') ? args[0] : '';

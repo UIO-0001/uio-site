@@ -196,7 +196,7 @@ function demanderDepot({ soumission, personne, apres }) {
       const err = erreurBloc();
       const zone = el('div', { class: 'rangee-bt' });
       const bouton = el('button', { type: 'button', class: 'bt p plein', on: { click: async e => {
-        const b = e.currentTarget;                       // après un « await », e.currentTarget est vide
+        const b = e.currentTarget;                       // après un « await », e.currentTarget est vide
         boutonOccupe(b, true);
         try {
           const r = await envoyer('/portal/espace/soumission/depot', { id: soumission.id, cle: hex(8) });

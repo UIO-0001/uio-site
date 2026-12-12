@@ -39,7 +39,7 @@ export async function afficher(zone, args, vivant) {
     resultats);
   resultats.append(squelette(5));
 
-  let demande = 0;                     // seule la dernière recherche compte (« Mar » lent ne remplace pas « Marc »)
+  let demande = 0;                     // seule la dernière recherche compte (« Mar » lent ne remplace pas « Marc »)
   const charger = async () => {
     const n = ++demande;
     try {
@@ -60,7 +60,7 @@ export async function afficher(zone, args, vivant) {
 }
 
 export const rafraichir = afficher;
-export const relire = afficher;     // après « Annuler » (compteurs et liste)
+export const relire = afficher;     // après « Annuler » (compteurs et liste)
 
 function contact(c) {
   return c.tel || c.courriel || '';

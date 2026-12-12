@@ -21,8 +21,7 @@ export function afficher(zone) {
       el('div', { class: 'carte compte-carte' },
         el('div', { class: 'compte' },
           el('i', { 'aria-hidden': 'true' }, initiales(compte.entreprise || '')),
-          el('div', null, el('b', null, compte.entreprise || 'Votre entreprise'),
-            el('span', null, service && service.forfait ? `Forfait ${service.forfait}` : 'Espace client')))),
+          el('div', null, el('b', null, compte.entreprise || 'Votre entreprise')))),
       el('nav', { class: 'carte menu-plus', 'aria-label': 'Plus' }, entrees.filter(Boolean).map(([href, ic, titre, teinte]) => enCarre(el('a', { class: 'menu-l', href },
         icone(ic), el('div', null, el('b', null, titre)), icone('chev', 'ch')), teinte)),
         enCarre(ligneInstallation(), '#28B54C')),
@@ -48,14 +47,14 @@ function carteSortie() {
 }
 
 const AIDE = [
-  ['Comment traiter une demande ?', 'Dans le dossier, touchez « Traité ». Une réponse, un rendez-vous ou une demande de paiement la traitent aussi.'],
-  ['Comment changer le statut d’un client ?', 'Il suit vos gestes tout seul. Pour le corriger : « Modifier le statut », dans le dossier.'],
-  ['Comment demander un paiement ?', 'Dans le dossier : « Envoyer une demande de paiement », puis le montant. Réglez d’abord vos moyens de paiement dans Paramètres.'],
-  ['Le client a payé comptant ou par chèque ?', 'Dans le dossier : « Marquer comme payé », ou « Noter un paiement reçu » s’il n’y avait pas de demande.'],
-  ['Comment confirmer un virement Interac ?', 'Paiements, puis « À confirmer » : touchez « Confirmer ». Rien n’est marqué payé sans vous.'],
-  ['Comment assigner une équipe ?', 'Dans le dossier, sous la demande : « Assigner l’équipe ». Toute la semaine est dans Employés.'],
-  ['Comment envoyer l’horaire aux employés ?', 'Employés, puis Horaire : « Publier l’horaire ». Chacun le voit dans l’app « Mon horaire ».'],
-  ['Comment installer l’app sur mon téléphone ?', 'Plus, puis « Installer l’app ». Sur iPhone, les notifications passent par l’app installée.'],
+  ['Comment traiter une demande ?', 'Dans le dossier, touchez « Traité ». Une réponse, un rendez-vous ou une demande de paiement la traitent aussi.'],
+  ['Comment changer le statut d’un client ?', 'Il suit vos gestes tout seul. Pour le corriger : « Modifier le statut », dans le dossier.'],
+  ['Comment demander un paiement ?', 'Dans le dossier : « Envoyer une demande de paiement », puis le montant. Réglez d’abord vos moyens de paiement dans Paramètres.'],
+  ['Le client a payé comptant ou par chèque ?', 'Dans le dossier : « Marquer comme payé », ou « Noter un paiement reçu » s’il n’y avait pas de demande.'],
+  ['Comment confirmer un virement Interac ?', 'Paiements, puis « À confirmer » : touchez « Confirmer ». Rien n’est marqué payé sans vous.'],
+  ['Comment assigner une équipe ?', 'Dans le dossier, sous la demande : « Assigner l’équipe ». Toute la semaine est dans Employés.'],
+  ['Comment envoyer l’horaire aux employés ?', 'Employés, puis Horaire : « Publier l’horaire ». Chacun le voit dans l’app « Mon horaire ».'],
+  ['Comment installer l’app sur mon téléphone ?', 'Plus, puis « Installer l’app ». Sur iPhone, les notifications passent par l’app installée.'],
 ];
 
 // Les espaces des guillemets et avant « ? » et « : » ne coupent jamais la ligne

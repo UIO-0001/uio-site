@@ -230,7 +230,7 @@ export function demarrerAurore(canevas, nom = 'fond', options = {}) {
 
   function relancer() {
     if (arrete || !visible || document.hidden) return;
-    if (calme) {                                  // « Réduire les animations » : une seule image, immobile
+    if (calme) {                                  // « Réduire les animations » : une seule image, immobile
       if (raf) { cancelAnimationFrame(raf); raf = 0; }
       if (mesurer()) { lireTheme(); dessiner(DEPART); }
       return;

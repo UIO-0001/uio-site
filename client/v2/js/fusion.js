@@ -125,11 +125,8 @@ export function carteGoogle(apres = null, { parametres = false } = {}) {
   return el('section', { class: 'carte g-agenda', 'aria-labelledby': 'g-t' },
     el('div', { class: 'g-i', 'aria-hidden': 'true' }, icone('agenda')),
     el('div', { class: 'g-c' },
-      el('h2', { id: 'g-t' }, 'Connectez votre agenda Google'),
-      el('p', null, g.agenda_agence
-        ? 'Ajoutez votre agenda personnel : vous verrez tous vos rendez-vous au même endroit, et ceux que vous planifiez ici s’y ajoutent.'
-        : 'Voyez vos rendez-vous dans l’app et planifiez vos rencontres avec vos clients : elles s’ajoutent directement à votre agenda Google.'),
-      el('small', null, 'Google vous demandera une seule permission : voir et ajouter des événements dans votre agenda. Vous pouvez la retirer quand vous voulez.'),
+      el('h2', { id: 'g-t' }, 'Agenda Google'),
+      el('p', null, 'Vos rendez-vous et ceux que vous planifiez ici, au même endroit.'),
       bouton));
 }
 
@@ -196,15 +193,15 @@ export function carteMot() {
 // Ce que le patron règle lui-même : seulement ce qui manque, une ligne par réglage, et la ligne est le geste
 // (le bon champ des Paramètres s'ouvre, ou la connexion à Google). La carte disparaît quand tout est fait ;
 // « Masquer » la retire de cet appareil (tout reste dans Paramètres).
-const PLUS_TARD = 'fusion.demarrer.plus_tard';   // l'ancien « Plus tard » (7 jours), encore respecté
+const PLUS_TARD = 'fusion.demarrer.plus_tard';   // l'ancien « Plus tard » (7 jours), encore respecté
 const PLUS_TARD_MS = 7 * 864e5;
-const MASQUE = 'uio-v2-demarrer-masque';          // « 1 » : masqué pour de bon sur cet appareil
+const MASQUE = 'uio-v2-demarrer-masque';          // « 1 » : masqué pour de bon sur cet appareil
 function demarrerMasque() {
   try {
     return localStorage.getItem(MASQUE) === '1' || Date.now() - Number(localStorage.getItem(PLUS_TARD) || 0) < PLUS_TARD_MS;
   } catch (e) { return false; }
 }
-export const NOTIFS_ICI = 'fusion.notifs';       // « 1 » : les notifications sont activées sur cet appareil
+export const NOTIFS_ICI = 'fusion.notifs';       // « 1 » : les notifications sont activées sur cet appareil
 
 export function etapesDemarrer(p) {
   const g = google();
@@ -234,7 +231,7 @@ export function carteDemarrer(p, apres = null) {
   if (!p || demarrerMasque()) return null;
   const restent = etapesDemarrer(p).filter(e => !e.fait);
   if (!restent.length) return null;
-  const masquer = el('button', { type: 'button', class: 'bt q ic', title: 'Masquer', 'aria-label': 'Masquer « Pour bien démarrer »' }, icone('annuler'));
+  const masquer = el('button', { type: 'button', class: 'bt q ic', title: 'Masquer', 'aria-label': 'Masquer « Pour bien démarrer »' }, icone('annuler'));
   const c = carte('Pour bien démarrer', { id: 'tdb-demarrer', classe: 'pbd', droite: masquer },
     el('ul', { class: 'pbd-liste' }, restent.map(e => el('li', null, e.google
       ? el('button', { type: 'button', class: 'pbd-l', on: { click: () => connecterGoogle(apres) } }, el('span', null, e.titre), icone('chev'))

@@ -40,7 +40,7 @@ try {
 
 const ECRANS = {
   tableau: { titre: 'Tableau de bord', module: tableau },
-  clients: { titre: 'Dossiers', module: clients },          // « Clients » avant le 11 déc. : un client et ses travaux
+  clients: { titre: 'Dossiers', module: clients },          // « Clients » avant le 11 déc. : un client et ses travaux
   client: { titre: 'Client', module: fiche },
   paiements: { titre: 'Paiements', module: paiements },
   employes: { titre: 'Employés', module: employes },
@@ -69,7 +69,7 @@ const ONGLETS = [
   { nom: 'clients', titre: 'Dossiers', icone: 'dossiers' },
   { nom: 'paiements', titre: 'Paiements', icone: 'argent' },
   { nom: 'agenda', titre: 'Agenda', icone: 'agenda', si: agendaReel },
-  { nom: 'employes', titre: 'Employés', icone: 'employes', si: () => !agendaReel() },   // avec un agenda : dans « Plus »
+  { nom: 'employes', titre: 'Employés', icone: 'employes', si: () => !agendaReel() },   // avec un agenda : dans « Plus »
   { nom: 'plus', titre: 'Plus', icone: 'plus' },
 ];
 
@@ -169,7 +169,7 @@ async function router() {
   if (!entre) return;
   const route = lireRoute();
   const def = ECRANS[route.nom];
-  if (!etat.fusion) await chargerFusion();          // fusion : agenda et bouton « Rendez-vous » de la fiche
+  if (!etat.fusion) await chargerFusion();          // fusion : agenda et bouton « Rendez-vous » de la fiche
   if (def.si && !def.si()) {
     if (!etat.accueil) { try { await chargerAccueil(); } catch (e) { /* l'écran dira l'erreur */ } }
     await chargerFusion();
@@ -224,7 +224,7 @@ function entrer() {
   $('#connexion').hidden = true;
   $('#app').hidden = false;
   entre = true;
-  document.title = entreprise();                    // l'écran ajoutera son nom (« Paiements · … »)
+  document.title = entreprise();                    // l'écran ajoutera son nom (« Paiements · … »)
   coquille();
   router();
   if (!etat.demo) session.renouveler().catch(() => { /* le jeton actuel reste bon */ });
@@ -349,10 +349,10 @@ function serviceWorker() {
 // ─── Démarrage ─────────────────────────────────────────────────────────────
 async function demarrer() {
   initialiserFeuille();
-  preparerRetour();                                 // « cling », crochet, vibration (retour.js)
+  preparerRetour();                                 // « cling », crochet, vibration (retour.js)
   try { demarrerVerre(); } catch (e) { console.warn('[espace] verre', e); }   // la pastille de verre qui glisse (verre.js)
   serviceWorker();
-  retourGoogle();                                   // fusion : Google ramène le patron (?code&state) après « Connecter mon agenda »
+  retourGoogle();                                   // fusion : Google ramène le patron (?code&state) après « Connecter mon agenda »
   const mode = new URLSearchParams(location.search).get('demo');
   if (mode === '1' || mode === 'agent') {
     const demo = await import('./demo.js');
@@ -364,7 +364,7 @@ async function demarrer() {
     entrer();
     return;
   }
-  let message = '';                                 // « Votre session est terminée… » d'avant le rechargement (sortir)
+  let message = '';                                 // « Votre session est terminée… » d'avant le rechargement (sortir)
   try { message = sessionStorage.getItem(MESSAGE_SORTIE) || ''; sessionStorage.removeItem(MESSAGE_SORTIE); } catch (e) { message = ''; }
   const s = session.lire();
   if (!s) {

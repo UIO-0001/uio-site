@@ -392,7 +392,7 @@ export function initialiserFeuille() {
 export function ouvrirFeuille({ titre, sous = '', fermer = 'Fermer', construire, apres = null, focusChamp = true }) {
   const d = $('#feuille');
   let retour = document.activeElement;
-  if (d.open) {                      // remplace la feuille ouverte : sa fin (« apres ») ne compte pas
+  if (d.open) {                      // remplace la feuille ouverte : sa fin (« apres ») ne compte pas
     const avant = courante || {};
     retour = avant.retour || null;
     fermees.push({ apres: null, retour: null });
@@ -429,13 +429,13 @@ export function confirmer({ titre, texte = '', oui, non = 'Retour', danger = fal
   return new Promise(resolve => {
     let reponse = false;
     ouvrirFeuille({
-      titre, fermer: 'Fermer',                // le bouton du bas porte déjà le mot de « non »
+      titre, fermer: 'Fermer',                // le bouton du bas porte déjà le mot de « non »
       apres: () => resolve(reponse),
       construire(corps, f) {
         if (texte) corps.append(el('p', null, texte));
         corps.append(el('div', { class: 'rangee-bt' },
           el('button', { type: 'button', class: 'bt plein' + (danger ? ' danger' : ' p'), on: { click: () => { reponse = true; f.fermer(); } } }, oui),
-          el('button', { type: 'button', class: 'bt plein', on: { click: () => f.fermer() } }, non)));
+          el('button', { type: 'button', class: 'bt q plein', on: { click: () => f.fermer() } }, non)));
       }
     });
   });

@@ -211,7 +211,7 @@ function accueil(message = '') {
     form,
     el('div', { class: 'emp-aide' },
       el('p', null, 'Première connexion : ouvrez le lien d’invitation reçu de votre employeur.'),
-      demo ? el('p', null, 'Démonstration : « Mot de passe oublié? » avec samuel.g@exemple.ca, puis le code 123456.')
+      demo ? el('p', null, 'Démonstration : « Mot de passe oublié? » avec samuel.g@exemple.ca, puis le code 123456.')
         : el('p', null, el('a', { href: '?demo=1' }, 'Voir une démonstration'))));
 }
 
@@ -1102,7 +1102,7 @@ function ligneNotifications() {
     if (!demo && !possible) {
       const iphone = surIos() && !dansLApp();
       texte.textContent = iphone
-        ? 'Sur iPhone, ajoutez d’abord l’app à l’écran d’accueil : Partager, puis « Sur l’écran d’accueil ». Ouvrez ensuite l’app depuis l’écran d’accueil pour les activer.'
+        ? 'Sur iPhone, ajoutez d’abord l’app à l’écran d’accueil : Partager, puis « Sur l’écran d’accueil ». Ouvrez ensuite l’app depuis l’écran d’accueil pour les activer.'
         : 'Ce navigateur ne reçoit pas de notifications.' + repli;
       vider(zoneBouton);
       return;
@@ -1172,7 +1172,7 @@ function ligneInstallation() {
   const ios = /iPhone|iPod|iPad/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   return el('div', { class: 'carte emp-install' },
     el('div', null, el('b', null, 'Ajouter à l’écran d’accueil'),
-      el('small', null, ios ? 'Dans Safari : Partager, puis « Sur l’écran d’accueil ».' : 'L’horaire s’ouvre alors comme une app.')),
+      el('small', null, ios ? 'Dans Safari : Partager, puis « Sur l’écran d’accueil ».' : 'L’horaire s’ouvre alors comme une app.')),
     !ios && invite ? el('button', { type: 'button', class: 'bt', on: { click: async () => { invite.prompt(); invite = null; } } }, 'Ajouter') : null);
 }
 

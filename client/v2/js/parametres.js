@@ -143,7 +143,7 @@ function cartePaiements(p) {
   })));
   lignes.push(el('div', { class: 'reg-l' }, champTexte({ id: 'pa-signature', libelle: 'Signature des messages', valeur: p.signature, max: 60, cle: 'signature' })));
   lignes.push(el('div', { class: 'reg-l' }, interrupteur({
-    id: 'pa-taxes', titre: 'Ajouter « taxes incluses » aux montants',
+    id: 'pa-taxes', titre: 'Ajouter « taxes incluses » aux montants',
     coche: p.mention_taxes === 'incluses', changer: (oui, e) => enregistrer({ mention_taxes: oui ? 'incluses' : '' }, e),
   })));
   return carte('Paiements', { id: 'pr-paiements' }, lignes);
@@ -216,7 +216,7 @@ function carteAvis(p, d) {
     el('div', { class: 'reg-l' }, lien,
       el('details', { class: 'marche', open: !p.lien_avis_google }, el('summary', null, 'Trouver mon lien'),
         chercheurAvis(lien),
-        el('p', { class: 'aide-avis' }, 'Ou sur Google : votre commerce, « Demander des avis », puis « Copier le lien ».'),
+        el('p', { class: 'aide-avis' }, 'Ou sur Google : votre commerce, « Demander des avis », puis « Copier le lien ».'),
         el('a', { class: 'lien', href: 'https://business.google.com/', target: '_blank', rel: 'noopener' }, 'Ouvrir Google Business'))),
     el('div', { class: 'reg-l' }, interrupteur({
       id: 'ra-avis', titre: 'Demander un avis après le paiement',
@@ -275,10 +275,10 @@ function carteInterac(p) {
         el('button', { type: 'button', class: 'bt', on: { click: async () => annoncerCopie(await copier(ix.adresse), 'Adresse copiée.') } }, icone('copier'), 'Copier'))),
     el('details', { class: 'marche' }, el('summary', null, 'Marche à suivre (Gmail)'),
       el('ol', null,
-        el('li', null, 'Dans Gmail sur un ordinateur : Paramètres, puis « Transfert et POP/IMAP ».'),
-        el('li', null, '« Ajouter une adresse de transfert » : collez l’adresse ci-dessus.'),
+        el('li', null, 'Dans Gmail sur un ordinateur : Paramètres, puis « Transfert et POP/IMAP ».'),
+        el('li', null, '« Ajouter une adresse de transfert » : collez l’adresse ci-dessus.'),
         el('li', null, 'Entrez le code de confirmation affiché ici dès qu’il arrive.'),
-        el('li', null, 'Créez un filtre : De « notify@payments.interac.ca », action « Transférer à » cette adresse.'))));
+        el('li', null, 'Créez un filtre : De « notify@payments.interac.ca », action « Transférer à » cette adresse.'))));
   const conf = ix.confirmation_gmail;
   if (conf && conf.code) {
     bloc.append(el('div', { class: 'encart' },

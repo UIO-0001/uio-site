@@ -77,7 +77,7 @@ function enJson(so) {
 }
 
 function parties(p, c) {
-  const t = totaux(c.lignes, c.taxes);
+  const t = totaux(c.lignes.map(l => ({ ...l, total_cents: Math.round(l.prix_cents * l.quantite) })), c.taxes);
   const prenom = p.nom.split(' ')[0];
   const jour = new Date(c.validite + 'T12:00:00Z');
   const mois = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];

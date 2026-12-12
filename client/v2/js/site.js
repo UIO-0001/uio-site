@@ -5,7 +5,7 @@ import { etat } from './etat.js';
 import { el, vider, carte, enteteEcran, squelette, erreurEcran, nombre, duree } from './ui.js';
 import { chargerCentre } from './donnees.js';
 
-const EVENEMENTS = { clic_appel: 'Clics sur « Appeler »', clic_courriel: 'Clics sur le courriel', generate_lead: 'Formulaires envoyés' };
+const EVENEMENTS = { clic_appel: 'Clics sur « Appeler »', clic_courriel: 'Clics sur le courriel', generate_lead: 'Formulaires envoyés' };
 
 export const siteOffert = () => !!(etat.drapeaux && (etat.drapeaux.ga4 || etat.drapeaux.visites));
 

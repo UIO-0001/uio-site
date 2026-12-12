@@ -76,7 +76,7 @@ function construire(zone, a) {
     ? document.activeElement.closest('[data-garde]').dataset.garde : '';
   vider(zone,
     enteteEcran('Tableau de bord', { sous: dateDuJour() }),
-    bandeauInstallation(),                              // téléphone : « Installer », masquable
+    bandeauInstallation(),                              // téléphone : « Installer », masquable
     el('div', { class: 'tdb' },
       el('div', { class: 'pile' },
         blocTraiter(zone, a),

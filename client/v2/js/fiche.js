@@ -236,7 +236,7 @@ function menuFiche(c, recharger) {
 async function retirerDossier(c, recharger) {
   const retirer = !c.retiree;
   if (retirer) {
-    const oui = await confirmer({ titre: 'Retirer de la liste', texte: `${c.nom} quittera la liste des dossiers et « À traiter ». Rien n’est effacé.`, oui: 'Retirer', non: 'Garder' });
+    const oui = await confirmer({ titre: 'Retirer de la liste', texte: `${c.nom} quittera la liste des dossiers et « À traiter ». Rien n’est effacé.`, oui: 'Retirer', non: 'Garder' });
     if (!oui) return;
   }
   try {

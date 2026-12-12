@@ -70,7 +70,7 @@ function montrer(zone, r, entete, relie, recharger, offre = null, statut = null)
   const corps = jours.length
     ? jours.map(j => carte(j.titre, { compte: j.rendez_vous.length, classe: 'ag-jour' }, j.rendez_vous.map(rv => ligne(rv, relie, recharger))))
     : [el('div', { class: 'carte' }, el('p', { class: 'vide' }, `Aucun rendez-vous dans les ${JOURS} prochains jours.`),
-      relie ? el('p', { class: 'vide' }, 'Touchez « Rendez-vous » pour planifier une rencontre avec un client : elle s’ajoute à votre agenda Google.') : null)];
+      relie ? el('p', { class: 'vide' }, 'Touchez « Rendez-vous » pour planifier une rencontre avec un client : elle s’ajoute à votre agenda Google.') : null)];
   const tete = entete();
   if (total) {
     const sous = tete.querySelector('p, .sous, span');
