@@ -184,11 +184,14 @@ function construire(zone, r, { versReponse = false, garder = false, vivant }) {
   const soum = carteSoumissions(r, recharger);
   const rel = carteRelances(r, recharger);
   const note = carteNote(c);
+  const prioriteSoumission = !c.paiement && ['nouvelle', 'soumission'].includes(c.statut);
+  const panneau = prioriteSoumission ? [soum, paie] : [paie, soum];
   const grille = estOrdi()
     ? el('div', { class: 'f-grille' },
-      el('div', { class: 'f-gauche' }, dem, histo),
-      el('div', { class: 'f-panneau' }, paie, soum, rel, note))
-    : el('div', { class: 'f-grille' }, dem, paie, soum, rel, histo, note);
+        el('div', { class: 'f-gauche' }, dem, histo),
+        el('div', { class: 'f-panneau' }, ...panneau, rel, note))
+    : el('div', { class: 'f-grille' },
+        ...(prioriteSoumission ? [dem, soum, paie] : [dem, paie, soum]), rel, histo, note);
 
   dernier = { r, recharger };
   vider(zone, retour(), tete, attente, grille);

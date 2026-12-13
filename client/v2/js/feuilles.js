@@ -13,6 +13,11 @@ import { lire, envoyer } from './api.js';
 import { chargerParametres, invalider } from './donnees.js';
 import { texteRelance, texteAvis, lienSms, lienCourriel } from './textes.js';
 
+// « 1,234 » ou « 12,5,0 » : on ne devine pas. Le patron réécrit le montant sans ambiguïté.
+const messageMontant = v => (String(v || '').trim() && lireMontant(v) === null
+  ? 'Montant illisible. Écrivez par exemple 1234,50 ou 1 234,50 (espace pour les milliers).'
+  : 'Inscrivez un montant entre 1,00 $ et 100 000,00 $.');
+
 const commerce = () => (etat.compte && etat.compte.entreprise) || '';
 
 function champ(id, libelle, entree, aide = null) {
@@ -50,7 +55,10 @@ export async function demandePaiement({ personne, apres = null }) {
   const d = etat.drapeaux || {};
   const parTexto = !!(d.textos && personne.numero && !personne.arret);
   let parametres = null;
-  try { parametres = await chargerParametres(); } catch (e) { parametres = null; }
+  try { parametres = await chargerParametres(); } catch (e) {
+    annoncer('Modes de paiement indisponibles. Réessayez avant de créer la demande.', { erreur: true });
+    return;
+  }
   const aucunMoyen = parametres && !d.carte && !parametres.courriel_interac;
   let cle = hex(8);
   let fait = null;
@@ -135,7 +143,7 @@ export async function demandePaiement({ personne, apres = null }) {
         if (cents === null) {
           dernierTexte = '';
           apercu.classList.add('charge');
-          apercu.textContent = montant.value.trim() ? 'Montant entre 1,00 $ et 100 000,00 $.' : 'Inscrivez le montant.';
+          apercu.textContent = montant.value.trim() ? messageMontant(montant.value) : 'Inscrivez le montant.';
           if (montant.value.trim()) montant.setAttribute('aria-invalid', 'true');
           sujetCourriel.textContent = apercu.textContent;
           dessinerCourriel(null);
@@ -187,7 +195,7 @@ export async function demandePaiement({ personne, apres = null }) {
         const cents = lireCents();
         if (cents === null) {
           montant.setAttribute('aria-invalid', 'true');
-          montrerErreur(err, 'Inscrivez un montant entre 1,00 $ et 100 000,00 $.');
+          montrerErreur(err, messageMontant(montant.value));
           montant.focus();
           return null;
         }
@@ -384,7 +392,7 @@ export function noterPaiement({ personne, apres = null }) {
               const cents = lireCents();
               if (cents === null) {
                 montant.setAttribute('aria-invalid', 'true');
-                montrerErreur(err, 'Inscrivez un montant entre 1,00 $ et 100 000,00 $.');
+                montrerErreur(err, messageMontant(montant.value));
                 montant.focus();
                 return;
               }
@@ -423,7 +431,7 @@ export function virementInterac({ ip, apres = null }) {
   const cle = hex(8);
   let change = false;
   ouvrirFeuille({
-    titre: 'Virement Interac reçu', fermer: 'Annuler',
+    titre: 'Vérifier le virement Interac', fermer: 'Annuler',
     apres: () => { if (change && apres) apres(); },
     construire(corps, f) {
       const err = erreurBloc();
@@ -436,7 +444,7 @@ export function virementInterac({ ip, apres = null }) {
         ip.reference_interac ? el('div', null, el('span', null, 'Référence Interac'), el('b', null, ip.reference_interac)) : null,
         el('div', null, el('span', null, 'Demande'), el('b', { id: 'ip-demande' },
           ip.demande ? `${ip.demande.nom} · ${argent(ip.demande.montant_cents)} · ${jourMois(ip.demande.quand)}` : 'Aucune demande correspondante')));
-      const confirmerBt = el('button', { type: 'button', class: 'bt p plein', disabled: !choisie }, icone('check'), 'Confirmer');
+      const confirmerBt = el('button', { type: 'button', class: 'bt p plein', disabled: !choisie }, icone('check'), 'Confirmer le dépôt au compte');
       const associer = el('div', { class: 'associer', hidden: true });
       const associerBt = el('button', { type: 'button', class: 'bt q plein', 'aria-expanded': 'false' }, 'Associer à une autre demande');
       const ignorerBt = el('button', { type: 'button', class: 'bt q plein danger' }, 'Ignorer');
@@ -492,7 +500,7 @@ export function virementInterac({ ip, apres = null }) {
           boutonOccupe(ignorerBt, false);
         }
       });
-      corps.append(recap, err, el('div', { class: 'rangee-bt' }, confirmerBt, associerBt, associer, ignorerBt));
+      corps.append(recap, el('p', { class: 'aide-champ' }, 'Vérifiez le dépôt dans votre compte bancaire avant de confirmer le paiement.'), err, el('div', { class: 'rangee-bt' }, confirmerBt, associerBt, associer, ignorerBt));
     },
   });
 }

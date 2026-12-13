@@ -112,6 +112,8 @@ export function compterConges(n) {
   const avantE = e.querySelector('small');
   if (avantE) avantE.remove();
   if (n) e.append(el('small', { class: 'num vues-n tel-seul', 'aria-hidden': 'true' }, nombre(n)));
+  if (n) e.setAttribute('aria-label', 'Équipe, ' + pluriel(n, 'demande de congé', 'demandes de congé'));
+  else e.removeAttribute('aria-label');
 }
 
 let etatTextos = false;           // le commerce a des textos (numéro Twilio) : les liens partent du serveur
@@ -347,14 +349,16 @@ async function copierSemaine(L, charger) {
   } catch (e) { annoncer(e.message, { erreur: true }); }
 }
 
-// Les employés qui ont l'app sont avisés tout seuls ; « app » : ni notification, ni courriel, ni texto possible,
-// il voit le changement en ouvrant l'app. Seuls ceux qui n'ont pas encore de compte attendent un message du patron.
-export const CANAUX = { notification: 'Avisé par notification', courriel: 'Avisé par courriel', texto_commerce: 'Avisé par texto', app: 'Le verra dans son app' };
+// La consultation dans Mon horaire ne prouve ni un envoi ni une lecture.
+export const CANAUX = { notification: 'Notification transmise', courriel: 'Courriel transmis', texto_commerce: 'Texto transmis', app: 'Dans Mon horaire seulement' };
 const ICONES_CANAUX = { notification: 'cloche', courriel: 'courriel', texto_commerce: 'sms', app: 'mobile' };
 export const aPrevenir = envois => (envois || []).filter(x => !CANAUX[x.envoi]);
 export function resumeAvises(envois) {
-  const n = (envois || []).filter(x => CANAUX[x.envoi]).length;
-  return n ? `${pluriel(n, 'employé avisé', 'employés avisés')} tout seul${n > 1 ? 's' : ''}.` : '';
+  const liste = envois || [];
+  const avis = liste.filter(x => x.envoi !== 'app' && CANAUX[x.envoi]).length;
+  const sans = liste.filter(x => x.envoi === 'app').length;
+  return [avis ? pluriel(avis, 'avis transmis', 'avis transmis') + '.' : '',
+    sans ? pluriel(sans, 'employé sans avis', 'employés sans avis') + ' (Mon horaire seulement).' : ''].filter(Boolean).join(' ');
 }
 
 // Les avertissements des brouillons à publier, regroupés (jamais bloquants)
@@ -378,7 +382,7 @@ function confirmerPublication(s) {
       titre: 'Publier l’horaire', fermer: 'Fermer', focusChamp: false,
       apres: () => resolve(reponse),
       construire(corps, f) {
-        corps.append(el('p', null, 'Les employés qui ont l’app sont avisés tout seuls (notification, sinon courriel). Pour ceux qui n’ont pas encore leur compte, un message prêt à envoyer s’ouvre ensuite.'));
+      corps.append(el('p', null, 'Les changements seront visibles dans Mon horaire. Après la publication, vérifiez qui doit être prévenu séparément.'));
         if (avert.length) {
           corps.append(el('div', { class: 'em-avert' },
             el('b', null, 'À vérifier avant de publier'),
@@ -410,7 +414,7 @@ async function publier(s, charger) {
 export function feuilleEnvois(envois, { titre = 'Prévenir les employés', sous = '' } = {}) {
   const aMain = aPrevenir(envois);
   const joints = envois.filter(x => CANAUX[x.envoi]);
-  if (!aMain.length) { annoncer(resumeAvises(envois) || 'C’est envoyé.'); return; }
+  if (!aMain.length) { annoncer(resumeAvises(envois) || 'Horaire mis à jour.'); return; }
   const seul = aMain.length === 1;
   ouvrirFeuille({
     titre: seul && envois.length === 1 ? `Prévenir ${prenom(aMain[0].nom)}` : titre,
@@ -435,7 +439,7 @@ export function feuilleEnvois(envois, { titre = 'Prévenir les employés', sous 
       })));
       if (joints.length) {
         corps.append(el('div', { class: 'em-avises' },
-          el('b', null, 'Déjà avisés'),
+          el('b', null, 'Modes de communication'),
           el('ul', null, joints.map(x => el('li', null,
             el('span', { class: 'em-avise-ic' }, icone(ICONES_CANAUX[x.envoi] || 'check')),
             el('span', null, x.nom), el('small', null, CANAUX[x.envoi]))))));
@@ -985,7 +989,10 @@ function dessinerConges(zone, s, liste, charger, quarts = []) {
   const demandes = liste.filter(c => c.etat === 'demande').sort(parDate);
   const acceptes = liste.filter(c => c.etat === 'accepte' && c.au >= auj).sort(parDate);
   compterConges(demandes.length);
+  const decisions = new Set();
   const decider = async (c, decision, bt) => {
+    if (decisions.has(c.id)) return false;
+    decisions.add(c.id);
     boutonOccupe(bt, true);
     try {
       const r = await envoyer('/portal/espace/conge/decider', { id: c.id, decision });
@@ -996,13 +1003,17 @@ function dessinerConges(zone, s, liste, charger, quarts = []) {
       } else annoncerAvis(r, nomDe(c), 'Congé refusé.');
       charger();
       return true;
-    } catch (e) { annoncer(e.message, { erreur: true }); boutonOccupe(bt, false); return false; }
+    } catch (e) { decisions.delete(c.id); annoncer(e.message, { erreur: true }); boutonOccupe(bt, false); return false; }
   };
   // Les quarts de l'employé pendant le congé : à savoir avant d'accepter, à réassigner une fois accepté
-  const pendant = c => quarts.filter(q => q.employe === c.employe && c.du <= q.date && q.date <= c.au)
+  const pendant = c => quarts.filter(q => q.employe === c.employe && q.date <= c.au &&
+    (c.du <= q.date || (q.fin <= q.debut && q.fin !== '00:00' && plusJours(q.date, 1) === c.du)))
     .sort((a, b) => (a.date + a.debut < b.date + b.debut ? -1 : 1));
   const ligneQuarts = c => {
     const t = pendant(c);
+    const debutLu = lundiDe(aujourdHui());
+    const incomplet = c.du <= debutLu || c.au > plusJours(debutLu, 27);
+    if (incomplet && !t.length) return el('span', { class: 'sb' }, 'Horaire partiel. Vérifiez les quarts de cette période.');
     if (!t.length) return null;
     const accepte = c.etat === 'accepte';
     const texte = t.length === 1
@@ -1010,7 +1021,7 @@ function dessinerConges(zone, s, liste, charger, quarts = []) {
       : `${t.length} ${accepte ? 'quarts à réassigner' : 'quarts prévus pendant ce congé'}`;
     // Dans la rangée, du texte seulement (toute la rangée ouvre les détails) ; les liens vers la semaine
     // sont dans la feuille des détails
-    return el('span', { class: 'sb num em-co-q' + (accepte ? ' a-revoir' : '') }, texte);
+    return el('span', { class: 'sb num em-co-q' + (accepte ? ' a-revoir' : '') }, texte + (incomplet ? ' · Horaire partiel' : ''));
   };
   // retour : rouvre les détails quand le patron revient sur sa décision (« Retour » de la confirmation)
   const annuler = async (c, retour = null) => {
@@ -1084,8 +1095,8 @@ function dessinerConges(zone, s, liste, charger, quarts = []) {
     carte('Demandes à traiter', { compte: demandes.length, id: 'co-d' },
       demandes.length ? demandes.map(c => el('div', { class: 'em-co' }, tx(c),
         el('div', { class: 'bts' },
-          el('button', { type: 'button', class: 'bt', on: { click: e => decider(c, 'refuse', e.currentTarget) } }, 'Refuser'),
-          el('button', { type: 'button', class: 'bt p', on: { click: e => decider(c, 'accepte', e.currentTarget) } }, 'Accepter'))))
+          el('button', { type: 'button', class: 'bt', 'aria-label': `Refuser le congé de ${nomDe(c)}, ${dates(c)}`, on: { click: e => decider(c, 'refuse', e.currentTarget) } }, 'Refuser'),
+          el('button', { type: 'button', class: 'bt p', 'aria-label': `Accepter le congé de ${nomDe(c)}, ${dates(c)}`, on: { click: e => decider(c, 'accepte', e.currentTarget) } }, 'Accepter'))))
         : el('p', { class: 'vide' }, 'Aucune demande à traiter.')),
     carte('Congés acceptés', { compte: acceptes.length, id: 'co-a', droite: el('button', { type: 'button', class: 'bt', on: { click: () => feuilleAjoutConge({ s, apres: charger }) } }, icone('ajout'), 'Ajouter un congé') },
       acceptes.length ? acceptes.map(c => el('div', { class: 'em-co' }, tx(c),
