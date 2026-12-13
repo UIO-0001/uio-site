@@ -29,7 +29,7 @@
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png?v=3">
 <link rel="preload" href="assets/fonts/hanken-grotesk.woff2" as="font" type="font/woff2" crossorigin>
 <script type="application/ld+json">
-{"@context":"https://schema.org","@type":"LocalBusiness","@id":"https://agenceuio.ca/#agence","name":"Agence UIO","url":"https://agenceuio.ca/","logo":"https://agenceuio.ca/assets/apple-touch-icon.png","image":"https://agenceuio.ca/assets/og-image.jpg","email":"info@agenceuio.ca","priceRange":"69-399 $ par mois","areaServed":[{"@type":"AdministrativeArea","name":"Québec"}],"address":{"@type":"PostalAddress","addressLocality":"Gatineau","addressRegion":"QC","addressCountry":"CA"},"sameAs":["https://www.instagram.com/agence.uio/"]}
+{"@context":"https://schema.org","@type":"LocalBusiness","@id":"https://agenceuio.ca/#agence","name":"Agence UIO","url":"https://agenceuio.ca/","logo":"https://agenceuio.ca/assets/apple-touch-icon.png","image":"https://agenceuio.ca/assets/og-image.jpg","email":"info@agenceuio.ca","priceRange":"69-399 $ par mois","areaServed":[{"@type":"City","name":"Gatineau"},{"@type":"City","name":"Ottawa"}],"address":{"@type":"PostalAddress","addressLocality":"Gatineau","addressRegion":"QC","addressCountry":"CA"},"sameAs":["https://www.instagram.com/agence.uio/"]}
 </script>
 <style>
 /* Police hébergée sur le site : aucune requête vers Google. */
@@ -615,7 +615,7 @@ html[data-theme="sombre"] .form__resultat[data-etat="erreur"] { color: #FF8A80; 
 @media (max-width: 639px) {
   .js .barre { position: fixed; z-index: 55; left: 0; right: 0; bottom: 0; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px; padding: 10px max(16px, env(safe-area-inset-right, 0px)) calc(10px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px)); background: rgba(255, 255, 255, .9); -webkit-backdrop-filter: saturate(180%) blur(18px); backdrop-filter: saturate(180%) blur(18px); border-top: 1px solid rgba(31, 41, 55, .08); box-shadow: 0 -12px 32px -20px rgba(31, 41, 55, .35); transform: translateY(110%); visibility: hidden; transition: transform .4s var(--sortie), visibility 0s linear .4s; }
   .js .barre.visible { transform: none; visibility: visible; transition: transform .4s var(--sortie), visibility 0s; }
-  .barre .btn { min-height: 48px; padding: 0 18px; font-size: 1rem; }
+  .barre .btn { min-height: 48px; min-width: 0; padding: 0 18px; font-size: 1rem; white-space: normal; line-height: 1.2; }
   /* Le champ qui reçoit le focus au clavier ne se cache pas sous la barre */
   .js { scroll-padding-bottom: 84px; }
 }
@@ -976,6 +976,7 @@ html[data-theme="sombre"] .tel3d { filter: drop-shadow(0 26px 32px rgba(0, 0, 0,
 .hero__mots { display: grid; gap: 18px; justify-items: start; align-content: center; }
 .hero--trois h1 { max-width: 15em; font-size: clamp(2.35rem, min(5vw, 9vh), 4.1rem); }
 .hero__mots .lead { max-width: 30em; }
+.hero--trois .hero__actions { gap: 12px; }
 .hero__tel { position: relative; isolation: isolate; display: grid; justify-items: center; gap: 14px; margin: 0; }
 .hero__tel::before { content: ""; position: absolute; z-index: -1; left: 50%; top: 44%; width: min(620px, 150%); aspect-ratio: 1; transform: translate(-50%, -50%); border-radius: 50%;
   background: radial-gradient(closest-side, rgba(255, 138, 61, .2), rgba(47, 111, 235, .1) 58%, rgba(47, 111, 235, 0)); }
@@ -1103,7 +1104,7 @@ html[data-theme="sombre"] .produit__ecrans { background: radial-gradient(75% 65%
         <p class="lead">Prenez-en un, deux ou les trois : ils travaillent ensemble, et on installe tout pour vous.</p>
         <div class="hero__actions">
           <a class="btn" href="#contact">Demander un audit gratuit</a>
-          <a class="lien" href="client/v2/?demo=1">Essayer la démo du CRM</a>
+          <a class="btn btn--contour" href="client/v2/?demo=1">Essayer la démo du CRM</a>
         </div>
       </div>
       <figure class="hero__tel">
@@ -1293,7 +1294,7 @@ html[data-theme="sombre"] .produit__ecrans { background: radial-gradient(75% 65%
         <p class="contact__vite" data-avec-chat hidden>Vous préférez choisir l’heure ? Notre assistant réserve votre audit, jour et nuit. <button class="lien lien--bouton" type="button" data-ouvre-chat>Choisir mon créneau</button></p>
       </div>
       <form class="form" id="formulaire" action="https://api.web3forms.com/submit" method="POST" accept-charset="UTF-8">
-        <h3>Votre audit gratuit</h3>
+        <h3>Votre demande</h3>
         <p class="form__forfait" hidden></p>
         <input type="hidden" name="access_key" value="3a843130-1db8-460f-9c07-31bdf50c4334">
         <input type="hidden" name="subject" value="Audit gratuit · site agenceuio.ca">
@@ -1345,8 +1346,8 @@ html[data-theme="sombre"] .produit__ecrans { background: radial-gradient(75% 65%
           <div class="champ champ--large"><label for="f-message">Un mot sur votre situation <span>(facultatif)</span></label><textarea id="f-message" name="message" placeholder="Ex. : je gère mes soumissions et mes horaires sur papier"></textarea></div>
         </div>
         </details>
-        <p class="form__mention">Ces renseignements servent à vous rappeler, à préparer votre audit et à en faire le suivi. Ils passent par Web3Forms et Google, et peuvent être traités hors du Québec. <a href="confidentialite.html">Politique de confidentialité</a></p>
-        <button class="btn" type="submit">Demander mon audit gratuit</button>
+        <p class="form__mention">Ces renseignements servent à vous rappeler, à préparer votre audit ou votre soumission et à en faire le suivi. Ils passent par Web3Forms et Google, et peuvent être traités hors du Québec. <a href="confidentialite.html">Politique de confidentialité</a></p>
+        <button class="btn" type="submit">Envoyer ma demande</button>
         <p class="form__resultat" role="status" aria-live="polite"></p>
       </form>
     </div>
@@ -1483,7 +1484,7 @@ html[data-theme="sombre"] .produit__ecrans { background: radial-gradient(75% 65%
       else message(ECHEC, false, true);
     } catch (e) {
       message(ECHEC, false, true);
-    } finally { clearTimeout(delai); envoyer.disabled = false; envoyer.textContent = 'Demander mon audit gratuit'; }
+    } finally { clearTimeout(delai); envoyer.disabled = false; envoyer.textContent = 'Envoyer ma demande'; }
   });
 
   // Le chatbot de l'agence vient de notre serveur (uio-backend). Il se charge une fois la page prête,
