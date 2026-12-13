@@ -943,167 +943,43 @@ html[data-theme="sombre"] .menu.ouvert::backdrop { background: rgba(0, 0, 0, .45
 html[data-theme="sombre"] .menu__compte { background: rgba(255, 255, 255, .06); }
 html[data-theme="sombre"] .menu__fermer:hover, html[data-theme="sombre"] .menu__liens a:hover { background: rgba(255, 255, 255, .08); }
 @media (prefers-reduced-motion: reduce) { .menu, .menu::backdrop { transition: none; } }
-/* v15 : le premier écran montre ce qu'on vend. Un vrai téléphone : l'appel qu'on ne peut pas prendre, puis le texto de l'agent répondeur. */
-@media (min-width: 960px) { .hero__grille { align-items: center; } .hero__texte { padding-top: 0; } }
-.hero h1 { font-size: clamp(2.5rem, min(4.6vw, 8.5vh), 3.9rem); }
-.scene__fond { display: grid; place-items: center; padding-block: clamp(28px, 4vw, 52px); }
-.cel { --k: .84; position: relative; width: calc(290px * var(--k)); aspect-ratio: 290 / 598; font-size: calc(16px * var(--k)); border-radius: 3.35em; padding: .2em;
-  background: linear-gradient(135deg, #F7F8FA 0%, #B4BAC2 16%, #EEF0F3 33%, #9198A1 58%, #DDE0E4 80%, #A6ACB3 100%);
-  box-shadow: inset 0 0 0 .05em rgba(255, 255, 255, .7), 0 1.4em 2.6em -1.2em rgba(15, 23, 42, .5), 0 3.6em 5.6em -2.8em rgba(15, 23, 42, .55); }
-@media (min-width: 640px) { .cel { --k: .92; } }
-@media (min-width: 960px) { .cel { --k: 1; } }
-.cel__cadre { position: relative; height: 100%; border-radius: 3.15em; padding: .55em; background: #040507; box-shadow: inset 0 0 0 .06em #22262C; }
-.cel__ecran { position: relative; height: 100%; overflow: hidden; isolation: isolate; border-radius: 2.62em; background: #182133; color: #FFFFFF; font-family: var(--police); line-height: 1.25; letter-spacing: -.005em; text-align: left; }
-.cel__ecran::after { content: ""; position: absolute; z-index: 6; inset: 0; border-radius: inherit; pointer-events: none; background: linear-gradient(118deg, rgba(255, 255, 255, .1) 0%, rgba(255, 255, 255, .04) 34%, rgba(255, 255, 255, 0) 34.2%); }
-.cel__bouton { position: absolute; width: .22em; border-radius: .14em; background: linear-gradient(90deg, #858C94, #E6E9ED 55%, #959BA3); }
-.cel__bouton--action { left: -.16em; top: 16.5%; height: 4.2%; }
-.cel__bouton--plus { left: -.16em; top: 24%; height: 7.6%; }
-.cel__bouton--moins { left: -.16em; top: 33.4%; height: 7.6%; }
-.cel__bouton--cote { right: -.16em; top: 26.5%; height: 11.5%; background: linear-gradient(270deg, #858C94, #E6E9ED 55%, #959BA3); }
-.cel__fond { position: absolute; z-index: 0; inset: 0;
-  background: radial-gradient(58% 36% at 16% 20%, rgba(255, 138, 61, .9), rgba(255, 138, 61, 0) 70%), radial-gradient(42% 28% at 78% 30%, rgba(255, 190, 140, .55), rgba(255, 190, 140, 0) 70%), radial-gradient(75% 46% at 86% 82%, rgba(58, 134, 255, .95), rgba(58, 134, 255, 0) 70%), linear-gradient(170deg, #2A3753, #121826 70%); }
-.cel__ile { position: absolute; z-index: 5; top: .6em; left: 50%; width: 5.5em; height: 1.6em; transform: translateX(-50%); border-radius: 1em; background: #000; }
-.cel__ile::after { content: ""; position: absolute; top: 50%; right: .55em; width: .52em; height: .52em; transform: translateY(-50%); border-radius: 50%; background: radial-gradient(circle at 38% 36%, #34405E, #0A0D15 62%); }
-.cel__statut { position: absolute; z-index: 4; top: .9em; left: 1.85em; right: 1.45em; display: flex; justify-content: space-between; align-items: center; font-size: .82em; font-weight: 650; }
-.cel__statut-heure { visibility: hidden; }
-.cel__icones { display: flex; align-items: center; gap: .3em; }
-.cel__icones svg { height: .72em; width: auto; fill: currentColor; }
-.cel__icones svg:last-child { height: .8em; }
-.cel__verrou { position: absolute; z-index: 1; inset: 0; display: flex; flex-direction: column; align-items: center; padding-top: 3.45em; }
-.cel__date { font-size: .94em; font-weight: 600; opacity: .92; }
-.cel__heure { font-size: 4.75em; font-weight: 600; line-height: 1.02; letter-spacing: -.03em; font-variant-numeric: tabular-nums; text-shadow: 0 .02em .12em rgba(0, 0, 0, .12); }
-.cel__notifs { position: absolute; left: .62em; right: .62em; bottom: 5.25em; display: grid; gap: .42em; }
-.notif { display: grid; grid-template-columns: 2.3em minmax(0, 1fr); gap: .14em .68em; padding: .78em .82em .82em; border-radius: 1.3em; color: #0F172A;
-  background: rgba(247, 248, 251, .78); -webkit-backdrop-filter: blur(16px) saturate(170%); backdrop-filter: blur(16px) saturate(170%);
-  box-shadow: inset 0 .05em 0 rgba(255, 255, 255, .8), 0 .5em 1.2em -.6em rgba(0, 0, 0, .45);
-  transition: opacity .55s var(--sortie), transform .7s var(--sortie); }
-.notif__icone { position: relative; grid-row: span 2; align-self: start; display: grid; place-items: center; width: 2.3em; height: 2.3em; border-radius: .6em; background: linear-gradient(#62E57F, #2DBB4E); }
-.notif__icone > svg { width: 1.3em; height: 1.3em; }
-.notif__icone.icone-uio { border-radius: 50%; background: url("assets/logo/uio-icone-clair.png") center / 100% 100% no-repeat; }
-.notif__badge { position: absolute; right: -.2em; bottom: -.2em; display: grid; place-items: center; width: 1.05em; height: 1.05em; border-radius: .32em; background: linear-gradient(#62E57F, #2DBB4E); box-shadow: 0 0 0 .12em rgba(247, 248, 251, .95); }
-.notif__badge svg { width: .7em; height: .7em; }
-.notif__tete { display: flex; justify-content: space-between; align-items: baseline; gap: .6em; font-size: .8em; }
-.notif__tete b { font-weight: 650; }
-.notif__tete time { color: rgba(15, 23, 42, .5); font-size: .92em; white-space: nowrap; }
-.notif p { font-size: .8em; line-height: 1.32; }
-.cel__bas { position: absolute; left: 1.85em; right: 1.85em; bottom: 1.75em; display: flex; justify-content: space-between; }
-.cel__bas i { display: grid; place-items: center; width: 2.7em; height: 2.7em; border-radius: 50%; background: rgba(255, 255, 255, .16); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
-.cel__bas svg { width: 1.2em; height: 1.2em; }
-.cel__barre { position: absolute; z-index: 5; bottom: .48em; left: 50%; width: 7.4em; height: .3em; transform: translateX(-50%); border-radius: .2em; background: rgba(255, 255, 255, .92); }
-.cel__appel { position: absolute; z-index: 3; inset: 0; border-radius: inherit; display: flex; flex-direction: column; align-items: center; padding: 4.3em 1.2em 0; text-align: center;
-  background: linear-gradient(180deg, rgba(14, 19, 31, .5), rgba(14, 19, 31, .82)); -webkit-backdrop-filter: blur(24px) saturate(140%); backdrop-filter: blur(24px) saturate(140%);
-  opacity: 0; visibility: hidden; transition: opacity .45s var(--sortie), visibility 0s linear .45s; }
-.cel__appel small { font-size: .82em; opacity: .78; }
-.cel__appel b { margin-top: .3em; font-size: 1.75em; font-weight: 600; letter-spacing: -.01em; }
-.cel__appel > span { margin-top: .25em; font-size: .85em; opacity: .78; }
-.cel__touches { position: absolute; left: 1.75em; right: 1.75em; bottom: 4em; display: flex; justify-content: space-between; }
-.cel__touche { display: grid; justify-items: center; gap: .55em; font-size: .8em; }
-.cel__touche i { position: relative; display: grid; place-items: center; width: 4.4em; height: 4.4em; border-radius: 50%; }
-.cel__touche svg { width: 1.9em; height: 1.9em; }
-.cel__touche--non i { background: #EB4E3D; }
-.cel__touche--non svg { transform: rotate(135deg); }
-.cel__touche--oui i { background: #34C759; }
-/* Les étapes de la scène (sans JavaScript ou en mouvement réduit : l'écran final, tout de suite) */
-.cel[data-etape="appel"] .cel__appel { opacity: 1; visibility: visible; transition: opacity .3s var(--sortie); }
-.cel[data-etape="appel"] .cel__statut-heure { visibility: visible; }
-.cel[data-etape="appel"] .cel__touche--oui i::after { content: ""; position: absolute; inset: 0; border-radius: 50%; animation: sonne 1.3s ease-out infinite; }
-@keyframes sonne { from { box-shadow: 0 0 0 0 rgba(52, 199, 89, .6); } to { box-shadow: 0 0 0 1.1em rgba(52, 199, 89, 0); } }
-.cel[data-etape="appel"] { animation: vibre 1.4s ease-in-out .25s 2; }
-@keyframes vibre { 0%, 32%, 100% { transform: none; } 4%, 12%, 20%, 28% { transform: translateX(-1.2px) rotate(-.35deg); } 8%, 16%, 24% { transform: translateX(1.2px) rotate(.35deg); } }
-.cel[data-etape="appel"] .notif, .cel[data-etape="manque"] .notif--texto { opacity: 0; transform: translateY(-.9em) scale(.96); }
-@media (prefers-reduced-motion: reduce) { .notif, .cel__appel { transition: none; } .cel[data-etape="appel"] { animation: none; } }
-.scene__legende .petit { margin-right: auto; }
-/* >>> v16 : le CRM d'abord (2026-12-13). Le premier écran montre le vrai CRM (captures de la démo), puis les sites web, puis l'agent répondeur. */
+/* >>> v16 : le CRM d'abord (2026-12-13). Il en reste la fenêtre d'ordinateur et la tuile « seul » des forfaits. */
 .fenetre { position: relative; overflow: hidden; border-radius: 14px; background: var(--blanc); box-shadow: 0 0 0 1px rgba(31, 41, 55, .08), var(--ombre-flotte); }
 .fenetre img { display: block; width: 100%; height: auto; }
-.cel--app { --k: .6; flex: none; }
-.cel--app .cel__ecran { background: #F4F5F8; }
-.cel--app .cel__ecran img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 0; }
-.cel--app .cel__barre { background: rgba(31, 41, 55, .55); }
-/* Le premier écran : l'ordinateur, et le cellulaire de l'employé posé devant, en bas à droite */
-.vitrine .scene__fond { display: block; padding: clamp(18px, 3vw, 40px); padding-bottom: clamp(70px, 9vw, 120px); }
-.vitrine .scene__fond .cel--app { --k: .5; position: absolute; z-index: 2; right: clamp(14px, 2.4vw, 34px); bottom: clamp(14px, 2vw, 28px); }
-.hero .vitrine .fenetre { margin-right: clamp(54px, 8vw, 118px); }
-@media (max-width: 639px) { .cel--app { --k: .46; } .hero .vitrine .fenetre { margin-right: 46px; } }
-@media (min-width: 1440px) { .hero .vitrine .scene__fond { margin-right: 0; padding-right: clamp(18px, 3vw, 40px); border-radius: var(--r-tuile); background-size: auto; } .hero .vitrine .scene__fond::after, .hero .vitrine .scene__fond::before { right: 0; } }
-.hero .scene__legende .petit { margin-right: auto; }
-/* Le CRM : quatre onglets, une vraie capture par onglet */
-.panneau--voix .offre-ligne { background: var(--voix-teinte); color: var(--voix-fonce); }
-.panneau--voix .panneau__scene { background: radial-gradient(70% 60% at 92% 0%, rgba(255, 138, 61, .22), rgba(255, 138, 61, 0) 70%), var(--voix-teinte); }
-.panneau--voix { --goutte: rgba(255, 138, 61, .34); }
-.panneau__scene > .cel--app { --k: .72; justify-self: center; }
-.panneau__scene > .fenetre { align-self: center; }
-@media (min-width: 960px) { #crm .panneau { grid-template-columns: minmax(0, 4fr) minmax(0, 7fr); } #crm .panneau__scene { padding: clamp(20px, 2.6vw, 36px); } }
-.crm__demo { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; margin-top: 28px; }
-/* Les sites web : le site de Mobilo, sur ordinateur et sur cellulaire */
-.panneau--seul { background: var(--gris); }
-.panneau--seul h2 { max-width: 15ch; }
-.panneau--seul .panneau__texte .offre-ligne { background: var(--site-teinte); color: var(--site-fonce); }
-@media (min-width: 960px) { .panneau--seul { grid-template-columns: minmax(0, 4fr) minmax(0, 7fr); gap: 48px; align-items: stretch; } }
-.vitrine--site { position: relative; display: grid; gap: 12px; padding-bottom: clamp(40px, 6vw, 80px); }
-.vitrine--site .fenetre { margin-right: clamp(46px, 7vw, 96px); }
-.vitrine--site .cel--app { position: absolute; right: 0; bottom: 0; --k: .56; }
-.vitrine--site .exemple-note { position: absolute; left: 4px; bottom: 0; }
-@media (max-width: 639px) { .vitrine--site .cel--app { --k: .42; } }
-/* L'agent répondeur : une bande de nuit, le téléphone qui sonne à côté des deux chiffres */
-.repondeur__haut { align-items: center; }
-.repondeur .silence__chiffres { margin-top: 8px; }
-.repondeur .silence__chiffres b { font-size: clamp(2.75rem, 5.2vw, 4.5rem); }
-.repondeur .silence__chiffres li { font-size: 1rem; padding-top: 20px; }
-@media (min-width: 760px) and (max-width: 959px) { .repondeur .silence__chiffres { grid-template-columns: 1fr 1fr; } }
-.repondeur .scene__legende .rejouer { color: #FFFFFF; }
-.repondeur__texto { margin-top: clamp(40px, 5vw, 64px); }
-.repondeur__texto .panneau { background: var(--gris); }
-@media (min-width: 960px) { .repondeur__texto .panneau { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 48px; } }
-/* Forfaits : le CRM ou le site seul, sur soumission */
 .tuile.seul { display: grid; gap: 10px; justify-items: start; margin-top: 20px; padding: clamp(20px, 3vw, 32px); background: var(--blanc); border-radius: var(--r-tuile); }
 .tuile.seul h3 { font-size: clamp(1.25rem, 2vw, 1.5rem); }
 .tuile.seul p { color: var(--texte-2); max-width: 46em; }
 html[data-theme="sombre"] .fenetre { box-shadow: 0 0 0 1px rgba(255, 255, 255, .12), 0 24px 60px -24px rgba(0, 0, 0, .7); }
-html[data-theme="sombre"] .panneau--seul, html[data-theme="sombre"] .repondeur__texto .panneau, html[data-theme="sombre"] .tuile.seul { background: #172133; }
-@media (min-width: 960px) { .hero .hero__grille { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 56px; } .hero h1 { font-size: clamp(2.5rem, min(4.1vw, 8vh), 3.6rem); } }
-@media (max-width: 639px) { .js #onglets { grid-auto-flow: row; grid-template-columns: 1fr 1fr; border-radius: 22px; } #onglets button { min-height: 44px; } }
+html[data-theme="sombre"] .tuile.seul { background: #172133; }
 /* <<< v16 */
-/* >>> v17 : trois outils bien distincts (2026-12-13). Le premier écran nomme les trois, avec une vraie photo et
-   une notification de chacun ; puis une tuile par outil (le CRM, le site web, l'agent répondeur), puis comment ils se parlent. */
-/* L'icône de chaque outil : la même partout (notifications, tuiles, schéma), dans la couleur de son module */
+/* >>> v18 : la même structure (le CRM, le site web, l'agent répondeur), plus belle (2026-12-13). Après l'avis de Yacine
+   (« les images de fond, c'est vraiment pas beau. Le téléphone aussi ») : plus de photo derrière les écrans, des fonds
+   clairs teintés, et de vrais téléphones rendus en 3D (les mêmes que les carrousels Instagram). */
+/* L'icône de chaque outil : la même partout, dans la couleur de son module */
 .produit-icone { display: grid; place-items: center; flex: none; width: 52px; height: 52px; border-radius: 14px; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .35), 0 6px 14px -8px rgba(14, 26, 43, .45); }
 .produit-icone svg { width: 28px; height: 28px; }
 .produit-icone--crm { background: linear-gradient(160deg, #5B93F7, #2F6FEB); }
 .produit-icone--site { background: linear-gradient(160deg, #FFC53D, #E9A000); }
 .produit-icone--repondeur { background: linear-gradient(160deg, #FF935F, #FF6A2B); }
-.notif__icone.produit-icone { width: 2.3em; height: 2.3em; border-radius: .62em; box-shadow: none; }
-.notif__icone.produit-icone svg { width: 1.3em; height: 1.3em; }
-/* Premier écran : le titre sur toute la largeur, la phrase et les boutons sur une rangée, puis la photo */
-.hero--trois { padding-block: clamp(28px, 4.5vw, 60px) clamp(32px, 4vw, 56px); }
+/* Un téléphone rendu en 3D : une image au fond transparent, son ombre posée dessous */
+.tel3d { display: block; max-width: none; height: auto; filter: drop-shadow(0 26px 28px rgba(15, 30, 60, .2)) drop-shadow(0 6px 10px rgba(15, 30, 60, .12)); }
+html[data-theme="sombre"] .tel3d { filter: drop-shadow(0 26px 32px rgba(0, 0, 0, .55)) drop-shadow(0 6px 10px rgba(0, 0, 0, .35)); }
+/* Premier écran : le texte à gauche ; à droite, le cellulaire du patron et ses trois notifications (une par outil) */
+.hero--trois { overflow-x: clip; padding-block: clamp(28px, 4.5vw, 64px) clamp(28px, 4vw, 56px); }
 .hero--trois .aurore { -webkit-mask-image: linear-gradient(#000 55%, transparent 92%); mask-image: linear-gradient(#000 55%, transparent 92%); }
 .produits.section { padding-top: clamp(40px, 5vw, 72px); }
-.hero--trois h1 { max-width: 18em; font-size: clamp(2.35rem, min(4.9vw, 9vh), 4.25rem); }
-.hero__rangee { display: grid; gap: 18px; margin-top: clamp(16px, 2.2vw, 26px); }
-.hero__rangee .lead { max-width: 33em; }
-.hero__rangee .hero__actions { margin-top: 0; }
-@media (min-width: 960px) { .hero__rangee { grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 40px; } }
-.vue { display: grid; gap: 10px; margin-top: clamp(26px, 3.6vw, 48px); }
-.vue__cadre { position: relative; overflow: hidden; isolation: isolate; aspect-ratio: 4 / 5; border-radius: var(--r-tuile); background: #CBBBA8; }
-.vue__photo { position: absolute; inset: 0; z-index: -1; width: 100%; height: 100%; object-fit: cover; object-position: 78% 30%; }
-.vue__avis { position: absolute; left: 10px; right: 10px; bottom: 10px; display: grid; gap: 7px; font-size: 15px; }
-.vue__avis .notif { background: rgba(248, 249, 252, .88); box-shadow: inset 0 .05em 0 rgba(255, 255, 255, .8), 0 .7em 1.6em -.7em rgba(14, 26, 43, .5); }
-.vue__avis .notif p { font-size: .86em; }
-.vue__avis .notif__tete { font-size: .82em; }
-@media (min-width: 640px) {
-  .vue__cadre { aspect-ratio: 16 / 10; }
-  .vue__photo { object-position: 72% 28%; }
-  .vue__avis { left: clamp(16px, 3vw, 40px); right: auto; top: 50%; bottom: auto; width: min(390px, 47%); transform: translateY(-50%); font-size: clamp(15px, 1.3vw, 17px); gap: 9px; }
+.hero__deux { display: grid; gap: clamp(28px, 6vw, 44px); }
+.hero__mots { display: grid; gap: 18px; justify-items: start; align-content: center; }
+.hero--trois h1 { max-width: 15em; font-size: clamp(2.35rem, min(5vw, 9vh), 4.1rem); }
+.hero__mots .lead { max-width: 30em; }
+.hero__tel { position: relative; isolation: isolate; display: grid; justify-items: center; gap: 14px; margin: 0; }
+.hero__tel::before { content: ""; position: absolute; z-index: -1; left: 50%; top: 44%; width: min(620px, 150%); aspect-ratio: 1; transform: translate(-50%, -50%); border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(255, 138, 61, .2), rgba(47, 111, 235, .1) 58%, rgba(47, 111, 235, 0)); }
+.hero__tel .tel3d { width: min(232px, 64vw); }
+@media (min-width: 960px) {
+  .hero__deux { grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: clamp(40px, 6vw, 96px); }
+  .hero__tel .tel3d { width: clamp(220px, min(21vw, calc((100vh - 200px) * .479)), 300px); }
 }
-@media (min-width: 960px) { .vue__cadre { aspect-ratio: 2 / 1; } }
-.vue .exemple-note { padding-inline: 6px; }
-@media (prefers-reduced-motion: no-preference) {
-  .js .vue__avis .notif { animation: avis-entre .9s var(--sortie) both; }
-  .js .vue__avis .notif:nth-child(1) { animation-delay: .3s; }
-  .js .vue__avis .notif:nth-child(2) { animation-delay: .85s; }
-  .js .vue__avis .notif:nth-child(3) { animation-delay: 1.4s; }
-}
-@keyframes avis-entre { from { opacity: 0; transform: translateY(-12px) scale(.96); } }
 /* Les trois outils : une tuile blanche chacun, la même forme, la couleur de son module */
 .produits__liste { display: grid; gap: clamp(16px, 2vw, 24px); }
 .produit { --c: var(--centre); --ct: var(--centre-teinte); display: grid; gap: 28px; padding: clamp(20px, 3.6vw, 48px); background: var(--blanc); border-radius: var(--r-tuile); scroll-margin-top: 84px; }
@@ -1119,54 +995,28 @@ html[data-theme="sombre"] .panneau--seul, html[data-theme="sombre"] .repondeur__
 .produit .inclus b { font-weight: 500; }
 .produit .inclus li::before { content: ""; position: absolute; left: 0; top: calc(14px + .55em); width: 8px; height: 8px; border-radius: 50%; background: var(--c); }
 .produit__action { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; margin-top: 6px; }
-.produit__scene { display: grid; gap: 10px; min-width: 0; }
-.produit__ecrans { position: relative; overflow: hidden; isolation: isolate; display: grid; place-items: center; min-height: clamp(340px, 42vw, 540px); padding: clamp(18px, 3vw, 40px); border-radius: var(--r-carte); background: radial-gradient(70% 60% at 92% 0%, color-mix(in srgb, var(--c) 22%, transparent), transparent 70%), var(--ct); }
-.produit__photo { position: absolute; inset: 0; z-index: -1; width: 100%; height: 100%; object-fit: cover; }
-.produit__scene .exemple-note { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 16px; padding-inline: 6px; }
+.produit__scene { display: grid; gap: 10px; min-width: 0; margin: 0; }
+/* La scène : un fond clair teinté de la couleur de l'outil, sans photo */
+.produit__ecrans { position: relative; overflow: hidden; isolation: isolate; display: grid; place-items: center; min-height: clamp(420px, 40vw, 540px); padding: clamp(28px, 3.4vw, 44px) 20px; border-radius: var(--r-carte);
+  background: radial-gradient(75% 65% at 88% 4%, color-mix(in srgb, var(--c) 20%, transparent), transparent 72%), radial-gradient(60% 55% at 6% 100%, color-mix(in srgb, var(--c) 10%, transparent), transparent 70%), var(--ct); }
+.produit__tel { position: relative; z-index: 2; width: clamp(196px, 16vw, 236px); }
+.produit .fenetre { display: none; }
+/* Le site : deux cellulaires, la page d'accueil devant, le formulaire de demande derrière */
+.produit__ecrans--duo { display: flex; justify-content: center; align-items: center; }
+.produit__ecrans--duo .produit__tel { width: clamp(138px, 40vw, 214px); transform: translateY(6%); }
+.produit__ecrans--duo .produit__tel--arriere { z-index: 1; margin-right: -12%; transform: translateY(-6%); }
+.produit__scene .exemple-note { padding-inline: 6px; }
 @media (min-width: 960px) {
   .produit { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: clamp(32px, 4vw, 56px); align-items: center; }
   .produit--site .produit__texte { order: 2; }
-}
-/* Le CRM : l'ordinateur, et le cellulaire de l'employé posé devant */
-.produit--crm .produit__ecrans { display: block; min-height: clamp(480px, 40vw, 540px); padding: 0; }
-.produit--crm .fenetre { position: absolute; left: clamp(18px, 3vw, 40px); top: clamp(20px, 3.4vw, 48px); width: 168%; }
-.produit--crm .cel--app { position: absolute; z-index: 2; right: clamp(16px, 2.6vw, 34px); top: 50%; transform: translateY(-50%); }
-/* Le site web : la cliente qui cherche un déménageur, et le site de Mobilo dans son cellulaire */
-.produit--site .produit__photo { object-position: 92% 50%; }
-.produit--site .cel--app { justify-self: end; margin-right: clamp(0px, 2vw, 24px); }
-/* L'agent répondeur : le plombier qui ne peut pas répondre, et son cellulaire */
-.produit--repondeur .produit__photo { object-position: 64% 50%; }
-.produit--repondeur .cel { justify-self: start; margin-left: clamp(0px, 3vw, 40px); }
-.produit .cel { --k: .72; }
-.produit .cel--app { flex: none; }
-.produit .cel--app .cel__ecran img { top: 2.5em; height: calc(100% - 3.7em); }
-.produit .cel--app .cel__ecran { background: #F2F6FC; }
-.produit .cel--app.cel--sombre .cel__ecran { background: #163020; }
-.produit .cel--app .cel__statut { color: #0F172A; }
-.produit .cel--app.cel--sombre .cel__statut { color: #FFFFFF; }
-.produit .cel--app .cel__statut-heure { visibility: visible; }
-.produit .cel--app .cel__barre { background: rgba(15, 23, 42, .6); }
-.produit .cel--app.cel--sombre .cel__barre { background: rgba(255, 255, 255, .85); }
-#cel .cel__fond { background: #24302A; }
-#cel .cel__fond img { width: 100%; height: 100%; object-fit: cover; }
-#cel .cel__fond::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0, 0, 0, .3), rgba(0, 0, 0, 0) 34%, rgba(0, 0, 0, 0) 62%, rgba(0, 0, 0, .28)); }
-.produit--repondeur .rejouer { color: var(--encre); }
-@media (min-width: 640px) and (max-width: 959px) {
-  .produit--crm .produit__ecrans { display: grid; min-height: 0; padding-block: 36px; }
-  .produit--crm .fenetre { display: none; }
-  .produit--crm .cel--app { position: relative; right: auto; top: auto; transform: none; justify-self: center; }
-}
-@media (max-width: 639px) {
-  .produit__ecrans { min-height: 0; }
-  .produit--crm .produit__ecrans { display: grid; min-height: 0; padding-block: 28px; }
-  .produit--crm .fenetre { display: none; }
-  .produit--crm .cel--app { position: relative; right: auto; top: auto; transform: none; justify-self: center; }
-  .produit--site .produit__photo { object-position: 86% 50%; }
-  .produit--site .produit__ecrans, .produit--repondeur .produit__ecrans { padding-block: 28px; }
-  .produit .cel { --k: .62; }
+  /* Le CRM : l'ordinateur en haut à droite, le cellulaire posé devant, en bas à gauche */
+  .produit--crm .produit__ecrans { display: block; min-height: clamp(460px, 40vw, 540px); padding: 0; }
+  .produit .fenetre { display: block; position: absolute; left: 21%; top: clamp(28px, 3.4vw, 48px); width: 150%; }
+  .produit--crm .produit__tel { position: absolute; left: clamp(16px, 2.4vw, 32px); bottom: clamp(16px, 2.2vw, 30px); width: clamp(168px, 14vw, 200px); }
 }
 html[data-theme="sombre"] .produit { background: #172133; }
-html[data-theme="sombre"] .vue__avis .notif { background: rgba(247, 248, 251, .86); }
+html[data-theme="sombre"] .produit__ecrans { background: radial-gradient(75% 65% at 88% 4%, color-mix(in srgb, var(--c) 17%, transparent), transparent 72%), radial-gradient(60% 55% at 6% 100%, color-mix(in srgb, var(--c) 6%, transparent), transparent 70%), #1C2739; }
+/* Forfaits : les outils compris, en pastilles */
 .outils { display: flex; flex-wrap: wrap; align-content: flex-start; align-items: flex-start; gap: 5px; }
 .outils span { display: inline-flex; align-items: center; gap: 6px; min-height: 26px; padding: 0 9px; border-radius: 999px; background: var(--gris); color: var(--encre); font-size: .8125rem; font-weight: 600; }
 .outils span::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--c); }
@@ -1174,7 +1024,7 @@ html[data-theme="sombre"] .vue__avis .notif { background: rgba(247, 248, 251, .8
 .tuile#a-la-carte { padding: clamp(20px, 3vw, 32px); }
 .forfait--vedette .outils span { background: rgba(255, 255, 255, .1); color: #FFFFFF; }
 .forfait--vedette .etiquette { background: rgba(255, 255, 255, .14); color: #FFFFFF; }
-/* <<< v17 */
+/* <<< v18 */
 </style>
 <noscript><style>.photo-metier { background-image: var(--photo); }</style></noscript>
   <script defer src="https://uio-backend.onrender.com/visites.js" data-client="uio"></script>
@@ -1237,37 +1087,18 @@ html[data-theme="sombre"] .vue__avis .notif { background: rgba(247, 248, 251, .8
 
   <section class="hero hero--trois" aria-labelledby="titre">
     <div class="aurore" aria-hidden="true"><i></i><i></i><i></i></div>
-    <div class="wrap">
-      <h1 id="titre">Un CRM, un site web et un agent répondeur pour votre entreprise.</h1>
-      <div class="hero__rangee">
+    <div class="wrap hero__deux">
+      <div class="hero__mots">
+        <h1 id="titre">Un CRM, un site web et un agent répondeur pour votre entreprise.</h1>
         <p class="lead">Prenez-en un, deux ou les trois : ils travaillent ensemble, et on installe tout pour vous.</p>
         <div class="hero__actions">
           <a class="btn" href="#contact">Demander un audit gratuit</a>
           <a class="lien" href="client/v2/?demo=1">Essayer la démo du CRM</a>
         </div>
       </div>
-      <figure class="vue">
-        <div class="vue__cadre">
-          <img class="vue__photo" src="assets/photos/patron-atelier-800.webp" srcset="assets/photos/patron-atelier-800.webp 800w, assets/photos/patron-atelier-1600.webp 1600w" sizes="(min-width: 1440px) 1180px, 94vw" width="1600" height="1067" alt="" decoding="async" fetchpriority="high">
-          <ul class="vue__avis" aria-label="Exemple fictif : trois notifications sur le cellulaire du patron, pour la même cliente">
-            <li class="notif">
-              <span class="notif__icone produit-icone produit-icone--site" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.4" fill="none" stroke="#fff" stroke-width="1.9"/><path d="M3.6 12h16.8M12 3.6c2.3 2.3 3.5 5.1 3.5 8.4s-1.2 6.1-3.5 8.4c-2.3-2.3-3.5-5.1-3.5-8.4S9.7 5.9 12 3.6z" fill="none" stroke="#fff" stroke-width="1.9" stroke-linejoin="round"/></svg></span>
-              <span class="notif__tete"><b>Site web</b><time>hier</time></span>
-              <p>Nouvelle demande de Julie Roy : des armoires de cuisine sur mesure.</p>
-            </li>
-            <li class="notif">
-              <span class="notif__icone produit-icone produit-icone--repondeur" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M20 15.4c-1.2 0-2.4-.2-3.5-.6a1 1 0 0 0-1 .3l-1.6 2c-2.8-1.4-5.5-3.9-6.9-6.8l2-1.7c.3-.3.3-.7.2-1-.4-1.1-.6-2.3-.6-3.5a1 1 0 0 0-1-1H4.2C3.6 3 3 3.2 3 4c0 9.3 7.7 17 17 17 .7 0 1-.6 1-1.2v-3.4a1 1 0 0 0-1-1z" fill="#fff"/></svg></span>
-              <span class="notif__tete"><b>Agent répondeur</b><time>9 h 12</time></span>
-              <p>A répondu à Julie Roy : elle vous attend jeudi pour prendre les mesures.</p>
-            </li>
-            <li class="notif">
-              <span class="notif__icone produit-icone produit-icone--crm" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3.6 7.6a2.2 2.2 0 0 1 2.2-2.2h3.9l2 2.1h6.5a2.2 2.2 0 0 1 2.2 2.2v7.9a2.2 2.2 0 0 1-2.2 2.2H5.8a2.2 2.2 0 0 1-2.2-2.2z" fill="none" stroke="#fff" stroke-width="1.9" stroke-linejoin="round"/><path d="M3.6 10.6h16.8" fill="none" stroke="#fff" stroke-width="1.9"/></svg></span>
-              <span class="notif__tete"><b>CRM</b><time>maintenant</time></span>
-              <p>Julie Roy a accepté votre soumission de 4 850 $.</p>
-            </li>
-          </ul>
-        </div>
-        <figcaption class="exemple-note">Photo d’illustration. Notifications fictives.</figcaption>
+      <figure class="hero__tel">
+        <img class="tel3d" src="assets/produits/tel-verrou-300.webp" srcset="assets/produits/tel-verrou-300.webp 300w, assets/produits/tel-verrou-600.webp 600w" sizes="(min-width: 960px) 300px, 232px" width="600" height="1253" alt="Exemple fictif : l’écran verrouillé du cellulaire du patron. CRM, maintenant : Julie Roy a accepté votre soumission de 4 850 $. Agent répondeur, il y a 1 h : a répondu à Julie Roy, elle vous attend jeudi pour prendre les mesures. Site web, hier : nouvelle demande de Julie Roy, des armoires de cuisine sur mesure." decoding="async" fetchpriority="high">
+        <figcaption class="exemple-note">Exemple fictif.</figcaption>
       </figure>
     </div>
   </section>
@@ -1288,8 +1119,8 @@ html[data-theme="sombre"] .vue__avis .notif { background: rgba(247, 248, 251, .8
         </div>
         <figure class="produit__scene">
           <div class="produit__ecrans">
-            <div class="fenetre"><img src="assets/produits/crm-tableau-720.webp" srcset="assets/produits/crm-tableau-720.webp 720w, assets/produits/crm-tableau-1440.webp 1440w" sizes="(min-width: 960px) 640px, 88vw" width="1440" height="900" alt="Le tableau de bord du CRM : trois demandes à traiter, les travaux du jour avec leur équipe, et 6 570 $ à recevoir." decoding="async" loading="lazy"></div>
-            <div class="cel cel--app"><span class="cel__bouton cel__bouton--action"></span><span class="cel__bouton cel__bouton--plus"></span><span class="cel__bouton cel__bouton--moins"></span><span class="cel__bouton cel__bouton--cote"></span><div class="cel__cadre"><div class="cel__ecran"><span class="cel__ile"></span><div class="cel__statut"><span class="cel__statut-heure">9:48</span><span class="cel__icones"><svg viewBox="0 0 18 12"><rect x="0" y="8" width="3" height="4" rx=".8"/><rect x="5" y="5.5" width="3" height="6.5" rx=".8"/><rect x="10" y="3" width="3" height="9" rx=".8"/><rect x="15" y="0" width="3" height="12" rx=".8"/></svg><svg viewBox="0 0 16 12"><path d="M1.6 4.4a9 9 0 0 1 12.8 0M4.3 7.1a5.2 5.2 0 0 1 7.4 0" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/><circle cx="8" cy="10" r="1.6"/></svg><svg viewBox="0 0 27 12"><rect x=".6" y=".6" width="22.8" height="10.8" rx="3.2" fill="none" stroke="currentColor" stroke-opacity=".5" stroke-width="1.2"/><rect x="2.2" y="2.2" width="15.5" height="7.6" rx="1.7"/><path d="M25 4.2v3.6a1.9 1.9 0 0 0 0-3.6z" fill-opacity=".5"/></svg></span></div><img src="assets/produits/crm-accueil-tel-260.webp" srcset="assets/produits/crm-accueil-tel-260.webp 260w, assets/produits/crm-accueil-tel-520.webp 520w" sizes="210px" width="520" height="1131" alt="Le CRM sur le cellulaire du patron : trois demandes à traiter, avec Appeler et Texto, puis les travaux d’aujourd’hui et leur équipe." decoding="async" loading="lazy"><span class="cel__barre" aria-hidden="true"></span></div></div></div>
+            <div class="fenetre"><img src="assets/produits/crm-tableau-720.webp" srcset="assets/produits/crm-tableau-720.webp 720w, assets/produits/crm-tableau-1440.webp 1440w" sizes="(min-width: 960px) 760px, 88vw" width="1440" height="900" alt="Le tableau de bord du CRM : trois demandes à traiter, les travaux du jour avec leur équipe, et 6 570 $ à recevoir." decoding="async" loading="lazy"></div>
+            <img class="tel3d produit__tel" src="assets/produits/tel-crm-300.webp" srcset="assets/produits/tel-crm-300.webp 300w, assets/produits/tel-crm-600.webp 600w" sizes="(min-width: 960px) 200px, 236px" width="600" height="1253" alt="Le CRM sur le cellulaire du patron : trois demandes à traiter, avec Appeler et Texto, puis les travaux d’aujourd’hui et leur équipe." decoding="async" loading="lazy">
           </div>
           <figcaption class="exemple-note">Captures de la démo : entreprise et clients fictifs.</figcaption>
         </figure>
@@ -1306,12 +1137,12 @@ html[data-theme="sombre"] .vue__avis .notif { background: rgba(247, 248, 251, .8
           </ul>
           <p class="produit__action"><a class="btn btn--contour" href="#contact" data-forfait="Site web">Demander une soumission</a></p>
         </div>
-        <figure class="produit__scene produit__scene--photo">
-          <div class="produit__ecrans">
-            <img class="produit__photo" src="assets/photos/cliente-boites-800.webp" srcset="assets/photos/cliente-boites-800.webp 800w, assets/photos/cliente-boites-1600.webp 1600w" sizes="(min-width: 960px) 640px, 88vw" width="1600" height="1067" alt="" decoding="async" loading="lazy">
-            <div class="cel cel--app cel--sombre"><span class="cel__bouton cel__bouton--action"></span><span class="cel__bouton cel__bouton--plus"></span><span class="cel__bouton cel__bouton--moins"></span><span class="cel__bouton cel__bouton--cote"></span><div class="cel__cadre"><div class="cel__ecran"><span class="cel__ile"></span><div class="cel__statut"><span class="cel__statut-heure">9:48</span><span class="cel__icones"><svg viewBox="0 0 18 12"><rect x="0" y="8" width="3" height="4" rx=".8"/><rect x="5" y="5.5" width="3" height="6.5" rx=".8"/><rect x="10" y="3" width="3" height="9" rx=".8"/><rect x="15" y="0" width="3" height="12" rx=".8"/></svg><svg viewBox="0 0 16 12"><path d="M1.6 4.4a9 9 0 0 1 12.8 0M4.3 7.1a5.2 5.2 0 0 1 7.4 0" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/><circle cx="8" cy="10" r="1.6"/></svg><svg viewBox="0 0 27 12"><rect x=".6" y=".6" width="22.8" height="10.8" rx="3.2" fill="none" stroke="currentColor" stroke-opacity=".5" stroke-width="1.2"/><rect x="2.2" y="2.2" width="15.5" height="7.6" rx="1.7"/><path d="M25 4.2v3.6a1.9 1.9 0 0 0 0-3.6z" fill-opacity=".5"/></svg></span></div><img src="assets/produits/site-mobilo-tel-260.webp" srcset="assets/produits/site-mobilo-tel-260.webp 260w, assets/produits/site-mobilo-tel-520.webp 520w" sizes="210px" width="520" height="1072" alt="Le site de Mobilo, une entreprise de déménagement, sur un cellulaire : « On modernise le déménagement », avec les boutons Devis gratuit et Appeler." decoding="async" loading="lazy"><span class="cel__barre" aria-hidden="true"></span></div></div></div>
+        <figure class="produit__scene">
+          <div class="produit__ecrans produit__ecrans--duo">
+            <img class="tel3d produit__tel produit__tel--arriere" src="assets/produits/tel-formulaire-300.webp" srcset="assets/produits/tel-formulaire-300.webp 300w, assets/produits/tel-formulaire-600.webp 600w" sizes="214px" width="600" height="1253" alt="Le formulaire de demande du site de Mobilo sur un cellulaire : le type de service, le nom et le téléphone." decoding="async" loading="lazy">
+            <img class="tel3d produit__tel" src="assets/produits/tel-site-300.webp" srcset="assets/produits/tel-site-300.webp 300w, assets/produits/tel-site-600.webp 600w" sizes="214px" width="600" height="1253" alt="Le site de Mobilo, une entreprise de déménagement, sur un cellulaire : « On modernise le déménagement », avec les boutons Devis gratuit et Appeler." decoding="async" loading="lazy">
           </div>
-          <figcaption class="exemple-note">Le site de Mobilo, client de l’agence. Photo d’illustration.</figcaption>
+          <figcaption class="exemple-note">Le site de Mobilo, client de l’agence.</figcaption>
         </figure>
       </article>
 
@@ -1326,58 +1157,11 @@ html[data-theme="sombre"] .vue__avis .notif { background: rgba(247, 248, 251, .8
           </ul>
           <p class="produit__action"><a class="btn btn--contour" href="#forfaits">Voir les forfaits</a></p>
         </div>
-        <figure class="produit__scene produit__scene--photo">
+        <figure class="produit__scene">
           <div class="produit__ecrans">
-            <img class="produit__photo" src="assets/photos/script-720.webp" srcset="assets/photos/script-720.webp 720w, assets/photos/script-1440.webp 1440w" sizes="(min-width: 960px) 640px, 88vw" width="1440" height="1152" alt="" decoding="async" loading="lazy">
-            <div class="cel" id="cel" role="img" aria-label="Exemple fictif : votre cellulaire. Un appel du 819 555-0142 que vous ne pouvez pas prendre, puis le texto de l’agent répondeur : nouvelle demande, chauffe-eau qui fuit, 12, rue Laval, à rappeler avant midi.">
-                <span class="cel__bouton cel__bouton--action"></span><span class="cel__bouton cel__bouton--plus"></span><span class="cel__bouton cel__bouton--moins"></span><span class="cel__bouton cel__bouton--cote"></span>
-                <div class="cel__cadre" aria-hidden="true">
-                  <div class="cel__ecran">
-                    <div class="cel__fond"><img src="assets/photos/fond-cellulaire-480.webp" width="480" height="1039" alt="" decoding="async" loading="lazy"></div>
-                    <span class="cel__ile"></span>
-                    <div class="cel__statut">
-                      <span class="cel__statut-heure">7:42</span>
-                      <span class="cel__icones">
-                        <svg viewBox="0 0 18 12"><rect x="0" y="8" width="3" height="4" rx=".8"/><rect x="5" y="5.5" width="3" height="6.5" rx=".8"/><rect x="10" y="3" width="3" height="9" rx=".8"/><rect x="15" y="0" width="3" height="12" rx=".8"/></svg>
-                        <svg viewBox="0 0 16 12"><path d="M1.6 4.4a9 9 0 0 1 12.8 0M4.3 7.1a5.2 5.2 0 0 1 7.4 0" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/><circle cx="8" cy="10" r="1.6"/></svg>
-                        <svg viewBox="0 0 27 12"><rect x=".6" y=".6" width="22.8" height="10.8" rx="3.2" fill="none" stroke="currentColor" stroke-opacity=".5" stroke-width="1.2"/><rect x="2.2" y="2.2" width="15.5" height="7.6" rx="1.7"/><path d="M25 4.2v3.6a1.9 1.9 0 0 0 0-3.6z" fill-opacity=".5"/></svg>
-                      </span>
-                    </div>
-                    <div class="cel__verrou">
-                      <p class="cel__date">mardi 13 janvier</p>
-                      <p class="cel__heure" id="cel-heure">7:44</p>
-                      <ul class="cel__notifs">
-                        <li class="notif notif--texto">
-                          <span class="notif__icone produit-icone produit-icone--repondeur"><svg viewBox="0 0 24 24"><path d="M20 15.4c-1.2 0-2.4-.2-3.5-.6a1 1 0 0 0-1 .3l-1.6 2c-2.8-1.4-5.5-3.9-6.9-6.8l2-1.7c.3-.3.3-.7.2-1-.4-1.1-.6-2.3-.6-3.5a1 1 0 0 0-1-1H4.2C3.6 3 3 3.2 3 4c0 9.3 7.7 17 17 17 .7 0 1-.6 1-1.2v-3.4a1 1 0 0 0-1-1z" fill="#fff"/></svg><span class="notif__badge"><svg viewBox="0 0 24 24"><path d="M12 3.5c-5.2 0-9.5 3.4-9.5 7.7 0 2.4 1.3 4.5 3.4 5.9L5.2 20.5l3.9-2.1c.9.2 1.9.4 2.9.4 5.2 0 9.5-3.4 9.5-7.6S17.2 3.5 12 3.5z" fill="#fff"/></svg></span></span>
-                          <span class="notif__tete"><b>Agent répondeur</b><time>maintenant</time></span>
-                          <p>Nouvelle demande : <span class="tel">chauffe-eau</span> qui fuit, 12, rue Laval. À rappeler avant midi : <span class="tel">819 555-0142</span>.</p>
-                        </li>
-                        <li class="notif notif--manque">
-                          <span class="notif__icone"><svg viewBox="0 0 24 24"><path d="M20 15.4c-1.2 0-2.4-.2-3.5-.6a1 1 0 0 0-1 .3l-1.6 2c-2.8-1.4-5.5-3.9-6.9-6.8l2-1.7c.3-.3.3-.7.2-1-.4-1.1-.6-2.3-.6-3.5a1 1 0 0 0-1-1H4.2C3.6 3 3 3.2 3 4c0 9.3 7.7 17 17 17 .7 0 1-.6 1-1.2v-3.4a1 1 0 0 0-1-1z" fill="#fff"/></svg></span>
-                          <span class="notif__tete"><b>Appel manqué</b><time>7:42</time></span>
-                          <p>819 555-0142</p>
-                        </li>
-                      </ul>
-                      <div class="cel__bas">
-                        <i><svg viewBox="0 0 24 24"><path d="M8 3h8v3.2l-2.4 3.6V20a1 1 0 0 1-1 1h-1.2a1 1 0 0 1-1-1V9.8L8 6.2z M12 13v2" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"/></svg></i>
-                        <i><svg viewBox="0 0 24 24"><path d="M4.5 7.5h2.8L9 5h6l1.7 2.5h2.8a1.5 1.5 0 0 1 1.5 1.5v9a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 18V9a1.5 1.5 0 0 1 1.5-1.5z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><circle cx="12" cy="13.2" r="3.3" fill="none" stroke="currentColor" stroke-width="1.7"/></svg></i>
-                      </div>
-                    </div>
-                    <div class="cel__appel">
-                      <small>Appel entrant</small>
-                      <b>819 555-0142</b>
-                      <span>Cellulaire</span>
-                      <div class="cel__touches">
-                        <span class="cel__touche cel__touche--non"><i><svg viewBox="0 0 24 24"><path d="M20 15.4c-1.2 0-2.4-.2-3.5-.6a1 1 0 0 0-1 .3l-1.6 2c-2.8-1.4-5.5-3.9-6.9-6.8l2-1.7c.3-.3.3-.7.2-1-.4-1.1-.6-2.3-.6-3.5a1 1 0 0 0-1-1H4.2C3.6 3 3 3.2 3 4c0 9.3 7.7 17 17 17 .7 0 1-.6 1-1.2v-3.4a1 1 0 0 0-1-1z" fill="#fff"/></svg></i>Refuser</span>
-                        <span class="cel__touche cel__touche--oui"><i><svg viewBox="0 0 24 24"><path d="M20 15.4c-1.2 0-2.4-.2-3.5-.6a1 1 0 0 0-1 .3l-1.6 2c-2.8-1.4-5.5-3.9-6.9-6.8l2-1.7c.3-.3.3-.7.2-1-.4-1.1-.6-2.3-.6-3.5a1 1 0 0 0-1-1H4.2C3.6 3 3 3.2 3 4c0 9.3 7.7 17 17 17 .7 0 1-.6 1-1.2v-3.4a1 1 0 0 0-1-1z" fill="#fff"/></svg></i>Accepter</span>
-                      </div>
-                    </div>
-                    <span class="cel__barre"></span>
-                  </div>
-                </div>
-              </div>
+            <img class="tel3d produit__tel" src="assets/produits/tel-messages-300.webp" srcset="assets/produits/tel-messages-300.webp 300w, assets/produits/tel-messages-600.webp 600w" sizes="236px" width="600" height="1253" alt="Exemple fictif : les textos de l’agent répondeur sur le cellulaire du patron. Hier, Sophie : robinet de cuisine qui coule, rendez-vous jeudi 15 janvier à 9 h. Aujourd’hui, Marc : chauffe-eau qui fuit au sous-sol, 12, rue Laval, à rappeler avant midi." decoding="async" loading="lazy">
           </div>
-          <figcaption class="exemple-note"><span>Exemple fictif : numéros inventés. Photo d’illustration.</span><button class="rejouer" id="reprise" type="button">Rejouer</button></figcaption>
+          <figcaption class="exemple-note">Exemple fictif : noms et numéros inventés.</figcaption>
         </figure>
       </article>
 
@@ -1615,33 +1399,9 @@ html[data-theme="sombre"] .vue__avis .notif { background: rgba(247, 248, 251, .8
   var logo = document.getElementById('logo');
   if (!calme) { logo.classList.add('ouvert'); setTimeout(function () { logo.classList.remove('ouvert'); }, 2400); }
 
-  // Le téléphone de l'agent répondeur : au repos, l'écran verrouillé montre l'appel manqué et le texto de l'agent répondeur.
-  // Avec JavaScript, la scène se joue une fois : l'appel sonne, il est manqué, puis le texto arrive. « Rejouer » la reprend.
-  var tel = document.getElementById('cel'), heure = document.getElementById('cel-heure'), bouton = document.getElementById('reprise');
-  var minuteries = [], joue = false;
-  function arreter() { minuteries.forEach(clearTimeout); minuteries = []; }
-  function etape(e, h) { tel.setAttribute('data-etape', e); if (h) heure.textContent = h; }
-  function finale() { arreter(); joue = false; etape('texto', '7:44'); bouton.textContent = 'Rejouer'; }
-  function jouer() {
-    arreter(); joue = true; bouton.textContent = 'Arrêter';
-    etape('appel', '7:42');
-    minuteries.push(setTimeout(function () { etape('manque'); }, 3200));
-    minuteries.push(setTimeout(function () { etape('texto', '7:44'); }, 4900));
-    minuteries.push(setTimeout(finale, 5600));
-  }
-  bouton.addEventListener('click', function () { if (joue) finale(); else jouer(); });
-  document.addEventListener('visibilitychange', function () { if (document.hidden && joue) finale(); });
-  // Le téléphone est plus bas dans la page : il sonne quand il arrive à l'écran
-  finale();
-  if (!calme && avecIO) { var ioT = new IntersectionObserver(function (es) { if (es[0].isIntersecting) { ioT.disconnect(); jouer(); } }, { threshold: .5 }); ioT.observe(tel); }
-  function selonSysteme(e) { calme = e.matches; if (calme && joue) finale(); }
+  // Mouvement réduit : suivre le réglage du système s'il change pendant la visite
+  function selonSysteme(e) { calme = e.matches; }
   if (mq.addEventListener) mq.addEventListener('change', selonSysteme); else if (mq.addListener) mq.addListener(selonSysteme);
-
-
-
-
-
-
 
   // Forfaits au cellulaire : un seul à la fois, on choisit en haut (Répondeur d'abord)
   var choix = document.getElementById('choix-forfait'), plans = document.querySelectorAll('.forfait[data-nom]');
@@ -1765,8 +1525,6 @@ html[data-theme="sombre"] .vue__avis .notif { background: rgba(247, 248, 251, .8
     if ('ResizeObserver' in window) new ResizeObserver(function () { placer(false); }).observe(groupe);
     else addEventListener('resize', function () { placer(false); });
   }
-  lentille(document.getElementById('metiers'), 'aria-pressed');
-  lentille(document.getElementById('onglets'), 'aria-selected');
   lentille(document.getElementById('choix-forfait'), 'aria-pressed');
 
   // Le reflet : seulement avec une souris
