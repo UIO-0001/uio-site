@@ -21,7 +21,7 @@
 <meta property="og:image" content="https://agenceuio.ca/assets/og-image.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="Agence UIO : chaque appel répondu, même sur le chantier">
+<meta property="og:image:alt" content="Agence UIO : un CRM, un site web et un agent répondeur pour votre entreprise">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" type="image/svg+xml" href="assets/logo/uio-icone.svg?v=3">
 <link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png?v=3">
@@ -29,7 +29,7 @@
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png?v=3">
 <link rel="preload" href="assets/fonts/hanken-grotesk.woff2" as="font" type="font/woff2" crossorigin>
 <script type="application/ld+json">
-{"@context":"https://schema.org","@type":"LocalBusiness","@id":"https://agenceuio.ca/#agence","name":"Agence UIO","url":"https://agenceuio.ca/","logo":"https://agenceuio.ca/assets/apple-touch-icon.png","image":"https://agenceuio.ca/assets/og-image.jpg","email":"info@agenceuio.ca","priceRange":"69-399 $ par mois","areaServed":[{"@type":"City","name":"Gatineau"},{"@type":"City","name":"Ottawa"}],"address":{"@type":"PostalAddress","addressLocality":"Gatineau","addressRegion":"QC","addressCountry":"CA"},"sameAs":["https://www.instagram.com/agence.uio/"]}
+{"@context":"https://schema.org","@type":"LocalBusiness","@id":"https://agenceuio.ca/#agence","name":"Agence UIO","url":"https://agenceuio.ca/","logo":"https://agenceuio.ca/assets/apple-touch-icon.png","image":"https://agenceuio.ca/assets/og-image.jpg","email":"info@agenceuio.ca","priceRange":"69-399 $ par mois","areaServed":[{"@type":"AdministrativeArea","name":"Québec"}],"address":{"@type":"PostalAddress","addressLocality":"Gatineau","addressRegion":"QC","addressCountry":"CA"},"sameAs":["https://www.instagram.com/agence.uio/"]}
 </script>
 <style>
 /* Police hébergée sur le site : aucune requête vers Google. */
@@ -593,6 +593,10 @@ h3 { font-size: 1.3125rem; line-height: 1.25; font-weight: 650; letter-spacing: 
 .form .btn:disabled { opacity: .6; cursor: progress; }
 .form__resultat { min-height: 1.4em; font-size: .95rem; font-weight: 600; }
 .form__resultat a { color: inherit; }
+.form__resultat[data-etat="ok"] { color: #17623F; }
+.form__resultat[data-etat="erreur"] { color: #B42318; }
+html[data-theme="sombre"] .form__resultat[data-etat="ok"] { color: #72DCA5; }
+html[data-theme="sombre"] .form__resultat[data-etat="erreur"] { color: #FF8A80; }
 @media (min-width: 640px) { .champs { grid-template-columns: 1fr 1fr; } .champ--large { grid-column: 1 / -1; } }
 @media (min-width: 960px) { .contact { grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 72px; } }
 
@@ -1140,7 +1144,7 @@ html[data-theme="sombre"] .produit__ecrans { background: radial-gradient(75% 65%
             <li><b>Le bouton d’appel et le formulaire sur chaque page</b></li>
             <li><b>Hébergé et mis à jour par nous</b></li>
           </ul>
-          <p class="produit__action"><a class="btn btn--contour" href="#contact" data-forfait="Site web">Demander une soumission</a></p>
+          <p class="produit__action"><a class="btn btn--contour" href="#contact" data-forfait="Site web" data-interet="2">Demander une soumission</a></p>
         </div>
         <figure class="produit__scene">
           <div class="produit__ecrans produit__ecrans--fenetre">
@@ -1190,7 +1194,7 @@ html[data-theme="sombre"] .produit__ecrans { background: radial-gradient(75% 65%
           <p class="forfait__pour outils"><span data-m="voix">Agent répondeur</span></p>
           <p class="forfait__prix"><b>199 $</b><span>par mois</span></p>
           <p class="forfait__depart">Frais de départ : 299 $, crédités dès la 4<sup>e</sup> facture <span class="forfait__valeur">1<sup>er</sup> mois satisfait ou remboursé, frais compris</span></p>
-          <a class="btn" href="#contact" data-forfait="Répondeur">Choisir Répondeur</a>
+          <a class="btn" href="#contact" data-forfait="Répondeur" data-interet="3">Choisir Répondeur</a>
           <ul>
             <li data-m="voix">Agent répondeur IA pour vos appels manqués, 24 h sur&nbsp;24, en français et en anglais</li>
             <li data-m="voix">Script écrit pour votre métier</li>
@@ -1206,7 +1210,7 @@ html[data-theme="sombre"] .produit__ecrans { background: radial-gradient(75% 65%
           <p class="forfait__pour outils"><span data-m="voix">Agent répondeur</span><span data-m="centre">CRM</span></p>
           <p class="forfait__prix"><b>299 $</b><span>par mois</span></p>
           <p class="forfait__depart">Frais de départ : 399 $, crédités dès la 4<sup>e</sup> facture <span class="forfait__valeur">1<sup>er</sup> mois satisfait ou remboursé, frais compris</span></p>
-          <a class="btn btn--contour" href="#contact" data-forfait="Croissance">Choisir Croissance</a>
+          <a class="btn btn--contour" href="#contact" data-forfait="Croissance" data-interet="4">Choisir Croissance</a>
           <ul>
             <li data-m="voix">Tout le forfait Répondeur</li>
             <li data-m="centre">Rendez-vous réservés dans votre agenda</li>
@@ -1221,7 +1225,7 @@ html[data-theme="sombre"] .produit__ecrans { background: radial-gradient(75% 65%
           <p class="forfait__pour outils"><span data-m="voix">Agent répondeur</span><span data-m="centre">CRM</span><span data-m="site">Site web</span></p>
           <p class="forfait__prix"><b>399 $</b><span>par mois</span></p>
           <p class="forfait__depart">Frais de départ : 799 $, création du site incluse <span class="forfait__valeur">1<sup>er</sup> mois satisfait ou remboursé, frais compris</span></p>
-          <a class="btn btn--contour" href="#contact" data-forfait="Complet">Choisir Complet</a>
+          <a class="btn btn--contour" href="#contact" data-forfait="Complet" data-interet="4">Choisir Complet</a>
           <ul>
             <li data-m="centre">Tout le forfait Croissance</li>
             <li data-m="site">Site web sur mesure, bilingue, hébergé et mis à jour</li>
@@ -1235,7 +1239,7 @@ html[data-theme="sombre"] .produit__ecrans { background: radial-gradient(75% 65%
       <div class="tuile seul">
         <h3>Juste le CRM, ou juste un site web ?</h3>
         <p>C’est possible, sans l’agent répondeur. Le prix dépend de votre équipe et de vos besoins : on vous fait une soumission.</p>
-        <a class="lien" href="#contact" data-forfait="CRM ou site web seul">Demander une soumission</a>
+        <a class="lien" href="#contact" data-forfait="CRM ou site web seul" data-interet="0">Demander une soumission</a>
       </div>
 
       <details class="tuile carte" id="a-la-carte">
@@ -1437,9 +1441,16 @@ html[data-theme="sombre"] .produit__ecrans { background: radial-gradient(75% 65%
 
   // Bouton d'un forfait : le formulaire garde le forfait choisi
   var champForfait = document.querySelector('[name=forfait]'), texteForfait = document.querySelector('.form__forfait');
+  var champInteret = document.getElementById('f-interet');
   document.querySelectorAll('[data-forfait]').forEach(function (a) {
-    a.addEventListener('click', function () { champForfait.value = a.dataset.forfait; texteForfait.textContent = 'Forfait qui vous intéresse : ' + a.dataset.forfait; texteForfait.hidden = false; });
+    a.addEventListener('click', function () {
+      champForfait.value = a.dataset.forfait; texteForfait.textContent = 'Forfait qui vous intéresse : ' + a.dataset.forfait; texteForfait.hidden = false;
+      // l'intérêt suit le bouton (numéro de l'option : la page anglaise a les mêmes, traduites)
+      if (champInteret && a.dataset.interet) champInteret.selectedIndex = +a.dataset.interet;
+    });
   });
+  // un autre intérêt choisi à la main : le forfait du bouton ne vaut plus
+  if (champInteret) champInteret.addEventListener('change', function () { champForfait.value = ''; texteForfait.textContent = ''; texteForfait.hidden = true; });
 
   // Formulaire : sans JavaScript, il est envoyé normalement à Web3Forms (POST).
   // Avec JavaScript, on reste sur la page. La validation est celle du navigateur.
@@ -1449,7 +1460,7 @@ html[data-theme="sombre"] .produit__ecrans { background: radial-gradient(75% 65%
   form.addEventListener('invalid', function (e) { if (plus.contains(e.target)) plus.open = true; }, true);
   var resultat = form.querySelector('.form__resultat');
   function message(texte, ok, avecCourriel) {
-    resultat.textContent = texte; resultat.style.color = ok ? '#17623F' : '#B42318';
+    resultat.textContent = texte; resultat.dataset.etat = ok ? 'ok' : 'erreur';
     if (avecCourriel) {
       var a = document.createElement('a'); a.href = 'mailto:info@agenceuio.ca'; a.textContent = 'info@agenceuio.ca';
       resultat.appendChild(document.createTextNode(' ')); resultat.appendChild(a); resultat.appendChild(document.createTextNode('.'));
