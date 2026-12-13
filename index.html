@@ -1036,6 +1036,131 @@ html[data-theme="sombre"] .produit__ecrans { background: radial-gradient(75% 65%
 .forfait--vedette .outils span { background: rgba(255, 255, 255, .1); color: #FFFFFF; }
 .forfait--vedette .etiquette { background: rgba(255, 255, 255, .14); color: #FFFFFF; }
 /* <<< v18 */
+/* >>> v20 : toute la largeur de l'écran, et du mouvement qui montre les outils (2026-12-13). Après l'avis de Yacine à 1920 px
+   (« les côtés sont vraiment trop vides… le site a l'air encore trop vide… pas d'animation… rends-le plus interactif ») :
+   les trois outils ne sont plus des cartes dans du gris, leurs scènes vont jusqu'au bord de l'écran, et chaque outil se montre
+   en action (notifications, textos, écrans du CRM, site de Mobilo qui défile). Jamais un fondu à l'apparition de chaque section. */
+:root { --largeur: clamp(1180px, 86vw, 1680px); --saillie: calc(max(0px, (100vw - var(--largeur)) / 2) + var(--m)); }
+/* Un téléphone en couches : l'écran sans rien, puis une image transparente par notification ou par texto, posée exactement dessus */
+.tel-anime { position: relative; }
+.tel-anime > img { width: 100%; }
+.tel-calque { position: absolute; inset: 0; height: auto; pointer-events: none; }
+.tel-calque--n3 { transform-origin: 51% 80%; }
+.tel-calque--n2 { transform-origin: 51% 70%; }
+.tel-calque--n1 { transform-origin: 51% 60%; }
+.tel-calque--m1 { transform-origin: 8% 65%; }
+.tel-calque--m2 { transform-origin: 8% 89%; }
+.js .tel-anime.attente .tel-calque { opacity: 0; }
+.tel-anime.joue .tel-calque { animation: v20-arrive .8s var(--sortie) both; }
+.tel-anime.joue .tel-calque--n3 { animation-delay: .35s; }
+.tel-anime.joue .tel-calque--n2 { animation-delay: 1.3s; }
+.tel-anime.joue .tel-calque--n1 { animation-delay: 2.25s; }
+.tel-anime.joue .tel-calque--m1 { animation-name: v20-bulle; animation-duration: .65s; animation-delay: .25s; }
+.tel-anime.joue .tel-calque--m2 { animation-name: v20-bulle; animation-duration: .65s; animation-delay: 1.45s; }
+@keyframes v20-arrive { from { opacity: 0; transform: translate3d(0, 22px, 0) scale(.93); filter: blur(3px); } 55% { filter: none; } to { opacity: 1; transform: none; filter: none; } }
+@keyframes v20-bulle { from { opacity: 0; transform: translate3d(0, 12px, 0) scale(.84); } to { opacity: 1; transform: none; } }
+@keyframes v20-doux { from { opacity: 0; } to { opacity: 1; } }
+/* Premier écran : plus grand sur un grand écran ; le téléphone flotte un peu et suit la souris (script) */
+.hero__tel .tel-anime { width: min(232px, 64vw); }
+.hero__tel .tel-anime > .tel3d { width: 100%; }
+@media (min-width: 960px) { .hero__tel .tel-anime { width: clamp(220px, min(21vw, calc((100vh - 200px) * .479)), 300px); } }
+@media (min-width: 1600px) {
+  .hero--trois h1 { font-size: clamp(4.1rem, min(4.4vw, 8.6vh), 5rem); }
+  .hero--trois .lead { font-size: 1.4375rem; }
+  .hero__tel .tel-anime { width: clamp(260px, min(19vw, calc((100vh - 210px) * .479)), 344px); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .hero__tel .tel-anime { animation: v20-flotte 7s ease-in-out infinite alternate; }
+}
+@keyframes v20-flotte { from { translate: 0 -6px; } to { translate: 0 6px; } }
+/* Les trois outils : sur le blanc de la page, sans carte ; un grand espace entre eux */
+.produits.gris { background: var(--blanc); }
+.produits.section { overflow-x: clip; padding-block: clamp(24px, 4vw, 64px) clamp(80px, 10vw, 152px); }
+.produits__liste { gap: clamp(96px, 11vw, 176px); }
+.produit, html[data-theme="sombre"] .produit { padding: 0; background: none; border-radius: 0; }
+.produit { gap: clamp(28px, 4vw, 44px); }
+.produit__texte h2 { font-size: clamp(2.1rem, 3.3vw, 3.4rem); }
+/* La scène de chaque outil va jusqu'au bord de l'écran (sur un cellulaire : d'un bord à l'autre) */
+@media (max-width: 959px) {
+  .produit__ecrans { margin-inline: calc(-1 * var(--m)); border-radius: 0; }
+  .produit__scene .exemple-note { padding-inline: 0; }
+}
+.produit__tel { width: clamp(212px, 19vw, 340px); }
+/* CRM : trois vrais écrans dans la même fenêtre ; chaque point montre le sien */
+.fenetre__vues { position: relative; aspect-ratio: 1440 / 900; overflow: hidden; background: #F4F6F9; }
+.fenetre__vues .vue { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; transition: opacity .35s ease; pointer-events: none; }
+.fenetre__vues .vue.est-active { opacity: 1; pointer-events: auto; }
+.fenetre__vues .vue.entre { animation: v20-vue .6s var(--sortie) both; }
+@keyframes v20-vue { from { opacity: 0; transform: scale(1.025); filter: blur(6px); } to { opacity: 1; transform: none; filter: none; } }
+.inclus--vues li { padding: 0; }
+.inclus--vues li::before { transition: background-color .25s, transform .25s var(--sortie); background: #C5CCD6; }
+.inclus--vues li.est-actif::before { background: var(--c); transform: scale(1.25); }
+.vue-bouton { position: relative; display: block; width: 100%; margin: 0; padding: 14px 0; border: 0; background: none; color: var(--texte-2); font: inherit; text-align: left; cursor: pointer; transition: color .2s; -webkit-tap-highlight-color: transparent; }
+.vue-bouton:hover, .est-actif > .vue-bouton { color: var(--encre); }
+.vue-bouton:focus-visible { outline-offset: 2px; border-radius: 6px; }
+.vue-temps { position: absolute; left: -22px; right: 0; bottom: -1px; height: 2px; border-radius: 2px; background: var(--c); transform: scaleX(0); transform-origin: 0 50%; pointer-events: none; }
+.inclus--vues.auto .est-actif .vue-temps { animation: v20-temps 6s linear both; }
+.produit--crm:hover .vue-temps, .inclus--vues:focus-within .vue-temps { animation-play-state: paused !important; }
+@keyframes v20-temps { to { transform: scaleX(1); } }
+@media (max-width: 639px) { .vue-bouton { padding-block: 12px; } }
+/* Site web : la page entière de Mobilo, qui défile dans la fenêtre au rythme de la page (script) */
+.fenetre__page { position: relative; height: min(74vh, 820px, 56vw); overflow: hidden; background: #fff; }
+.produit--vitrine .fenetre { container-type: inline-size; }
+@supports (height: 1cqw) { .fenetre__page { height: min(62.5cqw, 74vh, 820px); } }
+.fenetre__page img { width: 100%; }
+/* Elle passe seule de l'accueil aux services, puis au calcul du prix, et revient ; pause quand la souris est dessus (script : seulement quand elle est visible) */
+.fenetre__page.defile img { animation: v20-mobilo 17s cubic-bezier(.65, 0, .35, 1) infinite; }
+.fenetre__page.defile:hover img { animation-play-state: paused; }
+@keyframes v20-mobilo { 0%, 9% { transform: translateY(0); } 26%, 40% { transform: translateY(-31.4%); } 57%, 81% { transform: translateY(-64.4%); } 91%, 100% { transform: translateY(0); } }
+@media (min-width: 960px) {
+  .produit { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); column-gap: clamp(48px, 5vw, 96px); }
+  .produit--repondeur { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); }
+  .produit--repondeur .produit__texte { order: 2; }
+  .produit--site .produit__texte { order: 0; }
+  /* CRM : la scène sort par la droite jusqu'au bord de l'écran ; la fenêtre reste entière */
+  .produit--crm .produit__ecrans { margin-right: calc(-1 * var(--saillie)); border-radius: var(--r-tuile) 0 0 var(--r-tuile);
+    padding: clamp(36px, 4vw, 72px) min(clamp(36px, 4vw, 72px), var(--saillie)) clamp(36px, 4vw, 72px) clamp(36px, 4vw, 72px); }
+  .produit--crm .fenetre { width: 100%; }
+  /* Agent répondeur : la scène sort par la gauche ; le téléphone reste au milieu de sa colonne */
+  .produit--repondeur .produit__ecrans { margin-left: calc(-1 * var(--saillie)); border-radius: 0 var(--r-tuile) var(--r-tuile) 0;
+    min-height: clamp(560px, 46vw, 800px); padding: clamp(40px, 4vw, 72px) 20px clamp(40px, 4vw, 72px) calc(var(--saillie) + 20px); }
+  .produit--repondeur .produit__scene .exemple-note { padding-left: 6px; }
+  .produits #repondeur { overflow-x: visible; }
+  /* Site web : une vitrine. Le nom, la phrase et le bouton à gauche, les points à droite ; dessous, une grande fenêtre sur toute la largeur */
+  .produit--vitrine { grid-template-columns: minmax(0, 1fr); row-gap: clamp(36px, 4vw, 56px); }
+  .produit--vitrine .produit__texte { grid-template-columns: minmax(0, 6fr) minmax(0, 5fr); grid-template-rows: auto auto 1fr; column-gap: clamp(48px, 6vw, 120px); align-items: start; }
+  .produit--vitrine .produit__nom { grid-area: 1 / 1; }
+  .produit--vitrine .produit__texte > .lead { grid-area: 2 / 1; }
+  .produit--vitrine .produit__action { grid-area: 3 / 1; }
+  .produit--vitrine .inclus { grid-area: 1 / 2 / 4 / 3; align-self: center; }
+  .produit--vitrine .produit__ecrans { margin-inline: calc(-1 * var(--saillie)); border-radius: 0; display: grid; place-items: center;
+    padding: clamp(40px, 5vw, 88px) var(--saillie); }
+  .produit--vitrine .fenetre { width: min(100%, 1400px); }
+  .produit--vitrine .produit__scene .exemple-note { justify-self: center; }
+}
+@media (min-width: 1600px) {
+  .produit { grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); }
+  .produit--repondeur { grid-template-columns: minmax(0, 6fr) minmax(0, 6fr); }
+  .produit--vitrine { grid-template-columns: minmax(0, 1fr); }
+}
+/* Les scènes : la teinte de l'outil, avec une lueur plus large (elles sont plus grandes) */
+.produit__ecrans { background: radial-gradient(70% 70% at 80% 0%, color-mix(in srgb, var(--c) 22%, transparent), transparent 70%), radial-gradient(55% 60% at 10% 100%, color-mix(in srgb, var(--c) 11%, transparent), transparent 70%), var(--ct); }
+.produit--vitrine .produit__ecrans { background: radial-gradient(42% 70% at 50% 0%, color-mix(in srgb, var(--c) 24%, transparent), transparent 75%), radial-gradient(30% 60% at 4% 100%, color-mix(in srgb, var(--c) 12%, transparent), transparent 70%), radial-gradient(30% 60% at 96% 100%, color-mix(in srgb, var(--c) 12%, transparent), transparent 70%), var(--ct); }
+html[data-theme="sombre"] .produit__ecrans { background: radial-gradient(70% 70% at 80% 0%, color-mix(in srgb, var(--c) 16%, transparent), transparent 70%), radial-gradient(55% 60% at 10% 100%, color-mix(in srgb, var(--c) 6%, transparent), transparent 70%), #1A2435; }
+html[data-theme="sombre"] .produit--vitrine .produit__ecrans { background: radial-gradient(42% 70% at 50% 0%, color-mix(in srgb, var(--c) 16%, transparent), transparent 75%), #1A2435; }
+/* Questions et « à la carte » : la réponse s'ouvre en douceur (navigateurs récents ; les autres l'ouvrent d'un coup, comme avant) */
+@supports (interpolate-size: allow-keywords) {
+  .questions details, #a-la-carte { interpolate-size: allow-keywords; }
+  .questions details::details-content, #a-la-carte::details-content { block-size: 0; overflow: clip; transition: block-size .4s var(--sortie), content-visibility .4s allow-discrete; }
+  .questions details[open]::details-content, #a-la-carte[open]::details-content { block-size: auto; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tel-anime.joue .tel-calque { animation-name: v20-doux !important; }
+  .fenetre__vues .vue.entre { animation-name: v20-doux; }
+  .fenetre__page.defile img { animation: none; }
+  .questions details::details-content, #a-la-carte::details-content { transition: none; }
+}
+/* <<< v20 */
 </style>
 <noscript><style>.photo-metier { background-image: var(--photo); }</style></noscript>
   <script defer src="https://uio-backend.onrender.com/visites.js" data-client="uio"></script>
@@ -1108,7 +1233,12 @@ html[data-theme="sombre"] .produit__ecrans { background: radial-gradient(75% 65%
         </div>
       </div>
       <figure class="hero__tel">
-        <img class="tel3d" src="assets/produits/tel-verrou-300.webp" srcset="assets/produits/tel-verrou-300.webp 300w, assets/produits/tel-verrou-600.webp 600w" sizes="(min-width: 960px) 300px, 232px" width="600" height="1253" alt="Exemple fictif : l’écran verrouillé du cellulaire du patron. CRM, maintenant : Julie Roy a accepté votre soumission de 4 850 $. Agent répondeur, il y a 1 h : a répondu à Julie Roy, elle vous attend jeudi pour prendre les mesures. Site web, hier : nouvelle demande de Julie Roy, des armoires de cuisine sur mesure." decoding="async" fetchpriority="high">
+        <div class="tel-anime" data-sequence>
+          <img class="tel3d" src="assets/produits/tel-verrou-base-300.webp" srcset="assets/produits/tel-verrou-base-300.webp 300w, assets/produits/tel-verrou-base-600.webp 600w" sizes="(min-width: 1600px) 344px, (min-width: 960px) 300px, 232px" width="600" height="1253" alt="Exemple fictif : l’écran verrouillé du cellulaire du patron. CRM, maintenant : Julie Roy a accepté votre soumission de 4 850 $. Agent répondeur, il y a 1 h : a répondu à Julie Roy, elle vous attend jeudi pour prendre les mesures. Site web, hier : nouvelle demande de Julie Roy, des armoires de cuisine sur mesure." decoding="async" fetchpriority="high">
+          <img class="tel-calque tel-calque--n3" src="assets/produits/tel-verrou-n3-300.webp" srcset="assets/produits/tel-verrou-n3-300.webp 300w, assets/produits/tel-verrou-n3-600.webp 600w" sizes="(min-width: 1600px) 344px, (min-width: 960px) 300px, 232px" width="600" height="1253" alt="" decoding="async">
+          <img class="tel-calque tel-calque--n2" src="assets/produits/tel-verrou-n2-300.webp" srcset="assets/produits/tel-verrou-n2-300.webp 300w, assets/produits/tel-verrou-n2-600.webp 600w" sizes="(min-width: 1600px) 344px, (min-width: 960px) 300px, 232px" width="600" height="1253" alt="" decoding="async">
+          <img class="tel-calque tel-calque--n1" src="assets/produits/tel-verrou-n1-300.webp" srcset="assets/produits/tel-verrou-n1-300.webp 300w, assets/produits/tel-verrou-n1-600.webp 600w" sizes="(min-width: 1600px) 344px, (min-width: 960px) 300px, 232px" width="600" height="1253" alt="" decoding="async">
+        </div>
         <figcaption class="exemple-note">Exemple fictif.</figcaption>
       </figure>
     </div>
@@ -1130,13 +1260,13 @@ html[data-theme="sombre"] .produit__ecrans { background: radial-gradient(75% 65%
         </div>
         <figure class="produit__scene">
           <div class="produit__ecrans produit__ecrans--fenetre">
-            <div class="fenetre"><div class="fenetre__barre" aria-hidden="true"><i></i><i></i><i></i><span>agenceuio.ca/client</span></div><img src="assets/produits/crm-tableau-720.webp" srcset="assets/produits/crm-tableau-720.webp 720w, assets/produits/crm-tableau-1440.webp 1440w" sizes="(min-width: 960px) 760px, 88vw" width="1440" height="900" alt="Le tableau de bord du CRM : trois demandes à traiter, les travaux du jour avec leur équipe, et 6 570 $ à recevoir." decoding="async" loading="lazy"></div>
+            <div class="fenetre" id="crm-vues"><div class="fenetre__barre" aria-hidden="true"><i></i><i></i><i></i><span>agenceuio.ca/client</span></div><div class="fenetre__vues"><img class="vue est-active" data-adresse="agenceuio.ca/client" src="assets/produits/crm-dossier-760.webp" srcset="assets/produits/crm-dossier-760.webp 760w, assets/produits/crm-dossier-1440.webp 1440w, assets/produits/crm-dossier-2160.webp 2160w" sizes="(min-width: 1600px) 62vw, (min-width: 960px) 56vw, 132vw" width="1440" height="900" alt="Un dossier dans le CRM : la demande d’Amélie Côté pour un déménagement 4 ½, sa soumission de 1 264,73 $ acceptée, et l’historique de chaque échange." decoding="async" loading="lazy"><img class="vue" data-adresse="agenceuio.ca/soumission" src="assets/produits/crm-soumission-760.webp" srcset="assets/produits/crm-soumission-760.webp 760w, assets/produits/crm-soumission-1440.webp 1440w, assets/produits/crm-soumission-2160.webp 2160w" sizes="(min-width: 1600px) 62vw, (min-width: 960px) 56vw, 132vw" width="1440" height="900" alt="La soumission telle que le client la reçoit : trois lignes, les taxes, un total de 1 264,73 $, un dépôt de 300 $ et le bouton Accepter la soumission." decoding="async" loading="lazy"><img class="vue" data-adresse="agenceuio.ca/client" src="assets/produits/crm-horaire-760.webp" srcset="assets/produits/crm-horaire-760.webp 760w, assets/produits/crm-horaire-1440.webp 1440w, assets/produits/crm-horaire-2160.webp 2160w" sizes="(min-width: 1600px) 62vw, (min-width: 960px) 56vw, 132vw" width="1440" height="900" alt="L’horaire de la semaine dans le CRM : les quarts de chaque employé, les congés demandés et deux quarts à combler." decoding="async" loading="lazy"></div></div>
           </div>
           <figcaption class="exemple-note">Capture de la démo : entreprise et clients fictifs.</figcaption>
         </figure>
       </article>
 
-      <article class="produit produit--site" id="site-web" aria-labelledby="t-site">
+      <article class="produit produit--site produit--vitrine" id="site-web" aria-labelledby="t-site">
         <div class="produit__texte">
           <div class="produit__nom"><span class="produit-icone produit-icone--site" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.4" fill="none" stroke="#fff" stroke-width="1.9"/><path d="M3.6 12h16.8M12 3.6c2.3 2.3 3.5 5.1 3.5 8.4s-1.2 6.1-3.5 8.4c-2.3-2.3-3.5-5.1-3.5-8.4S9.7 5.9 12 3.6z" fill="none" stroke="#fff" stroke-width="1.9" stroke-linejoin="round"/></svg></span><h2 id="t-site">Le site web</h2></div>
           <p class="lead">Un site fait sur mesure, rapidement, qui vous amène des demandes. Chacune arrive dans votre CRM.</p>
@@ -1149,7 +1279,7 @@ html[data-theme="sombre"] .produit__ecrans { background: radial-gradient(75% 65%
         </div>
         <figure class="produit__scene">
           <div class="produit__ecrans produit__ecrans--fenetre">
-            <div class="fenetre"><div class="fenetre__barre" aria-hidden="true"><i></i><i></i><i></i><span>themobilo.com</span></div><img src="assets/produits/site-mobilo-bureau-720.webp" srcset="assets/produits/site-mobilo-bureau-720.webp 720w, assets/produits/site-mobilo-bureau-1440.webp 1440w" sizes="(min-width: 960px) 760px, 88vw" width="1440" height="900" alt="Le site de Mobilo, une entreprise de déménagement, sur un ordinateur : « On modernise le déménagement », des photos de l’équipe, les avis Google, les prix affichés et le bouton Devis gratuit." decoding="async" loading="lazy"></div>
+            <div class="fenetre"><div class="fenetre__barre" aria-hidden="true"><i></i><i></i><i></i><span>themobilo.com</span></div><div class="fenetre__page" data-defile><img src="assets/produits/site-mobilo-page-760.webp" srcset="assets/produits/site-mobilo-page-760.webp 760w, assets/produits/site-mobilo-page-1440.webp 1440w" sizes="(min-width: 960px) min(1400px, 86vw), 132vw" width="1440" height="3130" alt="Le site de Mobilo, une entreprise de déménagement, sur un ordinateur : « On modernise le déménagement », des photos de l’équipe, les avis Google, ses trois services, le calcul du prix en direct et le bouton Devis gratuit." decoding="async" loading="lazy"></div></div>
           </div>
           <figcaption class="exemple-note">Le site de Mobilo, client de l’agence.</figcaption>
         </figure>
@@ -1168,7 +1298,11 @@ html[data-theme="sombre"] .produit__ecrans { background: radial-gradient(75% 65%
         </div>
         <figure class="produit__scene">
           <div class="produit__ecrans">
-            <img class="tel3d produit__tel" src="assets/produits/tel-messages-300.webp" srcset="assets/produits/tel-messages-300.webp 300w, assets/produits/tel-messages-600.webp 600w" sizes="236px" width="600" height="1253" alt="Exemple fictif : les textos de l’agent répondeur sur le cellulaire du patron. Hier, Sophie : robinet de cuisine qui coule, rendez-vous jeudi 15 janvier à 9 h. Aujourd’hui, Marc : chauffe-eau qui fuit au sous-sol, 12, rue Laval, à rappeler avant midi." decoding="async" loading="lazy">
+            <div class="tel-anime produit__tel" data-sequence>
+              <img class="tel3d" src="assets/produits/tel-messages-base-300.webp" srcset="assets/produits/tel-messages-base-300.webp 300w, assets/produits/tel-messages-base-600.webp 600w" sizes="(min-width: 1600px) 340px, (min-width: 960px) 280px, 236px" width="600" height="1253" alt="Exemple fictif : les textos de l’agent répondeur sur le cellulaire du patron. Hier, Sophie : robinet de cuisine qui coule, rendez-vous jeudi 15 janvier à 9 h. Aujourd’hui, Marc : chauffe-eau qui fuit au sous-sol, 12, rue Laval, à rappeler avant midi." decoding="async" loading="lazy">
+              <img class="tel-calque tel-calque--m1" src="assets/produits/tel-messages-m1-300.webp" srcset="assets/produits/tel-messages-m1-300.webp 300w, assets/produits/tel-messages-m1-600.webp 600w" sizes="(min-width: 1600px) 340px, (min-width: 960px) 280px, 236px" width="600" height="1253" alt="" decoding="async">
+              <img class="tel-calque tel-calque--m2" src="assets/produits/tel-messages-m2-300.webp" srcset="assets/produits/tel-messages-m2-300.webp 300w, assets/produits/tel-messages-m2-600.webp 600w" sizes="(min-width: 1600px) 340px, (min-width: 960px) 280px, 236px" width="600" height="1253" alt="" decoding="async">
+            </div>
           </div>
           <figcaption class="exemple-note">Exemple fictif : noms et numéros inventés.</figcaption>
         </figure>
@@ -1635,6 +1769,77 @@ html[data-theme="sombre"] .produit__ecrans { background: radial-gradient(75% 65%
     if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) fermer();
   });
   b.hidden = false;
+})();
+</script>
+<script>
+/* v20 : chaque outil se montre en action (2026-12-13). Rien n'est caché sans script : sans lui, on voit l'état final.
+   Moins d'animations demandées (prefers-reduced-motion) : pas de défilement automatique ni lié à la page, des fondus seulement. */
+(function () {
+  var calme = matchMedia('(prefers-reduced-motion: reduce)'), avecIO = 'IntersectionObserver' in window;
+  // 1. Les notifications du premier écran et les textos de l'agent répondeur arrivent un par un quand le téléphone se montre
+  //    (rejoué à chaque retour). Les couches attendent d'être prêtes pour ne pas arriver à moitié chargées.
+  if (avecIO) document.querySelectorAll('.tel-anime[data-sequence]').forEach(function (t) {
+    var couches = [].slice.call(t.querySelectorAll('.tel-calque'));
+    if (!couches.length) return;
+    t.classList.add('attente');
+    var pretes = Promise.all(couches.map(function (i) { return i.decode ? i.decode().catch(function () {}) : Promise.resolve(); }));
+    var vu = false;
+    new IntersectionObserver(function (es) {
+      es.forEach(function (e) {
+        if (e.isIntersecting && e.intersectionRatio >= .5) {
+          if (vu) return; vu = true;
+          pretes.then(function () { if (!vu) return; t.classList.remove('joue'); void t.offsetWidth; t.classList.remove('attente'); t.classList.add('joue'); });
+        } else if (!e.isIntersecting) { vu = false; t.classList.remove('joue'); t.classList.add('attente'); }
+      });
+    }, { threshold: [0, .5] }).observe(t);
+  });
+  // 2. Le téléphone du premier écran se tourne un peu vers la souris (ordinateur seulement)
+  var hero = document.querySelector('.hero--trois'), tel = hero && hero.querySelector('.tel-anime');
+  if (tel && matchMedia('(hover: hover) and (pointer: fine)').matches) {
+    var cx = 0, cy = 0, x = 0, y = 0, raf = 0;
+    var pas = function () {
+      x += (cx - x) * .07; y += (cy - y) * .07;
+      var fini = Math.abs(cx - x) <= .02 && Math.abs(cy - y) <= .02;
+      if (fini && !cx && !cy) { x = 0; y = 0; tel.style.transform = ''; raf = 0; return; }
+      tel.style.transform = 'perspective(1000px) rotateX(' + y.toFixed(2) + 'deg) rotateY(' + x.toFixed(2) + 'deg)';
+      raf = fini ? 0 : requestAnimationFrame(pas);
+    };
+    hero.addEventListener('pointermove', function (e) {
+      if (calme.matches) return;
+      var r = hero.getBoundingClientRect();
+      cx = ((e.clientX - r.left) / r.width - .5) * 14; cy = -((e.clientY - r.top) / r.height - .5) * 9;
+      if (!raf) raf = requestAnimationFrame(pas);
+    });
+    hero.addEventListener('pointerleave', function () { if (!x && !y && !raf) return; cx = 0; cy = 0; if (!raf) raf = requestAnimationFrame(pas); });
+  }
+  // 3. CRM : chaque point montre son vrai écran dans la fenêtre. Tant que la fenêtre est visible, ils passent seuls
+  //    (pause quand la souris est sur l'outil) ; un clic sur un point arrête le défilement pour de bon.
+  var fen = document.getElementById('crm-vues'), liste = document.querySelector('#crm .inclus');
+  var vues = fen ? [].slice.call(fen.querySelectorAll('.vue')) : [], items = liste ? [].slice.call(liste.children) : [];
+  if (vues.length > 1 && vues.length === items.length) {
+    var adresse = fen.querySelector('.fenetre__barre span'), actif = 0, auto = !calme.matches;
+    var montrer = function (i) {
+      if (i === actif) return;
+      vues[actif].classList.remove('est-active', 'entre'); items[actif].classList.remove('est-actif'); boutons[actif].setAttribute('aria-pressed', 'false');
+      actif = i;
+      vues[i].classList.add('est-active', 'entre'); items[i].classList.add('est-actif'); boutons[i].setAttribute('aria-pressed', 'true');
+      if (adresse && vues[i].getAttribute('data-adresse')) adresse.textContent = vues[i].getAttribute('data-adresse');
+    };
+    var boutons = items.map(function (li, i) {
+      var b = document.createElement('button'), t = document.createElement('i');
+      b.type = 'button'; b.className = 'vue-bouton'; b.setAttribute('aria-controls', 'crm-vues'); b.setAttribute('aria-pressed', i ? 'false' : 'true');
+      while (li.firstChild) b.appendChild(li.firstChild);
+      t.className = 'vue-temps'; t.setAttribute('aria-hidden', 'true'); b.appendChild(t); li.appendChild(b);
+      b.addEventListener('click', function () { auto = false; liste.classList.remove('auto'); montrer(i); });
+      t.addEventListener('animationend', function () { if (auto && i === actif) montrer((actif + 1) % vues.length); });
+      return b;
+    });
+    liste.classList.add('inclus--vues'); items[0].classList.add('est-actif');
+    if (avecIO) new IntersectionObserver(function (es) { liste.classList.toggle('auto', auto && es[0].isIntersecting); }, { threshold: .45 }).observe(fen);
+  }
+  // 4. Site web : la page de Mobilo passe seule de l'accueil aux services puis au calcul du prix, seulement quand la fenêtre est visible
+  var page = document.querySelector('[data-defile]');
+  if (page && avecIO) new IntersectionObserver(function (es) { page.classList.toggle('defile', es[0].isIntersecting && !calme.matches); }, { threshold: .35 }).observe(page);
 })();
 </script>
 </body>
