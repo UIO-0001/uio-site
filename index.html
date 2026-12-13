@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <!-- Version anglaise : en/index.html est fabriquée à partir de cette page. Après chaque changement de texte ici, la refaire avec l’outil de traduction (fichiers du projet Agence UIO : agenceuio/design/outils/traduction/LISEZMOI.md). -->
-<title>Agence UIO · Agent répondeur IA pour les métiers</title>
-<meta name="description" content="Quand vous ne pouvez pas répondre, un agent répondeur IA prend l’appel à votre nom, en français ou en anglais, et vous texte le résumé. À partir de 199 $ par mois, sans contrat.">
+<title>Agence UIO · CRM, sites web et agent répondeur pour les entreprises de service</title>
+<meta name="description" content="Un CRM simple pour vos demandes, vos soumissions, vos paiements et votre équipe. Avec un site web fait sur mesure et un agent répondeur pour vos appels manqués. Sans contrat.">
 <link rel="canonical" href="https://agenceuio.ca/">
 <link rel="alternate" hreflang="fr-CA" href="https://agenceuio.ca/">
 <link rel="alternate" hreflang="en-CA" href="https://agenceuio.ca/en/">
@@ -15,8 +15,8 @@
 <meta property="og:type" content="website">
 <meta property="og:locale" content="fr_CA">
 <meta property="og:site_name" content="Agence UIO">
-<meta property="og:title" content="Chaque appel répondu, même sur le chantier">
-<meta property="og:description" content="Quand vous ne pouvez pas répondre, un agent répondeur IA prend l’appel à votre nom. Pour les entrepreneurs de métiers, à partir de 199 $ par mois, sans contrat.">
+<meta property="og:title" content="Un CRM simple pour vos clients et votre équipe">
+<meta property="og:description" content="Demandes, soumissions, paiements et horaires au même endroit. Avec un site web sur mesure et un agent répondeur, si vous en avez besoin.">
 <meta property="og:url" content="https://agenceuio.ca/">
 <meta property="og:image" content="https://agenceuio.ca/assets/og-image.jpg">
 <meta property="og:image:width" content="1200">
@@ -1013,6 +1013,57 @@ html[data-theme="sombre"] .menu__fermer:hover, html[data-theme="sombre"] .menu__
 .cel[data-etape="appel"] .notif, .cel[data-etape="manque"] .notif--texto { opacity: 0; transform: translateY(-.9em) scale(.96); }
 @media (prefers-reduced-motion: reduce) { .notif, .cel__appel { transition: none; } .cel[data-etape="appel"] { animation: none; } }
 .scene__legende .petit { margin-right: auto; }
+/* >>> v16 : le CRM d'abord (2026-12-13). Le premier écran montre le vrai CRM (captures de la démo), puis les sites web, puis l'agent répondeur. */
+.fenetre { position: relative; overflow: hidden; border-radius: 14px; background: var(--blanc); box-shadow: 0 0 0 1px rgba(31, 41, 55, .08), var(--ombre-flotte); }
+.fenetre img { display: block; width: 100%; height: auto; }
+.cel--app { --k: .6; flex: none; }
+.cel--app .cel__ecran { background: #F4F5F8; }
+.cel--app .cel__ecran img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 0; }
+.cel--app .cel__barre { background: rgba(31, 41, 55, .55); }
+/* Le premier écran : l'ordinateur, et le cellulaire de l'employé posé devant, en bas à droite */
+.vitrine .scene__fond { display: block; padding: clamp(18px, 3vw, 40px); padding-bottom: clamp(70px, 9vw, 120px); }
+.vitrine .scene__fond .cel--app { --k: .5; position: absolute; z-index: 2; right: clamp(14px, 2.4vw, 34px); bottom: clamp(14px, 2vw, 28px); }
+.hero .vitrine .fenetre { margin-right: clamp(54px, 8vw, 118px); }
+@media (max-width: 639px) { .cel--app { --k: .46; } .hero .vitrine .fenetre { margin-right: 46px; } }
+@media (min-width: 1440px) { .hero .vitrine .scene__fond { margin-right: 0; padding-right: clamp(18px, 3vw, 40px); border-radius: var(--r-tuile); background-size: auto; } .hero .vitrine .scene__fond::after, .hero .vitrine .scene__fond::before { right: 0; } }
+.hero .scene__legende .petit { margin-right: auto; }
+/* Le CRM : quatre onglets, une vraie capture par onglet */
+.panneau--voix .offre-ligne { background: var(--voix-teinte); color: var(--voix-fonce); }
+.panneau--voix .panneau__scene { background: radial-gradient(70% 60% at 92% 0%, rgba(255, 138, 61, .22), rgba(255, 138, 61, 0) 70%), var(--voix-teinte); }
+.panneau--voix { --goutte: rgba(255, 138, 61, .34); }
+.panneau__scene > .cel--app { --k: .72; justify-self: center; }
+.panneau__scene > .fenetre { align-self: center; }
+@media (min-width: 960px) { #crm .panneau { grid-template-columns: minmax(0, 4fr) minmax(0, 7fr); } #crm .panneau__scene { padding: clamp(20px, 2.6vw, 36px); } }
+.crm__demo { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; margin-top: 28px; }
+/* Les sites web : le site de Mobilo, sur ordinateur et sur cellulaire */
+.panneau--seul { background: var(--gris); }
+.panneau--seul h2 { max-width: 15ch; }
+.panneau--seul .panneau__texte .offre-ligne { background: var(--site-teinte); color: var(--site-fonce); }
+@media (min-width: 960px) { .panneau--seul { grid-template-columns: minmax(0, 4fr) minmax(0, 7fr); gap: 48px; align-items: stretch; } }
+.vitrine--site { position: relative; display: grid; gap: 12px; padding-bottom: clamp(40px, 6vw, 80px); }
+.vitrine--site .fenetre { margin-right: clamp(46px, 7vw, 96px); }
+.vitrine--site .cel--app { position: absolute; right: 0; bottom: 0; --k: .56; }
+.vitrine--site .exemple-note { position: absolute; left: 4px; bottom: 0; }
+@media (max-width: 639px) { .vitrine--site .cel--app { --k: .42; } }
+/* L'agent répondeur : une bande de nuit, le téléphone qui sonne à côté des deux chiffres */
+.repondeur__haut { align-items: center; }
+.repondeur .silence__chiffres { margin-top: 8px; }
+.repondeur .silence__chiffres b { font-size: clamp(2.75rem, 5.2vw, 4.5rem); }
+.repondeur .silence__chiffres li { font-size: 1rem; padding-top: 20px; }
+@media (min-width: 760px) and (max-width: 959px) { .repondeur .silence__chiffres { grid-template-columns: 1fr 1fr; } }
+.repondeur .scene__legende .rejouer { color: #FFFFFF; }
+.repondeur__texto { margin-top: clamp(40px, 5vw, 64px); }
+.repondeur__texto .panneau { background: var(--gris); }
+@media (min-width: 960px) { .repondeur__texto .panneau { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 48px; } }
+/* Forfaits : le CRM ou le site seul, sur soumission */
+.tuile.seul { display: grid; gap: 10px; justify-items: start; margin-top: 20px; padding: clamp(20px, 3vw, 32px); background: var(--blanc); border-radius: var(--r-tuile); }
+.tuile.seul h3 { font-size: clamp(1.25rem, 2vw, 1.5rem); }
+.tuile.seul p { color: var(--texte-2); max-width: 46em; }
+html[data-theme="sombre"] .fenetre { box-shadow: 0 0 0 1px rgba(255, 255, 255, .12), 0 24px 60px -24px rgba(0, 0, 0, .7); }
+html[data-theme="sombre"] .panneau--seul, html[data-theme="sombre"] .repondeur__texto .panneau, html[data-theme="sombre"] .tuile.seul { background: #172133; }
+@media (min-width: 960px) { .hero .hero__grille { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 56px; } .hero h1 { font-size: clamp(2.5rem, min(4.1vw, 8vh), 3.6rem); } }
+@media (max-width: 639px) { .js #onglets { grid-auto-flow: row; grid-template-columns: 1fr 1fr; border-radius: 22px; } #onglets button { min-height: 44px; } }
+/* <<< v16 */
 </style>
 <noscript><style>.photo-metier { background-image: var(--photo); }</style></noscript>
   <script defer src="https://uio-backend.onrender.com/visites.js" data-client="uio"></script>
@@ -1035,9 +1086,10 @@ html[data-theme="sombre"] .menu__fermer:hover, html[data-theme="sombre"] .menu__
       <span class="logo__mot" aria-hidden="true"><svg viewBox="0 0 1317 727" fill="currentColor"><use href="#i-mot" width="1317" height="727"/></svg><small>Agence</small></span>
     </a>
     <nav class="nav__liens" aria-label="Navigation principale">
-      <a href="#repondeur">Le répondeur</a>
+      <a href="#crm">Le CRM</a>
+      <a href="#sites">Sites web</a>
+      <a href="#repondeur">Agent répondeur</a>
       <a href="#forfaits">Forfaits</a>
-      <a href="#questions">Questions</a>
     </nav>
     <div class="nav__actions">
       <a class="langue" href="en/" hreflang="en" lang="en" aria-label="English version" title="English version">EN</a>
@@ -1059,7 +1111,10 @@ html[data-theme="sombre"] .menu__fermer:hover, html[data-theme="sombre"] .menu__
     <p class="menu__note">Pas encore client ? <a href="#forfaits">Choisissez un forfait</a> ou <a href="#contact">écrivez-nous</a> : on met tout en place.</p>
   </div>
   <nav class="menu__liens" aria-label="Menu">
-    <a href="#repondeur">Le répondeur</a>
+    <a href="#crm">Le CRM</a>
+    <a href="client/v2/?demo=1">Essayer la démo du CRM</a>
+    <a href="#sites">Sites web</a>
+    <a href="#repondeur">Agent répondeur</a>
     <a href="#forfaits">Forfaits</a>
     <a href="#questions">Aide et questions</a>
     <a href="#contact">Nous joindre</a>
@@ -1073,19 +1128,150 @@ html[data-theme="sombre"] .menu__fermer:hover, html[data-theme="sombre"] .menu__
     <div class="aurore" aria-hidden="true"><i></i><i></i><i></i></div>
     <div class="wrap hero__grille">
       <div class="hero__texte">
-        <h1 id="titre">Un agent répondeur pour vos appels manqués.</h1>
-        <p class="lead">Il répond à votre nom, en français ou en anglais, vous passe les urgences et vous texte le résumé.</p>
+        <h1 id="titre">Un CRM simple pour vos clients et votre équipe.</h1>
+        <p class="lead">Demandes, soumissions, paiements et horaires au même endroit, sur ordinateur et sur cellulaire. On peut aussi faire votre site web et répondre à vos appels manqués.</p>
         <div class="hero__actions">
-          <a class="btn" href="#contact">Demander mon audit gratuit</a>
-          <a class="lien" href="#forfaits">Voir les forfaits</a>
+          <a class="btn" href="client/v2/?demo=1">Essayer la démo du CRM</a>
+          <a class="lien" href="#contact">Demander un audit gratuit</a>
         </div>
         <ul class="faits">
-          <li>À partir de 199 $ par mois</li>
+          <li>Démo sans inscription</li>
           <li>Sans contrat</li>
           <li>Installé par nous</li>
         </ul>
       </div>
 
+      <figure class="scene vitrine">
+        <div class="scene__fond">
+          <div class="fenetre"><img src="assets/produits/crm-tableau-720.webp" srcset="assets/produits/crm-tableau-720.webp 720w, assets/produits/crm-tableau-1440.webp 1440w" sizes="(min-width: 960px) 660px, 92vw" width="1440" height="900" alt="Le tableau de bord du CRM : trois demandes à traiter, les travaux du jour avec leur équipe, et 6 570 $ à recevoir." decoding="async" fetchpriority="high"></div>
+          <div class="cel cel--app"><div class="cel__cadre"><div class="cel__ecran"><img src="assets/produits/crm-horaire-tel-260.webp" srcset="assets/produits/crm-horaire-tel-260.webp 260w, assets/produits/crm-horaire-tel-520.webp 520w" sizes="260px" width="520" height="1125" alt="L’app Mon horaire d’un employé : ses quarts de la semaine, avec l’adresse, le camion et l’équipe." decoding="async" loading="lazy"><span class="cel__barre" aria-hidden="true"></span></div></div></div>
+        </div>
+        <figcaption class="scene__legende"><span class="petit">Captures de la démo : entreprise et clients fictifs.</span></figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section class="section gris" id="crm" aria-labelledby="t-crm">
+    <div class="wrap">
+      <div class="tete tete--deux">
+        <h2 id="t-crm">De la première demande au paiement.</h2>
+        <p class="lead">Tout votre travail au même endroit, sans rien retaper.</p>
+      </div>
+
+      <div class="onglets" id="onglets" aria-label="Le CRM">
+        <button type="button" id="o-demandes" data-m="centre" aria-controls="p-demandes"><span>Demandes</span></button>
+        <button type="button" id="o-soumissions" data-m="voix" aria-controls="p-soumissions"><span>Soumissions</span></button>
+        <button type="button" id="o-paiements" data-m="texto" aria-controls="p-paiements"><span>Paiements</span></button>
+        <button type="button" id="o-equipe" data-m="site" aria-controls="p-equipe"><span>Employés</span></button>
+      </div>
+
+      <div class="panneaux">
+        <div class="panneau panneau--centre" id="p-demandes">
+          <div class="panneau__texte">
+            <h3>Chaque demande devient un dossier.</h3>
+            <p>Formulaire du site, assistant, appels et textos : tout arrive au même endroit, avec ce qu’il reste à faire.</p>
+            <ul class="inclus">
+              <li><b>Les demandes à traiter, les urgences d’abord</b></li>
+              <li><b>Un dossier par client, avec son historique</b></li>
+              <li><b>Nouvelle, soumission, acceptée : le statut se suit tout seul</b></li>
+              <li><b>Le résumé de votre journée par texto, le soir</b></li>
+            </ul>
+          </div>
+          <div class="panneau__scene">
+            <div class="fenetre"><img src="assets/produits/crm-dossier-720.webp" srcset="assets/produits/crm-dossier-720.webp 720w, assets/produits/crm-dossier-1440.webp 1440w" sizes="(min-width: 960px) 660px, 92vw" width="1440" height="900" alt="Le dossier d’un client dans le CRM : sa demande de déménagement, le temps de route, l’équipe à assigner et l’historique." decoding="async" loading="lazy"></div>
+          </div>
+        </div>
+
+        <div class="panneau panneau--voix" id="p-soumissions">
+          <div class="panneau__texte">
+            <h3>Une soumission en ligne, acceptée d’un clic.</h3>
+            <p>Vous écrivez les lignes, les taxes se calculent. Votre client l’ouvre sur son cellulaire et l’accepte.</p>
+            <ul class="inclus">
+              <li><b>TPS et TVQ calculées</b></li>
+              <li><b>Un dépôt demandé à l’acceptation</b></li>
+              <li><b>Vous voyez quand elle est ouverte</b></li>
+              <li><b>Une relance si elle reste sans réponse</b></li>
+            </ul>
+          </div>
+          <div class="panneau__scene">
+            <div class="cel cel--app"><div class="cel__cadre"><div class="cel__ecran"><img src="assets/produits/crm-soumission-tel-260.webp" srcset="assets/produits/crm-soumission-tel-260.webp 260w, assets/produits/crm-soumission-tel-520.webp 520w" sizes="260px" width="520" height="1125" alt="Une soumission en ligne sur le cellulaire du client : les lignes, la TPS, la TVQ et le total de 1 264,73 $." decoding="async" loading="lazy"><span class="cel__barre" aria-hidden="true"></span></div></div></div>
+          </div>
+        </div>
+
+        <div class="panneau panneau--texto" id="p-paiements">
+          <div class="panneau__texte">
+            <h3>Vous savez qui vous doit quoi.</h3>
+            <p>Une demande de paiement part par texto ou par courriel. Les retards ressortent, et les relances partent seules.</p>
+            <ul class="inclus">
+              <li><b>Paiement par carte ou par Interac</b></li>
+              <li><b>Comptant et chèques notés en un geste</b></li>
+              <li><b>Les retards, en rouge</b></li>
+              <li><b>Une demande d’avis Google après le paiement</b></li>
+            </ul>
+          </div>
+          <div class="panneau__scene">
+            <div class="fenetre"><img src="assets/produits/crm-paiements-720.webp" srcset="assets/produits/crm-paiements-720.webp 720w, assets/produits/crm-paiements-1440.webp 1440w" sizes="(min-width: 960px) 660px, 92vw" width="1440" height="745" alt="L’écran Paiements du CRM : 6 570 $ à recevoir, dont 3 440 $ en retard, et la liste des demandes." decoding="async" loading="lazy"></div>
+          </div>
+        </div>
+
+        <div class="panneau panneau--site" id="p-equipe">
+          <div class="panneau__texte">
+            <h3>L’horaire de votre équipe, sans papier.</h3>
+            <p>Vous placez vos employés sur chaque travail. Ils voient leurs quarts dans l’app Mon horaire et les confirment.</p>
+            <ul class="inclus">
+              <li><b>Une équipe par travail, avec le temps de route</b></li>
+              <li><b>L’app Mon horaire pour chaque employé</b></li>
+              <li><b>Congés et disponibilités</b></li>
+              <li><b>Les heures et la paie estimée</b></li>
+            </ul>
+          </div>
+          <div class="panneau__scene">
+            <div class="fenetre"><img src="assets/produits/crm-employes-720.webp" srcset="assets/produits/crm-employes-720.webp 720w, assets/produits/crm-employes-1440.webp 1440w" sizes="(min-width: 960px) 660px, 92vw" width="1440" height="900" alt="L’écran Employés du CRM : les déménagements de la semaine, l’équipe de chacun et les places à combler." decoding="async" loading="lazy"></div>
+          </div>
+        </div>
+
+      </div>
+
+      <p class="crm__demo"><a class="btn btn--contour" href="client/v2/?demo=1">Essayer la démo</a><span class="petit">Une entreprise fictive : rien n’est envoyé.</span></p>
+    </div>
+  </section>
+
+  <section class="section" id="sites" aria-labelledby="t-sites">
+    <div class="wrap">
+      <div class="panneau panneau--site panneau--seul">
+        <div class="panneau__texte">
+          <h2 id="t-sites">Un site web qui vous ramène des clients.</h2>
+          <p>On l’écrit, on le construit et on l’héberge, vite. Chaque demande du site arrive dans votre CRM.</p>
+          <ul class="inclus">
+            <li><b>Fait sur mesure, en français et en anglais</b></li>
+            <li><b>Le bouton d’appel et le formulaire sur chaque page</b></li>
+            <li><b>Pensé pour Google et votre fiche d’entreprise</b></li>
+            <li><b>Hébergé et mis à jour par nous</b></li>
+          </ul>
+          <p class="offre-ligne">Inclus dans le forfait Complet, ou seul sur soumission</p>
+        </div>
+        <div class="panneau__scene">
+          <figure class="vitrine vitrine--site">
+            <div class="fenetre"><img src="assets/produits/site-mobilo-720.webp" srcset="assets/produits/site-mobilo-720.webp 720w, assets/produits/site-mobilo-1440.webp 1440w" sizes="(min-width: 960px) 660px, 92vw" width="1440" height="900" alt="La page d’accueil du site de Mobilo, une entreprise de déménagement : « On modernise le déménagement », les prix affichés et les avis Google." decoding="async" loading="lazy"></div>
+            <div class="cel cel--app"><div class="cel__cadre"><div class="cel__ecran"><img src="assets/produits/site-mobilo-tel-260.webp" srcset="assets/produits/site-mobilo-tel-260.webp 260w, assets/produits/site-mobilo-tel-520.webp 520w" sizes="260px" width="520" height="1125" alt="Le même site de Mobilo sur un cellulaire, avec les boutons Devis gratuit et Appeler." decoding="async" loading="lazy"><span class="cel__barre" aria-hidden="true"></span></div></div></div>
+            <figcaption class="exemple-note">Le site de Mobilo, client de l’agence.</figcaption>
+          </figure>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section nuit repondeur" id="repondeur" aria-labelledby="t-repondeur">
+    <div class="wrap hero__grille repondeur__haut">
+      <div class="hero__texte">
+        <h2 id="t-repondeur">Un agent répondeur pour vos appels manqués.</h2>
+        <p class="lead">Il répond à votre nom, en français ou en anglais, vous passe les urgences et vous texte le résumé.</p>
+      <ul class="silence__chiffres" id="chiffres">
+        <li><b><span class="moins">de</span> 1 sur 7</b> à plus de 1 appel sur 4 reste sans réponse.</li>
+        <li><b><span class="moins">moins de</span> <span data-compte="3">3</span> %</b> des gens qui tombent sur la boîte vocale laissent un message.</li>
+      </ul>
+        <p class="petit">Sources : plateformes d’appels, dont Invoca (mai 2024, États-Unis).</p>
+      </div>
       <figure class="scene">
         <div class="scene__fond">
           <div class="scene__photos" aria-hidden="true">
@@ -1148,29 +1334,10 @@ html[data-theme="sombre"] .menu__fermer:hover, html[data-theme="sombre"] .menu__
     </div>
   </section>
 
-  <section class="section nuit" aria-labelledby="t-probleme">
-    <div class="wrap silence">
-      <h2 id="t-probleme">Un appel manqué, c’est souvent un contrat pour le concurrent.</h2>
-      <figure class="manques" aria-label="Exemple fictif : deux appels manqués et une boîte vocale vide">
-        <ul>
-          <li><b>Appel manqué · 7 h 42</b><span>819 555-0173</span></li>
-          <li><b>Appel manqué · 12 h 15</b><span>613 555-0128</span></li>
-          <li class="vide"><b>Boîte vocale</b><span>Aucun nouveau message</span></li>
-        </ul>
-        <figcaption class="petit">Exemple fictif.</figcaption>
-      </figure>
-      <ul class="silence__chiffres" id="chiffres">
-        <li><b><span class="moins">de</span> 1 sur 7</b> à plus de 1 appel sur 4 reste sans réponse.</li>
-        <li><b><span class="moins">moins de</span> <span data-compte="3">3</span> %</b> des gens qui tombent sur la boîte vocale laissent un message.</li>
-      </ul>
-      <p class="petit">Sources : plateformes d’appels, dont Invoca (mai 2024, États-Unis).</p>
-    </div>
-  </section>
-
-  <section class="section" id="repondeur" aria-labelledby="t-repondeur">
+  <section class="section" id="script" aria-labelledby="t-script">
     <div class="wrap deroule">
       <div class="deroule__tete">
-        <h2 id="t-repondeur">Il répond comme vous le feriez.</h2>
+        <h2 id="t-script">Il répond comme vous le feriez.</h2>
         <p class="lead">On écrit son script avec vous, pour votre métier.</p>
         <figure class="script" aria-label="Exemple fictif : un extrait du script de Plomberie Lavoie">
           <div class="script__fond">
@@ -1198,54 +1365,10 @@ html[data-theme="sombre"] .menu__fermer:hover, html[data-theme="sombre"] .menu__
       <div class="points" id="points" aria-hidden="true"><i class="actif"></i><i></i><i></i><i></i></div>
       </div>
     </div>
-  </section>
-
-  <section class="section gris" id="modules" aria-labelledby="t-suite">
-    <div class="wrap">
-      <div class="tete tete--deux">
-        <h2 id="t-suite">Tout ce qui suit l’appel, au même endroit.</h2>
-        <p class="lead">Chaque appel devient une fiche, un rendez-vous ou un texto.</p>
-      </div>
-
-      <div class="onglets" id="onglets" aria-label="Les modules">
-        <button type="button" id="o-centre" data-m="centre" aria-controls="p-centre"><span>Centre<span class="o-long"> de contrôle</span></span></button>
-        <button type="button" id="o-texto" data-m="texto" aria-controls="p-texto"><span>Texto<span class="o-long"> après appel manqué</span></span></button>
-      </div>
-
-      <div class="panneaux">
-        <div class="panneau panneau--centre" id="p-centre">
-          <div class="panneau__texte">
-            <h3>Le centre de contrôle</h3>
-            <p>Vos appels, vos clients et votre agenda, sur votre cellulaire et votre ordinateur.</p>
-            <ul class="inclus">
-              <li><b>Chaque appel, avec son résumé</b></li>
-              <li><b>Les rendez-vous et leurs rappels</b></li>
-              <li><b>Les demandes d’avis Google</b></li>
-              <li><b>Les relances de soumissions</b></li>
-              <li><b>Le rapport du mois</b></li>
-            </ul>
-            <p class="offre-ligne">Inclus dans Croissance et Complet</p>
-          </div>
-          <div class="panneau__scene">
-            <figure class="bord" id="bord" aria-label="Exemple fictif du centre de contrôle">
-              <div class="bord__tete"><b>Aujourd’hui</b><span>Plomberie Lavoie</span></div>
-              <ul class="bord__appels">
-                <li style="--i:2"><span class="bord__heure">14 h 32</span><span class="bord__quoi"><b>Chauffe-eau qui fuit</b><span>12, rue Laval · mardi 9 h</span></span><span class="bord__statut bord__statut--rdv">Rendez-vous</span></li>
-                <li style="--i:1"><span class="bord__heure">11 h 05</span><span class="bord__quoi"><b>Odeur de gaz</b><span>Transféré à votre cellulaire</span></span><span class="bord__statut bord__statut--urgence">Urgence</span></li>
-                <li style="--i:0"><span class="bord__heure">9 h 40</span><span class="bord__quoi"><b>Soumission, salle de bain</b><span>Rappel promis avant 16 h</span></span><span class="bord__statut bord__statut--rappel">Rappel</span></li>
-              </ul>
-              <div class="bord__chiffres">
-                <div><b id="bord-appels">86</b><span>appels répondus ce mois-ci</span><span class="barres" aria-hidden="true"><i style="--h:42%;--i:0"></i><i style="--h:55%;--i:1"></i><i style="--h:51%;--i:2"></i><i style="--h:68%;--i:3"></i><i style="--h:74%;--i:4"></i><i style="--h:92%;--i:5"></i></span></div>
-                <div><b>4,8</b><span>note Google, 37 avis</span><span class="etoiles" aria-hidden="true"><svg style="--i:0"><use href="#i-etoile"/></svg><svg style="--i:1"><use href="#i-etoile"/></svg><svg style="--i:2"><use href="#i-etoile"/></svg><svg style="--i:3"><use href="#i-etoile"/></svg><svg style="--i:4"><use href="#i-etoile"/></svg></span></div>
-              </div>
-              <figcaption class="exemple-note">Exemple fictif.</figcaption>
-            </figure>
-          </div>
-        </div>
-
+    <div class="wrap repondeur__texto">
         <div class="panneau panneau--texto" id="p-texto">
           <div class="panneau__texte">
-            <h3>Le texto après un appel manqué</h3>
+            <h3>Raccroché trop vite ? Un texto part.</h3>
             <p>Quelqu’un raccroche avant de parler ? Il reçoit tout de suite un texto à votre nom, et sa réponse vous arrive.</p>
             <p class="offre-ligne">Inclus dans les trois forfaits</p>
           </div>
@@ -1260,9 +1383,9 @@ html[data-theme="sombre"] .menu__fermer:hover, html[data-theme="sombre"] .menu__
             </figure>
           </div>
         </div>
-      </div>
     </div>
   </section>
+
 
   <section class="section" id="calcul" aria-labelledby="t-calcul">
     <div class="wrap">
@@ -1302,7 +1425,7 @@ html[data-theme="sombre"] .menu__fermer:hover, html[data-theme="sombre"] .menu__
     <div class="wrap">
       <div class="tete tete--centre">
         <h2 id="t-forfaits">Trois forfaits. Aucun contrat.</h2>
-        <p class="lead">Prix par mois, en dollars canadiens. Aucune taxe ne s’ajoute.</p>
+        <p class="lead">Avec l’agent répondeur. Prix par mois, en dollars canadiens, aucune taxe ne s’ajoute.</p>
       </div>
 
       <div class="choix-forfait" id="choix-forfait" role="group" aria-label="Voir un forfait" aria-controls="liste-forfaits">
@@ -1338,7 +1461,7 @@ html[data-theme="sombre"] .menu__fermer:hover, html[data-theme="sombre"] .menu__
             <li data-m="centre">Rendez-vous réservés dans votre agenda</li>
             <li data-m="centre">Demandes d’avis Google</li>
             <li data-m="centre">Relances de soumissions et rappels de rendez-vous</li>
-            <li data-m="centre">Centre de contrôle et rapport du mois</li>
+            <li data-m="centre">Le CRM et le rapport du mois</li>
             <li class="minutes" data-m="voix">500 minutes par mois (170 à 380 appels)</li>
           </ul>
         </div>
@@ -1356,6 +1479,12 @@ html[data-theme="sombre"] .menu__fermer:hover, html[data-theme="sombre"] .menu__
             <li class="minutes" data-m="voix">750 minutes par mois (250 à 560 appels)</li>
           </ul>
         </div>
+      </div>
+
+      <div class="tuile seul">
+        <h3>Juste le CRM, ou juste un site web ?</h3>
+        <p>C’est possible, sans l’agent répondeur. Le prix dépend de votre équipe et de vos besoins : on vous fait une soumission.</p>
+        <a class="lien" href="#contact" data-forfait="CRM ou site web seul">Demander une soumission</a>
       </div>
 
       <details class="tuile carte" id="a-la-carte">
@@ -1377,29 +1506,29 @@ html[data-theme="sombre"] .menu__fermer:hover, html[data-theme="sombre"] .menu__
   <section class="section" id="installation" aria-labelledby="t-installation">
     <div class="wrap">
       <div class="tete">
-        <h2 id="t-installation">Vous restez sur le chantier. On installe tout.</h2>
+        <h2 id="t-installation">Vous restez au travail. On installe tout.</h2>
       </div>
       <div class="parcours-cadre">
       <ol class="parcours" id="parcours">
         <li style="--i:0">
           <h3>L’audit gratuit</h3>
-          <p>On regarde vos appels, votre site et votre fiche Google.</p>
+          <p>On regarde vos appels, votre site, et comment vous suivez vos clients.</p>
           <p class="parcours__vous"><span>Vous :</span> un appel de 15 minutes</p>
         </li>
         <li style="--i:1">
-          <h3>Le script</h3>
-          <p>On écrit avec vous ce qu’il dit, et quand il vous passe l’appel.</p>
+          <h3>La configuration</h3>
+          <p>Vos services, vos taxes, votre équipe. Et le script de l’agent répondeur, écrit avec vous.</p>
           <p class="parcours__vous"><span>Vous :</span> quelques réponses</p>
         </li>
         <li style="--i:2">
           <h3>Les tests</h3>
-          <p>Accents, bruit de chantier, client pressé : on l’active seulement si tout est bon.</p>
+          <p>On essaie tout avant vous : formulaires, textos, appels. On active seulement si tout est bon.</p>
           <p class="parcours__vous"><span>Vous :</span> votre accord</p>
         </li>
         <li class="parcours__ensuite" style="--i:3">
           <h3>La mise en service</h3>
-          <p>On active avec vous le renvoi de vos appels, puis on ajuste au besoin.</p>
-          <p class="parcours__vous"><span>Vous :</span> lire vos résumés</p>
+          <p>On vous montre l’app, à vous et à votre équipe, puis on ajuste au besoin.</p>
+          <p class="parcours__vous"><span>Vous :</span> une heure ensemble</p>
         </li>
       </ol>
       <span class="photo-metier parcours__photo" aria-hidden="true"></span>
@@ -1412,12 +1541,12 @@ html[data-theme="sombre"] .menu__fermer:hover, html[data-theme="sombre"] .menu__
     <div class="wrap">
       <div class="confiance">
         <div class="confiance__tete">
-          <h2 id="t-confiance">Vous décidez de ce qu’il dit.</h2>
+          <h2 id="t-confiance">Vous gardez le contrôle.</h2>
           <p class="lead">Rien n’est activé sans votre accord.</p>
           <a class="lien" href="confidentialite.html">Lire notre politique de confidentialité</a>
         </div>
         <ul class="garanties">
-          <li><h3>Il reste honnête</h3><p>Il annonce que l’appel est enregistré. Si on lui demande, il dit qu’il est virtuel.</p></li>
+          <li><h3>L’agent reste honnête</h3><p>Il annonce que l’appel est enregistré. Si on lui demande, il dit qu’il est virtuel.</p></li>
           <li><h3>Les urgences vont à vous</h3><p>Vous décidez ce qui est urgent. Il vous transfère l’appel.</p></li>
           <li><h3>Un humain quand il le faut</h3><p>Le client veut vous parler ? Il vous passe l’appel, avec un résumé.</p></li>
           <li><h3>Vos données et la Loi 25</h3><p>On installe une politique de confidentialité sur votre site. Les textos respectent ARRÊT et STOP.</p></li>
@@ -1436,14 +1565,16 @@ html[data-theme="sombre"] .menu__fermer:hover, html[data-theme="sombre"] .menu__
         </div>
       </div>
       <div class="questions">
+        <details><summary>Est-ce que je peux prendre le CRM sans l’agent répondeur ?<svg aria-hidden="true"><use href="#i-plus"/></svg></summary><p>Oui. Le CRM, le site web et l’agent répondeur marchent ensemble ou séparément. Le CRM seul est sur soumission, selon votre équipe. Essayez d’abord <a href="client/v2/?demo=1">la démo</a> : elle montre une entreprise fictive.</p></details>
+        <details><summary>Mes employés ont-ils besoin d’une app ?<svg aria-hidden="true"><use href="#i-plus"/></svg></summary><p>Ils reçoivent un lien pour créer leur compte dans Mon horaire, qui s’ouvre sur n’importe quel cellulaire. Ils y voient leurs quarts, les confirment et demandent leurs congés. Rien à télécharger dans un magasin d’apps.</p></details>
         <details><summary>Est-ce qu’il comprend bien le français d’ici ?<svg aria-hidden="true"><use href="#i-plus"/></svg></summary><p>Il parle français et anglais. Avant de l’activer, on teste votre script avec de vrais appels : accents, bruit de chantier, client pressé. On l’active seulement quand les tests sont bons.</p></details>
         <details><summary>Est-ce que je garde mon numéro ?<svg aria-hidden="true"><use href="#i-plus"/></svg></summary><p>Oui. Les appels que vous ne prenez pas sont renvoyés vers l’agent répondeur ; on active le renvoi avec vous chez votre fournisseur. Il peut aussi prendre tous vos appels : c’est sur soumission.</p></details>
         <details><summary>Combien de minutes sont incluses ?<svg aria-hidden="true"><use href="#i-plus"/></svg></summary><p>250, 500 ou 750 minutes par mois, selon le forfait, soit environ 80 à 190 appels pour 250 minutes. Le pourriel et les appels de moins de 15 secondes ne comptent jamais. On vous avertit à 80 %. Au-delà, c’est 0,39 $ la minute, ou un bloc de 250 minutes à 99 $ par mois si vous dépassez souvent.</p></details>
         <details><summary>Est-ce que je suis lié par un contrat ?<svg aria-hidden="true"><use href="#i-plus"/></svg></summary><p>Non. C’est au mois, et vous arrêtez quand vous voulez. Les frais de départ paient l’installation et les tests de votre script. Avec Répondeur et Croissance, ils vous reviennent en crédit sur la 4<sup>e</sup> facture ; ce qui dépasse cette facture (100 $ avec le forfait seul) passe sur la 5<sup>e</sup>. Ce crédit n’est jamais remis en argent : si vous arrêtez avant la 5<sup>e</sup> facture, le reste n’est pas remboursé. Le premier mois est satisfait ou remboursé, frais de départ compris.</p></details>
-        <details><summary>J’ai déjà un site. Dois-je le refaire ?<svg aria-hidden="true"><use href="#i-plus"/></svg></summary><p>Non. L’agent répondeur se branche sur votre numéro actuel : votre site ne change pas. Si vous n’avez pas de site, le forfait Complet en inclut un, fait sur mesure.</p></details>
+        <details><summary>J’ai déjà un site. Dois-je le refaire ?<svg aria-hidden="true"><use href="#i-plus"/></svg></summary><p>Non. Le CRM et l’agent répondeur marchent avec votre site actuel : on y branche seulement le formulaire, si vous le voulez. Si vous voulez un nouveau site, on le fait sur mesure.</p></details>
         <details><summary>Les demandes d’avis, c’est permis par Google ?<svg aria-hidden="true"><use href="#i-plus"/></svg></summary><p>Oui, tant qu’on ne filtre pas. Tous vos clients reçoivent la même demande, sans récompense et sans trier ceux qui sont satisfaits, comme le demandent les règles de Google.</p></details>
         <details><summary>Garantissez-vous un nombre de clients ?<svg aria-hidden="true"><use href="#i-plus"/></svg></summary><p>Non. Le nombre de contrats dépend de vos appels, de vos prix et de votre service. On s’engage à installer les outils et à les faire fonctionner, et chaque résumé d’appel vous montre ce qu’ils font pour vous.</p></details>
-        <details><summary>Vous travaillez seulement avec les plombiers ?<svg aria-hidden="true"><use href="#i-plus"/></svg></summary><p>On se spécialise dans les métiers où un appel manqué coûte cher : plomberie, chauffage et climatisation, électricité, garages, toiture, déménagement. Les plombiers et les chauffagistes ont <a href="plombiers/">leur propre page</a>. Pour un autre domaine, écrivez-nous.</p></details>
+        <details><summary>Avec quels métiers travaillez-vous ?<svg aria-hidden="true"><use href="#i-plus"/></svg></summary><p>Les entreprises de service, surtout les métiers : déménagement, plomberie, chauffage et climatisation, électricité, garages, toiture. Les plombiers et les chauffagistes ont <a href="plombiers/">leur propre page</a>. Pour un autre domaine, écrivez-nous.</p></details>
       </div>
     </div>
   </section>
@@ -1452,9 +1583,9 @@ html[data-theme="sombre"] .menu__fermer:hover, html[data-theme="sombre"] .menu__
     <div class="orbe" aria-hidden="true"></div>
     <div class="wrap contact">
       <div class="contact__texte">
-        <h2 id="t-contact">Parlons de vos appels.</h2>
+        <h2 id="t-contact">Parlons de votre entreprise.</h2>
         <p class="lead">Un audit gratuit de 15 minutes, sans engagement. On vous rappelle le jour même, ou le lendemain matin si vous écrivez le soir.</p>
-        <p class="equipe">Vous parlez directement à l’équipe qui installe votre agent.</p>
+        <p class="equipe">Vous parlez directement à l’équipe qui installe vos outils.</p>
         <div class="contact__moyens">
           <a class="lien" href="mailto:info@agenceuio.ca">info@agenceuio.ca</a>
         </div>
@@ -1478,6 +1609,15 @@ html[data-theme="sombre"] .menu__fermer:hover, html[data-theme="sombre"] .menu__
         <details class="plus" id="plus">
         <summary>Ajouter des détails <span>(facultatif)</span><svg aria-hidden="true"><use href="#i-plus"/></svg></summary>
         <div class="champs">
+          <div class="champ"><label for="f-interet">Ce qui vous intéresse <span>(facultatif)</span></label>
+            <select id="f-interet" name="interet">
+              <option value="">Choisir</option>
+              <option>Le CRM</option>
+              <option>Un site web</option>
+              <option>L’agent répondeur</option>
+              <option>Plusieurs, ou je ne sais pas encore</option>
+            </select>
+          </div>
           <div class="champ"><label for="f-metier">Votre métier <span>(facultatif)</span></label>
             <select id="f-metier" name="metier">
               <option value="">Choisir votre métier</option>
@@ -1502,7 +1642,7 @@ html[data-theme="sombre"] .menu__fermer:hover, html[data-theme="sombre"] .menu__
             </select>
           </div>
           <div class="champ champ--large"><label for="f-site">Votre site web <span>(facultatif)</span></label><input id="f-site" name="site_web" inputmode="url" autocomplete="url" placeholder="Ex. : plomberielavoie.ca"></div>
-          <div class="champ champ--large"><label for="f-message">Un mot sur votre situation <span>(facultatif)</span></label><textarea id="f-message" name="message" placeholder="Ex. : je rate des appels quand je suis sur un chantier"></textarea></div>
+          <div class="champ champ--large"><label for="f-message">Un mot sur votre situation <span>(facultatif)</span></label><textarea id="f-message" name="message" placeholder="Ex. : je gère mes soumissions et mes horaires sur papier"></textarea></div>
         </div>
         </details>
         <p class="form__mention">Ces renseignements servent à vous rappeler, à préparer votre audit et à en faire le suivi. Ils passent par Web3Forms et Google, et peuvent être traités hors du Québec. <a href="confidentialite.html">Politique de confidentialité</a></p>
@@ -1522,7 +1662,7 @@ html[data-theme="sombre"] .menu__fermer:hover, html[data-theme="sombre"] .menu__
           <span class="logo__icone icone-uio" aria-hidden="true"></span>
           <span class="logo__mot" aria-hidden="true"><svg viewBox="0 0 1317 727" fill="currentColor"><use href="#i-mot" width="1317" height="727"/></svg><small>Agence</small></span>
         </a>
-        <p>Un agent répondeur IA, et tout ce qui suit l’appel, pour les entrepreneurs de métiers.</p>
+        <p>Un CRM, des sites web et un agent répondeur pour les entreprises de service.</p>
       </div>
       <div>
         <h2>Nous joindre</h2>
@@ -1546,7 +1686,7 @@ html[data-theme="sombre"] .menu__fermer:hover, html[data-theme="sombre"] .menu__
 </footer>
 
 <nav class="barre" id="barre" aria-label="Nous joindre">
-  <a class="btn btn--contour" href="mailto:info@agenceuio.ca">Nous écrire</a>
+  <a class="btn btn--contour" href="client/v2/?demo=1">Essayer la démo</a>
   <a class="btn" href="#contact">Audit gratuit</a>
 </nav>
 
@@ -1600,7 +1740,9 @@ html[data-theme="sombre"] .menu__fermer:hover, html[data-theme="sombre"] .menu__
   }
   bouton.addEventListener('click', function () { if (joue) finale(); else jouer(); });
   document.addEventListener('visibilitychange', function () { if (document.hidden && joue) finale(); });
-  if (!calme) jouer(); else finale();
+  // Le téléphone est plus bas dans la page : il sonne quand il arrive à l'écran
+  finale();
+  if (!calme && avecIO) { var ioT = new IntersectionObserver(function (es) { if (es[0].isIntersecting) { ioT.disconnect(); jouer(); } }, { threshold: .5 }); ioT.observe(tel); }
   function selonSysteme(e) { calme = e.matches; if (calme && joue) finale(); }
   if (mq.addEventListener) mq.addEventListener('change', selonSysteme); else if (mq.addListener) mq.addListener(selonSysteme);
 
@@ -1646,6 +1788,7 @@ html[data-theme="sombre"] .menu__fermer:hover, html[data-theme="sombre"] .menu__
   tabs.forEach(function (b, i) { b.setAttribute('role', 'tab'); panneaux[i].setAttribute('role', 'tabpanel'); panneaux[i].setAttribute('aria-labelledby', b.id); panneaux[i].tabIndex = 0; });
   var fil = document.getElementById('fil'), filJoue = false;
   if (!calme) fil.classList.add('attente');
+  if (avecIO) { var ioF = new IntersectionObserver(function (es) { if (es[0].isIntersecting) { ioF.disconnect(); jouerFil(); } }, { threshold: .45 }); ioF.observe(fil); } else jouerFil();
   // Texto après un appel manqué : il se joue la première fois qu'on ouvre son onglet
   function jouerFil() {
     if (filJoue) return; filJoue = true; fil.classList.remove('attente');
@@ -1667,7 +1810,6 @@ html[data-theme="sombre"] .menu__fermer:hover, html[data-theme="sombre"] .menu__
       if (on && anime && !calme) { panneaux[k].classList.remove('entre'); void panneaux[k].offsetWidth; panneaux[k].classList.add('entre'); }
     });
     if (focus) tabs[i].focus();
-    if (panneaux[i].contains(fil)) jouerFil();
   }
   onglets.addEventListener('click', function (e) { var b = e.target.closest('[role=tab]'); if (b && b.getAttribute('aria-selected') !== 'true') ouvrir(tabs.indexOf(b), false, true); });
   onglets.addEventListener('keydown', function (e) {
@@ -1678,9 +1820,6 @@ html[data-theme="sombre"] .menu__fermer:hover, html[data-theme="sombre"] .menu__
   });
   ouvrir(0, false, false);
 
-  // Centre de contrôle : les appels de la journée arrivent, le compteur monte
-  var chiffre = document.getElementById('bord-appels'), animChiffre = {};
-  aLecran(document.getElementById('bord'), function () { compter(chiffre, 0, 86, 1200, animChiffre); });
 
   // Vous n'installez rien : les quatre étapes s'allument l'une après l'autre
   aLecran(document.getElementById('parcours'), null, .3);
@@ -1793,7 +1932,7 @@ html[data-theme="sombre"] .menu__fermer:hover, html[data-theme="sombre"] .menu__
   // Les photos de métier (grand écran seulement ; ailleurs, elles ne se chargent jamais) : celle du premier
   // écran vient avec la page, les autres quand la souris approche des métiers, celles du bas quand on en approche
   function pret(p) { p.classList.add('pret'); }
-  var photosBas = document.querySelectorAll('.script__photo, .parcours__photo');
+  var photosBas = document.querySelectorAll('.script__photo, .parcours__photo, .repondeur .scene__photo');
   if (avecIO) {
     var ioP = new IntersectionObserver(function (es) { es.forEach(function (e) { if (e.isIntersecting) { pret(e.target); ioP.unobserve(e.target); } }); }, { rootMargin: '900px 0px' });
     photosBas.forEach(function (p) { ioP.observe(p); });
@@ -1835,7 +1974,7 @@ html[data-theme="sombre"] .menu__fermer:hover, html[data-theme="sombre"] .menu__
 
   // Le reflet : seulement avec une souris
   if (matchMedia('(hover: hover) and (pointer: fine)').matches) {
-    document.querySelectorAll('.appel, .resume__carte, .bord, .fil, .forfait--vedette').forEach(function (c) {
+    document.querySelectorAll('.appel, .resume__carte, .fil, .forfait--vedette').forEach(function (c) {
       c.classList.add('reflet');
       c.addEventListener('pointermove', function (e) {
         var r = c.getBoundingClientRect();
@@ -1875,7 +2014,7 @@ html[data-theme="sombre"] .menu__fermer:hover, html[data-theme="sombre"] .menu__
   // Hors de l'écran, les animations continues dorment (batterie du cellulaire)
   if (avecIO) {
     var ioD = new IntersectionObserver(function (es) { es.forEach(function (e) { e.target.classList.toggle('dort', !e.isIntersecting); }); }, { rootMargin: '120px 0px' });
-    document.querySelectorAll('.hero, .nuit, #modules, #forfaits').forEach(function (s) { ioD.observe(s); });
+    document.querySelectorAll('.hero, .nuit, #crm, #sites, #forfaits').forEach(function (s) { ioD.observe(s); });
   }
 })();
 </script>
