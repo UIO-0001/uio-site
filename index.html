@@ -1000,19 +1000,25 @@ html[data-theme="sombre"] .tel3d { filter: drop-shadow(0 26px 32px rgba(0, 0, 0,
 .produit__ecrans { position: relative; overflow: hidden; isolation: isolate; display: grid; place-items: center; min-height: clamp(420px, 40vw, 540px); padding: clamp(28px, 3.4vw, 44px) 20px; border-radius: var(--r-carte);
   background: radial-gradient(75% 65% at 88% 4%, color-mix(in srgb, var(--c) 20%, transparent), transparent 72%), radial-gradient(60% 55% at 6% 100%, color-mix(in srgb, var(--c) 10%, transparent), transparent 70%), var(--ct); }
 .produit__tel { position: relative; z-index: 2; width: clamp(196px, 16vw, 236px); }
-.produit .fenetre { display: none; }
-/* Le site : deux cellulaires, la page d'accueil devant, le formulaire de demande derrière */
-.produit__ecrans--duo { display: flex; justify-content: center; align-items: center; }
-.produit__ecrans--duo .produit__tel { width: clamp(138px, 40vw, 214px); transform: translateY(6%); }
-.produit__ecrans--duo .produit__tel--arriere { z-index: 1; margin-right: -12%; transform: translateY(-6%); }
+/* Le CRM et le site web : un écran d'ordinateur (une fenêtre de navigateur), pas un cellulaire */
+/* La fenêtre sort du cadre à droite seulement, avec la même marge en haut, à gauche et en bas */
+.produit__ecrans--fenetre { display: block; place-items: normal; min-height: 0; padding: clamp(20px, 3.4vw, 48px) 0 clamp(20px, 3.4vw, 48px) clamp(20px, 3.4vw, 48px); }
+.produit__ecrans--fenetre .fenetre { width: 136%; }
+.fenetre__barre { display: flex; align-items: center; gap: 6px; height: 30px; padding: 0 12px; background: #F2F4F7; border-bottom: 1px solid rgba(31, 41, 55, .08); }
+.fenetre__barre i { flex: none; width: 9px; height: 9px; border-radius: 50%; background: #D3D9E1; }
+.fenetre__barre span { margin-left: 12px; min-width: 0; max-width: 220px; flex: 1; overflow: hidden; padding: 3px 12px; border-radius: 7px; background: #FFFFFF; color: #5B6B80; font-size: 11px; font-weight: 500; line-height: 1.4; white-space: nowrap; text-overflow: ellipsis; box-shadow: 0 0 0 1px rgba(31, 41, 55, .06); }
+@media (max-width: 959px) {
+  .fenetre__barre { height: 24px; gap: 5px; padding: 0 9px; }
+  .fenetre__barre i { width: 7px; height: 7px; }
+  .fenetre__barre span { margin-left: 8px; max-width: 150px; padding: 2px 9px; border-radius: 6px; font-size: 9.5px; }
+}
+html[data-theme="sombre"] .fenetre__barre { background: #222D40; border-bottom-color: rgba(255, 255, 255, .06); }
+html[data-theme="sombre"] .fenetre__barre i { background: #3A475C; }
+html[data-theme="sombre"] .fenetre__barre span { background: #172133; color: #A9B4C5; box-shadow: 0 0 0 1px rgba(255, 255, 255, .06); }
 .produit__scene .exemple-note { padding-inline: 6px; }
 @media (min-width: 960px) {
   .produit { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: clamp(32px, 4vw, 56px); align-items: center; }
   .produit--site .produit__texte { order: 2; }
-  /* Le CRM : l'ordinateur en haut à droite, le cellulaire posé devant, en bas à gauche */
-  .produit--crm .produit__ecrans { display: block; min-height: clamp(460px, 40vw, 540px); padding: 0; }
-  .produit .fenetre { display: block; position: absolute; left: 21%; top: clamp(28px, 3.4vw, 48px); width: 150%; }
-  .produit--crm .produit__tel { position: absolute; left: clamp(16px, 2.4vw, 32px); bottom: clamp(16px, 2.2vw, 30px); width: clamp(168px, 14vw, 200px); }
 }
 html[data-theme="sombre"] .produit { background: #172133; }
 html[data-theme="sombre"] .produit__ecrans { background: radial-gradient(75% 65% at 88% 4%, color-mix(in srgb, var(--c) 17%, transparent), transparent 72%), radial-gradient(60% 55% at 6% 100%, color-mix(in srgb, var(--c) 6%, transparent), transparent 70%), #1C2739; }
@@ -1118,11 +1124,10 @@ html[data-theme="sombre"] .produit__ecrans { background: radial-gradient(75% 65%
           <p class="produit__action"><a class="btn btn--contour" href="client/v2/?demo=1">Essayer la démo</a><span class="petit">Une entreprise fictive : rien n’est envoyé.</span></p>
         </div>
         <figure class="produit__scene">
-          <div class="produit__ecrans">
-            <div class="fenetre"><img src="assets/produits/crm-tableau-720.webp" srcset="assets/produits/crm-tableau-720.webp 720w, assets/produits/crm-tableau-1440.webp 1440w" sizes="(min-width: 960px) 760px, 88vw" width="1440" height="900" alt="Le tableau de bord du CRM : trois demandes à traiter, les travaux du jour avec leur équipe, et 6 570 $ à recevoir." decoding="async" loading="lazy"></div>
-            <img class="tel3d produit__tel" src="assets/produits/tel-crm-300.webp" srcset="assets/produits/tel-crm-300.webp 300w, assets/produits/tel-crm-600.webp 600w" sizes="(min-width: 960px) 200px, 236px" width="600" height="1253" alt="Le CRM sur le cellulaire du patron : trois demandes à traiter, avec Appeler et Texto, puis les travaux d’aujourd’hui et leur équipe." decoding="async" loading="lazy">
+          <div class="produit__ecrans produit__ecrans--fenetre">
+            <div class="fenetre"><div class="fenetre__barre" aria-hidden="true"><i></i><i></i><i></i><span>agenceuio.ca/client</span></div><img src="assets/produits/crm-tableau-720.webp" srcset="assets/produits/crm-tableau-720.webp 720w, assets/produits/crm-tableau-1440.webp 1440w" sizes="(min-width: 960px) 760px, 88vw" width="1440" height="900" alt="Le tableau de bord du CRM : trois demandes à traiter, les travaux du jour avec leur équipe, et 6 570 $ à recevoir." decoding="async" loading="lazy"></div>
           </div>
-          <figcaption class="exemple-note">Captures de la démo : entreprise et clients fictifs.</figcaption>
+          <figcaption class="exemple-note">Capture de la démo : entreprise et clients fictifs.</figcaption>
         </figure>
       </article>
 
@@ -1138,9 +1143,8 @@ html[data-theme="sombre"] .produit__ecrans { background: radial-gradient(75% 65%
           <p class="produit__action"><a class="btn btn--contour" href="#contact" data-forfait="Site web">Demander une soumission</a></p>
         </div>
         <figure class="produit__scene">
-          <div class="produit__ecrans produit__ecrans--duo">
-            <img class="tel3d produit__tel produit__tel--arriere" src="assets/produits/tel-formulaire-300.webp" srcset="assets/produits/tel-formulaire-300.webp 300w, assets/produits/tel-formulaire-600.webp 600w" sizes="214px" width="600" height="1253" alt="Le formulaire de demande du site de Mobilo sur un cellulaire : le type de service, le nom et le téléphone." decoding="async" loading="lazy">
-            <img class="tel3d produit__tel" src="assets/produits/tel-site-300.webp" srcset="assets/produits/tel-site-300.webp 300w, assets/produits/tel-site-600.webp 600w" sizes="214px" width="600" height="1253" alt="Le site de Mobilo, une entreprise de déménagement, sur un cellulaire : « On modernise le déménagement », avec les boutons Devis gratuit et Appeler." decoding="async" loading="lazy">
+          <div class="produit__ecrans produit__ecrans--fenetre">
+            <div class="fenetre"><div class="fenetre__barre" aria-hidden="true"><i></i><i></i><i></i><span>themobilo.com</span></div><img src="assets/produits/site-mobilo-bureau-720.webp" srcset="assets/produits/site-mobilo-bureau-720.webp 720w, assets/produits/site-mobilo-bureau-1440.webp 1440w" sizes="(min-width: 960px) 760px, 88vw" width="1440" height="900" alt="Le site de Mobilo, une entreprise de déménagement, sur un ordinateur : « On modernise le déménagement », des photos de l’équipe, les avis Google, les prix affichés et le bouton Devis gratuit." decoding="async" loading="lazy"></div>
           </div>
           <figcaption class="exemple-note">Le site de Mobilo, client de l’agence.</figcaption>
         </figure>
