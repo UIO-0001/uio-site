@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <!-- Page fabriquée à partir de ../index.html par l’outil de traduction (agenceuio/design/outils/traduction/LISEZMOI.md) : ne pas la modifier à la main. -->
-<title>Agence UIO · AI answering agent for the trades</title>
-<meta name="description" content="When you can’t pick up, an AI answering agent takes the call in your business’s name, in French or English, and texts you the summary. From $199 a month, no contract.">
+<title>Agence UIO · CRM, websites and answering agent for service businesses</title>
+<meta name="description" content="A simple CRM for your requests, quotes, payments and team. Plus a custom website and an answering agent for your missed calls. No contract.">
 <link rel="canonical" href="https://agenceuio.ca/en/">
 <link rel="alternate" hreflang="fr-CA" href="https://agenceuio.ca/">
 <link rel="alternate" hreflang="en-CA" href="https://agenceuio.ca/en/">
@@ -16,8 +16,8 @@
 <meta property="og:locale" content="en_CA">
 <meta property="og:locale:alternate" content="fr_CA">
 <meta property="og:site_name" content="Agence UIO">
-<meta property="og:title" content="Every call answered, even on the job site">
-<meta property="og:description" content="When you can’t pick up, an AI answering agent takes the call in your business’s name. For trade contractors, from $199 a month, no contract.">
+<meta property="og:title" content="A simple CRM for your customers and your team">
+<meta property="og:description" content="Requests, quotes, payments and schedules in one place. Plus a custom website and an answering agent, if you need them.">
 <meta property="og:url" content="https://agenceuio.ca/en/">
 <meta property="og:image" content="https://agenceuio.ca/assets/og-image-en.jpg">
 <meta property="og:image:width" content="1200">
@@ -64,8 +64,8 @@
   --police: "Hanken Grotesk", "Helvetica Neue", Arial, sans-serif;
   --m: clamp(20px, 4vw, 56px);
   --largeur: clamp(1180px, 86vw, 1520px);  /* la page : 1180 px, puis un peu plus large sur un grand écran */
-  --r-tuile: 28px;
-  --r-carte: 20px;
+  --r-tuile: 22px;
+  --r-carte: 16px;
   --r-champ: 12px;
   --sortie: cubic-bezier(.16, 1, .3, 1);
   color-scheme: light;
@@ -316,7 +316,9 @@ h3 { font-size: 1.3125rem; line-height: 1.25; font-weight: 650; letter-spacing: 
 .panneau { display: grid; gap: 28px; padding: clamp(20px, 3.6vw, 48px); background: var(--blanc); border-radius: var(--r-tuile); }
 .panneau__texte { display: grid; gap: 16px; align-content: center; }
 .panneau__texte > p { color: var(--texte-2); }
-.panneau__texte > .offre-ligne { color: var(--encre); }
+.panneau__texte > .offre-ligne { justify-self: start; padding: 5px 12px; border-radius: 999px; font-size: .875rem; }
+.panneau--centre .offre-ligne { background: var(--centre-teinte); color: var(--centre-fonce); }
+.panneau--texto .offre-ligne { background: var(--texto-teinte); color: var(--texto-fonce); }
 .panneau__scene { display: grid; align-content: center; min-width: 0; padding: clamp(16px, 3.4vw, 44px); border-radius: var(--r-carte); }
 .panneau--centre .panneau__scene { background: radial-gradient(70% 60% at 92% 0%, rgba(58, 134, 255, .2), rgba(58, 134, 255, 0) 70%), var(--centre-teinte); }
 .panneau--texto .panneau__scene { background: radial-gradient(70% 60% at 92% 0%, rgba(30, 158, 90, .18), rgba(30, 158, 90, 0) 70%), var(--texto-teinte); }
@@ -444,7 +446,7 @@ h3 { font-size: 1.3125rem; line-height: 1.25; font-weight: 650; letter-spacing: 
 [data-m="voix"] { --c: var(--lampe); --ct: var(--voix-teinte); } [data-m="texto"] { --c: var(--texto); --ct: var(--texto-teinte); } [data-m="centre"] { --c: var(--centre); --ct: var(--centre-teinte); } [data-m="site"] { --c: var(--site); --ct: var(--site-teinte); }
 .forfait li.minutes { font-weight: 650; }
 /* Le forfait vedette : la seule carte foncée, avec la lueur orange du répondeur en haut */
-.forfait--vedette { position: relative; z-index: 1; border-radius: 24px; background: radial-gradient(110% 55% at 50% 0%, rgba(255, 138, 61, .15), rgba(255, 138, 61, 0) 70%), var(--nuit); color: #FFFFFF; box-shadow: var(--ombre-flotte); --anneau: #FFFFFF; }
+.forfait--vedette { position: relative; z-index: 1; border-radius: var(--r-tuile); background: radial-gradient(110% 55% at 50% 0%, rgba(255, 138, 61, .15), rgba(255, 138, 61, 0) 70%), var(--nuit); color: #FFFFFF; box-shadow: var(--ombre-flotte); --anneau: #FFFFFF; }
 .forfait--vedette .forfait__pour, .forfait--vedette .forfait__prix span, .forfait--vedette .forfait__depart { color: var(--nuit-texte); }
 .forfait--vedette li { border-top-color: var(--nuit-trait); }
 .forfait__valeur { display: block; margin-top: 2px; }
@@ -508,8 +510,6 @@ h3 { font-size: 1.3125rem; line-height: 1.25; font-weight: 650; letter-spacing: 
 .parcours .parcours__ensuite p { color: var(--nuit-texte); }
 .parcours .parcours__ensuite .parcours__vous { border-top-color: var(--nuit-trait); color: #FFFFFF; }
 .parcours__ensuite .parcours__vous span { color: var(--nuit-texte); }
-.parcours__total { margin-top: 16px; padding: 18px clamp(20px, 2.6vw, 32px); border-radius: var(--r-carte); background: var(--gris); font-weight: 600; }
-.parcours__total span { color: var(--texte-2); font-weight: 500; }
 @media (min-width: 640px) {
   .parcours { grid-template-columns: 1fr 1fr; }
   /* Chaque étape prend quatre rangées de la grille : les titres, les textes et les lignes « Vous » s'alignent */
@@ -567,13 +567,6 @@ h3 { font-size: 1.3125rem; line-height: 1.25; font-weight: 650; letter-spacing: 
 #contact.nuit::before { display: none; }
 @keyframes respire { from { transform: scale(.92); opacity: .75; } to { transform: scale(1.06); opacity: 1; } }
 .contact__moyens { display: flex; flex-wrap: wrap; gap: 0 24px; }
-/* Ce qu'on regarde pendant l'audit (grand écran, où la place est libre) */
-.audit { display: none; }
-@media (min-width: 960px) { .audit { display: grid; gap: 14px; margin-top: 10px; padding-top: 26px; border-top: 1px solid var(--nuit-trait); } }
-.audit p { font-weight: 650; }
-.audit ul { display: grid; gap: 10px; }
-.audit li { display: grid; grid-template-columns: 6px minmax(0, 1fr); gap: 14px; align-items: start; color: var(--nuit-texte); }
-.audit li::before { content: ""; width: 6px; height: 6px; margin-top: .65em; border-radius: 50%; background: var(--lampe); }
 .form { display: grid; gap: 18px; padding: clamp(22px, 3.4vw, 40px); background: var(--blanc); border-radius: var(--r-tuile); }
 .form h3 { font-size: 1.5rem; font-weight: 700; letter-spacing: -.025em; }
 .form__forfait { padding: 10px 14px; background: var(--gris); border-radius: 12px; font-size: .9375rem; font-weight: 600; }
@@ -584,7 +577,6 @@ h3 { font-size: 1.3125rem; line-height: 1.25; font-weight: 650; letter-spacing: 
 .plus > summary svg { width: 18px; height: 18px; margin-left: auto; color: var(--texte-2); transition: transform .3s var(--sortie); }
 .plus[open] > summary { margin-bottom: 16px; }
 .plus[open] > summary svg { transform: rotate(45deg); }
-@media (min-width: 640px) { .plus > summary { display: none; } }
 .champ { display: grid; gap: 6px; }
 .champ label { font-size: .9375rem; font-weight: 600; }
 .champ label span { color: var(--texte-2); font-weight: 400; }
@@ -952,6 +944,127 @@ html[data-theme="sombre"] .menu.ouvert::backdrop { background: rgba(0, 0, 0, .45
 html[data-theme="sombre"] .menu__compte { background: rgba(255, 255, 255, .06); }
 html[data-theme="sombre"] .menu__fermer:hover, html[data-theme="sombre"] .menu__liens a:hover { background: rgba(255, 255, 255, .08); }
 @media (prefers-reduced-motion: reduce) { .menu, .menu::backdrop { transition: none; } }
+/* v15 : le premier écran montre ce qu'on vend. Un vrai téléphone : l'appel qu'on ne peut pas prendre, puis le texto de l'agent répondeur. */
+@media (min-width: 960px) { .hero__grille { align-items: center; } .hero__texte { padding-top: 0; } }
+.hero h1 { font-size: clamp(2.5rem, min(4.6vw, 8.5vh), 3.9rem); }
+.scene__fond { display: grid; place-items: center; padding-block: clamp(28px, 4vw, 52px); }
+.cel { --k: .84; position: relative; width: calc(290px * var(--k)); aspect-ratio: 290 / 598; font-size: calc(16px * var(--k)); border-radius: 3.35em; padding: .2em;
+  background: linear-gradient(135deg, #F7F8FA 0%, #B4BAC2 16%, #EEF0F3 33%, #9198A1 58%, #DDE0E4 80%, #A6ACB3 100%);
+  box-shadow: inset 0 0 0 .05em rgba(255, 255, 255, .7), 0 1.4em 2.6em -1.2em rgba(15, 23, 42, .5), 0 3.6em 5.6em -2.8em rgba(15, 23, 42, .55); }
+@media (min-width: 640px) { .cel { --k: .92; } }
+@media (min-width: 960px) { .cel { --k: 1; } }
+.cel__cadre { position: relative; height: 100%; border-radius: 3.15em; padding: .55em; background: #040507; box-shadow: inset 0 0 0 .06em #22262C; }
+.cel__ecran { position: relative; height: 100%; overflow: hidden; isolation: isolate; border-radius: 2.62em; background: #182133; color: #FFFFFF; font-family: var(--police); line-height: 1.25; letter-spacing: -.005em; text-align: left; }
+.cel__ecran::after { content: ""; position: absolute; z-index: 6; inset: 0; border-radius: inherit; pointer-events: none; background: linear-gradient(118deg, rgba(255, 255, 255, .1) 0%, rgba(255, 255, 255, .04) 34%, rgba(255, 255, 255, 0) 34.2%); }
+.cel__bouton { position: absolute; width: .22em; border-radius: .14em; background: linear-gradient(90deg, #858C94, #E6E9ED 55%, #959BA3); }
+.cel__bouton--action { left: -.16em; top: 16.5%; height: 4.2%; }
+.cel__bouton--plus { left: -.16em; top: 24%; height: 7.6%; }
+.cel__bouton--moins { left: -.16em; top: 33.4%; height: 7.6%; }
+.cel__bouton--cote { right: -.16em; top: 26.5%; height: 11.5%; background: linear-gradient(270deg, #858C94, #E6E9ED 55%, #959BA3); }
+.cel__fond { position: absolute; z-index: 0; inset: 0;
+  background: radial-gradient(58% 36% at 16% 20%, rgba(255, 138, 61, .9), rgba(255, 138, 61, 0) 70%), radial-gradient(42% 28% at 78% 30%, rgba(255, 190, 140, .55), rgba(255, 190, 140, 0) 70%), radial-gradient(75% 46% at 86% 82%, rgba(58, 134, 255, .95), rgba(58, 134, 255, 0) 70%), linear-gradient(170deg, #2A3753, #121826 70%); }
+.cel__ile { position: absolute; z-index: 5; top: .6em; left: 50%; width: 5.5em; height: 1.6em; transform: translateX(-50%); border-radius: 1em; background: #000; }
+.cel__ile::after { content: ""; position: absolute; top: 50%; right: .55em; width: .52em; height: .52em; transform: translateY(-50%); border-radius: 50%; background: radial-gradient(circle at 38% 36%, #34405E, #0A0D15 62%); }
+.cel__statut { position: absolute; z-index: 4; top: .9em; left: 1.85em; right: 1.45em; display: flex; justify-content: space-between; align-items: center; font-size: .82em; font-weight: 650; }
+.cel__statut-heure { visibility: hidden; }
+.cel__icones { display: flex; align-items: center; gap: .3em; }
+.cel__icones svg { height: .72em; width: auto; fill: currentColor; }
+.cel__icones svg:last-child { height: .8em; }
+.cel__verrou { position: absolute; z-index: 1; inset: 0; display: flex; flex-direction: column; align-items: center; padding-top: 3.45em; }
+.cel__date { font-size: .94em; font-weight: 600; opacity: .92; }
+.cel__heure { font-size: 4.75em; font-weight: 600; line-height: 1.02; letter-spacing: -.03em; font-variant-numeric: tabular-nums; text-shadow: 0 .02em .12em rgba(0, 0, 0, .12); }
+.cel__notifs { position: absolute; left: .62em; right: .62em; bottom: 5.25em; display: grid; gap: .42em; }
+.notif { display: grid; grid-template-columns: 2.3em minmax(0, 1fr); gap: .14em .68em; padding: .78em .82em .82em; border-radius: 1.3em; color: #0F172A;
+  background: rgba(247, 248, 251, .78); -webkit-backdrop-filter: blur(16px) saturate(170%); backdrop-filter: blur(16px) saturate(170%);
+  box-shadow: inset 0 .05em 0 rgba(255, 255, 255, .8), 0 .5em 1.2em -.6em rgba(0, 0, 0, .45);
+  transition: opacity .55s var(--sortie), transform .7s var(--sortie); }
+.notif__icone { position: relative; grid-row: span 2; align-self: start; display: grid; place-items: center; width: 2.3em; height: 2.3em; border-radius: .6em; background: linear-gradient(#62E57F, #2DBB4E); }
+.notif__icone > svg { width: 1.3em; height: 1.3em; }
+.notif__icone.icone-uio { border-radius: 50%; background: url("../assets/logo/uio-icone-clair.png") center / 100% 100% no-repeat; }
+.notif__badge { position: absolute; right: -.2em; bottom: -.2em; display: grid; place-items: center; width: 1.05em; height: 1.05em; border-radius: .32em; background: linear-gradient(#62E57F, #2DBB4E); box-shadow: 0 0 0 .12em rgba(247, 248, 251, .95); }
+.notif__badge svg { width: .7em; height: .7em; }
+.notif__tete { display: flex; justify-content: space-between; align-items: baseline; gap: .6em; font-size: .8em; }
+.notif__tete b { font-weight: 650; }
+.notif__tete time { color: rgba(15, 23, 42, .5); font-size: .92em; white-space: nowrap; }
+.notif p { font-size: .8em; line-height: 1.32; }
+.cel__bas { position: absolute; left: 1.85em; right: 1.85em; bottom: 1.75em; display: flex; justify-content: space-between; }
+.cel__bas i { display: grid; place-items: center; width: 2.7em; height: 2.7em; border-radius: 50%; background: rgba(255, 255, 255, .16); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
+.cel__bas svg { width: 1.2em; height: 1.2em; }
+.cel__barre { position: absolute; z-index: 5; bottom: .48em; left: 50%; width: 7.4em; height: .3em; transform: translateX(-50%); border-radius: .2em; background: rgba(255, 255, 255, .92); }
+.cel__appel { position: absolute; z-index: 3; inset: 0; border-radius: inherit; display: flex; flex-direction: column; align-items: center; padding: 4.3em 1.2em 0; text-align: center;
+  background: linear-gradient(180deg, rgba(14, 19, 31, .5), rgba(14, 19, 31, .82)); -webkit-backdrop-filter: blur(24px) saturate(140%); backdrop-filter: blur(24px) saturate(140%);
+  opacity: 0; visibility: hidden; transition: opacity .45s var(--sortie), visibility 0s linear .45s; }
+.cel__appel small { font-size: .82em; opacity: .78; }
+.cel__appel b { margin-top: .3em; font-size: 1.75em; font-weight: 600; letter-spacing: -.01em; }
+.cel__appel > span { margin-top: .25em; font-size: .85em; opacity: .78; }
+.cel__touches { position: absolute; left: 1.75em; right: 1.75em; bottom: 4em; display: flex; justify-content: space-between; }
+.cel__touche { display: grid; justify-items: center; gap: .55em; font-size: .8em; }
+.cel__touche i { position: relative; display: grid; place-items: center; width: 4.4em; height: 4.4em; border-radius: 50%; }
+.cel__touche svg { width: 1.9em; height: 1.9em; }
+.cel__touche--non i { background: #EB4E3D; }
+.cel__touche--non svg { transform: rotate(135deg); }
+.cel__touche--oui i { background: #34C759; }
+/* Les étapes de la scène (sans JavaScript ou en mouvement réduit : l'écran final, tout de suite) */
+.cel[data-etape="appel"] .cel__appel { opacity: 1; visibility: visible; transition: opacity .3s var(--sortie); }
+.cel[data-etape="appel"] .cel__statut-heure { visibility: visible; }
+.cel[data-etape="appel"] .cel__touche--oui i::after { content: ""; position: absolute; inset: 0; border-radius: 50%; animation: sonne 1.3s ease-out infinite; }
+@keyframes sonne { from { box-shadow: 0 0 0 0 rgba(52, 199, 89, .6); } to { box-shadow: 0 0 0 1.1em rgba(52, 199, 89, 0); } }
+.cel[data-etape="appel"] { animation: vibre 1.4s ease-in-out .25s 2; }
+@keyframes vibre { 0%, 32%, 100% { transform: none; } 4%, 12%, 20%, 28% { transform: translateX(-1.2px) rotate(-.35deg); } 8%, 16%, 24% { transform: translateX(1.2px) rotate(.35deg); } }
+.cel[data-etape="appel"] .notif, .cel[data-etape="manque"] .notif--texto { opacity: 0; transform: translateY(-.9em) scale(.96); }
+@media (prefers-reduced-motion: reduce) { .notif, .cel__appel { transition: none; } .cel[data-etape="appel"] { animation: none; } }
+.scene__legende .petit { margin-right: auto; }
+/* >>> v16 : le CRM d'abord (2026-12-13). Le premier écran montre le vrai CRM (captures de la démo), puis les sites web, puis l'agent répondeur. */
+.fenetre { position: relative; overflow: hidden; border-radius: 14px; background: var(--blanc); box-shadow: 0 0 0 1px rgba(31, 41, 55, .08), var(--ombre-flotte); }
+.fenetre img { display: block; width: 100%; height: auto; }
+.cel--app { --k: .6; flex: none; }
+.cel--app .cel__ecran { background: #F4F5F8; }
+.cel--app .cel__ecran img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 0; }
+.cel--app .cel__barre { background: rgba(31, 41, 55, .55); }
+/* Le premier écran : l'ordinateur, et le cellulaire de l'employé posé devant, en bas à droite */
+.vitrine .scene__fond { display: block; padding: clamp(18px, 3vw, 40px); padding-bottom: clamp(70px, 9vw, 120px); }
+.vitrine .scene__fond .cel--app { --k: .5; position: absolute; z-index: 2; right: clamp(14px, 2.4vw, 34px); bottom: clamp(14px, 2vw, 28px); }
+.hero .vitrine .fenetre { margin-right: clamp(54px, 8vw, 118px); }
+@media (max-width: 639px) { .cel--app { --k: .46; } .hero .vitrine .fenetre { margin-right: 46px; } }
+@media (min-width: 1440px) { .hero .vitrine .scene__fond { margin-right: 0; padding-right: clamp(18px, 3vw, 40px); border-radius: var(--r-tuile); background-size: auto; } .hero .vitrine .scene__fond::after, .hero .vitrine .scene__fond::before { right: 0; } }
+.hero .scene__legende .petit { margin-right: auto; }
+/* Le CRM : quatre onglets, une vraie capture par onglet */
+.panneau--voix .offre-ligne { background: var(--voix-teinte); color: var(--voix-fonce); }
+.panneau--voix .panneau__scene { background: radial-gradient(70% 60% at 92% 0%, rgba(255, 138, 61, .22), rgba(255, 138, 61, 0) 70%), var(--voix-teinte); }
+.panneau--voix { --goutte: rgba(255, 138, 61, .34); }
+.panneau__scene > .cel--app { --k: .72; justify-self: center; }
+.panneau__scene > .fenetre { align-self: center; }
+@media (min-width: 960px) { #crm .panneau { grid-template-columns: minmax(0, 4fr) minmax(0, 7fr); } #crm .panneau__scene { padding: clamp(20px, 2.6vw, 36px); } }
+.crm__demo { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; margin-top: 28px; }
+/* Les sites web : le site de Mobilo, sur ordinateur et sur cellulaire */
+.panneau--seul { background: var(--gris); }
+.panneau--seul h2 { max-width: 15ch; }
+.panneau--seul .panneau__texte .offre-ligne { background: var(--site-teinte); color: var(--site-fonce); }
+@media (min-width: 960px) { .panneau--seul { grid-template-columns: minmax(0, 4fr) minmax(0, 7fr); gap: 48px; align-items: stretch; } }
+.vitrine--site { position: relative; display: grid; gap: 12px; padding-bottom: clamp(40px, 6vw, 80px); }
+.vitrine--site .fenetre { margin-right: clamp(46px, 7vw, 96px); }
+.vitrine--site .cel--app { position: absolute; right: 0; bottom: 0; --k: .56; }
+.vitrine--site .exemple-note { position: absolute; left: 4px; bottom: 0; }
+@media (max-width: 639px) { .vitrine--site .cel--app { --k: .42; } }
+/* L'agent répondeur : une bande de nuit, le téléphone qui sonne à côté des deux chiffres */
+.repondeur__haut { align-items: center; }
+.repondeur .silence__chiffres { margin-top: 8px; }
+.repondeur .silence__chiffres b { font-size: clamp(2.75rem, 5.2vw, 4.5rem); }
+.repondeur .silence__chiffres li { font-size: 1rem; padding-top: 20px; }
+@media (min-width: 760px) and (max-width: 959px) { .repondeur .silence__chiffres { grid-template-columns: 1fr 1fr; } }
+.repondeur .scene__legende .rejouer { color: #FFFFFF; }
+.repondeur__texto { margin-top: clamp(40px, 5vw, 64px); }
+.repondeur__texto .panneau { background: var(--gris); }
+@media (min-width: 960px) { .repondeur__texto .panneau { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 48px; } }
+/* Forfaits : le CRM ou le site seul, sur soumission */
+.tuile.seul { display: grid; gap: 10px; justify-items: start; margin-top: 20px; padding: clamp(20px, 3vw, 32px); background: var(--blanc); border-radius: var(--r-tuile); }
+.tuile.seul h3 { font-size: clamp(1.25rem, 2vw, 1.5rem); }
+.tuile.seul p { color: var(--texte-2); max-width: 46em; }
+html[data-theme="sombre"] .fenetre { box-shadow: 0 0 0 1px rgba(255, 255, 255, .12), 0 24px 60px -24px rgba(0, 0, 0, .7); }
+html[data-theme="sombre"] .panneau--seul, html[data-theme="sombre"] .repondeur__texto .panneau, html[data-theme="sombre"] .tuile.seul { background: #172133; }
+@media (min-width: 960px) { .hero .hero__grille { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 56px; } .hero h1 { font-size: clamp(2.5rem, min(4.1vw, 8vh), 3.6rem); } }
+@media (max-width: 639px) { .js #onglets { grid-auto-flow: row; grid-template-columns: 1fr 1fr; border-radius: 22px; } #onglets button { min-height: 44px; } }
+/* <<< v16 */
 </style>
 <noscript><style>.photo-metier { background-image: var(--photo); }</style></noscript>
   <script defer src="https://uio-backend.onrender.com/visites.js" data-client="uio"></script>
@@ -974,7 +1087,7 @@ html[data-theme="sombre"] .menu__fermer:hover, html[data-theme="sombre"] .menu__
       <span class="logo__mot" aria-hidden="true"><svg viewBox="0 0 1317 727" fill="currentColor"><use href="#i-mot" width="1317" height="727"/></svg><small>Agence</small></span>
     </a>
     <nav class="nav__liens" aria-label="Main navigation">
-      <a href="#repondeur">Answering agent</a> <a href="#forfaits">Plans</a> <a href="#questions">Questions</a>
+      <a href="#crm">The CRM</a> <a href="#sites">Websites</a> <a href="#repondeur">Answering agent</a> <a href="#forfaits">Plans</a>
     </nav>
     <div class="nav__actions">
       <a class="langue" href="../" hreflang="fr" lang="fr" aria-label="Version française" title="Version française">FR</a>
@@ -996,7 +1109,7 @@ html[data-theme="sombre"] .menu__fermer:hover, html[data-theme="sombre"] .menu__
     <p class="menu__note">Not a client yet? <a href="#forfaits">Choose a plan</a> or <a href="#contact">write to us</a> and we’ll set everything up.</p>
   </div>
   <nav class="menu__liens" aria-label="Menu">
-    <a href="#repondeur">Answering agent</a> <a href="#forfaits">Plans</a> <a href="#questions">Help and FAQ</a> <a href="#contact">Contact us</a>
+    <a href="#crm">The CRM</a> <a href="../client/v2/?demo=1">Try the CRM demo</a> <a href="#sites">Websites</a> <a href="#repondeur">Answering agent</a> <a href="#forfaits">Plans</a> <a href="#questions">Help and questions</a> <a href="#contact">Contact us</a>
   </nav>
   <p class="menu__pied"><a href="mailto:info@agenceuio.ca">info@agenceuio.ca</a></p>
 </dialog>
@@ -1005,176 +1118,249 @@ html[data-theme="sombre"] .menu__fermer:hover, html[data-theme="sombre"] .menu__
 
   <section class="hero" aria-labelledby="titre">
     <div class="aurore" aria-hidden="true"><i></i><i></i><i></i></div>
-    <ul class="repondus" aria-hidden="true">
-      <li class="repondus__note">Calls answered<br>Fictional examples</li>
-      <li><b>6:55 a.m.</b><span>Water leak</span></li>
-      <li><b>12:30 p.m.</b><span>Heat pump</span></li>
-      <li><b>7:48 p.m.</b><span>Emergency</span></li>
-      <li><b>Sunday</b><span>Winter tires</span></li>
-    </ul>
     <div class="wrap hero__grille">
       <div class="hero__texte">
-        <h1 id="titre">Every call answered. Even on the job site.</h1>
-        <p class="lead">When you can’t pick up, our answering agent takes the call in your business’s name, in French or English. It puts emergencies through to you, takes down the request and texts you the summary. When you answer, nothing changes.</p>
+        <h1 id="titre">A simple CRM for your customers and your team.</h1>
+        <p class="lead">Requests, quotes, payments and schedules in one place, on your computer and your phone. We can also build your website and answer your missed calls.</p>
         <div class="hero__actions">
-          <a class="btn" href="#contact">Request my free audit</a> <a class="lien" href="#forfaits">See plans</a>
+          <a class="btn" href="../client/v2/?demo=1">Try the CRM demo</a> <a class="lien" href="#contact">Book a free audit</a>
         </div>
         <ul class="faits">
-          <li>From $199 a month</li>
+          <li>Demo, no sign-up</li>
           <li>No contract</li>
           <li>Set up by us</li>
         </ul>
-        <figure class="resume" id="resume" aria-label="Fictional example: the text you get after the call">
-          <div class="resume__carte">
-            <div class="resume__tete"><span class="icone-uio" aria-hidden="true"></span><b>Answering agent</b><span class="resume__quand">just now</span></div>
-            <p class="resume__texte" id="resume-texte">New request: leaking water heater, 12 rue Laval. Call back before noon: 819-555-0142.</p>
-          </div>
-          <figcaption class="petit">The text you get after every call. Fictional example.</figcaption>
-        </figure>
       </div>
 
+      <figure class="scene vitrine">
+        <div class="scene__fond">
+          <div class="fenetre"><img src="../assets/produits/crm-tableau-720.webp" srcset="../assets/produits/crm-tableau-720.webp 720w, ../assets/produits/crm-tableau-1440.webp 1440w" sizes="(min-width: 960px) 660px, 92vw" width="1440" height="900" alt="The CRM dashboard: three requests to handle, today's jobs with their crew, and $6,570 to collect." decoding="async" fetchpriority="high"></div>
+          <div class="cel cel--app"><div class="cel__cadre"><div class="cel__ecran"><img src="../assets/produits/crm-horaire-tel-260.webp" srcset="../assets/produits/crm-horaire-tel-260.webp 260w, ../assets/produits/crm-horaire-tel-520.webp 520w" sizes="260px" width="520" height="1125" alt="An employee's My schedule app: their shifts for the week, with the address, the truck and the crew." decoding="async" loading="lazy"><span class="cel__barre" aria-hidden="true"></span></div></div></div>
+        </div>
+        <figcaption class="scene__legende"><span class="petit">Screenshots from the demo: fictional business and customers. The app is in French.</span></figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section class="section gris" id="crm" aria-labelledby="t-crm">
+    <div class="wrap">
+      <div class="tete tete--deux">
+        <h2 id="t-crm">From the first request to the payment.</h2>
+        <p class="lead">All your work in one place, without typing anything twice.</p>
+      </div>
+
+      <div class="onglets" id="onglets" aria-label="The CRM">
+        <button type="button" id="o-demandes" data-m="centre" aria-controls="p-demandes"><span>Requests</span></button>
+        <button type="button" id="o-soumissions" data-m="voix" aria-controls="p-soumissions"><span>Quotes</span></button>
+        <button type="button" id="o-paiements" data-m="texto" aria-controls="p-paiements"><span>Payments</span></button>
+        <button type="button" id="o-equipe" data-m="site" aria-controls="p-equipe"><span>Employees</span></button>
+      </div>
+
+      <div class="panneaux">
+        <div class="panneau panneau--centre" id="p-demandes">
+          <div class="panneau__texte">
+            <h3>Every request becomes a file.</h3>
+            <p>Website form, chat assistant, calls and texts: everything lands in one place, with what's left to do.</p>
+            <ul class="inclus">
+              <li><b>Requests to handle, emergencies first</b></li>
+              <li><b>One file per customer, with its history</b></li>
+              <li><b>New, quoted, accepted: the status follows on its own</b></li>
+              <li><b>Your day's summary by text, every evening</b></li>
+            </ul>
+          </div>
+          <div class="panneau__scene">
+            <div class="fenetre"><img src="../assets/produits/crm-dossier-720.webp" srcset="../assets/produits/crm-dossier-720.webp 720w, ../assets/produits/crm-dossier-1440.webp 1440w" sizes="(min-width: 960px) 660px, 92vw" width="1440" height="900" alt="A customer file in the CRM: their moving request, the travel time, the crew to assign and the history." decoding="async" loading="lazy"></div>
+          </div>
+        </div>
+
+        <div class="panneau panneau--voix" id="p-soumissions">
+          <div class="panneau__texte">
+            <h3>An online quote, accepted in one click.</h3>
+            <p>You write the lines, the taxes add up. Your customer opens it on their phone and accepts it.</p>
+            <ul class="inclus">
+              <li><b>GST and QST calculated</b></li>
+              <li><b>A deposit requested on acceptance</b></li>
+              <li><b>You see when it's opened</b></li>
+              <li><b>A reminder if there's no answer</b></li>
+            </ul>
+          </div>
+          <div class="panneau__scene">
+            <div class="cel cel--app"><div class="cel__cadre"><div class="cel__ecran"><img src="../assets/produits/crm-soumission-tel-260.webp" srcset="../assets/produits/crm-soumission-tel-260.webp 260w, ../assets/produits/crm-soumission-tel-520.webp 520w" sizes="260px" width="520" height="1125" alt="An online quote on the customer's phone: the lines, GST, QST and the $1,264.73 total." decoding="async" loading="lazy"><span class="cel__barre" aria-hidden="true"></span></div></div></div>
+          </div>
+        </div>
+
+        <div class="panneau panneau--texto" id="p-paiements">
+          <div class="panneau__texte">
+            <h3>You know who owes you what.</h3>
+            <p>A payment request goes out by text or email. Late payments stand out, and reminders go out on their own.</p>
+            <ul class="inclus">
+              <li><b>Payment by card or Interac</b></li>
+              <li><b>Cash and cheques recorded in one tap</b></li>
+              <li><b>Late payments, in red</b></li>
+              <li><b>A Google review request after payment</b></li>
+            </ul>
+          </div>
+          <div class="panneau__scene">
+            <div class="fenetre"><img src="../assets/produits/crm-paiements-720.webp" srcset="../assets/produits/crm-paiements-720.webp 720w, ../assets/produits/crm-paiements-1440.webp 1440w" sizes="(min-width: 960px) 660px, 92vw" width="1440" height="745" alt="The CRM Payments screen: $6,570 to collect, $3,440 of it overdue, and the list of requests." decoding="async" loading="lazy"></div>
+          </div>
+        </div>
+
+        <div class="panneau panneau--site" id="p-equipe">
+          <div class="panneau__texte">
+            <h3>Your team's schedule, without paper.</h3>
+            <p>You put your employees on each job. They see their shifts in the My schedule app and confirm them.</p>
+            <ul class="inclus">
+              <li><b>One crew per job, with the travel time</b></li>
+              <li><b>The My schedule app for each employee</b></li>
+              <li><b>Time off and availability</b></li>
+              <li><b>Hours and estimated pay</b></li>
+            </ul>
+          </div>
+          <div class="panneau__scene">
+            <div class="fenetre"><img src="../assets/produits/crm-employes-720.webp" srcset="../assets/produits/crm-employes-720.webp 720w, ../assets/produits/crm-employes-1440.webp 1440w" sizes="(min-width: 960px) 660px, 92vw" width="1440" height="900" alt="The CRM Employees screen: the week's moves, each one's crew and the open spots." decoding="async" loading="lazy"></div>
+          </div>
+        </div>
+
+      </div>
+
+      <p class="crm__demo"><a class="btn btn--contour" href="../client/v2/?demo=1">Try the demo</a><span class="petit">A fictional business: nothing is sent.</span></p>
+    </div>
+  </section>
+
+  <section class="section" id="sites" aria-labelledby="t-sites">
+    <div class="wrap">
+      <div class="panneau panneau--site panneau--seul">
+        <div class="panneau__texte">
+          <h2 id="t-sites">A website that brings you customers.</h2>
+          <p>We write it, build it and host it, fast. Every request from the site lands in your CRM.</p>
+          <ul class="inclus">
+            <li><b>Custom-made, in French and English</b></li>
+            <li><b>The call button and the form on every page</b></li>
+            <li><b>Built for Google and your business profile</b></li>
+            <li><b>Hosted and kept up to date by us</b></li>
+          </ul>
+          <p class="offre-ligne">Included in the Complete plan, or on its own for a custom quote</p>
+        </div>
+        <div class="panneau__scene">
+          <figure class="vitrine vitrine--site">
+            <div class="fenetre"><img src="../assets/produits/site-mobilo-720.webp" srcset="../assets/produits/site-mobilo-720.webp 720w, ../assets/produits/site-mobilo-1440.webp 1440w" sizes="(min-width: 960px) 660px, 92vw" width="1440" height="900" alt="The home page of the website of Mobilo, a moving company: “On modernise le déménagement”, posted prices and Google reviews." decoding="async" loading="lazy"></div>
+            <div class="cel cel--app"><div class="cel__cadre"><div class="cel__ecran"><img src="../assets/produits/site-mobilo-tel-260.webp" srcset="../assets/produits/site-mobilo-tel-260.webp 260w, ../assets/produits/site-mobilo-tel-520.webp 520w" sizes="260px" width="520" height="1125" alt="The same Mobilo website on a phone, with the Free quote and Call buttons." decoding="async" loading="lazy"><span class="cel__barre" aria-hidden="true"></span></div></div></div>
+            <figcaption class="exemple-note">Mobilo's website, an agency client.</figcaption>
+          </figure>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section nuit repondeur" id="repondeur" aria-labelledby="t-repondeur">
+    <div class="wrap hero__grille repondeur__haut">
+      <div class="hero__texte">
+        <h2 id="t-repondeur">An answering agent for your missed calls.</h2>
+        <p class="lead">It answers in your name, in French or English, puts emergencies through to you and texts you the summary.</p>
+      <ul class="silence__chiffres" id="chiffres">
+        <li><b><span class="moins">from</span> 1 in 7</b> to more than 1 call in 4 goes unanswered.</li>
+        <li><b><span class="moins">under</span> <span data-compte="3">3</span>%</b> of people who reach voicemail leave a message.</li>
+      </ul>
+        <p class="petit">Sources: call platforms, including Invoca (May 2024, United States).</p>
+      </div>
       <figure class="scene">
         <div class="scene__fond">
           <div class="scene__photos" aria-hidden="true">
-            <span class="photo-metier scene__photo actif pret" data-photo="plomberie"></span> <span class="photo-metier scene__photo" data-photo="chauffage"></span> <span class="photo-metier scene__photo" data-photo="electricite"></span> <span class="photo-metier scene__photo" data-photo="garage"></span> <span class="photo-note">Illustrative photo</span>
+            <span class="photo-metier scene__photo actif pret" data-photo="plomberie"></span> <span class="photo-note">Illustration photo</span>
           </div>
-          <div class="metiers" id="metiers" role="group" aria-label="Choose the trade for the demo">
-            <button type="button" data-metier="plomberie" aria-pressed="true">Plumbing</button>
-            <button type="button" data-metier="chauffage" aria-pressed="false">Heating</button>
-            <button type="button" data-metier="electricite" aria-pressed="false">Electrical</button>
-            <button type="button" data-metier="garage" aria-pressed="false">Garage</button>
-          </div>
-          <div class="appel" id="appel" role="group" aria-label="Fictional demo: a call answered by the answering agent">
-            <div class="appel__tete">
-              <span class="appel__etat"><span class="appel__point" aria-hidden="true"></span><span id="a-etat">Call ended</span></span> <span class="appel__duree" id="a-duree">1:02</span>
+          <div class="cel" id="cel" role="img" aria-label="Fictional example: your phone. A call from 819-555-0142 you can't take, then the answering agent's text: new request, leaking water heater, 12 Laval Street, call back before noon.">
+            <span class="cel__bouton cel__bouton--action"></span><span class="cel__bouton cel__bouton--plus"></span><span class="cel__bouton cel__bouton--moins"></span><span class="cel__bouton cel__bouton--cote"></span>
+            <div class="cel__cadre" aria-hidden="true">
+              <div class="cel__ecran">
+                <div class="cel__fond"></div>
+                <span class="cel__ile"></span>
+                <div class="cel__statut">
+                  <span class="cel__statut-heure">7:42</span>
+                  <span class="cel__icones">
+                    <svg viewBox="0 0 18 12"><rect x="0" y="8" width="3" height="4" rx=".8"/><rect x="5" y="5.5" width="3" height="6.5" rx=".8"/><rect x="10" y="3" width="3" height="9" rx=".8"/><rect x="15" y="0" width="3" height="12" rx=".8"/></svg>
+                    <svg viewBox="0 0 16 12"><path d="M1.6 4.4a9 9 0 0 1 12.8 0M4.3 7.1a5.2 5.2 0 0 1 7.4 0" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/><circle cx="8" cy="10" r="1.6"/></svg>
+                    <svg viewBox="0 0 27 12"><rect x=".6" y=".6" width="22.8" height="10.8" rx="3.2" fill="none" stroke="currentColor" stroke-opacity=".5" stroke-width="1.2"/><rect x="2.2" y="2.2" width="15.5" height="7.6" rx="1.7"/><path d="M25 4.2v3.6a1.9 1.9 0 0 0 0-3.6z" fill-opacity=".5"/></svg>
+                  </span>
+                </div>
+                <div class="cel__verrou">
+                  <p class="cel__date">Tuesday, January 13</p>
+                  <p class="cel__heure" id="cel-heure">7:44</p>
+                  <ul class="cel__notifs">
+                    <li class="notif notif--texto">
+                      <span class="notif__icone icone-uio"><span class="notif__badge"><svg viewBox="0 0 24 24"><path d="M12 3.5c-5.2 0-9.5 3.4-9.5 7.7 0 2.4 1.3 4.5 3.4 5.9L5.2 20.5l3.9-2.1c.9.2 1.9.4 2.9.4 5.2 0 9.5-3.4 9.5-7.6S17.2 3.5 12 3.5z" fill="#fff"/></svg></span></span>
+                      <span class="notif__tete"><b>Answering agent</b><time>now</time></span>
+                      <p>New request: leaking <span class="tel">water heater</span>, 12 Laval Street. Call back before noon: <span class="tel">819-555-0142</span>.</p>
+                    </li>
+                    <li class="notif notif--manque">
+                      <span class="notif__icone"><svg viewBox="0 0 24 24"><path d="M20 15.4c-1.2 0-2.4-.2-3.5-.6a1 1 0 0 0-1 .3l-1.6 2c-2.8-1.4-5.5-3.9-6.9-6.8l2-1.7c.3-.3.3-.7.2-1-.4-1.1-.6-2.3-.6-3.5a1 1 0 0 0-1-1H4.2C3.6 3 3 3.2 3 4c0 9.3 7.7 17 17 17 .7 0 1-.6 1-1.2v-3.4a1 1 0 0 0-1-1z" fill="#fff"/></svg></span>
+                      <span class="notif__tete"><b>Missed call</b><time>7:42</time></span>
+                      <p>819-555-0142</p>
+                    </li>
+                  </ul>
+                  <div class="cel__bas">
+                    <i><svg viewBox="0 0 24 24"><path d="M8 3h8v3.2l-2.4 3.6V20a1 1 0 0 1-1 1h-1.2a1 1 0 0 1-1-1V9.8L8 6.2z M12 13v2" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"/></svg></i>
+                    <i><svg viewBox="0 0 24 24"><path d="M4.5 7.5h2.8L9 5h6l1.7 2.5h2.8a1.5 1.5 0 0 1 1.5 1.5v9a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 18V9a1.5 1.5 0 0 1 1.5-1.5z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><circle cx="12" cy="13.2" r="3.3" fill="none" stroke="currentColor" stroke-width="1.7"/></svg></i>
+                  </div>
+                </div>
+                <div class="cel__appel">
+                  <small>Incoming call</small>
+                  <b>819-555-0142</b>
+                  <span>Mobile</span>
+                  <div class="cel__touches">
+                    <span class="cel__touche cel__touche--non"><i><svg viewBox="0 0 24 24"><path d="M20 15.4c-1.2 0-2.4-.2-3.5-.6a1 1 0 0 0-1 .3l-1.6 2c-2.8-1.4-5.5-3.9-6.9-6.8l2-1.7c.3-.3.3-.7.2-1-.4-1.1-.6-2.3-.6-3.5a1 1 0 0 0-1-1H4.2C3.6 3 3 3.2 3 4c0 9.3 7.7 17 17 17 .7 0 1-.6 1-1.2v-3.4a1 1 0 0 0-1-1z" fill="#fff"/></svg></i>Decline</span>
+                    <span class="cel__touche cel__touche--oui"><i><svg viewBox="0 0 24 24"><path d="M20 15.4c-1.2 0-2.4-.2-3.5-.6a1 1 0 0 0-1 .3l-1.6 2c-2.8-1.4-5.5-3.9-6.9-6.8l2-1.7c.3-.3.3-.7.2-1-.4-1.1-.6-2.3-.6-3.5a1 1 0 0 0-1-1H4.2C3.6 3 3 3.2 3 4c0 9.3 7.7 17 17 17 .7 0 1-.6 1-1.2v-3.4a1 1 0 0 0-1-1z" fill="#fff"/></svg></i>Accept</span>
+                  </div>
+                </div>
+                <span class="cel__barre"></span>
+              </div>
             </div>
-            <p class="appel__qui"><b>819-555-0142</b><span>Lavoie Plumbing · answering agent</span></p>
-            <div class="voix" aria-hidden="true"><i style="--i:0;--h:87%"></i><i style="--i:1;--h:78%"></i><i style="--i:2;--h:63%"></i><i style="--i:3;--h:78%"></i><i style="--i:4;--h:61%"></i><i style="--i:5;--h:74%"></i><i style="--i:6;--h:54%"></i><i style="--i:7;--h:81%"></i><i style="--i:8;--h:87%"></i><i style="--i:9;--h:40%"></i><i style="--i:10;--h:81%"></i><i style="--i:11;--h:73%"></i><i style="--i:12;--h:53%"></i><i style="--i:13;--h:100%"></i><i style="--i:14;--h:57%"></i><i style="--i:15;--h:72%"></i><i style="--i:16;--h:60%"></i><i style="--i:17;--h:50%"></i><i style="--i:18;--h:90%"></i><i style="--i:19;--h:57%"></i><i style="--i:20;--h:64%"></i><i style="--i:21;--h:69%"></i><i style="--i:22;--h:46%"></i><i style="--i:23;--h:94%"></i><i style="--i:24;--h:61%"></i><i style="--i:25;--h:60%"></i><i style="--i:26;--h:92%"></i><i style="--i:27;--h:59%"></i></div>
-            <ol class="transcription">
-              <li data-t="300"><span class="qui">Agent</span><q>Hi, bonjour! Lavoie Plumbing, how can I help you?</q><small class="selon">Just before, a short message says the call is recorded</small></li>
-              <li data-t="1800"><span class="qui">Caller</span><q>My water heater is leaking a bit. Can you come by this week?</q></li>
-              <li data-t="3100"><span class="qui">Agent</span><q>Yes. What’s the address?</q></li>
-              <li data-t="4300"><span class="qui">Caller</span><q>12 rue Laval.</q></li>
-              <li data-t="5500"><span class="qui">Agent</span><q>That’s in our area. The plumber will call you back before noon to set a time.</q><small class="selon">Based on your service area and script</small></li>
-              <li data-t="6700"><span class="qui">Caller</span><q>Sounds good, thanks.</q></li>
-            </ol>
-            <ul class="appel__suite">
-              <li data-t="7800"><i class="puce puce--centre"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 10.5l3.2 3.2L15 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></i><div><b>Callback promised before noon</b><span>Leaking water heater · 12 rue Laval</span></div></li>
-              <li data-t="8400"><i class="puce puce--texto"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 10.5l3.2 3.2L15 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></i><div><b>Summary sent by text</b><span>To you and the customer</span></div></li>
-            </ul>
           </div>
         </div>
         <figcaption class="scene__legende">
-          <span class="petit">Fictional demos: made-up businesses and numbers.</span>
-          <button class="rejouer" id="reprise" type="button">Replay the call</button>
+          <span class="petit">Fictional example: made-up numbers and business.</span>
+          <button class="rejouer" id="reprise" type="button">Replay</button>
         </figcaption>
       </figure>
     </div>
   </section>
 
-  <section class="section nuit" aria-labelledby="t-probleme">
-    <div class="wrap silence">
-      <h2 id="t-probleme">A missed call is often a job for your competitor.</h2>
-      <figure class="manques" aria-label="Fictional example: two missed calls and an empty voicemail">
-        <ul>
-          <li><b>Missed call · 7:42 a.m.</b><span>819-555-0173</span></li>
-          <li><b>Missed call · 12:15 p.m.</b><span>613-555-0128</span></li>
-          <li class="vide"><b>Voicemail</b><span>No new messages</span></li>
-        </ul>
-        <figcaption class="petit">Fictional example.</figcaption>
-      </figure>
-      <ul class="silence__chiffres" id="chiffres">
-        <li><b><span class="moins">from</span> 1 in 7</b> to more than 1 in 4 calls go unanswered, according to platform data.</li>
-        <li><b><span class="moins">under</span> <span data-compte="3">3</span>%</b> of people who reach voicemail leave a message.</li>
-      </ul>
-      <p class="petit">Sources: call platform data (vendors), including Invoca, May 2024, in the United States.</p>
-    </div>
-  </section>
-
-  <section class="section" id="repondeur" aria-labelledby="t-repondeur">
+  <section class="section" id="script" aria-labelledby="t-script">
     <div class="wrap deroule">
       <div class="deroule__tete">
-        <h2 id="t-repondeur">It answers the way you would.</h2>
-        <p class="lead">We write its script with you, for your trade: your services, your service area, your emergencies. It follows your rules and puts the call through to you when needed.</p>
-        <p class="petit">The lines quoted are a fictional example.</p>
+        <h2 id="t-script">It answers the way you would.</h2>
+        <p class="lead">We write its script with you, for your trade.</p>
         <figure class="script" aria-label="Fictional example: an excerpt from Lavoie Plumbing’s script">
           <div class="script__fond">
             <span class="photo-metier script__photo" aria-hidden="true"><span class="photo-note">Illustrative photo</span></span>
             <div class="script__carte">
               <div class="script__tete"><b>Lavoie Plumbing’s script</b><span class="script__statut">Approved by you</span></div>
               <dl>
-                <div><dt>Greeting</dt><dd>A short message says the call is recorded, then it answers in the business’s name.</dd></div>
-                <div><dt>Emergencies</dt><dd>Water damage, gas smell: the safety instructions, then a transfer to your cell.</dd></div>
-                <div><dt>Service area</dt><dd>Within 30 km. Anywhere else, it says so politely.</dd></div>
-                <div><dt>Appointments</dt><dd>Monday to Friday, 8 a.m. to 4 p.m. It offers two open time slots.</dd></div>
+                <div><dt>Greeting</dt><dd>It answers in the business's name, after the recording notice.</dd></div>
+                <div><dt>Emergencies</dt><dd>Water damage, gas smell: transfer to your cell.</dd></div>
+                <div><dt>Service area</dt><dd>Within 30 km.</dd></div>
+                <div><dt>Appointments</dt><dd>Monday to Friday, 8 a.m. to 4 p.m.</dd></div>
               </dl>
             </div>
           </div>
-          <figcaption class="petit">The script and the lines quoted are a fictional example.</figcaption>
+          <figcaption class="petit">The script and the lines are a fictional example.</figcaption>
         </figure>
       </div>
       <div class="deroule__etapes">
       <ol class="etapes" id="etapes">
-        <li><h3>It answers in your name</h3><p>After a short message saying the call is recorded, it answers in your business’s name and switches to French if the caller speaks French.</p><p class="replique"><span class="qui">Agent</span><q>Hi, bonjour! Lavoie Plumbing, how can I help you?</q></p></li>
-        <li><h3>It spots emergencies</h3><p>Water damage, a gas smell, no heat in winter: it gives the safety instructions and transfers the call to your cell right away.</p></li>
-        <li><h3>It takes the request and contact details</h3><p>The service, since when, the name, the number read back out loud and the address. If the address is outside your service area, it says so politely.</p></li>
-        <li><h3>It books</h3><p>It offers two open time slots in your calendar. With the Answering plan, it promises a callback before a set time instead.</p><p class="replique"><span class="qui">Agent</span><q>So: leaking water heater, at 12 rue Laval, Tuesday 9 a.m. Is that right?</q></p></li>
-        <li><h3>It sends you the summary</h3><p>A text goes to you and the customer. If the caller wants to talk to someone, or if the agent doesn’t understand twice, it transfers the call to you with a summary.</p></li>
+        <li><h3>It answers in your name</h3><p>In French or English, after a short recording notice.</p><p class="replique"><span class="qui">Agent</span><q>Hi, bonjour! Lavoie Plumbing, how can I help you?</q></p></li>
+        <li><h3>It spots emergencies</h3><p>Water damage, gas smell: it gives the safety instructions and transfers the call to you.</p></li>
+        <li><h3>It takes down the request</h3><p>The need, the name, the number and the address. With Growth, it also books into your calendar.</p></li>
+        <li><h3>It texts you the summary</h3><p>You know who to call back, and why. The caller gets a confirmation.</p></li>
       </ol>
-      <div class="points" id="points" aria-hidden="true"><i class="actif"></i><i></i><i></i><i></i><i></i></div>
+      <div class="points" id="points" aria-hidden="true"><i class="actif"></i><i></i><i></i><i></i></div>
       </div>
     </div>
-  </section>
-
-  <section class="section gris" id="modules" aria-labelledby="t-suite">
-    <div class="wrap">
-      <div class="tete tete--deux">
-        <h2 id="t-suite">Everything after the call, in one place.</h2>
-        <p class="lead">Every call becomes a record, an appointment or a text. Pick a module to see it at work.</p>
-      </div>
-
-      <div class="onglets" id="onglets" aria-label="The modules">
-        <button type="button" id="o-centre" data-m="centre" aria-controls="p-centre"><span>Control<span class="o-long"> centre</span></span></button>
-        <button type="button" id="o-texto" data-m="texto" aria-controls="p-texto"><span>Text<span class="o-long"> after a missed call</span></span></button>
-      </div>
-
-      <div class="panneaux">
-        <div class="panneau panneau--centre" id="p-centre">
-          <div class="panneau__texte">
-            <h3>The control centre</h3>
-            <p>With the Growth and Complete plans, every call becomes a record, on your cell and your computer.</p>
-            <ul class="inclus">
-              <li><b>Calls and customers</b><span>Every call with its summary, the request and the next step.</span></li>
-              <li><b>The calendar</b><span>Appointments booked by the answering agent, with reminders.</span></li>
-              <li><b>Google reviews</b><span>A review request goes out after every job.</span></li>
-              <li><b>Automatic texts</b><span>Quote follow-ups and appointment reminders.</span></li>
-              <li><b>Charts and the monthly report</b><span>Calls taken, jobs booked, reviews received.</span></li>
-            </ul>
-            <p class="offre-ligne">Included in Growth and Complete.</p>
-          </div>
-          <div class="panneau__scene">
-            <figure class="bord" id="bord" aria-label="Fictional example of the control centre">
-              <div class="bord__tete"><b>Today</b><span>Lavoie Plumbing</span></div>
-              <ul class="bord__appels">
-                <li style="--i:2"><span class="bord__heure">2:32 p.m.</span><span class="bord__quoi"><b>Leaking water heater</b><span>12 rue Laval · Tuesday 9 a.m.</span></span><span class="bord__statut bord__statut--rdv">Appointment</span></li>
-                <li style="--i:1"><span class="bord__heure">11:05 a.m.</span><span class="bord__quoi"><b>Gas smell</b><span>Transferred to your cell</span></span><span class="bord__statut bord__statut--urgence">Emergency</span></li>
-                <li style="--i:0"><span class="bord__heure">9:40 a.m.</span><span class="bord__quoi"><b>Quote, bathroom</b><span>Callback promised before 4 p.m.</span></span><span class="bord__statut bord__statut--rappel">Callback</span></li>
-              </ul>
-              <div class="bord__chiffres">
-                <div><b id="bord-appels">86</b><span>calls answered this month</span><span class="barres" aria-hidden="true"><i style="--h:42%;--i:0"></i><i style="--h:55%;--i:1"></i><i style="--h:51%;--i:2"></i><i style="--h:68%;--i:3"></i><i style="--h:74%;--i:4"></i><i style="--h:92%;--i:5"></i></span></div>
-                <div><b>4.8</b><span>Google rating, 37 reviews</span><span class="etoiles" aria-hidden="true"><svg style="--i:0"><use href="#i-etoile"/></svg><svg style="--i:1"><use href="#i-etoile"/></svg><svg style="--i:2"><use href="#i-etoile"/></svg><svg style="--i:3"><use href="#i-etoile"/></svg><svg style="--i:4"><use href="#i-etoile"/></svg></span></div>
-              </div>
-              <figcaption class="exemple-note">Fictional example.</figcaption>
-            </figure>
-          </div>
-        </div>
-
+    <div class="wrap repondeur__texto">
         <div class="panneau panneau--texto" id="p-texto">
           <div class="panneau__texte">
-            <h3>The missed-call text</h3>
-            <p>If someone hangs up before speaking, they get a text in your name right away, with one question: emergency or quote? Their reply comes to you by text.</p>
-            <p>The lead isn’t lost, and the text honours opt-out requests (STOP or ARRÊT).</p>
-            <p class="offre-ligne">Included in all three plans.</p>
+            <h3>Hung up too fast? A text goes out.</h3>
+            <p>Someone hangs up before speaking? They get a text in your name right away, and their reply comes to you.</p>
+            <p class="offre-ligne">Included in all three plans</p>
           </div>
           <div class="panneau__scene">
             <figure class="fil" id="fil" aria-label="Fictional example of a missed-call text">
@@ -1187,16 +1373,16 @@ html[data-theme="sombre"] .menu__fermer:hover, html[data-theme="sombre"] .menu__
             </figure>
           </div>
         </div>
-      </div>
     </div>
   </section>
+
 
   <section class="section" id="calcul" aria-labelledby="t-calcul">
     <div class="wrap">
       <div class="calcul" id="calculateur">
         <div class="calcul__tete">
           <h2 id="t-calcul">How much are your missed calls costing you?</h2>
-          <p class="lead">Move the sliders. The math happens in your browser; nothing is sent.</p>
+          <p class="lead">Move the sliders. Nothing is sent.</p>
         </div>
         <div class="calcul__corps">
           <div class="curseurs">
@@ -1215,10 +1401,10 @@ html[data-theme="sombre"] .menu__fermer:hover, html[data-theme="sombre"] .menu__
           </div>
           <div class="resultat">
             <p class="resultat__montant"><span>$<span id="perte">2,920</span></span><span class="unite">a month</span></p>
-            <p>In jobs that could slip away from you, in this scenario.</p>
-            <p class="roi" id="roi">The Answering plan costs $199 a month. A single extra job of $450 a month pays for it.</p>
+            <p>In contracts that can slip away.</p>
+            <p class="roi" id="roi">One more contract a month pays for the Answering plan ($199).</p>
             <a class="btn" href="#contact">Check it with a free audit</a>
-            <p class="petit">Math: missed calls × 4.33 weeks × share who would become customers × job value. This is possible revenue, not profit or a guaranteed result.</p>
+            <p class="petit">Missed calls × 4.33 weeks × share who become customers × contract value. Possible revenue, not a guaranteed result.</p>
           </div>
         </div>
       </div>
@@ -1229,8 +1415,7 @@ html[data-theme="sombre"] .menu__fermer:hover, html[data-theme="sombre"] .menu__
     <div class="wrap">
       <div class="tete tete--centre">
         <h2 id="t-forfaits">Three plans. No contract.</h2>
-        <p class="lead">Monthly prices in Canadian dollars. No taxes are added. The setup fee pays for installing and testing your script. Stop whenever you want.</p>
-        <p class="petit">Set up and supported by our team.</p>
+        <p class="lead">With the answering agent. Prices per month, in Canadian dollars, no tax added.</p>
       </div>
 
       <div class="choix-forfait" id="choix-forfait" role="group" aria-label="View a plan" aria-controls="liste-forfaits">
@@ -1243,53 +1428,59 @@ html[data-theme="sombre"] .menu__fermer:hover, html[data-theme="sombre"] .menu__
           <div class="forfait__nom"><h3>Answering</h3><span class="etiquette">Start here</span></div>
           <p class="forfait__pour">So you never lose another call.</p>
           <p class="forfait__prix"><b>$199</b><span>a month</span></p>
-          <p class="forfait__depart">Setup fee: $299, credited back starting with your 4th invoice <span class="forfait__valeur">First-month money-back guarantee, setup fee included</span></p>
+          <p class="forfait__depart">Setup fee: $299, credited from the 4th invoice <span class="forfait__valeur">First-month money-back guarantee, setup fee included</span></p>
           <a class="btn" href="#contact" data-forfait="Answering">Choose the Answering plan</a>
           <ul>
-            <li data-m="voix">AI answering agent for the calls you don’t take, 24/7, in French and English</li>
-            <li data-m="voix">Script written for your trade, emergencies included</li>
-            <li data-m="voix">A text summary of every call, and a confirmation text to your customer</li>
-            <li data-m="voix">Only emergencies are transferred to your cell</li>
-            <li data-m="texto">Automatic text if someone hangs up before speaking</li>
-            <li data-m="voix">Monthly follow-up: a report by text or email, and we listen to 10 calls to fine-tune the script</li>
-            <li class="minutes" data-m="voix">250 minutes a month, about 80 to 190 calls</li>
+            <li data-m="voix">AI answering agent for your missed calls, 24/7, in French and English</li>
+            <li data-m="voix">Script written for your trade</li>
+            <li data-m="voix">Summary of every call by text</li>
+            <li data-m="voix">Emergencies transferred to your cell</li>
+            <li data-m="texto">A text if someone hangs up before speaking</li>
+            <li data-m="voix">Monthly report and adjustments</li>
+            <li class="minutes" data-m="voix">250 minutes a month (80 to 190 calls)</li>
           </ul>
         </div>
         <div class="forfait" data-nom="Croissance">
           <div class="forfait__nom"><h3>Growth</h3></div>
           <p class="forfait__pour">Appointments in your calendar, Google reviews and a monthly report.</p>
           <p class="forfait__prix"><b>$299</b><span>a month</span></p>
-          <p class="forfait__depart">Setup fee: $399, credited back starting with your 4th invoice <span class="forfait__valeur">First-month money-back guarantee, setup fee included</span></p>
+          <p class="forfait__depart">Setup fee: $399, credited from the 4th invoice <span class="forfait__valeur">First-month money-back guarantee, setup fee included</span></p>
           <a class="btn btn--contour" href="#contact" data-forfait="Growth">Choose the Growth plan</a>
           <ul>
             <li data-m="voix">Everything in Answering</li>
             <li data-m="centre">Appointments booked in your calendar</li>
-            <li data-m="centre">Google review requests after every job</li>
-            <li data-m="centre">Automatic texts: quote follow-ups, appointment reminders</li>
-            <li data-m="centre">Full monthly report by text or email: calls, appointments, reviews</li>
-            <li class="minutes" data-m="voix">500 minutes a month, about 170 to 380 calls</li>
+            <li data-m="centre">Google review requests</li>
+            <li data-m="centre">Quote follow-ups and appointment reminders</li>
+            <li data-m="centre">The CRM and the monthly report</li>
+            <li class="minutes" data-m="voix">500 minutes a month (170 to 380 calls)</li>
           </ul>
         </div>
         <div class="forfait" data-nom="Complet">
           <div class="forfait__nom"><h3>Complete</h3></div>
-          <p class="forfait__pour">Growth + a custom website, for $100 more a month.</p>
+          <p class="forfait__pour">Growth, plus a custom website.</p>
           <p class="forfait__prix"><b>$399</b><span>a month</span></p>
-          <p class="forfait__depart">Setup fee: $799, website build included <span class="forfait__valeur">First-month money-back guarantee, setup fee included</span></p>
+          <p class="forfait__depart">Setup fee: $799, website included <span class="forfait__valeur">First-month money-back guarantee, setup fee included</span></p>
           <a class="btn btn--contour" href="#contact" data-forfait="Complete">Choose the Complete plan</a>
           <ul>
             <li data-m="centre">Everything in Growth</li>
             <li data-m="site">Custom bilingual website, hosted and kept up to date</li>
-            <li data-m="site">Charts of site visits and where your customers come from</li>
+            <li data-m="site">Charts of your website visits</li>
             <li>Priority support</li>
-            <li class="minutes" data-m="voix">750 minutes a month, about 250 to 560 calls</li>
+            <li class="minutes" data-m="voix">750 minutes a month (250 to 560 calls)</li>
           </ul>
         </div>
       </div>
 
-      <details class="tuile carte" id="a-la-carte" open>
+      <div class="tuile seul">
+        <h3>Just the CRM, or just a website?</h3>
+        <p>That's possible, without the answering agent. The price depends on your team and your needs: we'll send you a custom quote.</p>
+        <a class="lien" href="#contact" data-forfait="CRM ou site web seul">Ask for a quote</a>
+      </div>
+
+      <details class="tuile carte" id="a-la-carte">
         <summary>
           <h3>Minutes and options</h3>
-          <span class="carte__texte">What happens if you go over your minutes, and what we can add.</span>
+          <span class="carte__texte">If you go over your minutes, and what we can add.</span>
           <span class="carte__chevron"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 7.5l5 5 5-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
         </summary>
         <div class="carte__corps">
@@ -1304,37 +1495,35 @@ html[data-theme="sombre"] .menu__fermer:hover, html[data-theme="sombre"] .menu__
 
   <section class="section" id="installation" aria-labelledby="t-installation">
     <div class="wrap">
-      <div class="tete tete--deux">
-        <h2 id="t-installation">You stay on the job site. We set everything up.</h2>
-        <p class="lead">You tell us how you work. We write the script, test it with real calls, set everything up and track the results with you.</p>
+      <div class="tete">
+        <h2 id="t-installation">You stay on the job. We set everything up.</h2>
       </div>
       <div class="parcours-cadre">
       <ol class="parcours" id="parcours">
         <li style="--i:0">
           <h3>The free audit</h3>
-          <p>We look at your calls, your website and your Google Business Profile, then tell you what we’d do in your shoes.</p>
+          <p>We look at your calls, your website, and how you keep track of your customers.</p>
           <p class="parcours__vous"><span>You:</span> one 15-minute call</p>
         </li>
         <li style="--i:1">
-          <h3>The script</h3>
-          <p>We write what it says with you: your services, your service area, your emergencies, and when it should put the call through to you.</p>
+          <h3>The setup</h3>
+          <p>Your services, your taxes, your team. And the answering agent's script, written with you.</p>
           <p class="parcours__vous"><span>You:</span> a few answers</p>
         </li>
         <li style="--i:2">
           <h3>The tests</h3>
-          <p>We call it the way your customers would: accents, job-site noise, a caller in a hurry. We only turn it on once the tests pass.</p>
+          <p>We test everything before you: forms, texts, calls. We switch it on only when everything works.</p>
           <p class="parcours__vous"><span>You:</span> your OK</p>
         </li>
         <li class="parcours__ensuite" style="--i:3">
           <h3>Going live</h3>
-          <p>We set up call forwarding with you. You get the summaries, and we fine-tune the script as needed.</p>
-          <p class="parcours__vous"><span>You:</span> read your summaries</p>
+          <p>We show you the app, you and your team, then we adjust as needed.</p>
+          <p class="parcours__vous"><span>You:</span> one hour together</p>
         </li>
       </ol>
       <span class="photo-metier parcours__photo" aria-hidden="true"></span>
       </div>
       <div class="points" id="points-parcours" aria-hidden="true"><i class="actif"></i><i></i><i></i><i></i></div>
-      <p class="parcours__total">What we ask of you, in total: <span>one call, a few answers, then your OK.</span></p>
     </div>
   </section>
 
@@ -1342,15 +1531,15 @@ html[data-theme="sombre"] .menu__fermer:hover, html[data-theme="sombre"] .menu__
     <div class="wrap">
       <div class="confiance">
         <div class="confiance__tete">
-          <h2 id="t-confiance">You decide what it says.</h2>
-          <p class="lead">It follows the script you approved and puts the call through to you when needed. Nothing goes live without your OK.</p>
+          <h2 id="t-confiance">You stay in control.</h2>
+          <p class="lead">Nothing is switched on without your OK.</p>
           <a class="lien" href="privacy.html">Read our privacy policy</a>
         </div>
         <ul class="garanties">
-          <li><h3>It stays honest</h3><p>A short message says the call is recorded. If a caller asks whether they’re talking to a person, the agent always confirms it’s virtual.</p></li>
-          <li><h3>Emergencies go to you</h3><p>You decide what’s urgent. For water damage or a gas smell, it gives the safety instructions and transfers the call to your cell.</p></li>
-          <li><h3>A human when it counts</h3><p>If the caller wants to talk to someone, or if the agent doesn’t understand twice in a row, it puts the call through to you with a summary. If you don’t answer, it takes a message and sends you an urgent text.</p></li>
-          <li><h3>Your data and Quebec’s Law 25</h3><p>We explain what the tools require on your side, we put a privacy policy on your website, and texts honour STOP and ARRÊT.</p></li>
+          <li><h3>The agent stays honest</h3><p>It says the call is recorded. If asked, it says it's virtual.</p></li>
+          <li><h3>Emergencies go to you</h3><p>You decide what's urgent. It transfers the call to you.</p></li>
+          <li><h3>A human when it counts</h3><p>The caller wants to talk to you? It puts the call through, with a summary.</p></li>
+          <li><h3>Your data and Quebec’s Law 25</h3><p>We add a privacy policy to your website. The texts respect ARRÊT and STOP.</p></li>
         </ul>
       </div>
     </div>
@@ -1360,20 +1549,22 @@ html[data-theme="sombre"] .menu__fermer:hover, html[data-theme="sombre"] .menu__
     <div class="wrap faq">
       <div class="faq__aside">
         <h2 id="t-questions">Questions we get asked.</h2>
-        <p>Another question? We answer the same day (or first thing the next morning for requests sent in the evening).</p>
+        <p>Another question? Email us.</p>
         <div class="faq__moyens">
           <a class="lien" href="mailto:info@agenceuio.ca">info@agenceuio.ca</a>
         </div>
       </div>
       <div class="questions">
+        <details><summary>Can I get the CRM without the answering agent?<svg aria-hidden="true"><use href="#i-plus"/></svg></summary><p>Yes. The CRM, the website and the answering agent work together or separately. The CRM on its own is a custom quote, based on your team. Try <a href="../client/v2/?demo=1">the demo</a> first: it shows a fictional business.</p></details>
+        <details><summary>Do my employees need an app?<svg aria-hidden="true"><use href="#i-plus"/></svg></summary><p>They get a link to create their account in My schedule, which opens on any phone. They see their shifts, confirm them and ask for time off. Nothing to download from an app store.</p></details>
         <details><summary>Does it understand local accents, in French and English?<svg aria-hidden="true"><use href="#i-plus"/></svg></summary><p>It speaks French and English. Before going live, we test your script with real calls: accents, job-site noise, callers in a hurry. We only turn it on once the tests pass.</p></details>
         <details><summary>Do I keep my number?<svg aria-hidden="true"><use href="#i-plus"/></svg></summary><p>Yes. The calls you don’t take are forwarded to the answering agent; we set up the forwarding with you at your phone provider. It can also answer all your calls; we quote that separately.</p></details>
         <details><summary>How many minutes are included?<svg aria-hidden="true"><use href="#i-plus"/></svg></summary><p>250, 500 or 750 minutes a month depending on the plan; 250 minutes is about 80 to 190 calls. Spam and calls under 15 seconds never count. We warn you at 80%. Past your included minutes, it’s $0.39 a minute, or a block of 250 more minutes for $99 a month if you often go over.</p></details>
         <details><summary>Am I tied to a contract?<svg aria-hidden="true"><use href="#i-plus"/></svg></summary><p>No. It’s month to month, and you can stop whenever you want. The setup fee pays for installing and testing your script. With Answering and Growth, it comes back to you as a credit on your 4th invoice; anything above that invoice ($100 with the plan alone) carries over to the 5th. This credit is never paid out in cash: if you stop before the 5th invoice, the rest isn’t refunded. The first month is money-back guaranteed, setup fee included.</p></details>
-        <details><summary>I already have a website. Do I need to redo it?<svg aria-hidden="true"><use href="#i-plus"/></svg></summary><p>No. The answering agent connects to your current number: your website doesn’t change. If you don’t have a website, the Complete plan includes a custom one.</p></details>
+        <details><summary>I already have a website. Do I need to redo it?<svg aria-hidden="true"><use href="#i-plus"/></svg></summary><p>No. The CRM and the answering agent work with your current website: we only connect the form, if you want. If you want a new website, we build it custom.</p></details>
         <details><summary>Are review requests allowed by Google?<svg aria-hidden="true"><use href="#i-plus"/></svg></summary><p>Yes, as long as there’s no filtering. All your customers get the same request, with no reward and without picking only the happy ones, as Google’s rules require.</p></details>
         <details><summary>Do you guarantee a number of customers?<svg aria-hidden="true"><use href="#i-plus"/></svg></summary><p>No. The number of jobs depends on your calls, your prices and your service. We commit to installing the tools and making them work, and every call summary shows you what they do for you.</p></details>
-        <details><summary>Do you only work with plumbers?<svg aria-hidden="true"><use href="#i-plus"/></svg></summary><p>We specialize in trades where a missed call costs a lot: plumbing, heating and cooling, electrical, auto repair, roofing, moving. Plumbers and heating contractors have <a href="plumbers/">their own page</a>. For another field, email us.</p></details>
+        <details><summary>Which trades do you work with?<svg aria-hidden="true"><use href="#i-plus"/></svg></summary><p>Service businesses, mostly trades: moving, plumbing, heating and cooling, electrical, auto repair, roofing. Plumbers and heating contractors have <a href="plumbers/">their own page</a>. For another field, email us.</p></details>
       </div>
     </div>
   </section>
@@ -1382,21 +1573,13 @@ html[data-theme="sombre"] .menu__fermer:hover, html[data-theme="sombre"] .menu__
     <div class="orbe" aria-hidden="true"></div>
     <div class="wrap contact">
       <div class="contact__texte">
-        <h2 id="t-contact">Let’s talk about your calls.</h2>
-        <p class="lead">Leave your details for a free 15-minute audit, no commitment. We call back the same day (or first thing the next morning for requests sent in the evening).</p>
-        <p class="equipe">You talk directly to the team that sets up your agent.</p>
+        <h2 id="t-contact">Let's talk about your business.</h2>
+        <p class="lead">A free 15-minute audit, no commitment. We call you back the same day, or the next morning if you write in the evening.</p>
+        <p class="equipe">You talk directly to the team that sets up your tools.</p>
         <div class="contact__moyens">
           <a class="lien" href="mailto:info@agenceuio.ca">info@agenceuio.ca</a>
         </div>
         <p class="contact__vite" data-avec-chat hidden>Prefer to pick the time? Our assistant books your audit, day or night. <button class="lien lien--bouton" type="button" data-ouvre-chat>Pick my time slot</button></p>
-        <div class="audit">
-          <p>During the audit, we go over with you:</p>
-          <ul>
-            <li>your missed calls, and what times they come in</li>
-            <li>your Google Business Profile and your website</li>
-            <li>what we’d do in your shoes, with the plan and its price</li>
-          </ul>
-        </div>
       </div>
       <form class="form" id="formulaire" action="https://api.web3forms.com/submit" method="POST" accept-charset="UTF-8">
         <h3>Your free audit</h3>
@@ -1414,9 +1597,18 @@ html[data-theme="sombre"] .menu__fermer:hover, html[data-theme="sombre"] .menu__
           <div class="champ"><label for="f-tel">Phone</label><input id="f-tel" name="telephone" type="tel" autocomplete="tel" inputmode="tel" required></div>
           <div class="champ"><label for="f-courriel">Email <span>(optional)</span></label><input id="f-courriel" name="courriel" type="email" autocomplete="email"></div>
         </div>
-        <details class="plus" id="plus" open>
+        <details class="plus" id="plus">
         <summary>Add details <span>(optional)</span><svg aria-hidden="true"><use href="#i-plus"/></svg></summary>
         <div class="champs">
+          <div class="champ"><label for="f-interet">What interests you <span>(optional)</span></label>
+            <select id="f-interet" name="interet">
+              <option value="">Choose</option>
+              <option>The CRM</option>
+              <option>A website</option>
+              <option>The answering agent</option>
+              <option>Several, or not sure yet</option>
+            </select>
+          </div>
           <div class="champ"><label for="f-metier">Your trade <span>(optional)</span></label>
             <select id="f-metier" name="metier">
               <option value="">Choose your trade</option>
@@ -1441,10 +1633,10 @@ html[data-theme="sombre"] .menu__fermer:hover, html[data-theme="sombre"] .menu__
             </select>
           </div>
           <div class="champ champ--large"><label for="f-site">Your website <span>(optional)</span></label><input id="f-site" name="site_web" inputmode="url" autocomplete="url" placeholder="e.g. lavoieplumbing.ca"></div>
-          <div class="champ champ--large"><label for="f-message">A few words about your situation <span>(optional)</span></label><textarea id="f-message" name="message" placeholder="e.g. I miss calls when I’m on a job site"></textarea></div>
+          <div class="champ champ--large"><label for="f-message">A few words about your situation <span>(optional)</span></label><textarea id="f-message" name="message" placeholder="E.g.: I manage my quotes and schedules on paper"></textarea></div>
         </div>
         </details>
-        <p class="form__mention">We use this information to call you back, prepare your audit and follow up. The form goes through Web3Forms and our emails through Google: they may be processed outside Quebec. <a href="privacy.html">Privacy policy</a></p>
+        <p class="form__mention">This information is used to call you back, prepare your audit and follow up on it. It goes through Web3Forms and Google, and may be processed outside Quebec. <a href="privacy.html">Privacy policy</a></p>
         <button class="btn" type="submit">Request my free audit</button>
         <p class="form__resultat" role="status" aria-live="polite"></p>
       </form>
@@ -1461,7 +1653,7 @@ html[data-theme="sombre"] .menu__fermer:hover, html[data-theme="sombre"] .menu__
           <span class="logo__icone icone-uio" aria-hidden="true"></span>
           <span class="logo__mot" aria-hidden="true"><svg viewBox="0 0 1317 727" fill="currentColor"><use href="#i-mot" width="1317" height="727"/></svg><small>Agence</small></span>
         </a>
-        <p>An AI answering agent, and everything after the call, for trade contractors.</p>
+        <p>A CRM, websites and an answering agent for service businesses.</p>
       </div>
       <div>
         <h2>Contact us</h2>
@@ -1485,7 +1677,7 @@ html[data-theme="sombre"] .menu__fermer:hover, html[data-theme="sombre"] .menu__
 </footer>
 
 <nav class="barre" id="barre" aria-label="Contact us">
-  <a class="btn btn--contour" href="mailto:info@agenceuio.ca">Email us</a> <a class="btn" href="#contact">Free audit</a>
+  <a class="btn btn--contour" href="../client/v2/?demo=1">Try the demo</a> <a class="btn" href="#contact">Free audit</a>
 </nav>
 
 <script>
@@ -1497,7 +1689,7 @@ html[data-theme="sombre"] .menu__fermer:hover, html[data-theme="sombre"] .menu__
   var calme = mq.matches;
   var fmt = function (n) { return n.toLocaleString('en-CA', { maximumFractionDigits: 0 }); };
   var avecIO = 'IntersectionObserver' in window;
-  var grand = matchMedia('(min-width: 960px)'), moyen = matchMedia('(min-width: 640px)');
+  var moyen = matchMedia('(min-width: 640px)');
   // Fait monter un nombre jusqu'à sa valeur (ralenti à la fin)
   function compter(el, de, a, ms, fin) {
     var t0 = null;
@@ -1522,124 +1714,25 @@ html[data-theme="sombre"] .menu__fermer:hover, html[data-theme="sombre"] .menu__
   var logo = document.getElementById('logo');
   if (!calme) { logo.classList.add('ouvert'); setTimeout(function () { logo.classList.remove('ouvert'); }, 2400); }
 
-  // L'appel : au repos, la carte montre la fin (demande notée, résumé envoyé).
-  // Avec JavaScript, il se déroule une fois à l'arrivée ; le bouton le rejoue ou l'arrête.
-  // Les pastilles changent de métier : le même moteur, un autre script.
-  var appel = document.getElementById('appel'), lignes = appel.querySelectorAll('[data-t]');
-  var etat = document.getElementById('a-etat'), duree = document.getElementById('a-duree');
-  var bouton = document.getElementById('reprise'), fond = appel.parentNode;
-  var FIN_APPEL = 7400, FIN = 9000, SECONDES = 62, FIN_TEXTE = 'Call ended';
-  var minuteries = [], chrono = null, joue = false;
-  var METIERS = {
-    plomberie: { num: '819-555-0142', nom: 'Lavoie Plumbing', s: 62, resume: 'New request: leaking water heater, 12 rue Laval. Call back before noon: 819-555-0142.', lignes: [
-      ['Caller', 'My water heater is leaking a bit. Can you come by this week?'],
-      ['Agent', 'Yes. What’s the address?'],
-      ['Caller', '12 rue Laval.'],
-      ['Agent', 'That’s in our area. The plumber will call you back before noon to set a time.', 'Based on your service area and script'],
-      ['Caller', 'Sounds good, thanks.']],
-      suite: [['centre', 'Callback promised before noon', 'Leaking water heater · 12 rue Laval'], ['texto', 'Summary sent by text', 'To you and the customer']] },
-    chauffage: { num: '819-555-0187', nom: 'Gagnon Heating', s: 34, resume: 'Emergency transferred to your cell: furnace down, 15°C in the house. Customer: 819-555-0187.', fin: 'Call transferred', lignes: [
-      ['Caller', 'My furnace won’t start, and it’s 15 degrees in the house.'],
-      ['Agent', 'That’s an emergency. I’m transferring you to the technician right now, please stay on the line.', 'Emergency set out in your script'],
-      ['Caller', 'Thanks, I’ll hold.']],
-      suite: [['urgence', 'Call transferred to your cell', 'Furnace down · 15°C in the house'], ['texto', 'Summary sent by text', 'To you, with the customer’s number']] },
-    electricite: { num: '613-555-0119', nom: 'Roy Electric', s: 52, resume: 'Call back before 4 p.m.: quote for an EV charger. Customer: 613-555-0119.', lignes: [
-      ['Caller', 'I’d like a quote for an EV charger in my garage.'],
-      ['Agent', 'Happy to help. An electrician will call you back today before 4 p.m.', 'Per your script: quotes'],
-      ['Caller', 'Perfect, thanks.']],
-      suite: [['centre', 'Callback promised before 4 p.m.', 'Quote · EV charger'], ['texto', 'Summary sent by text', 'To you and the customer']] },
-    garage: { num: '613-555-0164', nom: 'Dubé Auto', s: 57, resume: 'New request: winter tire install on a 2019 Civic, customer has the tires. French-speaking customer, call back tomorrow morning: 613-555-0164.', lignes: [
-      ['Caller', 'Bonjour ! Est-ce que vous posez des pneus d’hiver cette semaine ?', '', 'fr'],
-      ['Agent', 'Oui. C’est pour quelle voiture, et vous avez déjà les pneus ?', 'Switched to French', 'fr'],
-      ['Caller', 'Une Civic 2019. Les pneus sont chez moi.', '', 'fr'],
-      ['Agent', 'Parfait. Le garage vous rappelle demain matin pour fixer l’heure.', 'Per your script', 'fr'],
-      ['Caller', 'Super, merci !', '', 'fr']],
-      suite: [['centre', 'Callback promised tomorrow morning', 'Winter tires · 2019 Civic'], ['texto', 'Summary sent by text', 'To you and the customer']] }
-  };
-  var DEPARTS = [300, 1800, 3100, 4300, 5500, 6700], DEPARTS_SUITE = [7800, 8400];
-  // Le minutage suit la longueur de l'appel : la suite arrive après la dernière réplique
-  function minuter(m) { var der = DEPARTS[m.lignes.length]; DEPARTS_SUITE = [der + 1100, der + 1700]; FIN_APPEL = der + 700; FIN = der + 2300; }
-  // Le résumé par texto du premier écran arrive quand l'appel l'envoie, et suit le métier choisi
-  var resume = document.getElementById('resume'), resumeTexte = document.getElementById('resume-texte');
-  var COCHE = '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 10.5l3.2 3.2L15 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-  // Page anglaise : pas d'espaces insécables du français
-  function typo(t) { return t; }
-  function noeud(tag, cls, texte) { var e = document.createElement(tag); if (cls) e.className = cls; if (texte) e.textContent = typo(texte); return e; }
-  function remplirCarte(carte, m) {
-    carte.querySelector('.appel__qui b').textContent = m.num;
-    carte.querySelector('.appel__qui span').textContent = m.nom + ' · answering agent';
-    var ol = carte.querySelector('.transcription'), ul = carte.querySelector('.appel__suite');
-    ol.textContent = ''; ul.textContent = '';
-    [['Agent', 'Hi, bonjour! ' + m.nom + ', how can I help you?', 'Just before, a short message says the call is recorded']].concat(m.lignes).forEach(function (l, i) {
-      var li = noeud('li'), q = noeud('q', '', l[1]);
-      li.dataset.t = DEPARTS[i]; if (l[3]) q.lang = l[3];
-      li.appendChild(noeud('span', 'qui', l[0])); li.appendChild(q);
-      if (l[2]) li.appendChild(noeud('small', 'selon', l[2]));
-      ol.appendChild(li);
-    });
-    m.suite.forEach(function (x, i) {
-      var li = noeud('li'), puce = noeud('i', 'puce puce--' + x[0]), d = noeud('div');
-      li.dataset.t = DEPARTS_SUITE[i]; puce.innerHTML = COCHE;
-      d.appendChild(noeud('b', '', x[1])); d.appendChild(noeud('span', '', x[2]));
-      li.appendChild(puce); li.appendChild(d); ul.appendChild(li);
-    });
-  }
-  function remplirResume(m) { if (resumeTexte) resumeTexte.textContent = typo(m.resume); }
-  // La carte garde la hauteur du plus long des quatre appels : rien ne saute quand on change de métier
-  function egaliser() {
-    var c = appel.cloneNode(true), h = 0;
-    c.removeAttribute('id'); c.classList.remove('joue', 'en-cours'); c.setAttribute('aria-hidden', 'true');
-    c.querySelectorAll('[id]').forEach(function (n) { n.removeAttribute('id'); });
-    c.style.cssText = 'position:absolute;left:0;top:0;visibility:hidden;min-height:0;width:' + appel.getBoundingClientRect().width + 'px';
-    fond.appendChild(c);
-    Object.keys(METIERS).forEach(function (k) { remplirCarte(c, METIERS[k]); h = Math.max(h, c.getBoundingClientRect().height); });
-    fond.removeChild(c);
-    appel.style.minHeight = Math.ceil(h) + 'px';
-  }
-  function enMinutes(s) { return Math.floor(s / 60) + ':' + ('0' + (s % 60)).slice(-2); }
-  function arreter() { minuteries.forEach(clearTimeout); minuteries = []; clearInterval(chrono); }
-  function finale() {
-    arreter(); joue = false;
-    if (resume) resume.classList.remove('attente');
-    appel.classList.remove('joue', 'en-cours'); fond.classList.remove('vive');
-    lignes.forEach(function (l) { l.classList.add('on'); });
-    etat.textContent = FIN_TEXTE; duree.textContent = enMinutes(SECONDES);
-    bouton.textContent = 'Replay the call';
-  }
+  // Le téléphone du premier écran : au repos, l'écran verrouillé montre l'appel manqué et le texto de l'agent répondeur.
+  // Avec JavaScript, la scène se joue une fois : l'appel sonne, il est manqué, puis le texto arrive. « Rejouer » la reprend.
+  var tel = document.getElementById('cel'), heure = document.getElementById('cel-heure'), bouton = document.getElementById('reprise');
+  var minuteries = [], joue = false;
+  function arreter() { minuteries.forEach(clearTimeout); minuteries = []; }
+  function etape(e, h) { tel.setAttribute('data-etape', e); if (h) heure.textContent = h; }
+  function finale() { arreter(); joue = false; etape('texto', '7:44'); bouton.textContent = 'Replay'; }
   function jouer() {
-    arreter(); joue = true;
-    if (resume) resume.classList.add('attente');
-    appel.classList.add('joue', 'en-cours'); fond.classList.add('vive');
-    lignes.forEach(function (l) { l.classList.remove('on'); });
-    etat.textContent = 'On the line with the agent'; duree.textContent = '0:00';
-    bouton.textContent = 'Stop';
-    var debut = Date.now();
-    chrono = setInterval(function () {
-      var s = Math.min(SECONDES, Math.round((Date.now() - debut) / FIN_APPEL * SECONDES));
-      duree.textContent = enMinutes(s);
-    }, 200);
-    lignes.forEach(function (l) { minuteries.push(setTimeout(function () { l.classList.add('on'); }, +l.dataset.t)); });
-    minuteries.push(setTimeout(function () { if (resume) resume.classList.remove('attente'); }, DEPARTS_SUITE[1] + 250));
-    minuteries.push(setTimeout(function () { clearInterval(chrono); duree.textContent = enMinutes(SECONDES); appel.classList.remove('en-cours'); fond.classList.remove('vive'); etat.textContent = FIN_TEXTE; }, FIN_APPEL));
-    minuteries.push(setTimeout(finale, FIN));
+    arreter(); joue = true; bouton.textContent = 'Stop';
+    etape('appel', '7:42');
+    minuteries.push(setTimeout(function () { etape('manque'); }, 3200));
+    minuteries.push(setTimeout(function () { etape('texto', '7:44'); }, 4900));
+    minuteries.push(setTimeout(finale, 5600));
   }
   bouton.addEventListener('click', function () { if (joue) finale(); else jouer(); });
   document.addEventListener('visibilitychange', function () { if (document.hidden && joue) finale(); });
-  var metiers = document.getElementById('metiers');
-  metiers.addEventListener('click', function (e) {
-    var b = e.target.closest('button'); if (!b || b.getAttribute('aria-pressed') === 'true') return;
-    var m = METIERS[b.dataset.metier];
-    metiers.querySelectorAll('button').forEach(function (x) { x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); });
-    document.querySelectorAll('.scene__photo').forEach(function (p) { var oui = p.dataset.photo === b.dataset.metier; p.classList.toggle('actif', oui); if (oui) p.classList.add('pret'); });
-    arreter(); minuter(m); remplirCarte(appel, m); remplirResume(m); lignes = appel.querySelectorAll('[data-t]');
-    SECONDES = m.s; FIN_TEXTE = m.fin || 'Call ended';
-    if (calme) finale(); else jouer();
-  });
-  egaliser();
-  if (document.fonts && document.fonts.ready) document.fonts.ready.then(egaliser);
-  var largeurVue = innerWidth, ticR = null;
-  addEventListener('resize', function () { clearTimeout(ticR); ticR = setTimeout(function () { if (innerWidth !== largeurVue) { largeurVue = innerWidth; egaliser(); } }, 150); });
-  if (!calme) jouer(); else finale();
+  // Le téléphone est plus bas dans la page : il sonne quand il arrive à l'écran
+  finale();
+  if (!calme && avecIO) { var ioT = new IntersectionObserver(function (es) { if (es[0].isIntersecting) { ioT.disconnect(); jouer(); } }, { threshold: .5 }); ioT.observe(tel); }
   function selonSysteme(e) { calme = e.matches; if (calme && joue) finale(); }
   if (mq.addEventListener) mq.addEventListener('change', selonSysteme); else if (mq.addListener) mq.addListener(selonSysteme);
 
@@ -1669,7 +1762,7 @@ html[data-theme="sombre"] .menu__fermer:hover, html[data-theme="sombre"] .menu__
     selon();
     return selon;
   }
-  var selonEtapes = carrousel(listeEtapes, points, 'The five steps of a call, swipe to see them');
+  var selonEtapes = carrousel(listeEtapes, points, 'The four steps of a call, swipe through');
   var selonParcours = carrousel(document.getElementById('parcours'), document.querySelectorAll('#points-parcours i'), 'The four setup steps, swipe to see them');
   function selonLargeur() { selonEtapes(); selonParcours(); }
 
@@ -1685,6 +1778,7 @@ html[data-theme="sombre"] .menu__fermer:hover, html[data-theme="sombre"] .menu__
   tabs.forEach(function (b, i) { b.setAttribute('role', 'tab'); panneaux[i].setAttribute('role', 'tabpanel'); panneaux[i].setAttribute('aria-labelledby', b.id); panneaux[i].tabIndex = 0; });
   var fil = document.getElementById('fil'), filJoue = false;
   if (!calme) fil.classList.add('attente');
+  if (avecIO) { var ioF = new IntersectionObserver(function (es) { if (es[0].isIntersecting) { ioF.disconnect(); jouerFil(); } }, { threshold: .45 }); ioF.observe(fil); } else jouerFil();
   // Texto après un appel manqué : il se joue la première fois qu'on ouvre son onglet
   function jouerFil() {
     if (filJoue) return; filJoue = true; fil.classList.remove('attente');
@@ -1706,7 +1800,6 @@ html[data-theme="sombre"] .menu__fermer:hover, html[data-theme="sombre"] .menu__
       if (on && anime && !calme) { panneaux[k].classList.remove('entre'); void panneaux[k].offsetWidth; panneaux[k].classList.add('entre'); }
     });
     if (focus) tabs[i].focus();
-    if (panneaux[i].contains(fil)) jouerFil();
   }
   onglets.addEventListener('click', function (e) { var b = e.target.closest('[role=tab]'); if (b && b.getAttribute('aria-selected') !== 'true') ouvrir(tabs.indexOf(b), false, true); });
   onglets.addEventListener('keydown', function (e) {
@@ -1717,9 +1810,6 @@ html[data-theme="sombre"] .menu__fermer:hover, html[data-theme="sombre"] .menu__
   });
   ouvrir(0, false, false);
 
-  // Centre de contrôle : les appels de la journée arrivent, le compteur monte
-  var chiffre = document.getElementById('bord-appels'), animChiffre = {};
-  aLecran(document.getElementById('bord'), function () { compter(chiffre, 0, 86, 1200, animChiffre); });
 
   // Vous n'installez rien : les quatre étapes s'allument l'une après l'autre
   aLecran(document.getElementById('parcours'), null, .3);
@@ -1737,8 +1827,8 @@ html[data-theme="sombre"] .menu__fermer:hover, html[data-theme="sombre"] .menu__
     if (affiche === null || calme) perte.textContent = fmt(cible); else compter(perte, affiche, cible, 280, animPerte);
     affiche = cible;
     // Combien de contrats de plus paient le forfait Répondeur (199 $)
-    var n = Math.ceil(199 / rv.value), v = '$' + fmt(+rv.value);
-    roi.textContent = 'The Answering plan costs $199 a month. ' + (n === 1 ? 'A single extra job of ' + v + ' a month pays for it.' : n + ' extra jobs of ' + v + ' a month pay for it.');
+    var n = Math.ceil(199 / rv.value);
+    roi.textContent = (n === 1 ? 'One more contract a month pays' : n + ' more contracts a month pay') + ' for the Answering plan ($199).';
     return cible;
   }
   [ra, rt, rv].forEach(function (r) { r.addEventListener('input', function () { var c = calculer(); champScenario.value = ra.value + ' appels manqués par semaine, ' + rt.value + ' sur 10 deviendraient clients, contrat moyen de ' + rv.value + ' $ : ' + fmt(c) + ' $ par mois'; }); });
@@ -1756,11 +1846,9 @@ html[data-theme="sombre"] .menu__fermer:hover, html[data-theme="sombre"] .menu__
   choix.addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) montrerPlan(b.dataset.plan, true); });
   montrerPlan('Répondeur', false);
 
-  // À la carte : ouvert sur grand écran, replié au cellulaire. Détails du formulaire : repliés au cellulaire.
-  document.getElementById('a-la-carte').open = grand.matches;
+  // « Minutes et options » et les détails du formulaire restent repliés : moins à lire, on les ouvre au besoin.
   var plus = document.getElementById('plus');
-  plus.open = moyen.matches;
-  function selonMoyen() { selonLargeur(); if (moyen.matches) plus.open = true; }
+  function selonMoyen() { selonLargeur(); }
   if (moyen.addEventListener) moyen.addEventListener('change', selonMoyen); else if (moyen.addListener) moyen.addListener(selonMoyen);
 
   // Barre du bas : après le premier écran, cachée sur le formulaire et le pied de page
@@ -1834,10 +1922,7 @@ html[data-theme="sombre"] .menu__fermer:hover, html[data-theme="sombre"] .menu__
   // Les photos de métier (grand écran seulement ; ailleurs, elles ne se chargent jamais) : celle du premier
   // écran vient avec la page, les autres quand la souris approche des métiers, celles du bas quand on en approche
   function pret(p) { p.classList.add('pret'); }
-  function photosMetiers() { document.querySelectorAll('.scene__photo').forEach(pret); }
-  metiers.addEventListener('pointerenter', photosMetiers, { once: true });
-  metiers.addEventListener('focusin', photosMetiers, { once: true });
-  var photosBas = document.querySelectorAll('.script__photo, .parcours__photo');
+  var photosBas = document.querySelectorAll('.script__photo, .parcours__photo, .repondeur .scene__photo');
   if (avecIO) {
     var ioP = new IntersectionObserver(function (es) { es.forEach(function (e) { if (e.isIntersecting) { pret(e.target); ioP.unobserve(e.target); } }); }, { rootMargin: '900px 0px' });
     photosBas.forEach(function (p) { ioP.observe(p); });
@@ -1879,7 +1964,7 @@ html[data-theme="sombre"] .menu__fermer:hover, html[data-theme="sombre"] .menu__
 
   // Le reflet : seulement avec une souris
   if (matchMedia('(hover: hover) and (pointer: fine)').matches) {
-    document.querySelectorAll('.appel, .resume__carte, .bord, .fil, .forfait--vedette').forEach(function (c) {
+    document.querySelectorAll('.appel, .resume__carte, .fil, .forfait--vedette').forEach(function (c) {
       c.classList.add('reflet');
       c.addEventListener('pointermove', function (e) {
         var r = c.getBoundingClientRect();
@@ -1919,7 +2004,7 @@ html[data-theme="sombre"] .menu__fermer:hover, html[data-theme="sombre"] .menu__
   // Hors de l'écran, les animations continues dorment (batterie du cellulaire)
   if (avecIO) {
     var ioD = new IntersectionObserver(function (es) { es.forEach(function (e) { e.target.classList.toggle('dort', !e.isIntersecting); }); }, { rootMargin: '120px 0px' });
-    document.querySelectorAll('.hero, .nuit, #modules, #forfaits').forEach(function (s) { ioD.observe(s); });
+    document.querySelectorAll('.hero, .nuit, #crm, #sites, #forfaits').forEach(function (s) { ioD.observe(s); });
   }
 })();
 </script>
