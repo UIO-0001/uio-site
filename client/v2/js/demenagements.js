@@ -94,13 +94,13 @@ const pastille = (texte, sorte) => el('span', { class: 'pst ' + sorte }, el('i',
 
 function etatDe(d) {
   if (!d.equipe.length && !d.a_combler) return null;
-  if (d.a_envoyer) return pastille('À envoyer', 'att');
+  if (d.a_envoyer) return pastille('À publier', 'att');
   if (!d.equipe.length) return null;
-  return pastille(d.equipe.every(x => x.confirme_le) ? 'Confirmé' : 'Envoyé', d.equipe.every(x => x.confirme_le) ? 'ok' : 'gris');
+  return pastille(d.equipe.every(x => x.confirme_le) ? 'Confirmé' : 'Publié', d.equipe.every(x => x.confirme_le) ? 'ok' : 'gris');
 }
 
 function pastilleEmploye(x) {
-  const texte = x.etat === 'brouillon' ? (x.modifie ? 'modifié, non envoyé' : 'non envoyé') : x.confirme_le ? 'confirmé' : 'envoyé';
+  const texte = x.etat === 'brouillon' ? (x.modifie ? 'modifié, non publié' : 'non publié') : x.confirme_le ? 'confirmé' : 'publié';
   return el('li', {
     class: 'dm-eq' + (x.etat === 'brouillon' ? ' brouillon' : x.confirme_le ? ' confirme' : ''),
     'aria-label': `${x.nom}, ${texte}`,
@@ -143,7 +143,7 @@ function dessiner(zone, s, charger) {
     el('span', { class: 'tel-cache' }, el('b', { class: 'num' }, nombre(liste.length)), liste.length > 1 ? ` ${s.libelle.toLowerCase()}` : ` ${s.libelle === 'Déménagements' ? 'déménagement' : 'travail'}`),
     sans ? el('span', { class: 'em-t-att' }, el('b', { class: 'num' }, nombre(sans)), sans > 1 ? ' sans équipe' : ' sans équipe') : null,
     places ? el('span', { class: 'em-t-att' }, el('b', { class: 'num' }, nombre(places)), places > 1 ? ' places à combler' : ' place à combler') : null,
-    envoyer_ ? el('span', null, el('b', { class: 'num' }, nombre(envoyer_)), envoyer_ > 1 ? ' à envoyer' : ' à envoyer') : null) : null;
+    envoyer_ ? el('span', null, el('b', { class: 'num' }, nombre(envoyer_)), ' à publier') : null) : null;
   vider(zone, barre(s, charger), resume,
     liste.length
       ? el('div', { class: 'dm-jours' }, jours.map(iso => el('section', { class: 'dm-jour', 'aria-labelledby': 'dm-j-' + iso },
@@ -236,8 +236,8 @@ export function feuilleEquipe({ dem, libelle = 'Déménagements', apres }) {
       const moins = el('button', { type: 'button', class: 'bt q ic', 'aria-label': 'Une place de moins' }, '−');
       const plus = el('button', { type: 'button', class: 'bt q ic', 'aria-label': 'Une place de plus' }, '+');
       const err = el('p', { class: 'erreur-champ', role: 'alert', hidden: true });
-      const envoyerBt = el('button', { type: 'button', class: 'bt p plein' }, 'Envoyer à l’équipe');
-      const sansEnvoi = el('button', { type: 'button', class: 'bt plein' }, 'Enregistrer sans envoyer');
+      const envoyerBt = el('button', { type: 'button', class: 'bt p plein' }, 'Publier pour l’équipe');
+      const sansEnvoi = el('button', { type: 'button', class: 'bt plein' }, 'Garder en brouillon');
       const heuresBt = el('button', { type: 'button', class: 'bt p plein' }, 'Enregistrer les heures');
 
       const choisis = () => [...lignes.entries()].filter(([, l]) => l.coche);
@@ -357,10 +357,10 @@ export function feuilleEquipe({ dem, libelle = 'Déménagements', apres }) {
           const envois = r.envois || [];
           const aMain = aPrevenir(envois);
           if (aMain.length) {
-            feuilleEnvois(envois, { titre: 'Équipe envoyée', sous: `${pluriel(r.publies || 0, 'quart envoyé', 'quarts envoyés')}.` });
+            feuilleEnvois(envois, { titre: 'Équipe publiée', sous: `${pluriel(r.publies || 0, 'quart publié', 'quarts publiés')}.` });
           } else if (passe) annoncer('Heures enregistrées.');
-          else if (envoyer_) annoncer(`Équipe envoyée. ${resumeAvises(envois)}`.trim());
-          else annoncer('Équipe enregistrée, non envoyée.');
+          else if (envoyer_) annoncer(`Équipe publiée. ${resumeAvises(envois)}`.trim());
+          else annoncer('Équipe enregistrée, non publiée.');
           if (avert && !aMain.length) setTimeout(() => annoncer(avert, { neutre: true, duree: 7000 }), 600);
         } catch (e) {
           err.textContent = e.message;

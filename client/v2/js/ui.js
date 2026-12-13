@@ -212,20 +212,18 @@ export function argent(cents, { texto = false } = {}) {
   return (v < 0 ? '−' : '') + ent + ',' + String(abs % 100).padStart(2, '0') + (texto ? ' $' : ESP + '$');
 }
 
-// « 2 150 », « 2150,50 », « 2,150.50 », « 2 150,00 $ » → cents ; null si illisible
+// Seules les écritures non ambiguës sont converties en cents.
 export function lireMontant(t) {
-  let s = String(t || '').replace(/[\s\u00A0\u202F$]/g, '').replace(/cad/i, '');
-  if (!s) return null;
-  if (!/^\d[\d.,]*$/.test(s)) return null;
-  const v = s.lastIndexOf(','), p = s.lastIndexOf('.');
-  const dec = Math.max(v, p);
-  if (dec >= 0 && s.length - dec - 1 <= 2 && s.length - dec - 1 >= 1) {
-    s = s.slice(0, dec).replace(/[.,]/g, '') + '.' + s.slice(dec + 1);
-  } else {
-    s = s.replace(/[.,]/g, '');
-  }
-  const n = Number(s);
-  return Number.isFinite(n) ? Math.round(n * 100) : null;
+  const texte = String(t ?? '').trim().replace(/^(?:CAD|\$)\s*|\s*(?:CAD|\$)$/gi, '').trim();
+  // Les milliers en chiffres groupés exigent un espace ou un format complet.
+  const anglo = /^\d{1,3}(?:,\d{3})+\.\d{1,2}$/.test(texte);
+  const euro = /^\d{1,3}(?:\.\d{3})+,\d{1,2}$/.test(texte);
+  const simple = /^(?:\d+|\d{1,3}(?:[ \u00a0\u202f]\d{3})+)(?:[.,]\d{1,2})?$/;
+  if (!anglo && !euro && !simple.test(texte)) return null;
+  const s = anglo ? texte.replace(/,/g, '') : euro ? texte.replace(/\./g, '') : texte.replace(/\s/g, '');
+  const [entier, fraction = ''] = s.split(/[.,]/);
+  const cents = Number(entier + fraction.padEnd(2, '0'));
+  return Number.isSafeInteger(cents) ? cents : null;
 }
 
 // « +15145550142 » ou « 5145550142 » → « 514 555-0142 »

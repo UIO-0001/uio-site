@@ -92,6 +92,7 @@ a { color: var(--lien); }
   transition: background-color .15s ease, border-color .15s ease;
 }
 .bouton:disabled { cursor: progress; opacity: .75; }
+.bouton[aria-disabled="true"] { cursor: default; opacity: .6; }
 .principal { background: var(--action); color: #FFFFFF; }
 .principal:hover:not(:disabled) { background: var(--action-survol); }
 .secondaire { background: var(--surf); border-color: var(--trait2); color: var(--encre); }

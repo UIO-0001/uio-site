@@ -336,7 +336,7 @@ function ligneVirement(zone, v) {
       el('div', { class: 'cr-vir__l2' }, el('b', { class: 'num' }, argent(v.montant_cents)),
         ` par Interac${de} · ${v.demande ? quandCourt(v.quand) : 'sans demande correspondante'}`)),
     el('button', {
-      type: 'button', class: 'bt', dataset: { garde: 'v-' + v.id }, 'aria-label': `Confirmer le virement Interac de ${v.de || nom}`,
+      type: 'button', class: 'bt', dataset: { garde: 'v-' + v.id }, 'aria-label': `Vérifier le virement Interac de ${v.de || nom}`,
       on: { click: () => virementInterac({ ip: v, apres: () => relire(zone) }) },
-    }, 'Confirmer'));
+    }, 'Vérifier'));
 }

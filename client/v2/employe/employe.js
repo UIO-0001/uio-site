@@ -650,12 +650,13 @@ function jourLong(iso) {
 const relatif = iso => (iso === auj() ? 'Aujourd’hui' : iso === plusJours(auj(), 1) ? 'Demain' : '');
 
 function bornes(q) {
+  if (Number.isFinite(q.debut_ms) && Number.isFinite(q.fin_ms)) return [q.debut_ms, q.fin_ms];
   const [a, m, j] = q.date.split('-').map(Number);
-  const d0 = new Date(a, m - 1, j).getTime();
   const deb = Number(q.debut.slice(0, 2)) * 60 + Number(q.debut.slice(3));
   let fin = Number(q.fin.slice(0, 2)) * 60 + Number(q.fin.slice(3));
   if (fin <= deb) fin += 1440;
-  return [d0 + deb * 60000, d0 + fin * 60000];
+  const instant = minutes => new Date(a, m - 1, j, 0, minutes).getTime();
+  return [instant(deb), instant(fin)];
 }
 const equipeDe = q => (q.avec && q.avec.length ? (q.avec.length > 1 ? q.avec.slice(0, -1).join(', ') + ' et ' + q.avec[q.avec.length - 1] : q.avec[0]) : '');
 const pauseTexte = q => (q.pause ? `${q.pause} min, ${q.pause_payee ? 'payée' : 'non payée'}` : 'Sans pause');
@@ -704,7 +705,7 @@ function sectionSemaine(s) {
     const c = congeDu(q.date);
     if (c) return pastilleConge(c);
     return q.confirme_le ? pastille('Confirmé', 'ok')
-      : el('button', { type: 'button', class: 'bt p', on: { click: e => { e.stopPropagation(); confirmerQuart(q, e.currentTarget); } } }, icone('check'), 'Confirmer');
+      : el('button', { type: 'button', 'aria-label': `Confirmer le quart du ${jourCourt(q.date)}, ${plage(q)}`, class: 'bt p', on: { click: e => { e.stopPropagation(); confirmerQuart(q, e.currentTarget); } } }, icone('check'), 'Confirmer');
   };
   const tableau = el('table', { class: 'tab emp-tab' },
     el('thead', null, el('tr', null, ['Jour', 'Heures', 'Travail', 'Départ', 'Arrivée', 'Camion', 'Équipe', 'Statut'].map(x => el('th', { scope: 'col' }, x)))),
@@ -809,7 +810,10 @@ async function toutConfirmer(liste, b) {
       n++;
     }
     annoncer(`${pluriel(n, 'quart confirmé', 'quarts confirmés')}.`);
-  } catch (e) { annoncer(e.message, { erreur: true }); }
+  } catch (e) {
+    annoncer(pluriel(n, 'quart confirmé', 'quarts confirmés') + ' sur ' + liste.length +
+      '. Vérifiez les autres quarts. ' + e.message, { erreur: true });
+  }
   router();
   relire();
 }
@@ -878,7 +882,7 @@ function conges(z) {
     el('div', { class: 'tx' }, el('b', { class: 'num' }, datesConge(c)), c.motif ? el('span', null, c.motif) : null),
     pastille(...ETATS[c.etat]), bRetirer(c))));
   vider(z,
-    entete('Congés', 'Un seul quart : touchez-le dans Horaire.', el('button', { type: 'button', class: 'bt p', on: { click: () => demanderConge() } }, 'Demander un congé')),
+    entete('Congés', 'Une demande couvre une ou plusieurs journées.', el('button', { type: 'button', class: 'bt p', on: { click: () => demanderConge() } }, 'Demander un congé')),
     liste.length
       ? el('div', { class: 'cl-zone' }, el('section', { class: 'carte' }, el('div', { class: 'cl-tableau' }, tableau), el('div', { class: 'cl-liste' }, lignes)))
       : el('section', { class: 'carte' }, el('p', { class: 'vide' }, 'Aucune demande de congé.')));
@@ -904,12 +908,14 @@ function demanderConge(q = null) {
         el('div', { class: 'em-2' }, champ('co-du', 'Du', du), champ('co-au', 'Au', au)),
         champ('co-motif', 'Motif', motif),
         champ('co-precision', 'Précision (facultatif)', precision),
-        q ? el('p', { class: 'aide-champ' }, 'Le quart reste à votre horaire jusqu’à la réponse de votre employeur.') : null,
+        el('p', { class: 'aide-champ' }, 'La demande couvre les journées entières. Les quarts restent à votre horaire jusqu’à la décision.'),
         err, b);
       form.addEventListener('submit', async e => {
         e.preventDefault();
         montrer(err, '');
         if (!du.value) { montrer(err, 'Choisissez la date du congé.'); du.focus(); return; }
+        if (du.value < auj()) { montrer(err, 'Choisissez aujourd’hui ou une date à venir.'); du.focus(); return; }
+        if (au.value && au.value < du.value) { montrer(err, 'La date de fin doit suivre la date de début ou être identique.'); au.focus(); return; }
         const p = precision.value.trim();
         const texte = motif.value === 'Autre' ? (p || 'Autre') : [motif.value, p].filter(Boolean).join(' · ');
         boutonOccupe(b, true);

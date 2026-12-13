@@ -210,7 +210,14 @@
       $('depot-titre').textContent = paye ? modele(x.depotPaye, { montant: argent(dep.montant_cents) }) : modele(x.depotTitre, { montant: argent(dep.montant_cents) });
       var accepte = d.statut === 'acceptee';
       $('depot-aide').textContent = paye ? '' : (accepte && !(dep.lien && DEPOT_RE.test(dep.lien)) ? x.depotAttente : x.depotAide);
-      if (accepte && !paye && dep.lien && DEPOT_RE.test(dep.lien)) {
+      if (demo) {
+        // Démo : jamais un vrai lien de paiement, ni même une valeur qui y ressemble
+        lien.removeAttribute('href');
+        if (accepte && !paye) { lien.textContent = x.depotLien; lien.setAttribute('aria-disabled', 'true'); lien.hidden = false; }
+        $('depot-aide').textContent = etat.langue === 'en'
+          ? 'Demo only. No payment will be taken.'
+          : 'Démonstration seulement. Aucun paiement ne sera prélevé.';
+      } else if (accepte && !paye && dep.lien && DEPOT_RE.test(dep.lien)) {
         lien.href = dep.lien;
         lien.textContent = x.depotLien;
         lien.hidden = false;
@@ -272,7 +279,7 @@
       sous_total_cents: sous, tps_cents: tps, tvq_cents: tvq, total_cents: sous + tps + tvq,
       no_tps: '123456789 RT 0001', no_tvq: '1234567890 TQ 0001',
       note: 'Prix valable pour un déménagement en semaine. Le camion est fourni avec ses sangles et ses couvertures.',
-      depot: { montant_cents: 30000, lien: demo === 'demo-acceptee' ? 'https://agenceuio.ca/payer/#Nk4tQm7xRv2LdWc8Hy5aZb3Pe9' : null, paye: false },
+      depot: { montant_cents: 30000, lien: null, paye: false },
       decide_le: demo === 'demo-acceptee' ? '2026-12-03T08:50:00-05:00' : '', accepte_nom: demo === 'demo-acceptee' ? 'Amélie Côté' : ''
     };
   }
@@ -342,7 +349,7 @@
       d.statut = chemin === 'accepter' ? 'acceptee' : 'refusee';
       d.decide_le = new Date().toISOString();
       d.accepte_nom = chemin === 'accepter' ? corps.nom : '';
-      if (chemin === 'accepter') d.depot.lien = 'https://agenceuio.ca/payer/#Nk4tQm7xRv2LdWc8Hy5aZb3Pe9';
+      if (chemin === 'accepter') d.depot.lien = null;   // démo : aucun lien de paiement
       recevoir(d);
       annoncer(chemin === 'accepter' ? t().annonceAcceptee : t().annonceRefusee);
       return;

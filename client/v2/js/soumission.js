@@ -104,7 +104,6 @@ export function carteSoumissions(r, recharger) {
   const c = r.client;
   const corps = el('div', { class: 'so-corps' });
   const section = carte('Soumissions', { id: 'f-soumissions' }, corps);
-  section.hidden = true;                         // montrée quand le serveur répond (sinon : service absent)
   const dessiner = d => {
     const liste = d.soumissions || [];
     const nouvelle = () => nouvelleSoumission({ personne: c, donnees: d, apres: recharger });
@@ -121,7 +120,18 @@ export function carteSoumissions(r, recharger) {
       if (dp) dp.classList.remove('p');
     }
   };
-  lire('/portal/espace/soumissions?id=' + encodeURIComponent(c.id)).then(dessiner, () => { section.hidden = true; });
+  const charger = async () => {
+    const attente = el('p', { class: 'aide-champ', role: 'status' }, 'Chargement des soumissions…');
+    vider(corps, attente);
+    try {
+      dessiner(await lire('/portal/espace/soumissions?id=' + encodeURIComponent(c.id)));
+    } catch (e) {
+      const refaire = el('button', { type: 'button', class: 'bt', on: { click: charger } }, 'Réessayer');
+      vider(corps, el('div', { class: 'bloc' },
+        el('p', { role: 'alert' }, 'Impossible de charger les soumissions.'), refaire));
+    }
+  };
+  charger();
   return section;
 }
 
@@ -297,9 +307,9 @@ function nouvelleSoumission({ personne, donnees, apres }) {
       };
       const verifier = () => {
         const v = lignesValides();
-        if (!v.length || v.some(l => !l.description)) return 'Chaque ligne a une description.';
+        if (!v.length || v.some(l => !l.description)) return 'Ajoutez une description à chaque ligne.';
         if (v.some(l => l.quantite === null)) return 'La quantité doit être entre 0,01 et 9 999.';
-        if (v.some(l => l.prix_cents === null || l.prix_cents < 0)) return 'Inscrivez le prix de chaque ligne.';
+        if (v.some(l => l.prix_cents === null || l.prix_cents < 0)) return 'Indiquez un prix par ligne, avec deux décimales au maximum. Séparez les milliers par un espace.';
         const t = calcul();
         if (t.total_cents < 100) return 'Le total doit être d’au moins 1,00 $.';
         const d = lireDepot();
@@ -333,6 +343,7 @@ function nouvelleSoumission({ personne, donnees, apres }) {
           el('p', { class: 'ac-question' }, x.question), el('p', null, x.merci, el('br'), el('b', null, x.signature)))));
       };
       const majApercu = attendre(async () => {
+        const n = ++no;
         if (valeurSeg(corps, 'so-envoi') !== 'courriel') return;
         const probleme = verifier();
         if (probleme && probleme !== 'Écrivez le courriel du client.') {
@@ -340,7 +351,6 @@ function nouvelleSoumission({ personne, donnees, apres }) {
           dessinerCourriel(null);
           return;
         }
-        const n = ++no;
         try {
           const r = await envoyer('/portal/espace/soumission/apercu', { ...corpsServeur(), courriel: courriel.value.trim() || personne.courriel || 'apercu@exemple.ca' });
           if (n !== no) return;
@@ -389,12 +399,11 @@ function nouvelleSoumission({ personne, donnees, apres }) {
         return description;
       };
 
-      const termine = r => {
+      const termine = (r, mode) => {
         fait = true;
         invalider();
-        f.titre('Soumission envoyée');
+        f.titre(mode === 'courriel' ? 'Soumission envoyée' : 'Soumission créée');
         libelleFermer(f, 'Fermer');
-        const mode = valeurSeg(corps, 'so-envoi');
         const suite = [];
         if (r.sms_url) suite.push(el('a', { class: 'bt plein', href: r.sms_url }, icone('sms'), 'Ouvrir dans Messages'));
         suite.push(el('button', { type: 'button', class: 'bt plein', on: { click: async () => annoncerCopie(await copier(r.lien), 'Lien copié.') } }, icone('lien'), 'Copier le lien'));
@@ -412,20 +421,24 @@ function nouvelleSoumission({ personne, donnees, apres }) {
         boutonOccupe(b, true);
         montrerErreur(err, '');
         try {
-          const r = await envoyer('/portal/espace/soumission', { ...corpsServeur(), cle });
+          const demande = corpsServeur();
+          const r = await envoyer('/portal/espace/soumission', { ...demande, cle });
           if (r.sms_url) ouvrirLien(r.sms_url);
-          else if (valeurSeg(corps, 'so-envoi') === 'lien') annoncerCopie(await copier(r.lien), 'Lien copié.');
-          termine(r);
+          else if (demande.envoi === 'lien') annoncerCopie(await copier(r.lien), 'Lien copié.');
+          termine(r, demande.envoi);
         } catch (x) {
           montrerErreur(err, x.message);
         } finally {
           boutonOccupe(b, false);
         }
       };
-      zoneBouton.append(el('button', { type: 'button', class: 'bt p plein', on: { click: envoyerSoumission } }, icone('envoyer'), 'Envoyer la soumission'));
+      const action = el('button', { type: 'button', class: 'bt p plein', on: { click: envoyerSoumission } });
+      zoneBouton.append(action);
 
       const majEnvoi = () => {
         const mode = valeurSeg(corps, 'so-envoi');
+        const libelle = { courriel: 'Envoyer par courriel', messages: 'Préparer le texto', lien: 'Créer et copier le lien' };
+        vider(action, icone(mode === 'lien' ? 'lien' : mode === 'messages' ? 'sms' : 'envoyer'), libelle[mode] || 'Créer la soumission');
         champCourriel.hidden = mode !== 'courriel';
         apercu.hidden = mode !== 'courriel';
         majApercu();
