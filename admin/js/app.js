@@ -78,7 +78,7 @@ function verrouiller(message = '', { serveur = true, raison = '' } = {}) {
 function renouveler() { renouveleLe = Date.now(); renouvelerSession(); }
 
 function remettreAZero() {
-  Object.assign(E, { tableau: null, tableauErreur: '', majTableau: 0, clients: [], fonctionnalites: [], clientsErreur: '',
+  Object.assign(E, { tableau: null, tableauErreur: '', majTableau: 0, clients: [], tousClients: [], retires: [], fonctionnalites: [], clientsErreur: '',
     clientsLus: false, fiches: null, fichesErreur: '', recherche: '', neufs: new Map(), nonVus: 0 });
   $('#recherche').value = '';
   viderRecherche();                                     // la recherche partout oublie tout, elle aussi
