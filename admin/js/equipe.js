@@ -9,7 +9,7 @@ import { E, BACKEND } from './etat.js';
 import { api, sessionActuelle } from './api.js';
 import { ouvrirPanneau, fermerPanneau } from './panneau.js';
 import { montrer } from './navigation.js';
-import { depliant } from './ui.js';
+import { depliant, segmentParties, partieChoisie, choisirPartie, compterPartie } from './ui.js';
 import { prenom, rendreBonjour } from './tableau.js';
 import { fr, el, Invalide, nouvelleCle, dureeHM, badge, rangee, confirmations, champTexte, champDate, pilules, liste, formulaireEnLigne,
   panneauFormulaire as panneauBase } from './formes.js';
@@ -155,19 +155,27 @@ function construire() {
       el('div', { class: 'equipe__actions' },
         el('button', { class: 'btn btn--petit btn--sombre chrono', type: 'button', id: 'chrono', onclick: basculerChrono }, icone('i-lecture'), 'Je commence'),
         el('button', { class: 'btn btn--contour btn--petit', type: 'button', onclick: () => ouvrirTache() }, icone('i-plus'), 'Tâche'))),
-    el('div', { class: 'grille' },
-      carte('carte--encours l12', 'encours', 'En cours maintenant'),
+    // Une partie à la fois (comme le CRM des clients) : la page était une seule colonne de 2 000 mots
+    segmentParties('equipe', PARTIES),
+    el('div', { class: 'grille equipe__grille' },
       carte('carte--mots l12', 'mots', 'Un mot pour ton associé', el('button', { class: 'btn btn--petit', type: 'button', id: 'mots-ecrire', hidden: true, onclick: () => ouvrirEcrireMot() }, icone('i-plus'), 'Écrire un mot')),
-      carte('carte--taches l7', 'taches', 'Tâches'),
-      carte('carte--heures l5', 'heures', 'Heures', lien('Mes heures', () => ouvrirHeures())),
-      carte('carte--recaps l7', 'recaps', 'Qui a fait quoi'),
-      carte('carte--documents l5', 'documents', 'Documents', lien('Ajouter', () => ouvrirDocument()))));
+      carte('carte--taches l12', 'taches', 'Tâches'),
+      carte('carte--recaps l12', 'recaps', 'Qui a fait quoi'),
+      carte('carte--encours l12', 'encours', 'Les Claude en ce moment'),
+      carte('carte--heures l12', 'heures', 'Heures', lien('Mes heures', () => ouvrirHeures())),
+      carte('carte--documents l12', 'documents', 'Documents', lien('Ajouter', () => ouvrirDocument()))));
+  choisirPartie('equipe', PARTIES, partieChoisie('equipe', PARTIES), false);
 }
+
+// ─── Les parties de l'Équipe ───────────────────────────────────────────────
+const PARTIES = [['taches', 'Tâches', ['taches', 'mots']], ['recaps', 'Qui a fait quoi', ['recaps']],
+  ['encours', 'Claude', ['encours']], ['heures', 'Heures', ['heures']], ['documents', 'Documents', ['documents']]];
+function rendreComptesParties() { compterPartie('equipe', 'taches', tachesPourMoi().length); }
 
 export function rendreEquipe() {
   if (!$('#vue-equipe')) return;                 // une page d'une version plus ancienne (mise à jour en cours)
   construire();
-  garderFocus(() => { rendreEnCours(); rendreTete(); rendreChrono(); rendreTaches(); rendreHeures(); rendreRecaps(); rendreDocuments(); rendreClaude(); rendreCarteMots(); });
+  garderFocus(() => { rendreEnCours(); rendreTete(); rendreChrono(); rendreTaches(); rendreHeures(); rendreRecaps(); rendreDocuments(); rendreClaude(); rendreCarteMots(); rendreComptesParties(); });
 }
 
 const ouvertes = () => (E.equipe ? E.equipe.taches.filter(t => t.statut === 'a_faire' || t.statut === 'en_cours') : []);

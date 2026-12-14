@@ -299,6 +299,6 @@ export function rendreNotifications() {
       el('div', { class: 'notif__cote' },
         el('section', { 'aria-labelledby': 'notif-autres-t' }, el('h3', { class: 'petit-titre', id: 'notif-autres-t' }, 'Tes autres appareils'), blocAutres()),
         el('section', { 'aria-labelledby': 'notif-derniers-t' }, el('h3', { class: 'petit-titre', id: 'notif-derniers-t' }, 'Derniers avis'), blocDerniers()))),
-    el('p', { class: 'note' }, 'Chaque avis est chiffré pour ton appareil. Verrouiller le CRM ne les coupe pas ; un nouveau mot de passe les met en pause jusqu’à la prochaine connexion.'));
+    el('p', { class: 'note' }, 'Chaque avis est chiffré pour ton appareil. Se déconnecter ne les coupe pas ; un nouveau mot de passe les met en pause jusqu’à la prochaine connexion.'));
   if (focus) { const n = boite.querySelector(`[data-focus="${CSS.escape(focus)}"]`); if (n) n.focus(); }
 }

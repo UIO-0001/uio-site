@@ -1,8 +1,8 @@
 // Le chef d'orchestre : démarrage, entrée et verrouillage, minuteries, clavier,
 // thème, bandeau « installer l'app » et mises à jour de l'app (service worker).
 import { $, $$, lire, ecrire, toast, estInstallee, estTelephone } from './outils.js';
-import { E, DELAIS, TITRE, VERROU_APRES } from './etat.js';
-import { sessionActuelle, relireSession, oublierSession, quandSessionPerdue, fermerSession } from './api.js';
+import { E, DELAIS, TITRE } from './etat.js';
+import { sessionActuelle, relireSession, oublierSession, quandSessionPerdue, fermerSession, renouvelerSession } from './api.js';
 import { adresseScript } from './confiance.js';
 import { ONGLETS, montrer, montrerPage, allerAuLien, placerLentille, quandVue, quandPage } from './navigation.js';
 import { chargerTableau, chargerPings, ping, chargerGithub, chargerOffre, rendreTableau, rendreSite, rendreOffre,
@@ -23,14 +23,15 @@ import { reprendreNotifications, brancherNotifications } from './notifications.j
 import { chargerMots, viderMots, motOuvert, ouvrirMots } from './mots.js';
 import { ouvrirAssistant, fermerAssistant, viderAssistant, assistantOuvert, brancherAssistant, chargerReglagesAssistant } from './assistant.js';
 
-const CACHE_DEPUIS = 'uio-admin-cache-depuis';     // l'heure où l'admin est passé en arrière-plan
+const CACHE_DEPUIS = 'uio-admin-cache-depuis';     // l'ancienne app y notait son passage en arrière-plan : effacé
 const INSTALLER_NON = 'uio-admin-installer-non';
-let cacheDepuis = 0, majVerifiee = 0, veutRecharger = false, enregistrement = null;
+let majVerifiee = 0, veutRecharger = false, enregistrement = null, renouveleLe = 0;
 
 // ─── Entrer et verrouiller ─────────────────────────────────────────────────
 function entrer() {
   ecrire('sessionStorage', CACHE_DEPUIS, null);
   remettreAZero();
+  renouveler();
   $('#connexion').hidden = true;
   $('#appli').hidden = false;
   // Clients ou Prospects : celui d'avant (même onglet du navigateur), ou #prospects (raccourci de l'app)
@@ -69,12 +70,12 @@ function verrouiller(message = '', { serveur = true, raison = '' } = {}) {
   rendreTout();
   $('#appli').hidden = true;
   $('#connexion').hidden = false;
-  cacheDepuis = 0;
   ecrire('sessionStorage', CACHE_DEPUIS, null);
   document.title = TITRE;
   demarrerConnexion({ message: perdu ? `${message} Les changements en cours n’étaient pas enregistrés.`.trim() : message });
 }
-const verrouAuto = () => verrouiller('Le CRM s’est verrouillé après 15 minutes en arrière-plan.', { raison: 'verrou' });
+// Rester connecté : le jeton se renouvelle à l'entrée, puis au plus une fois par jour d'usage
+function renouveler() { renouveleLe = Date.now(); renouvelerSession(); }
 
 function remettreAZero() {
   Object.assign(E, { tableau: null, tableauErreur: '', majTableau: 0, clients: [], fonctionnalites: [], clientsErreur: '',
@@ -92,7 +93,8 @@ function remettreAZero() {
 
 function verifierExpiration() {
   const s = sessionActuelle();
-  if (s && s.expire * 1000 - Date.now() < 30e3) verrouiller('Ta session de 12 heures est terminée. Reconnecte-toi.', { raison: 'verrou' });
+  if (s && s.expire * 1000 - Date.now() < 30e3) verrouiller('Ce CRM n’a pas été ouvert depuis 30 jours sur cet appareil. Reconnecte-toi.', { raison: 'verrou' });
+  else if (s && Date.now() - renouveleLe > 6 * 3600e3) renouveler();
 }
 
 // ─── Chargements et minuteries ─────────────────────────────────────────────
@@ -174,13 +176,10 @@ quandVue('clients', () => { rendreClients(); if (sousVue() === 'prospects' && (!
 // « À faire aujourd'hui » se redessine avec la phrase du tableau de bord (toutes les 15 s, et après chaque lecture)
 brancherAFaire(rendreAFaire);
 
-// ─── Arrière-plan : verrou après 15 minutes ────────────────────────────────
+// ─── Retour au premier plan : tout se relit (plus de verrou automatique) ──
 function revenir() {
-  const depuis = cacheDepuis || Number(lire('sessionStorage', CACHE_DEPUIS) || 0);
-  cacheDepuis = 0;
   ecrire('sessionStorage', CACHE_DEPUIS, null);
   if (!sessionActuelle()) return;
-  if (depuis && Date.now() - depuis >= VERROU_APRES) return verrouAuto();
   verifierExpiration();
   if (!sessionActuelle()) return;
   if (E.nonVus) { E.nonVus = 0; document.title = TITRE; }
@@ -188,11 +187,7 @@ function revenir() {
   verifierMaj();
 }
 document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState === 'hidden') {
-    if (sessionActuelle()) { cacheDepuis = Date.now(); ecrire('sessionStorage', CACHE_DEPUIS, String(cacheDepuis)); }
-    return;
-  }
-  revenir();
+  if (document.visibilityState === 'visible') revenir();
 });
 window.addEventListener('pageshow', e => { if (e.persisted) revenir(); });
 
@@ -366,9 +361,7 @@ function demarrer() {
     allerAuLien();
   });
   const s = relireSession();
-  const depuis = Number(lire('sessionStorage', CACHE_DEPUIS) || 0);
-  if (s && depuis && Date.now() - depuis >= VERROU_APRES) verrouAuto();
-  else if (s) entrer();
+  if (s) entrer();
   else demarrerConnexion();
   enregistrerServiceWorker();
 }

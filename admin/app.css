@@ -1532,3 +1532,154 @@ body.avec-mot { overflow: hidden; }
 .mots__etat--lu { background: var(--texto-teinte); color: var(--texto-fonce); }
 .mots__etat--attente { background: var(--voix-teinte); color: var(--voix-fonce); }
 @media (max-width: 600px) { .mots__ligne { grid-template-columns: minmax(0, 1fr) auto; } .mots__ligne .mots__etat { grid-row: 1; grid-column: 2; } .mots__ligne > :last-child:not(.mots__etat) { grid-column: 1 / -1; justify-self: start; } }
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   2026-12-14 : le CRM de l'agence reprend la logique du CRM des clients (/client/v2/) :
+   bleu ardoise, cartes plates à bord fin, barre de côté sur ordinateur, titres courts,
+   aucune lueur ni dégradé. Les règles plus haut restent ; celles-ci passent par-dessus.
+   ═══════════════════════════════════════════════════════════════════════════ */
+:root {
+  --page: #F3F6FA; --carte: #FFFFFF; --carte-2: #F8FAFC;
+  --encre: #1B2536; --texte-2: #526079; --texte-3: #67748A;
+  --trait: #E5EAF1; --trait-fort: #D3DBE6;
+  --lampe: #3B6296; --lampe-survol: #4A72A8; --lampe-trait: #3B6296;
+  --voix-teinte: #FFF4E0; --voix-fonce: #8A5300;
+  --nuit: #1B2536;
+  --survol: #EDF1F6;
+  --r-carte: 12px; --r-champ: 10px;
+  --cote: 232px;
+}
+html[data-theme="sombre"] {
+  --page: #0E1013; --carte: #16191E; --carte-2: #1B1F25;
+  --encre: #E7E9EC; --texte-2: #AAB0B8; --texte-3: #8B929B;
+  --trait: #2A2F36; --trait-fort: #3A4048;
+  --lampe: #7FA3D6; --lampe-survol: #95B4DE; --lampe-trait: #7FA3D6;
+  --voix-teinte: #33250E; --voix-fonce: #F2B661;
+  --nuit: #E7E9EC;
+  --survol: #22262D;
+}
+::selection { background: #D6E2F2; color: #1B2536; }
+.aurore { display: none; }
+body { letter-spacing: 0; }
+
+/* Boutons : un seul bleu, plats, coins de 10 px */
+.btn { min-height: 44px; padding: 0 18px; border-radius: 10px; color: #FFFFFF; font-weight: 600; box-shadow: none; }
+html[data-theme="sombre"] .btn { color: #0E1013; }
+.btn:active { transform: none; }
+.btn--petit { min-height: 38px; padding: 0 14px; font-size: .9375rem; }
+.btn--contour { background: var(--carte); color: var(--encre); box-shadow: inset 0 0 0 1px var(--trait-fort); }
+html[data-theme="sombre"] .btn--contour { color: var(--encre); }
+.btn--contour:hover { background: var(--carte-2); }
+.btn--discret { background: transparent; color: var(--texte-2); }
+html[data-theme="sombre"] .btn--discret { color: var(--texte-2); }
+.btn--sombre { background: var(--lampe); color: #FFFFFF; box-shadow: none; }
+.btn--sombre:hover { background: var(--lampe-survol); }
+html[data-theme="sombre"] .btn--sombre { color: #0E1013; }
+.btn--danger { color: #FFFFFF; }
+.filtre { border-radius: 8px; background: transparent; box-shadow: inset 0 0 0 1px var(--trait-fort); color: var(--texte-2); }
+.filtre:hover { background: var(--carte-2); color: var(--encre); }
+.filtre[aria-pressed="true"] { background: var(--carte); color: var(--encre); box-shadow: inset 0 0 0 1.5px var(--lampe); }
+.filtre[aria-pressed="true"] .filtre__n { background: var(--survol); color: var(--encre); }
+.puce { border-radius: 8px; }
+
+/* Cartes : plates, bord fin, titre de 16 px */
+.carte { gap: 14px; padding: 18px 20px 20px; border-radius: var(--r-carte); box-shadow: none; }
+@media (min-width: 760px) { .carte { padding: 18px 20px 20px; } }
+.carte__tete h2 { font-size: 1rem; font-weight: 700; letter-spacing: 0; }
+.grille { gap: 14px; margin-top: 18px; }
+
+/* Titres de page : courts, comme le CRM des clients */
+.bonjour { gap: 6px; padding: 0; }
+.bonjour__texte { gap: 4px; }
+.bonjour h1, .clients__tete h1, .reglages__tete h1, .argent__titre h1, .equipe__titre h1 { font-size: 1.625rem; line-height: 1.2; font-weight: 700; letter-spacing: -.01em; }
+.clients__tete h1 small { font-size: .9375rem; }
+.bonjour__phrase { max-width: none; font-size: 1rem; color: var(--texte-2); }
+.bonjour__date { font-size: .875rem; }
+.contenu { padding-top: 20px; }
+
+/* À faire : des lignes simples ; « en retard » se lit sans tout peindre en rouge */
+.afaire { gap: 0; }
+.afaire__ligne { padding: 6px 4px 6px 12px; border: 0; border-top: 1px solid var(--trait); border-radius: 0; background: transparent; }
+.afaire__ligne:first-child { border-top: 0; }
+.afaire__ligne::before { top: 12px; bottom: 12px; width: 3px; border-radius: 2px; }
+.afaire__ligne[data-prio="urgent"] { border-color: var(--trait); background: transparent; }
+.afaire__ligne[data-prio="urgent"] .afaire__icone { background: var(--urgence-teinte); }
+.afaire__ligne[data-prio="urgent"] .afaire__prio { background: var(--urgence-teinte); color: var(--urgence); }
+.afaire__titre { font-weight: 600; }
+.afaire__prio { text-transform: none; letter-spacing: 0; font-size: .75rem; font-weight: 700; }
+
+/* La barre : sur téléphone, en bas (comme avant) ; sur ordinateur, une barre de côté */
+.nav__texte { display: none; }
+.nav__pilule::before, .onglets::before { background: var(--carte); -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: 0 0 0 1px var(--trait); }
+.onglets { background: transparent; }
+.onglets .lentille { background: var(--survol); box-shadow: inset 0 0 0 1px var(--trait-fort); }
+.onglets button[aria-selected="true"] { color: var(--encre); }
+.onglets button[aria-selected="true"] .onglet__icone { color: var(--lampe); }
+.nav__reglages[aria-current="page"] { background: var(--survol); color: var(--encre); }
+.icone-uio { box-shadow: none; }
+
+@media (min-width: 1024px) {
+  .nav { position: fixed; top: 0; bottom: 0; left: 0; width: var(--cote); padding: 0; pointer-events: auto; }
+  .nav__pilule { flex-direction: column; align-items: stretch; gap: 6px; height: 100%; max-width: none; margin: 0; padding: 18px 12px 14px; border-radius: 0; background: var(--carte); border-right: 1px solid var(--trait); }
+  .nav__pilule::before { display: none; }
+  .nav__logo { padding: 0 8px 14px; }
+  .nav__logo b { font-size: 1rem; font-weight: 700; }
+  .nav__centre { flex-direction: column; align-items: stretch; gap: 6px; margin: 0; }
+  .onglets { flex-direction: column; align-items: stretch; padding: 0; gap: 2px; }
+  .onglets::before, .onglets .lentille { display: none; }
+  .onglets button { justify-content: flex-start; gap: 11px; min-height: 42px; padding: 0 10px; border-radius: 8px; font-size: .9375rem; color: var(--texte-2); }
+  .onglets button:hover { background: var(--carte-2); color: var(--encre); }
+  .onglets button[aria-selected="true"] { background: var(--survol); color: var(--encre); }
+  .onglet__icone { width: 19px; height: 19px; color: var(--texte-3); }
+  .onglet__suite { display: inline !important; }
+  .nav__chercher { order: -1; display: flex; align-items: center; gap: 10px; justify-content: flex-start; width: 100%; height: 40px; margin-bottom: 8px; padding: 0 10px; border-radius: 8px; box-shadow: inset 0 0 0 1px var(--trait-fort); color: var(--texte-3); font-size: .9375rem; }
+  .nav__chercher::after { content: "Chercher…"; }
+  .nav__chercher svg { width: 17px; height: 17px; }
+  .nav__droite { flex-direction: column; align-items: stretch; gap: 2px; margin-top: auto; padding-top: 10px; border-top: 1px solid var(--trait); }
+  .nav__droite .rond { display: flex; justify-content: flex-start; gap: 11px; width: 100%; height: 42px; padding: 0 10px; border-radius: 8px; color: var(--texte-2); font-weight: 600; font-size: .9375rem; }
+  .nav__droite .rond svg { width: 19px; height: 19px; color: var(--texte-3); }
+  .nav__texte { display: inline; }
+  .direct { justify-content: flex-start; width: 100%; padding: 0 10px; border-radius: 8px; }
+  .direct span { display: inline !important; }
+  .contenu { max-width: 1180px; margin: 0 0 0 var(--cote); padding: 26px 32px 64px; }
+  body.avec-panneau .contenu { margin-left: var(--cote); }
+}
+@media (min-width: 1024px) and (min-width: 1480px) { .contenu { margin-left: calc(var(--cote) + (100vw - var(--cote) - 1180px) / 2); } }
+.toast { border-radius: 12px; }
+
+/* Équipe : une partie à la fois */
+.equipe__parties { margin-top: 16px; }
+.equipe__grille { margin-top: 14px; }
+@media (min-width: 1024px) { .onglets .onglet__icone { display: block; } }
+.assistant-bulle { background: var(--carte); color: var(--lampe); box-shadow: 0 0 0 1px var(--trait-fort), 0 8px 20px -10px rgba(16, 24, 40, .35); }
+.assistant-bulle:hover { transform: none; background: var(--carte-2); }
+.hors-partie { display: none !important; }
+.parties { margin-top: 16px; }
+.filtre__n:empty { display: none; }
+.filtre { padding: 0 12px; }
+.filtre .filtre__n { margin-right: -4px; }
+/* « Un mot pour ton associé » sans mot : seulement le titre et son bouton */
+.carte--mots:has(> .carte__corps > .vide:only-child) > .carte__corps { display: none; }
+/* Argent › Résumé : d'abord ce qui est à encaisser et ce qu'on se doit, puis le graphique et les abonnements */
+#vue-argent #carte-encaisser { order: 1; } #vue-argent #carte-partage { order: 2; }
+#vue-argent #carte-mois { order: 3; } #vue-argent #carte-abonnements { order: 4; }
+#vue-argent #carte-credits, #vue-argent #carte-minutes, #vue-argent #carte-depenses, #vue-argent #carte-paiements { order: 5; }
+@media (min-width: 1120px) {
+  #vue-argent .grille > #carte-encaisser, #vue-argent .grille > #carte-partage { grid-column: span 6; }
+  #vue-argent .grille > #carte-mois, #vue-argent .grille > #carte-depenses, #vue-argent .grille > #carte-credits,
+  #vue-argent .grille > #carte-minutes { grid-column: span 12; }
+  #vue-tableau .grille > .carte--afaire:only-of-type { grid-column: span 7; }
+}
+html[data-theme="sombre"] .onglets button[aria-selected="true"] { color: var(--encre); }
+html[data-theme="sombre"] .onglets .lentille { background: var(--survol); box-shadow: inset 0 0 0 1px var(--trait-fort); }
+html[data-theme="sombre"] .afaire__ligne[data-prio="urgent"] .afaire__prio { color: var(--urgence); }
+.reglages__menu button[aria-current="page"], html[data-theme="sombre"] .reglages__menu button[aria-current="page"] { background: var(--survol); color: var(--encre); box-shadow: none; }
+.reglages__menu button[aria-current="page"] svg { color: var(--lampe); }
+.raccourci-lien { border-radius: 8px; }
+@media (max-width: 719px) {
+  .parties { flex-wrap: nowrap; overflow-x: auto; margin-inline: -16px; padding-inline: 16px; scrollbar-width: none; }
+  .parties::-webkit-scrollbar { display: none; }
+  .parties .filtre { flex: none; }
+  .equipe__actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .equipe__actions .btn { width: 100%; }
+}

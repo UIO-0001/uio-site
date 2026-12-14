@@ -3,7 +3,7 @@
 import { $, $$ } from './outils.js';
 import { E } from './etat.js';
 
-export const ONGLETS = ['tableau', 'appels', 'clients', 'argent', 'equipe'];
+export const ONGLETS = ['tableau', 'clients', 'argent', 'equipe', 'appels'];
 export const VUES = [...ONGLETS, 'reglages'];
 export const PAGES = ['securite', 'notifications', 'claude', 'historique', 'systeme', 'affichage'];
 const crochets = {}, crochetsPage = {};

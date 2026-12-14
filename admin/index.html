@@ -121,18 +121,18 @@
         <div class="onglets" role="tablist" aria-label="Sections">
           <span class="lentille" aria-hidden="true"></span>
           <button type="button" role="tab" id="onglet-tableau" aria-controls="vue-tableau" aria-selected="true" data-vue="tableau"><svg class="onglet__icone" aria-hidden="true"><use href="#i-tableau"/></svg><span>Tableau<span class="onglet__suite"> de bord</span></span></button>
-          <button type="button" role="tab" id="onglet-appels" aria-controls="vue-appels" aria-selected="false" tabindex="-1" data-vue="appels"><svg class="onglet__icone" aria-hidden="true"><use href="#i-appel"/></svg><span>Appels</span></button>
           <button type="button" role="tab" id="onglet-clients" aria-controls="vue-clients" aria-selected="false" tabindex="-1" data-vue="clients"><svg class="onglet__icone" aria-hidden="true"><use href="#i-clients"/></svg><span>Clients</span></button>
           <button type="button" role="tab" id="onglet-argent" aria-controls="vue-argent" aria-selected="false" tabindex="-1" data-vue="argent"><svg class="onglet__icone" aria-hidden="true"><use href="#i-argent"/></svg><span>Argent</span></button>
           <button type="button" role="tab" id="onglet-equipe" aria-controls="vue-equipe" aria-selected="false" tabindex="-1" data-vue="equipe"><svg class="onglet__icone" aria-hidden="true"><use href="#i-equipe"/></svg><span>Équipe</span></button>
+          <button type="button" role="tab" id="onglet-appels" aria-controls="vue-appels" aria-selected="false" tabindex="-1" data-vue="appels"><svg class="onglet__icone" aria-hidden="true"><use href="#i-appel"/></svg><span>Appels</span></button>
         </div>
         <button class="rond nav__chercher" type="button" id="chercher-ouvrir" aria-label="Chercher partout (/)" title="Chercher partout (/ ou ⌘K)" aria-keyshortcuts="/ Meta+K Control+K"><svg aria-hidden="true"><use href="#i-chercher"/></svg></button>
       </div>
       <div class="nav__droite">
         <!-- L'état du serveur ; le toucher relit tout (touche R) -->
         <button class="direct" type="button" id="direct" data-etat="attente" title="Actualiser (R)" aria-keyshortcuts="R"><i class="direct__point" aria-hidden="true"></i><span id="direct-texte">Lecture…</span></button>
-        <button class="rond nav__reglages" type="button" id="reglages-ouvrir" aria-controls="vue-reglages" aria-label="Réglages (,)" title="Réglages (,)" aria-keyshortcuts=","><svg aria-hidden="true"><use href="#i-reglages"/></svg></button>
-        <button class="rond" type="button" id="verrouiller" aria-label="Verrouiller (L)" title="Verrouiller (L)" aria-keyshortcuts="L"><svg aria-hidden="true"><use href="#i-verrou"/></svg></button>
+        <button class="rond nav__reglages" type="button" id="reglages-ouvrir" aria-controls="vue-reglages" aria-label="Réglages (,)" title="Réglages (,)" aria-keyshortcuts=","><svg aria-hidden="true"><use href="#i-reglages"/></svg><span class="nav__texte">Réglages</span></button>
+        <button class="rond nav__sortir" type="button" id="verrouiller" aria-label="Se déconnecter (L)" title="Se déconnecter (L)" aria-keyshortcuts="L"><svg aria-hidden="true"><use href="#i-verrou"/></svg><span class="nav__texte">Se déconnecter</span></button>
       </div>
     </div>
   </header>
@@ -153,7 +153,6 @@
             <p class="bonjour__phrase" id="bonjour-phrase">On lit ce qui se passe en ce moment…</p>
             <p class="bonjour__date" id="bonjour-date"></p>
           </div>
-          <nav class="raccourcis-liens" id="raccourcis" aria-label="Raccourcis"></nav>
         </div>
 
         <!-- Ce qui demande une action, du plus pressé au moins pressé -->
@@ -263,6 +262,10 @@
             </article>
           </div>
           <div class="reglages__page" id="reglages-systeme" data-page="systeme" hidden>
+            <article class="carte carte--outils" id="carte-outils" aria-labelledby="t-outils">
+              <div class="carte__tete"><h2 id="t-outils">Nos outils</h2></div>
+              <div class="carte__corps"><nav class="raccourcis-liens" id="raccourcis" aria-label="Nos outils"></nav></div>
+            </article>
             <article class="carte carte--pouls" id="carte-pouls" aria-labelledby="t-pouls">
               <div class="carte__tete"><h2 id="t-pouls">Le serveur</h2><a class="lien" href="https://dashboard.render.com/" target="_blank" rel="noopener">Render</a></div>
               <div class="carte__corps">
@@ -347,14 +350,14 @@
   <div class="aide__carte" role="dialog" aria-modal="true" aria-labelledby="aide-titre">
     <h2 id="aide-titre">Raccourcis clavier</h2>
     <dl>
-      <dt><kbd>1</kbd><kbd>2</kbd><kbd>3</kbd><kbd>4</kbd><kbd>5</kbd></dt><dd>Tableau de bord, Appels, Clients, Argent, Équipe</dd>
+      <dt><kbd>1</kbd><kbd>2</kbd><kbd>3</kbd><kbd>4</kbd><kbd>5</kbd></dt><dd>Tableau de bord, Clients, Argent, Équipe, Appels</dd>
       <dt><kbd>,</kbd></dt><dd>Réglages : compte, notifications, Claude, historique, système</dd>
       <dt><kbd>/</kbd><kbd>⌘</kbd><kbd>K</kbd></dt><dd>Chercher partout : clients, prospects, tâches, récaps, documents, argent (Ctrl+K sur Windows)</dd>
       <dt><kbd>A</kbd></dt><dd>L’assistant : poser une question ou demander un changement</dd>
       <dt><kbd>N</kbd></dt><dd>Nouveau client, ou nouveau prospect dans Prospects</dd>
       <dt><kbd>R</kbd></dt><dd>Actualiser tout</dd>
       <dt><kbd>T</kbd></dt><dd>Mode sombre ou clair</dd>
-      <dt><kbd>L</kbd></dt><dd>Verrouiller le CRM</dd>
+      <dt><kbd>L</kbd></dt><dd>Se déconnecter</dd>
       <dt><kbd>⌘</kbd><kbd>S</kbd></dt><dd>Enregistrer ce qui est ouvert (Ctrl+S sur Windows)</dd>
       <dt><kbd>?</kbd></dt><dd>Cette liste</dd>
       <dt><kbd>Échap</kbd></dt><dd>Fermer</dd>
