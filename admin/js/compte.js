@@ -432,7 +432,7 @@ function rendreJournal() {
   if (E.journalErreur && !E.journal) return vider(boite, el('p', { class: 'vide' }, E.journalErreur));
   if (!E.journal) return vider(boite, el('p', { class: 'vide' }, 'Lecture de l’historique…'));
   const noms = new Map(((E.moi && E.moi.equipe) || []).map(m => [m.identifiant, prenom(m.nom) || m.identifiant]));
-  const clients = new Map((E.clients || []).map(c => [c.client_id, c.project_name || c.client_id]));
+  const clients = new Map((E.tousClients || E.clients || []).map(c => [c.client_id, c.project_name || c.client_id]));
   const lignes = E.journal.filter(l => E.filtreJournal === 'tout' || (ACTIONS[l.action] || [])[1] === E.filtreJournal);
   if (!lignes.length) return vider(boite, el('p', { class: 'vide' }, E.journal.length ? 'Rien de ce genre pour l’instant.' : 'L’historique est vide pour l’instant.'));
   const auj = ymd(new Date()), hier = ymd(new Date(Date.now() - 864e5));

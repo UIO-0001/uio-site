@@ -1683,3 +1683,11 @@ html[data-theme="sombre"] .afaire__ligne[data-prio="urgent"] .afaire__prio { col
   .equipe__actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
   .equipe__actions .btn { width: 100%; }
 }
+
+/* ─── Retirer un client de la liste (2026-12-14) ─── */
+.client__actions { justify-self: stretch; align-items: center; }
+.client__retirer .btn--discret { color: var(--texte-2); }
+.client__retirer .confirmer { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.clients__retires { grid-column: 1 / -1; margin-top: 8px; }
+.clients__retires-liste > li { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.clients__retires-liste .confirmer { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; }

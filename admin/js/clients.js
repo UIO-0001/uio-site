@@ -8,7 +8,7 @@ import { api, sessionActuelle } from './api.js';
 import { gros, rendreBonjour } from './tableau.js';
 import { montrer } from './navigation.js';
 import { ouvrirPanneau, fermerPanneau } from './panneau.js';
-import { el } from './formes.js';
+import { el, confirmations } from './formes.js';
 import { argent as montant, badgeFacture, leJour } from './argent.js';
 import { ficheDe, documentsDe, abonnementDe, aEncaisser, badgeStatut, ouvrirFiche } from './fiche.js';
 
@@ -25,7 +25,7 @@ export async function chargerClients(auto = false) {
   if (sessionActuelle() !== s) return;            // verrouillé pendant la lecture : rien n'est gardé
   if (clients.status === 'fulfilled') {
     const d = clients.value;
-    E.clients = Array.isArray(d.clients) ? d.clients : [];
+    E.tousClients = Array.isArray(d.clients) ? d.clients : [];
     E.fonctionnalites = Array.isArray(d.available_features) ? d.available_features : [];
     E.clientsErreur = ''; E.clientsLus = true;
   } else {
@@ -57,9 +57,29 @@ export function garderFiches(r) {
   E.fiches = { fiches: r.fiches, documents: Array.isArray(r.documents) ? r.documents : [], statuts: r.statuts || null,
     langues: r.langues || null, envoi_du_mois: r.envoi_du_mois || null, repondre_a: r.repondre_a || '', genere_a: r.genere_a || '' };
   E.fichesErreur = '';
+  separerRetires();
+}
+
+// Un client retiré (démo, prospect qui n'a pas signé) sort de partout : liste, tableau de bord,
+// recherche, Argent. Il reste dans « Retirés » de la liste, d'où « Remettre » le ramène.
+const estRetire = c => !!(E.fiches && E.fiches.fiches && E.fiches.fiches[c.client_id] && E.fiches.fiches[c.client_id].retire);
+function separerRetires() {
+  const tous = E.tousClients || [];
+  E.clients = tous.filter(c => !estRetire(c));
+  E.retires = tous.filter(estRetire);
+}
+const ui = { confirmer: '' };
+const confirmer = confirmations(ui, () => rendreClients());
+async function changerRetrait(c, retire) {
+  const r = await api('/portal/admin/fiche', { methode: 'POST', corps: { client: c.client_id, retire }, delai: 60000 });
+  garderFiches(r);
+  if (E.panneau && E.panneau.type === 'client') fermerPanneau(true);
+  rendreClients(); rendrePortail(); rendreBonjour();
+  toast(retire ? `${nomDe(c)} est retiré de la liste.` : `${nomDe(c)} est de retour dans la liste.`);
 }
 
 function apresLecture() {
+  separerRetires();
   rendreClients(); rendrePortail(); rendreBonjour();
   if (E.panneau && E.panneau.type === 'client' && E.panneau.rafraichir && !(E.panneau.occupe && E.panneau.occupe())) E.panneau.rafraichir();
 }
@@ -132,15 +152,22 @@ export function rendreClients() {
   if (E.sousClients !== 'prospects') $('#clients-compte').textContent = n;   // sinon : le nombre de prospects
   if ($('#n-clients')) $('#n-clients').textContent = n;
   if (!E.clientsLus) return vider(boite, el('p', { class: 'vide' }, E.clientsErreur || 'Lecture en cours…'));
-  if (!E.clients.length) {
+  if (!E.clients.length && !(E.retires || []).length) {
     return vider(boite, el('p', { class: 'vide' }, 'Aucun client pour l’instant. ', el('b', null, 'Nouveau client'), ' crée son accès à l’espace client et sa fiche.'));
   }
   const q = normal(E.recherche).trim();
   const liste = trier(E.clients).filter(c => !q || texteRecherche(c).includes(q));
   const avis = E.fichesErreur && E.fichesErreur !== 'pas-encore' && !E.fiches
     ? el('p', { class: 'note clients__avis' }, `Les fiches n’ont pas pu être lues (${E.fichesErreur}) : statut et factures manquent pour l’instant.`) : null;
-  if (!liste.length) return vider(boite, avis, el('p', { class: 'vide' }, `Aucun client ne correspond à « ${E.recherche.trim()} ».`));
-  vider(boite, avis, liste.map(carteClient));
+  const retires = trier(E.retires || []).filter(c => !q || texteRecherche(c).includes(q));
+  const pli = retires.length ? el('details', { class: 'depliant clients__retires', open: ui.retiresOuverts || null, ontoggle: e => { ui.retiresOuverts = e.target.open; } },
+    el('summary', null, `Retirés (${retires.length})`),
+    el('ul', { class: 'liste clients__retires-liste' }, retires.map(c => el('li', null,
+      el('span', null, el('b', null, nomDe(c)), ' ', el('span', { class: 'rangee__meta' }, `@${c.username || c.client_id}`)),
+      el('span', { class: 'ml-auto' }, confirmer(`remettre:${c.client_id}`, 'Remettre', `Remettre ${nomDe(c)} dans la liste ?`,
+        () => changerRetrait(c, false), { danger: false })))))) : null;
+  if (!liste.length) return vider(boite, avis, el('p', { class: 'vide' }, q ? `Aucun client ne correspond à « ${E.recherche.trim()} ».` : 'Aucun client dans la liste.'), pli);
+  vider(boite, avis, liste.map(carteClient), pli);
 }
 
 // Sa prochaine facture pas encore due, et ses minutes du cycle (onglet Argent, s'il est lu)
@@ -187,14 +214,16 @@ function carteClient(c) {
     el('p', { class: 'client__meta' }, [qui, forfaitCourt(ab) || 'Pas encore d’abonnement'].join(' · ')),
     chiffres.length ? el('dl', { class: 'client__chiffres' }, chiffres) : null,
     marques.length ? el('div', { class: 'client__marques' }, marques) : null,
-    tel || courriel ? el('div', { class: 'client__actions' },
+    el('div', { class: 'client__actions' },
       tel ? el('a', { class: 'puce', href: tel, title: f.telephone }, icone('i-telephone'), 'Appeler') : null,
-      courriel ? el('a', { class: 'puce', href: courriel, title: f.courriel }, icone('i-courriel'), 'Écrire') : null) : null);
+      courriel ? el('a', { class: 'puce', href: courriel, title: f.courriel }, icone('i-courriel'), 'Écrire') : null,
+      E.fiches ? el('span', { class: 'ml-auto client__retirer' }, confirmer(`retirer:${c.client_id}`, 'Retirer', `Retirer ${nomDe(c)} de la liste ?`,
+        () => changerRetrait(c, true), { classe: 'btn btn--discret btn--petit' })) : null));
 }
 
 // options : { section, rappel } (voir ouvrirFiche)
 export function ouvrirClient(id, options = {}) {
-  const c = E.clients.find(x => String(x.client_id) === String(id));
+  const c = [...E.clients, ...(E.retires || [])].find(x => String(x.client_id) === String(id));
   if (!c) return toast('Ce client n’est plus dans l’espace client.', true);
   if (E.vue !== 'clients') montrer('clients');
   ouvrirFiche(c, options);

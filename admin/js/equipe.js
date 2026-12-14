@@ -723,7 +723,7 @@ function rendreDocuments() {
 }
 
 // Le nom d'un client (l'espace client), pour ses documents
-const nomClient = id => { const c = (E.clients || []).find(x => String(x.client_id) === String(id)); return (c && (c.project_name || c.client_id)) || id; };
+const nomClient = id => { const c = (E.tousClients || E.clients || []).find(x => String(x.client_id) === String(id)); return (c && (c.project_name || c.client_id)) || id; };
 
 export function ouvrirDocument(id = '') {
   if (!pret()) return;
