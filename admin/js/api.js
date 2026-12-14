@@ -11,11 +11,15 @@ let session = null;                       // { session, expire (secondes), admin
 let surPerte = () => {};
 
 export const sessionActuelle = () => session;
-export function retenirSession(s) { session = s; ecrire('sessionStorage', CLE_SESSION, JSON.stringify(s)); }
-export function oublierSession() { session = null; ecrire('sessionStorage', CLE_SESSION, null); }
+// Rester connecté : la session (30 jours, prolongée chaque jour d'usage) est gardée sur
+// l'appareil (localStorage), donc l'app rouverte ou un nouvel onglet n'en redemande pas.
+// Se déconnecter, « déconnecter partout » ou retirer l'appareil la ferme sur le serveur.
+export function retenirSession(s) { session = s; ecrire('localStorage', CLE_SESSION, JSON.stringify(s)); ecrire('sessionStorage', CLE_SESSION, null); }
+export function oublierSession() { session = null; ecrire('localStorage', CLE_SESSION, null); ecrire('sessionStorage', CLE_SESSION, null); }
 export function relireSession() {
   try {
-    const s = JSON.parse(lire('sessionStorage', CLE_SESSION) || 'null');
+    // l'ancienne app la gardait seulement dans l'onglet (sessionStorage) : on la reprend une fois
+    const s = JSON.parse(lire('localStorage', CLE_SESSION) || lire('sessionStorage', CLE_SESSION) || 'null');
     if (s && typeof s.session === 'string' && s.admin && s.expire * 1000 > Date.now() + 60e3) { session = s; return s; }
   } catch (e) { /* illisible */ }
   oublierSession();
@@ -23,7 +27,25 @@ export function relireSession() {
 }
 export const quandSessionPerdue = fn => { surPerte = fn; };
 
-// Ferme la session sur le serveur (Verrouiller, verrou après 15 minutes, fin des 12 heures).
+// Au démarrage (et une fois par jour) : un jeton de plus d'un jour est remplacé par un neuf
+// de 30 jours. Serveur endormi ou hors ligne : on garde le même, rien ne se ferme.
+export async function renouvelerSession() {
+  if (!session) return;
+  try {
+    const r = await api('/portal/admin/session/renouveler', { methode: 'POST', delai: 60000 });
+    if (r && r.session && r.admin && session) retenirSession({ ...session, session: r.session, expire: r.expire, admin: r.admin });
+  } catch (e) { /* 401 : quandSessionPerdue s'en charge ; réseau : on réessaiera */ }
+}
+// Un autre onglet a renouvelé la session : on prend la plus récente au lieu de se déconnecter
+function sessionPlusRecente() {
+  try {
+    const s = JSON.parse(lire('localStorage', CLE_SESSION) || 'null');
+    if (s && session && s.session !== session.session && s.expire * 1000 > Date.now() + 60e3) { session = s; return true; }
+  } catch (e) { /* illisible */ }
+  return false;
+}
+
+// Ferme la session sur le serveur (Se déconnecter, ou la fin des 30 jours sans usage).
 // La page l'a déjà oubliée : même sans réseau, plus rien ne s'ouvre sans Face ID ou le code.
 export function fermerSession(s, raison = '') {
   if (!s || !s.session) return Promise.resolve();
@@ -39,7 +61,7 @@ const MESSAGES = {
   500: 'Le serveur a eu un problème. Réessaie dans une minute.', 503: 'Le serveur est indisponible pour le moment.'
 };
 
-export async function api(chemin, { methode = 'GET', corps, delai = 30000, auth = true } = {}) {
+export async function api(chemin, { methode = 'GET', corps, delai = 30000, auth = true, reessai = false } = {}) {
   const ctrl = new AbortController();
   const minuterie = setTimeout(() => ctrl.abort(), delai);
   try {
@@ -55,6 +77,9 @@ export async function api(chemin, { methode = 'GET', corps, delai = 30000, auth 
     const message = (data && data.error) || '';
     const code = (data && data.code) || '';
     if (auth && session && r.status === 401) {
+      // le jeton a été renouvelé pendant la requête (ici ou dans un autre onglet) : un seul nouvel essai
+      const renouvelee = entetes.Authorization !== 'Bearer ' + session.session || sessionPlusRecente();
+      if (code === 'session' && renouvelee && !reessai) return api(chemin, { methode, corps, delai, auth, reessai: true });
       surPerte(code === 'comptes' ? message : 'Ta session est terminée. Reconnecte-toi.');
       throw new ErreurApi('Session terminée.', 401, code || 'session');
     }

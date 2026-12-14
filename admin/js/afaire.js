@@ -9,6 +9,7 @@ import { E } from './etat.js';
 import { sessionActuelle, api } from './api.js';
 import { montrer } from './navigation.js';
 import { el } from './formes.js';
+import { montrerCarte } from './ui.js';
 import { source, etatServeur, reveiller, prenom } from './tableau.js';
 import { argent as montant, ouvrirPaiement, ouvrirAbonnement } from './argent.js';
 import { mesTaches, finirTache, ouvrirTache } from './equipe.js';
@@ -58,6 +59,7 @@ function allerA(vue, carteId, dedans = '') {
   requestAnimationFrame(() => {
     const carte = document.getElementById(carteId);
     if (!carte) return;
+    montrerCarte(carte);
     const cible = (dedans && carte.querySelector(dedans)) || carte;
     const doux = matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
     cible.scrollIntoView({ block: dedans ? 'center' : 'start', behavior: doux });
@@ -328,7 +330,7 @@ export function rendreAFaire(force = false) {
   const compte = $('#afaire-compte');
   if (compte) {
     compte.hidden = !L.length;
-    compte.textContent = urgents ? `${L.length} · ${urgents} urgent${urgents > 1 ? 's' : ''}` : String(L.length);
+    compte.textContent = urgents && urgents < L.length ? `${L.length} · ${urgents} urgent${urgents > 1 ? 's' : ''}` : String(L.length);
   }
   const enLecture = [!E.tableau && !E.tableauErreur, !E.argent && !E.argentErreur, !E.equipe && !E.equipeErreur, !E.prospects && !E.prospectsErreur].some(Boolean);
 

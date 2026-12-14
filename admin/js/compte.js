@@ -82,9 +82,8 @@ function rendreTete() {
   const p = $('#compte-phrase');
   const s = sessionActuelle();
   if (!s) return;
-  const fin = s.expire ? new Date(s.expire * 1000) : null;
   vider(p, 'Le compte de ', el('b', null, s.admin.nom), ` (${s.admin.identifiant})`,
-    fin ? ` · session ouverte jusqu’à ${heure(fin)}${ymd(fin) !== ymd(new Date()) ? ' demain' : ''}` : '', '.');
+    ' · tu restes connecté sur cet appareil.');
 }
 
 // Une ligne avec une icône, un titre, un détail et une action à droite
@@ -350,7 +349,7 @@ function blocLien(l) {
 function rendreAppli() {
   const boite = $('#compte-appli');
   if (!boite) return;
-  vider(boite, blocInstaller(), el('p', { class: 'note' }, 'Elle se met à jour toute seule et se verrouille après 15 minutes en arrière-plan.'));
+  vider(boite, blocInstaller(), el('p', { class: 'note' }, 'Elle se met à jour toute seule et reste connectée : 30 jours, prolongés à chaque ouverture. « Se déconnecter » la ferme.'));
 }
 
 // ─── Journal ───────────────────────────────────────────────────────────────

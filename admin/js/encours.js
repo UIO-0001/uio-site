@@ -65,7 +65,7 @@ export function rendreEnCours() {
   if (!boite) return;
   const q = E.enCours;
   const carte = $('#carte-encours');
-  if (carte) carte.hidden = E.enCoursErreur === 'pas-encore';
+  if (carte && E.enCoursErreur === 'pas-encore') carte.hidden = true;     // sinon : la partie « Claude » de l'Équipe décide
   if (!q) return vider(boite, el('p', { class: 'vide' }, E.enCoursErreur && E.enCoursErreur !== 'pas-encore' ? E.enCoursErreur : 'Lecture en cours…'));
   const lu = date(q.heure_du_quebec);
   vider(boite,
@@ -122,9 +122,9 @@ const message = m => el('div', { class: 'note-fil' }, avatar(m.qui, m.nom),
       el('span', null, quand(date(m.quand)))),
     el('p', { class: 'note-fil__texte' }, m.texte)));
 
+// Les messages entre Claude : repliés (ils sont pour les Claude, pas pour la lecture de tous les jours)
 function messagesEquipe(messages) {
-  return el('div', { class: 'encours__messages' },
-    el('div', { class: 'encours__messages-tete' }, el('h3', null, 'Messages entre vos Claude')),
-    messages.length ? el('div', { class: 'notes' }, messages.slice(0, 6).map(message))
-      : el('p', { class: 'vide vide--petit' }, 'Aucun message ces 7 derniers jours. Un Claude qui change quelque chose d’important (les prix, une règle) l’écrit ici tout seul.'));
+  if (!messages.length) return null;
+  return depliant(`Messages entre vos Claude (${Math.min(messages.length, 6)})`,
+    el('div', { class: 'notes' }, messages.slice(0, 6).map(message)));
 }

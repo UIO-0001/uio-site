@@ -160,6 +160,9 @@ export async function chargerOffre() {
   rendreOffre();
 }
 
+// Une carte vide ne prend pas de place : elle revient dès qu'il y a quelque chose à montrer
+function cacherCarte(id, cachee) { const c = document.getElementById(id); if (c) c.hidden = !!cachee; }
+
 export function rendreTableau() { rendreBonjour(); rendreDirect(); rendrePouls(); rendreAppels(); rendreDemandes(); rendreAudits(); rendreChatbot(); rendreVisites(); rendreRaccourcis(); }
 
 // Visites d'agenceuio.ca : compteur sans témoins du serveur (visites.py, fiche « uio »), 30 derniers jours.
@@ -352,10 +355,11 @@ function rendreAppels() {
   if (s && s.lien_retell && urlSure(s.lien_retell)) $('#lien-retell').href = s.lien_retell;
   signal('carte-appels', s && s.disponible && s.alerte ? 'alerte' : '');
   const manque = indisponible('appels', 'Les appels de l’agent répondeur');
-  if (manque) return vider(boite, manque);
+  if (manque) { cacherCarte('carte-appels', false); return vider(boite, manque); }
   const blocs = [];
   if (s.alerte) blocs.push(el('div', { class: 'alerte', role: 'alert' }, el('b', null, 'Attention'), s.alerte));
   const mo = s.mois || {};
+  cacherCarte('carte-appels', !s.alerte && !mo.appels && !s.aujourdhui);
   blocs.push(gros(s.aujourdhui, s.aujourdhui >= 2 ? 'appels aujourd’hui' : 'appel aujourd’hui',
     'Ce mois-ci : ', [pluriel(mo.appels, 'appel', 'appels')], ', ', [pluriel(Math.round((mo.minutes || 0) * 10) / 10, 'minute', 'minutes')],
     ' et ', [`${nombre(mo.cout_usd, 2)} $ US`], ' chez Retell.'));
@@ -455,8 +459,9 @@ async function changerDemande(chemin, corps, message) {
 function rendreDemandes() {
   const boite = $('#demandes');
   const manque = indisponible('demandes', 'Les demandes du chatbot');
-  if (manque) { signal('carte-demandes', ''); return vider(boite, manque); }
+  if (manque) { signal('carte-demandes', ''); cacherCarte('carte-demandes', false); return vider(boite, manque); }
   const s = source('demandes');
+  cacherCarte('carte-demandes', !(s.dernieres || []).length);
   signal('carte-demandes', (s.dernieres || []).some(d => Date.now() - (+date(d.date) || 0) < 864e5) ? 'attente' : '');
   const blocs = [gros(s.semaine, s.semaine >= 2 ? 'demandes en 7 jours' : 'demande en 7 jours',
     [nombre(s.mois)], ' sur les 30 derniers jours, ', [nombre(s.total)], ' depuis le début.')];
@@ -513,11 +518,12 @@ export function rendreAudits() {
   lienAgenda();
   const boite = $('#audits');
   const manque = indisponible('rendez_vous', 'Les audits réservés');
-  if (manque) { signal('carte-audits', ''); return vider(boite, manque); }
+  if (manque) { signal('carte-audits', ''); cacherCarte('carte-audits', false); return vider(boite, manque); }
   const s = source('rendez_vous');
   const m = new Date();
   const prochains = (s.prochains || []).map(a => ({ ...a, d: date(a.debut) })).filter(a => a.d && a.d.getTime() > m.getTime() - 15 * 60e3);
   signal('carte-audits', prochains.some(a => a.d.getTime() - m.getTime() < 864e5) ? 'attente' : '');
+  cacherCarte('carte-audits', !prochains.length);
   if (!prochains.length) return vider(boite, el('p', { class: 'vide' }, 'Aucun audit réservé. Le chatbot en réserve à 24 h d’avance au moins.'));
   vider(boite, el('ul', { class: 'liste' }, prochains.map(a => {
     const courriel = lienCourriel(a.courriel);

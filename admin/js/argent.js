@@ -13,6 +13,7 @@ import { prenom, rendreBonjour } from './tableau.js';
 import { fr, el, Invalide, nouvelleCle, badge, grand, rangee, confirmations, champTexte, champDate, pilules, liste, bascule,
   formulaireEnLigne, panneauFormulaire as panneauBase } from './formes.js';
 import { ouvrirRappel, relireFiches } from './fiche.js';
+import { segmentParties, partieChoisie, choisirPartie } from './ui.js';
 
 const ui = { construit: false, charge: null, confirmer: '', solde: '', plusPaiements: false, plusDepenses: false, virements: false };
 const LIENS = { retell: 'https://dashboard.retellai.com/', twilio: 'https://console.twilio.com/',
@@ -170,6 +171,8 @@ function construire() {
       el('div', { class: 'argent__titre' }, el('h1', null, 'Argent'), el('p', { id: 'argent-phrase' }, 'Lecture des comptes…')),
       el('div', { class: 'argent__actions' },
         el('button', { class: 'btn btn--contour btn--petit', type: 'button', onclick: () => ouvrirDepense() }, icone('i-plus'), 'Dépense'))),
+    // Une partie à la fois : l'essentiel d'abord (ce qui entre, ce qu'on se doit), le détail ensuite
+    segmentParties('argent', PARTIES_ARGENT),
     el('div', { class: 'grille' },
       carte('carte--mois l7', 'mois', 'Revenus et dépenses'),
       carte('carte--encaisser l5', 'encaisser', 'À encaisser'),
@@ -179,7 +182,10 @@ function construire() {
       carte('carte--depenses l7', 'depenses', 'Dépenses'),
       carte('carte--partage l5', 'partage', 'Partage 50/50', lien('Virement', () => ouvrirVirement())),
       carte('carte--paiements pleine-largeur', 'paiements', 'Paiements reçus', lien('Autre revenu', () => ouvrirPaiement({ autre: true })))));
+  choisirPartie('argent', PARTIES_ARGENT, partieChoisie('argent', PARTIES_ARGENT), false);
 }
+const PARTIES_ARGENT = [['resume', 'Résumé', ['mois', 'encaisser', 'partage', 'abonnements']], ['depenses', 'Dépenses', ['depenses']],
+  ['paiements', 'Paiements reçus', ['paiements']], ['credits', 'Crédits et minutes', ['credits', 'minutes']]];
 
 export function rendreArgent() {
   if (!$('#vue-argent')) return;                 // une page d'une version plus ancienne (mise à jour en cours)

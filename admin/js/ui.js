@@ -118,3 +118,35 @@ export function progression(etape, nom, total = 3) {
 export function depliant(resume, ...contenu) {
   return el('details', { class: 'depliant' }, el('summary', null, resume), ...contenu);
 }
+
+// ─── Les parties d'une vue (Équipe, Argent) : une à la fois, comme le CRM des clients ──
+// parties : [[id, nom, [ids des cartes]]]. Le choix reste le temps de l'onglet du navigateur.
+// Une carte qu'on veut montrer (À faire → « Voir le partage ») ouvre sa partie : montrerCarte(id).
+const cleParties = vue => `uio-admin-partie-${vue}`;
+export function segmentParties(vue, parties) {
+  return el('div', { class: 'filtres sous-vues parties', role: 'group', 'aria-label': 'Montrer', 'data-parties': vue },
+    parties.map(([id, nom]) => el('button', { class: 'filtre', type: 'button', 'data-partie': id, 'aria-pressed': 'false',
+      onclick: () => choisirPartie(vue, parties, id) }, nom, el('span', { class: 'filtre__n', id: `n-${vue}-${id}` }))));
+}
+export function partieChoisie(vue, parties) {
+  let p = '';
+  try { p = sessionStorage.getItem(cleParties(vue)) || ''; } catch (e) { /* navigation privée */ }
+  return parties.some(x => x[0] === p) ? p : parties[0][0];
+}
+export function choisirPartie(vue, parties, id, garder = true) {
+  if (!parties.some(x => x[0] === id)) id = parties[0][0];
+  if (garder) { try { sessionStorage.setItem(cleParties(vue), id); } catch (e) { /* navigation privée */ } }
+  document.querySelectorAll(`[data-parties="${vue}"] [data-partie]`).forEach(b => b.setAttribute('aria-pressed', String(b.dataset.partie === id)));
+  parties.forEach(([p, , cartes]) => cartes.forEach(c => {
+    const x = document.getElementById(`carte-${c}`);
+    if (x) { x.dataset.partie = `${vue}:${p}`; x.classList.toggle('hors-partie', p !== id); }
+  }));
+  if (garder) window.scrollTo({ top: 0 });
+}
+export function compterPartie(vue, id, n) { const x = document.getElementById(`n-${vue}-${id}`); if (x) x.textContent = n ? String(n) : ''; }
+export function montrerCarte(carte) {
+  if (!carte || !carte.classList.contains('hors-partie') || !carte.dataset.partie) return;
+  const [vue, id] = carte.dataset.partie.split(':');
+  const b = document.querySelector(`[data-parties="${vue}"] [data-partie="${id}"]`);
+  if (b) b.click();
+}
