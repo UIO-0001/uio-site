@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <!-- Version anglaise : en/index.html est fabriquée à partir de cette page. Après chaque changement de texte ici, la refaire avec l’outil de traduction (fichiers du projet Agence UIO : agenceuio/design/outils/traduction/LISEZMOI.md). -->
-<title>Agence UIO · Agent répondeur IA pour les métiers</title>
-<meta name="description" content="Quand vous ne pouvez pas répondre, un agent répondeur IA prend l’appel à votre nom, en français ou en anglais, et vous texte le résumé. À partir de 199 $ par mois, sans contrat.">
+<title>Agence UIO · CRM, sites web et agent répondeur pour les entreprises de service</title>
+<meta name="description" content="Un CRM, un site web et un agent répondeur pour les entreprises de service. Prenez-en un, deux ou les trois : ils travaillent ensemble, et on installe tout. Sans contrat.">
 <link rel="canonical" href="https://agenceuio.ca/">
 <link rel="alternate" hreflang="fr-CA" href="https://agenceuio.ca/">
 <link rel="alternate" hreflang="en-CA" href="https://agenceuio.ca/en/">
@@ -15,13 +15,13 @@
 <meta property="og:type" content="website">
 <meta property="og:locale" content="fr_CA">
 <meta property="og:site_name" content="Agence UIO">
-<meta property="og:title" content="Chaque appel répondu, même sur le chantier">
-<meta property="og:description" content="Quand vous ne pouvez pas répondre, un agent répondeur IA prend l’appel à votre nom. Pour les entrepreneurs de métiers, à partir de 199 $ par mois, sans contrat.">
+<meta property="og:title" content="Un CRM, un site web et un agent répondeur pour votre entreprise">
+<meta property="og:description" content="Prenez-en un, deux ou les trois : ils travaillent ensemble, et on installe tout pour vous.">
 <meta property="og:url" content="https://agenceuio.ca/">
 <meta property="og:image" content="https://agenceuio.ca/assets/og-image.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="Agence UIO : chaque appel répondu, même sur le chantier">
+<meta property="og:image:alt" content="Agence UIO : un CRM, un site web et un agent répondeur pour votre entreprise">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" type="image/svg+xml" href="assets/logo/uio-icone.svg?v=3">
 <link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png?v=3">
@@ -63,8 +63,8 @@
   --police: "Hanken Grotesk", "Helvetica Neue", Arial, sans-serif;
   --m: clamp(20px, 4vw, 56px);
   --largeur: clamp(1180px, 86vw, 1520px);  /* la page : 1180 px, puis un peu plus large sur un grand écran */
-  --r-tuile: 28px;
-  --r-carte: 20px;
+  --r-tuile: 22px;
+  --r-carte: 16px;
   --r-champ: 12px;
   --sortie: cubic-bezier(.16, 1, .3, 1);
   color-scheme: light;
@@ -315,7 +315,9 @@ h3 { font-size: 1.3125rem; line-height: 1.25; font-weight: 650; letter-spacing: 
 .panneau { display: grid; gap: 28px; padding: clamp(20px, 3.6vw, 48px); background: var(--blanc); border-radius: var(--r-tuile); }
 .panneau__texte { display: grid; gap: 16px; align-content: center; }
 .panneau__texte > p { color: var(--texte-2); }
-.panneau__texte > .offre-ligne { color: var(--encre); }
+.panneau__texte > .offre-ligne { justify-self: start; padding: 5px 12px; border-radius: 999px; font-size: .875rem; }
+.panneau--centre .offre-ligne { background: var(--centre-teinte); color: var(--centre-fonce); }
+.panneau--texto .offre-ligne { background: var(--texto-teinte); color: var(--texto-fonce); }
 .panneau__scene { display: grid; align-content: center; min-width: 0; padding: clamp(16px, 3.4vw, 44px); border-radius: var(--r-carte); }
 .panneau--centre .panneau__scene { background: radial-gradient(70% 60% at 92% 0%, rgba(58, 134, 255, .2), rgba(58, 134, 255, 0) 70%), var(--centre-teinte); }
 .panneau--texto .panneau__scene { background: radial-gradient(70% 60% at 92% 0%, rgba(30, 158, 90, .18), rgba(30, 158, 90, 0) 70%), var(--texto-teinte); }
@@ -443,7 +445,7 @@ h3 { font-size: 1.3125rem; line-height: 1.25; font-weight: 650; letter-spacing: 
 [data-m="voix"] { --c: var(--lampe); --ct: var(--voix-teinte); } [data-m="texto"] { --c: var(--texto); --ct: var(--texto-teinte); } [data-m="centre"] { --c: var(--centre); --ct: var(--centre-teinte); } [data-m="site"] { --c: var(--site); --ct: var(--site-teinte); }
 .forfait li.minutes { font-weight: 650; }
 /* Le forfait vedette : la seule carte foncée, avec la lueur orange du répondeur en haut */
-.forfait--vedette { position: relative; z-index: 1; border-radius: 24px; background: radial-gradient(110% 55% at 50% 0%, rgba(255, 138, 61, .15), rgba(255, 138, 61, 0) 70%), var(--nuit); color: #FFFFFF; box-shadow: var(--ombre-flotte); --anneau: #FFFFFF; }
+.forfait--vedette { position: relative; z-index: 1; border-radius: var(--r-tuile); background: radial-gradient(110% 55% at 50% 0%, rgba(255, 138, 61, .15), rgba(255, 138, 61, 0) 70%), var(--nuit); color: #FFFFFF; box-shadow: var(--ombre-flotte); --anneau: #FFFFFF; }
 .forfait--vedette .forfait__pour, .forfait--vedette .forfait__prix span, .forfait--vedette .forfait__depart { color: var(--nuit-texte); }
 .forfait--vedette li { border-top-color: var(--nuit-trait); }
 .forfait__valeur { display: block; margin-top: 2px; }
@@ -507,8 +509,6 @@ h3 { font-size: 1.3125rem; line-height: 1.25; font-weight: 650; letter-spacing: 
 .parcours .parcours__ensuite p { color: var(--nuit-texte); }
 .parcours .parcours__ensuite .parcours__vous { border-top-color: var(--nuit-trait); color: #FFFFFF; }
 .parcours__ensuite .parcours__vous span { color: var(--nuit-texte); }
-.parcours__total { margin-top: 16px; padding: 18px clamp(20px, 2.6vw, 32px); border-radius: var(--r-carte); background: var(--gris); font-weight: 600; }
-.parcours__total span { color: var(--texte-2); font-weight: 500; }
 @media (min-width: 640px) {
   .parcours { grid-template-columns: 1fr 1fr; }
   /* Chaque étape prend quatre rangées de la grille : les titres, les textes et les lignes « Vous » s'alignent */
@@ -566,13 +566,6 @@ h3 { font-size: 1.3125rem; line-height: 1.25; font-weight: 650; letter-spacing: 
 #contact.nuit::before { display: none; }
 @keyframes respire { from { transform: scale(.92); opacity: .75; } to { transform: scale(1.06); opacity: 1; } }
 .contact__moyens { display: flex; flex-wrap: wrap; gap: 0 24px; }
-/* Ce qu'on regarde pendant l'audit (grand écran, où la place est libre) */
-.audit { display: none; }
-@media (min-width: 960px) { .audit { display: grid; gap: 14px; margin-top: 10px; padding-top: 26px; border-top: 1px solid var(--nuit-trait); } }
-.audit p { font-weight: 650; }
-.audit ul { display: grid; gap: 10px; }
-.audit li { display: grid; grid-template-columns: 6px minmax(0, 1fr); gap: 14px; align-items: start; color: var(--nuit-texte); }
-.audit li::before { content: ""; width: 6px; height: 6px; margin-top: .65em; border-radius: 50%; background: var(--lampe); }
 .form { display: grid; gap: 18px; padding: clamp(22px, 3.4vw, 40px); background: var(--blanc); border-radius: var(--r-tuile); }
 .form h3 { font-size: 1.5rem; font-weight: 700; letter-spacing: -.025em; }
 .form__forfait { padding: 10px 14px; background: var(--gris); border-radius: 12px; font-size: .9375rem; font-weight: 600; }
@@ -583,7 +576,6 @@ h3 { font-size: 1.3125rem; line-height: 1.25; font-weight: 650; letter-spacing: 
 .plus > summary svg { width: 18px; height: 18px; margin-left: auto; color: var(--texte-2); transition: transform .3s var(--sortie); }
 .plus[open] > summary { margin-bottom: 16px; }
 .plus[open] > summary svg { transform: rotate(45deg); }
-@media (min-width: 640px) { .plus > summary { display: none; } }
 .champ { display: grid; gap: 6px; }
 .champ label { font-size: .9375rem; font-weight: 600; }
 .champ label span { color: var(--texte-2); font-weight: 400; }
@@ -601,6 +593,10 @@ h3 { font-size: 1.3125rem; line-height: 1.25; font-weight: 650; letter-spacing: 
 .form .btn:disabled { opacity: .6; cursor: progress; }
 .form__resultat { min-height: 1.4em; font-size: .95rem; font-weight: 600; }
 .form__resultat a { color: inherit; }
+.form__resultat[data-etat="ok"] { color: #17623F; }
+.form__resultat[data-etat="erreur"] { color: #B42318; }
+html[data-theme="sombre"] .form__resultat[data-etat="ok"] { color: #72DCA5; }
+html[data-theme="sombre"] .form__resultat[data-etat="erreur"] { color: #FF8A80; }
 @media (min-width: 640px) { .champs { grid-template-columns: 1fr 1fr; } .champ--large { grid-column: 1 / -1; } }
 @media (min-width: 960px) { .contact { grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 72px; } }
 
@@ -619,7 +615,7 @@ h3 { font-size: 1.3125rem; line-height: 1.25; font-weight: 650; letter-spacing: 
 @media (max-width: 639px) {
   .js .barre { position: fixed; z-index: 55; left: 0; right: 0; bottom: 0; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px; padding: 10px max(16px, env(safe-area-inset-right, 0px)) calc(10px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px)); background: rgba(255, 255, 255, .9); -webkit-backdrop-filter: saturate(180%) blur(18px); backdrop-filter: saturate(180%) blur(18px); border-top: 1px solid rgba(31, 41, 55, .08); box-shadow: 0 -12px 32px -20px rgba(31, 41, 55, .35); transform: translateY(110%); visibility: hidden; transition: transform .4s var(--sortie), visibility 0s linear .4s; }
   .js .barre.visible { transform: none; visibility: visible; transition: transform .4s var(--sortie), visibility 0s; }
-  .barre .btn { min-height: 48px; padding: 0 18px; font-size: 1rem; }
+  .barre .btn { min-height: 48px; min-width: 0; padding: 0 18px; font-size: 1rem; white-space: normal; line-height: 1.2; }
   /* Le champ qui reçoit le focus au clavier ne se cache pas sous la barre */
   .js { scroll-padding-bottom: 84px; }
 }
@@ -951,6 +947,225 @@ html[data-theme="sombre"] .menu.ouvert::backdrop { background: rgba(0, 0, 0, .45
 html[data-theme="sombre"] .menu__compte { background: rgba(255, 255, 255, .06); }
 html[data-theme="sombre"] .menu__fermer:hover, html[data-theme="sombre"] .menu__liens a:hover { background: rgba(255, 255, 255, .08); }
 @media (prefers-reduced-motion: reduce) { .menu, .menu::backdrop { transition: none; } }
+/* >>> v16 : le CRM d'abord (2026-12-13). Il en reste la fenêtre d'ordinateur et la tuile « seul » des forfaits. */
+.fenetre { position: relative; overflow: hidden; border-radius: 14px; background: var(--blanc); box-shadow: 0 0 0 1px rgba(31, 41, 55, .08), var(--ombre-flotte); }
+.fenetre img { display: block; width: 100%; height: auto; }
+.tuile.seul { display: grid; gap: 10px; justify-items: start; margin-top: 20px; padding: clamp(20px, 3vw, 32px); background: var(--blanc); border-radius: var(--r-tuile); }
+.tuile.seul h3 { font-size: clamp(1.25rem, 2vw, 1.5rem); }
+.tuile.seul p { color: var(--texte-2); max-width: 46em; }
+html[data-theme="sombre"] .fenetre { box-shadow: 0 0 0 1px rgba(255, 255, 255, .12), 0 24px 60px -24px rgba(0, 0, 0, .7); }
+html[data-theme="sombre"] .tuile.seul { background: #172133; }
+/* <<< v16 */
+/* >>> v18 : la même structure (le CRM, le site web, l'agent répondeur), plus belle (2026-12-13). Après l'avis de Yacine
+   (« les images de fond, c'est vraiment pas beau. Le téléphone aussi ») : plus de photo derrière les écrans, des fonds
+   clairs teintés, et de vrais téléphones rendus en 3D (les mêmes que les carrousels Instagram). */
+/* L'icône de chaque outil : la même partout, dans la couleur de son module */
+.produit-icone { display: grid; place-items: center; flex: none; width: 52px; height: 52px; border-radius: 14px; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .35), 0 6px 14px -8px rgba(14, 26, 43, .45); }
+.produit-icone svg { width: 28px; height: 28px; }
+.produit-icone--crm { background: linear-gradient(160deg, #5B93F7, #2F6FEB); }
+.produit-icone--site { background: linear-gradient(160deg, #FFC53D, #E9A000); }
+.produit-icone--repondeur { background: linear-gradient(160deg, #FF935F, #FF6A2B); }
+/* Un téléphone rendu en 3D : une image au fond transparent, son ombre posée dessous */
+.tel3d { display: block; max-width: none; height: auto; filter: drop-shadow(0 26px 28px rgba(15, 30, 60, .2)) drop-shadow(0 6px 10px rgba(15, 30, 60, .12)); }
+html[data-theme="sombre"] .tel3d { filter: drop-shadow(0 26px 32px rgba(0, 0, 0, .55)) drop-shadow(0 6px 10px rgba(0, 0, 0, .35)); }
+/* Premier écran : le texte à gauche ; à droite, le cellulaire du patron et ses trois notifications (une par outil) */
+.hero--trois { overflow-x: clip; padding-block: clamp(28px, 4.5vw, 64px) clamp(28px, 4vw, 56px); }
+.hero--trois .aurore { -webkit-mask-image: linear-gradient(#000 55%, transparent 92%); mask-image: linear-gradient(#000 55%, transparent 92%); }
+.produits.section { padding-top: clamp(40px, 5vw, 72px); }
+.hero__deux { display: grid; gap: clamp(28px, 6vw, 44px); }
+.hero__mots { display: grid; gap: 18px; justify-items: start; align-content: center; }
+.hero--trois h1 { max-width: 15em; font-size: clamp(2.35rem, min(5vw, 9vh), 4.1rem); }
+.hero__mots .lead { max-width: 30em; }
+.hero--trois .hero__actions { gap: 12px; }
+.hero__tel { position: relative; isolation: isolate; display: grid; justify-items: center; gap: 14px; margin: 0; }
+.hero__tel::before { content: ""; position: absolute; z-index: -1; left: 50%; top: 44%; width: min(620px, 150%); aspect-ratio: 1; transform: translate(-50%, -50%); border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(255, 138, 61, .2), rgba(47, 111, 235, .1) 58%, rgba(47, 111, 235, 0)); }
+.hero__tel .tel3d { width: min(232px, 64vw); }
+@media (min-width: 960px) {
+  .hero__deux { grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: clamp(40px, 6vw, 96px); }
+  .hero__tel .tel3d { width: clamp(220px, min(21vw, calc((100vh - 200px) * .479)), 300px); }
+}
+/* Les trois outils : une tuile blanche chacun, la même forme, la couleur de son module */
+.produits__liste { display: grid; gap: clamp(16px, 2vw, 24px); }
+.produit { --c: var(--centre); --ct: var(--centre-teinte); display: grid; gap: 28px; padding: clamp(20px, 3.6vw, 48px); background: var(--blanc); border-radius: var(--r-tuile); scroll-margin-top: 84px; }
+.produit--site { --c: var(--site); --ct: var(--site-teinte); }
+.produit--repondeur { --c: var(--lampe); --ct: var(--voix-teinte); }
+.produit__texte { display: grid; gap: 18px; justify-items: start; align-content: center; }
+.produit__nom { display: flex; align-items: center; gap: clamp(12px, 1.4vw, 18px); }
+.produit__nom .produit-icone { width: clamp(44px, 4vw, 54px); height: clamp(44px, 4vw, 54px); border-radius: 14px; }
+.produit__texte h2 { font-size: clamp(2rem, 3.2vw, 2.85rem); }
+.produit__texte .lead { max-width: 30em; }
+.produit .inclus { justify-self: stretch; margin-top: 2px; }
+.produit .inclus li { position: relative; padding-left: 22px; }
+.produit .inclus b { font-weight: 500; }
+.produit .inclus li::before { content: ""; position: absolute; left: 0; top: calc(14px + .55em); width: 8px; height: 8px; border-radius: 50%; background: var(--c); }
+.produit__action { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; margin-top: 6px; }
+.produit__scene { display: grid; gap: 10px; min-width: 0; margin: 0; }
+/* La scène : un fond clair teinté de la couleur de l'outil, sans photo */
+.produit__ecrans { position: relative; overflow: hidden; isolation: isolate; display: grid; place-items: center; min-height: clamp(420px, 40vw, 540px); padding: clamp(28px, 3.4vw, 44px) 20px; border-radius: var(--r-carte);
+  background: radial-gradient(75% 65% at 88% 4%, color-mix(in srgb, var(--c) 20%, transparent), transparent 72%), radial-gradient(60% 55% at 6% 100%, color-mix(in srgb, var(--c) 10%, transparent), transparent 70%), var(--ct); }
+.produit__tel { position: relative; z-index: 2; width: clamp(196px, 16vw, 236px); }
+/* Le CRM et le site web : un écran d'ordinateur (une fenêtre de navigateur), pas un cellulaire */
+/* La fenêtre sort du cadre à droite seulement, avec la même marge en haut, à gauche et en bas */
+.produit__ecrans--fenetre { display: block; place-items: normal; min-height: 0; padding: clamp(20px, 3.4vw, 48px) 0 clamp(20px, 3.4vw, 48px) clamp(20px, 3.4vw, 48px); }
+.produit__ecrans--fenetre .fenetre { width: 136%; }
+.fenetre__barre { display: flex; align-items: center; gap: 6px; height: 30px; padding: 0 12px; background: #F2F4F7; border-bottom: 1px solid rgba(31, 41, 55, .08); }
+.fenetre__barre i { flex: none; width: 9px; height: 9px; border-radius: 50%; background: #D3D9E1; }
+.fenetre__barre span { margin-left: 12px; min-width: 0; max-width: 220px; flex: 1; overflow: hidden; padding: 3px 12px; border-radius: 7px; background: #FFFFFF; color: #5B6B80; font-size: 11px; font-weight: 500; line-height: 1.4; white-space: nowrap; text-overflow: ellipsis; box-shadow: 0 0 0 1px rgba(31, 41, 55, .06); }
+@media (max-width: 959px) {
+  .fenetre__barre { height: 24px; gap: 5px; padding: 0 9px; }
+  .fenetre__barre i { width: 7px; height: 7px; }
+  .fenetre__barre span { margin-left: 8px; max-width: 150px; padding: 2px 9px; border-radius: 6px; font-size: 9.5px; }
+}
+html[data-theme="sombre"] .fenetre__barre { background: #222D40; border-bottom-color: rgba(255, 255, 255, .06); }
+html[data-theme="sombre"] .fenetre__barre i { background: #3A475C; }
+html[data-theme="sombre"] .fenetre__barre span { background: #172133; color: #A9B4C5; box-shadow: 0 0 0 1px rgba(255, 255, 255, .06); }
+.produit__scene .exemple-note { padding-inline: 6px; }
+@media (min-width: 960px) {
+  .produit { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: clamp(32px, 4vw, 56px); align-items: center; }
+  .produit--site .produit__texte { order: 2; }
+}
+html[data-theme="sombre"] .produit { background: #172133; }
+html[data-theme="sombre"] .produit__ecrans { background: radial-gradient(75% 65% at 88% 4%, color-mix(in srgb, var(--c) 17%, transparent), transparent 72%), radial-gradient(60% 55% at 6% 100%, color-mix(in srgb, var(--c) 6%, transparent), transparent 70%), #1C2739; }
+/* Forfaits : les outils compris, en pastilles */
+.outils { display: flex; flex-wrap: wrap; align-content: flex-start; align-items: flex-start; gap: 5px; }
+.outils span { display: inline-flex; align-items: center; gap: 6px; min-height: 26px; padding: 0 9px; border-radius: 999px; background: var(--gris); color: var(--encre); font-size: .8125rem; font-weight: 600; }
+.outils span::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--c); }
+#a-la-carte summary h3 { font-size: clamp(1.25rem, 2vw, 1.5rem); }
+.tuile#a-la-carte { padding: clamp(20px, 3vw, 32px); }
+.forfait--vedette .outils span { background: rgba(255, 255, 255, .1); color: #FFFFFF; }
+.forfait--vedette .etiquette { background: rgba(255, 255, 255, .14); color: #FFFFFF; }
+/* <<< v18 */
+/* >>> v20 : toute la largeur de l'écran, et du mouvement qui montre les outils (2026-12-13). Après l'avis de Yacine à 1920 px
+   (« les côtés sont vraiment trop vides… le site a l'air encore trop vide… pas d'animation… rends-le plus interactif ») :
+   les trois outils ne sont plus des cartes dans du gris, leurs scènes vont jusqu'au bord de l'écran, et chaque outil se montre
+   en action (notifications, textos, écrans du CRM, site de Mobilo qui défile). Jamais un fondu à l'apparition de chaque section. */
+:root { --largeur: clamp(1180px, 86vw, 1680px); --saillie: calc(max(0px, (100vw - var(--largeur)) / 2) + var(--m)); }
+/* Un téléphone en couches : l'écran sans rien, puis une image transparente par notification ou par texto, posée exactement dessus */
+.tel-anime { position: relative; }
+.tel-anime > img { width: 100%; }
+.tel-calque { position: absolute; inset: 0; height: auto; pointer-events: none; }
+.tel-calque--n3 { transform-origin: 49% 80%; }
+.tel-calque--n2 { transform-origin: 49% 70%; }
+.tel-calque--n1 { transform-origin: 49% 60%; }
+.tel-calque--m1 { transform-origin: 8% 65%; }
+.tel-calque--m2 { transform-origin: 8% 89%; }
+.js .tel-anime.attente .tel-calque { opacity: 0; }
+.tel-anime.joue .tel-calque { animation: v20-arrive .8s var(--sortie) both; }
+.tel-anime.joue .tel-calque--n3 { animation-delay: .35s; }
+.tel-anime.joue .tel-calque--n2 { animation-delay: 1.3s; }
+.tel-anime.joue .tel-calque--n1 { animation-delay: 2.25s; }
+.tel-anime.joue .tel-calque--m1 { animation-name: v20-bulle; animation-duration: .65s; animation-delay: .25s; }
+.tel-anime.joue .tel-calque--m2 { animation-name: v20-bulle; animation-duration: .65s; animation-delay: 1.45s; }
+@keyframes v20-arrive { from { opacity: 0; transform: translate3d(0, 22px, 0) scale(.93); filter: blur(3px); } 55% { filter: none; } to { opacity: 1; transform: none; filter: none; } }
+@keyframes v20-bulle { from { opacity: 0; transform: translate3d(0, 12px, 0) scale(.84); } to { opacity: 1; transform: none; } }
+@keyframes v20-doux { from { opacity: 0; } to { opacity: 1; } }
+/* Premier écran : plus grand sur un grand écran ; le téléphone flotte un peu et suit la souris (script) */
+.hero__tel .tel-anime { width: min(232px, 64vw); }
+.hero__tel .tel-anime > .tel3d { width: 100%; }
+@media (min-width: 960px) { .hero__tel .tel-anime { width: clamp(220px, min(21vw, calc((100vh - 200px) * .479)), 300px); } }
+@media (min-width: 1600px) {
+  .hero--trois h1 { font-size: clamp(4.1rem, min(4.4vw, 8.6vh), 5rem); }
+  .hero--trois .lead { font-size: 1.4375rem; }
+  .hero__tel .tel-anime { width: clamp(260px, min(19vw, calc((100vh - 210px) * .479)), 344px); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .hero__tel .tel-anime { animation: v20-flotte 7s ease-in-out infinite alternate; }
+}
+@keyframes v20-flotte { from { translate: 0 -6px; } to { translate: 0 6px; } }
+/* Les trois outils : sur le blanc de la page, sans carte ; un grand espace entre eux */
+.produits.gris { background: var(--blanc); }
+.produits.section { overflow-x: clip; padding-block: clamp(24px, 4vw, 64px) clamp(80px, 10vw, 152px); }
+.produits__liste { gap: clamp(96px, 11vw, 176px); }
+.produit, html[data-theme="sombre"] .produit { padding: 0; background: none; border-radius: 0; }
+.produit { gap: clamp(28px, 4vw, 44px); }
+.produit__texte h2 { font-size: clamp(2.1rem, 3.3vw, 3.4rem); }
+/* La scène de chaque outil va jusqu'au bord de l'écran (sur un cellulaire : d'un bord à l'autre) */
+@media (max-width: 959px) {
+  .produit__ecrans { margin-inline: calc(-1 * var(--m)); border-radius: 0; }
+  .produit__scene .exemple-note { padding-inline: 0; }
+}
+.produit__tel { width: clamp(212px, 19vw, 340px); }
+/* CRM : trois vrais écrans dans la même fenêtre ; chaque point montre le sien */
+.fenetre__vues { position: relative; aspect-ratio: 1440 / 900; overflow: hidden; background: #F4F6F9; }
+.fenetre__vues .vue { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; transition: opacity .35s ease; pointer-events: none; }
+.fenetre__vues .vue.est-active { opacity: 1; pointer-events: auto; }
+.fenetre__vues .vue.entre { animation: v20-vue .6s var(--sortie) both; }
+@keyframes v20-vue { from { opacity: 0; transform: scale(1.025); filter: blur(6px); } to { opacity: 1; transform: none; filter: none; } }
+.inclus--vues li { padding: 0; }
+.inclus--vues li::before { transition: background-color .25s, transform .25s var(--sortie); background: #C5CCD6; }
+.inclus--vues li.est-actif::before { background: var(--c); transform: scale(1.25); }
+.vue-bouton { position: relative; display: block; width: 100%; margin: 0; padding: 14px 0; border: 0; background: none; color: var(--texte-2); font: inherit; text-align: left; cursor: pointer; transition: color .2s; -webkit-tap-highlight-color: transparent; }
+.vue-bouton:hover, .est-actif > .vue-bouton { color: var(--encre); }
+.vue-bouton:focus-visible { outline-offset: 2px; border-radius: 6px; }
+.vue-temps { position: absolute; left: -22px; right: 0; bottom: -1px; height: 2px; border-radius: 2px; background: var(--c); transform: scaleX(0); transform-origin: 0 50%; pointer-events: none; }
+.inclus--vues.auto .est-actif .vue-temps { animation: v20-temps 6s linear both; }
+.produit--crm:hover .vue-temps, .inclus--vues:focus-within .vue-temps { animation-play-state: paused !important; }
+@keyframes v20-temps { to { transform: scaleX(1); } }
+@media (max-width: 639px) { .vue-bouton { padding-block: 12px; } }
+/* Site web : la page entière de Mobilo, qui défile dans la fenêtre au rythme de la page (script) */
+.fenetre__page { position: relative; height: min(74vh, 820px, 56vw); overflow: hidden; background: #fff; }
+.produit--vitrine .fenetre { container-type: inline-size; }
+@supports (height: 1cqw) { .fenetre__page { height: min(62.5cqw, 74vh, 820px); } }
+.fenetre__page img { width: 100%; }
+/* Elle passe seule de l'accueil aux services, puis au calcul du prix, et revient ; pause quand la souris est dessus (script : seulement quand elle est visible) */
+.fenetre__page.defile img { animation: v20-mobilo 17s cubic-bezier(.65, 0, .35, 1) infinite; }
+.fenetre__page.defile:hover img { animation-play-state: paused; }
+@keyframes v20-mobilo { 0%, 9% { transform: translateY(0); } 26%, 40% { transform: translateY(-31.4%); } 57%, 81% { transform: translateY(-64.4%); } 91%, 100% { transform: translateY(0); } }
+@media (min-width: 960px) {
+  .produit { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); column-gap: clamp(48px, 5vw, 96px); }
+  .produit--repondeur { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); }
+  .produit--repondeur .produit__texte { order: 2; }
+  .produit--site .produit__texte { order: 0; }
+  /* CRM : la scène sort par la droite jusqu'au bord de l'écran ; la fenêtre reste entière */
+  .produit--crm .produit__ecrans { margin-right: calc(-1 * var(--saillie)); border-radius: var(--r-tuile) 0 0 var(--r-tuile);
+    padding: clamp(36px, 4vw, 72px) min(clamp(36px, 4vw, 72px), var(--saillie)) clamp(36px, 4vw, 72px) clamp(36px, 4vw, 72px); }
+  .produit--crm .fenetre { width: 100%; }
+  /* Agent répondeur : la scène sort par la gauche ; le téléphone reste au milieu de sa colonne */
+  .produit--repondeur .produit__ecrans { margin-left: calc(-1 * var(--saillie)); border-radius: 0 var(--r-tuile) var(--r-tuile) 0;
+    min-height: clamp(560px, 46vw, 800px); padding: clamp(40px, 4vw, 72px) 20px clamp(40px, 4vw, 72px) calc(var(--saillie) + 20px); }
+  .produit--repondeur .produit__scene .exemple-note { padding-left: 6px; }
+  .produits #repondeur { overflow-x: visible; }
+  /* Site web : une vitrine. Le nom, la phrase et le bouton à gauche, les points à droite ; dessous, une grande fenêtre sur toute la largeur */
+  .produit--vitrine { grid-template-columns: minmax(0, 1fr); row-gap: clamp(36px, 4vw, 56px); }
+  .produit--vitrine .produit__texte { grid-template-columns: minmax(0, 6fr) minmax(0, 5fr); grid-template-rows: auto auto 1fr; column-gap: clamp(48px, 6vw, 120px); align-items: start; }
+  .produit--vitrine .produit__nom { grid-area: 1 / 1; }
+  .produit--vitrine .produit__texte > .lead { grid-area: 2 / 1; }
+  .produit--vitrine .produit__action { grid-area: 3 / 1; }
+  .produit--vitrine .inclus { grid-area: 1 / 2 / 4 / 3; align-self: center; }
+  .produit--vitrine .produit__ecrans { margin-inline: calc(-1 * var(--saillie)); border-radius: 0; display: grid; place-items: center;
+    padding: clamp(40px, 5vw, 88px) var(--saillie); }
+  .produit--vitrine .fenetre { width: min(100%, 1400px); }
+  .produit--vitrine .produit__scene .exemple-note { justify-self: center; }
+}
+@media (min-width: 1600px) {
+  .produit { grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); }
+  .produit--repondeur { grid-template-columns: minmax(0, 6fr) minmax(0, 6fr); }
+  .produit--vitrine { grid-template-columns: minmax(0, 1fr); }
+}
+/* Les scènes : la teinte de l'outil, avec une lueur plus large (elles sont plus grandes) */
+.produit__ecrans { background: radial-gradient(70% 70% at 80% 0%, color-mix(in srgb, var(--c) 22%, transparent), transparent 70%), radial-gradient(55% 60% at 10% 100%, color-mix(in srgb, var(--c) 11%, transparent), transparent 70%), var(--ct); }
+.produit--vitrine .produit__ecrans { background: radial-gradient(42% 70% at 50% 0%, color-mix(in srgb, var(--c) 24%, transparent), transparent 75%), radial-gradient(30% 60% at 4% 100%, color-mix(in srgb, var(--c) 12%, transparent), transparent 70%), radial-gradient(30% 60% at 96% 100%, color-mix(in srgb, var(--c) 12%, transparent), transparent 70%), var(--ct); }
+html[data-theme="sombre"] .produit__ecrans { background: radial-gradient(70% 70% at 80% 0%, color-mix(in srgb, var(--c) 16%, transparent), transparent 70%), radial-gradient(55% 60% at 10% 100%, color-mix(in srgb, var(--c) 6%, transparent), transparent 70%), #1A2435; }
+html[data-theme="sombre"] .produit--vitrine .produit__ecrans { background: radial-gradient(42% 70% at 50% 0%, color-mix(in srgb, var(--c) 16%, transparent), transparent 75%), #1A2435; }
+/* Questions et « à la carte » : la réponse s'ouvre en douceur (navigateurs récents ; les autres l'ouvrent d'un coup, comme avant) */
+@supports (interpolate-size: allow-keywords) {
+  .questions details, #a-la-carte { interpolate-size: allow-keywords; }
+  .questions details::details-content, #a-la-carte::details-content { block-size: 0; overflow: clip; transition: block-size .4s var(--sortie), content-visibility .4s allow-discrete; }
+  .questions details[open]::details-content, #a-la-carte[open]::details-content { block-size: auto; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tel-anime.joue .tel-calque { animation-name: v20-doux !important; }
+  .fenetre__vues .vue.entre { animation-name: v20-doux; }
+  .fenetre__page.defile img { animation: none; }
+  .questions details::details-content, #a-la-carte::details-content { transition: none; }
+}
+/* <<< v20 */
+/* >>> v21 : l'aurore boréale du CRM, très légère, dans le fond du premier écran (Yacine, 13 déc. 21 h 02) ; le téléphone
+   du premier écran est maintenant tourné vers le texte (rendus refaits) */
+.aurore__voile { position: absolute; inset: 0; display: block; width: 100%; height: 100%; opacity: 0; transition: opacity 2.4s var(--sortie); }
+.aurore__voile.pret { opacity: 1; }
+/* <<< v21 */
 </style>
 <noscript><style>.photo-metier { background-image: var(--photo); }</style></noscript>
   <script defer src="https://uio-backend.onrender.com/visites.js" data-client="uio"></script>
@@ -973,9 +1188,10 @@ html[data-theme="sombre"] .menu__fermer:hover, html[data-theme="sombre"] .menu__
       <span class="logo__mot" aria-hidden="true"><svg viewBox="0 0 1317 727" fill="currentColor"><use href="#i-mot" width="1317" height="727"/></svg><small>Agence</small></span>
     </a>
     <nav class="nav__liens" aria-label="Navigation principale">
-      <a href="#repondeur">Le répondeur</a>
+      <a href="#crm">Le CRM</a>
+      <a href="#site-web">Site web</a>
+      <a href="#repondeur">Agent répondeur</a>
       <a href="#forfaits">Forfaits</a>
-      <a href="#questions">Questions</a>
     </nav>
     <div class="nav__actions">
       <a class="langue" href="en/" hreflang="en" lang="en" aria-label="English version" title="English version">EN</a>
@@ -997,7 +1213,10 @@ html[data-theme="sombre"] .menu__fermer:hover, html[data-theme="sombre"] .menu__
     <p class="menu__note">Pas encore client ? <a href="#forfaits">Choisissez un forfait</a> ou <a href="#contact">écrivez-nous</a> : on met tout en place.</p>
   </div>
   <nav class="menu__liens" aria-label="Menu">
-    <a href="#repondeur">Le répondeur</a>
+    <a href="#crm">Le CRM</a>
+    <a href="client/v2/?demo=1">Essayer la démo du CRM</a>
+    <a href="#site-web">Site web</a>
+    <a href="#repondeur">Agent répondeur</a>
     <a href="#forfaits">Forfaits</a>
     <a href="#questions">Aide et questions</a>
     <a href="#contact">Nous joindre</a>
@@ -1007,231 +1226,93 @@ html[data-theme="sombre"] .menu__fermer:hover, html[data-theme="sombre"] .menu__
 
 <main id="contenu">
 
-  <section class="hero" aria-labelledby="titre">
-    <div class="aurore" aria-hidden="true"><i></i><i></i><i></i></div>
-    <ul class="repondus" aria-hidden="true">
-      <li class="repondus__note">Appels répondus<br>Exemples fictifs</li>
-      <li><b>6 h 55</b><span>Fuite d’eau</span></li>
-      <li><b>12 h 30</b><span>Thermopompe</span></li>
-      <li><b>19 h 48</b><span>Urgence</span></li>
-      <li><b>Dimanche</b><span>Pneus d’hiver</span></li>
-    </ul>
-    <div class="wrap hero__grille">
-      <div class="hero__texte">
-        <h1 id="titre">Chaque appel répondu. Même sur le chantier.</h1>
-        <p class="lead">Quand vous ne pouvez pas répondre, notre agent répondeur prend l’appel à votre nom, en français ou en anglais. Il vous passe les urgences, prend la demande et vous texte le résumé. Quand vous répondez, rien ne change.</p>
+  <section class="hero hero--trois" aria-labelledby="titre">
+    <div class="aurore" aria-hidden="true"><i></i><i></i><i></i><canvas class="aurore__voile"></canvas></div>
+    <div class="wrap hero__deux">
+      <div class="hero__mots">
+        <h1 id="titre">Un CRM, un site web et un agent répondeur pour votre entreprise.</h1>
+        <p class="lead">Prenez-en un, deux ou les trois : ils travaillent ensemble, et on installe tout pour vous.</p>
         <div class="hero__actions">
-          <a class="btn" href="#contact">Demander mon audit gratuit</a>
-          <a class="lien" href="#forfaits">Voir les forfaits</a>
+          <a class="btn" href="#contact">Demander un audit gratuit</a>
+          <a class="btn btn--contour" href="client/v2/?demo=1">Essayer la démo du CRM</a>
         </div>
-        <ul class="faits">
-          <li>À partir de 199 $ par mois</li>
-          <li>Sans contrat</li>
-          <li>Installé par nous</li>
-        </ul>
-        <figure class="resume" id="resume" aria-label="Exemple fictif : le texto que vous recevez après l'appel">
-          <div class="resume__carte">
-            <div class="resume__tete"><span class="icone-uio" aria-hidden="true"></span><b>Agent répondeur</b><span class="resume__quand">à l’instant</span></div>
-            <p class="resume__texte" id="resume-texte">Nouvelle demande : chauffe-eau qui fuit, 12, rue Laval. À rappeler avant midi : 819 555-0142.</p>
-          </div>
-          <figcaption class="petit">Le texto que vous recevez après chaque appel. Exemple fictif.</figcaption>
-        </figure>
       </div>
-
-      <figure class="scene">
-        <div class="scene__fond">
-          <div class="scene__photos" aria-hidden="true">
-            <span class="photo-metier scene__photo actif pret" data-photo="plomberie"></span>
-            <span class="photo-metier scene__photo" data-photo="chauffage"></span>
-            <span class="photo-metier scene__photo" data-photo="electricite"></span>
-            <span class="photo-metier scene__photo" data-photo="garage"></span>
-            <span class="photo-note">Photo d’illustration</span>
-          </div>
-          <div class="metiers" id="metiers" role="group" aria-label="Choisir le métier de la démonstration">
-            <button type="button" data-metier="plomberie" aria-pressed="true">Plomberie</button>
-            <button type="button" data-metier="chauffage" aria-pressed="false">Chauffage</button>
-            <button type="button" data-metier="electricite" aria-pressed="false">Électricité</button>
-            <button type="button" data-metier="garage" aria-pressed="false">Garage</button>
-          </div>
-          <div class="appel" id="appel" role="group" aria-label="Démonstration fictive : un appel répondu par l'agent répondeur">
-            <div class="appel__tete">
-              <span class="appel__etat"><span class="appel__point" aria-hidden="true"></span><span id="a-etat">Appel terminé</span></span>
-              <span class="appel__duree" id="a-duree">1:02</span>
-            </div>
-            <p class="appel__qui"><b>819 555-0142</b><span>Plomberie Lavoie · agent répondeur</span></p>
-            <div class="voix" aria-hidden="true"><i style="--i:0;--h:87%"></i><i style="--i:1;--h:78%"></i><i style="--i:2;--h:63%"></i><i style="--i:3;--h:78%"></i><i style="--i:4;--h:61%"></i><i style="--i:5;--h:74%"></i><i style="--i:6;--h:54%"></i><i style="--i:7;--h:81%"></i><i style="--i:8;--h:87%"></i><i style="--i:9;--h:40%"></i><i style="--i:10;--h:81%"></i><i style="--i:11;--h:73%"></i><i style="--i:12;--h:53%"></i><i style="--i:13;--h:100%"></i><i style="--i:14;--h:57%"></i><i style="--i:15;--h:72%"></i><i style="--i:16;--h:60%"></i><i style="--i:17;--h:50%"></i><i style="--i:18;--h:90%"></i><i style="--i:19;--h:57%"></i><i style="--i:20;--h:64%"></i><i style="--i:21;--h:69%"></i><i style="--i:22;--h:46%"></i><i style="--i:23;--h:94%"></i><i style="--i:24;--h:61%"></i><i style="--i:25;--h:60%"></i><i style="--i:26;--h:92%"></i><i style="--i:27;--h:59%"></i></div>
-            <ol class="transcription">
-              <li data-t="300"><span class="qui">Agent</span><q>Bonjour, hi ! Plomberie Lavoie, comment je peux vous aider ?</q><small class="selon">Juste avant, un court message annonce que l’appel est enregistré</small></li>
-              <li data-t="1800"><span class="qui">Client</span><q>Mon chauffe-eau fuit un peu. Vous pouvez passer cette semaine ?</q></li>
-              <li data-t="3100"><span class="qui">Agent</span><q>Oui. C’est à quelle adresse ?</q></li>
-              <li data-t="4300"><span class="qui">Client</span><q>Au 12, rue Laval.</q></li>
-              <li data-t="5500"><span class="qui">Agent</span><q>C’est dans notre secteur. Le plombier vous rappelle avant midi pour fixer l’heure.</q><small class="selon">Selon votre secteur et votre script</small></li>
-              <li data-t="6700"><span class="qui">Client</span><q>D’accord, merci.</q></li>
-            </ol>
-            <ul class="appel__suite">
-              <li data-t="7800"><i class="puce puce--centre"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 10.5l3.2 3.2L15 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></i><div><b>Rappel promis avant midi</b><span>Chauffe-eau qui fuit · 12, rue Laval</span></div></li>
-              <li data-t="8400"><i class="puce puce--texto"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 10.5l3.2 3.2L15 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></i><div><b>Résumé envoyé par texto</b><span>À vous et au client</span></div></li>
-            </ul>
-          </div>
+      <figure class="hero__tel">
+        <div class="tel-anime" data-sequence>
+          <img class="tel3d" src="assets/produits/tel-verrou-base-300.webp" srcset="assets/produits/tel-verrou-base-300.webp 300w, assets/produits/tel-verrou-base-600.webp 600w" sizes="(min-width: 1600px) 344px, (min-width: 960px) 300px, 232px" width="600" height="1253" alt="Exemple fictif : l’écran verrouillé du cellulaire du patron. CRM, maintenant : Julie Roy a accepté votre soumission de 4 850 $. Agent répondeur, il y a 1 h : a répondu à Julie Roy, elle vous attend jeudi pour prendre les mesures. Site web, hier : nouvelle demande de Julie Roy, des armoires de cuisine sur mesure." decoding="async" fetchpriority="high">
+          <img class="tel-calque tel-calque--n3" src="assets/produits/tel-verrou-n3-300.webp" srcset="assets/produits/tel-verrou-n3-300.webp 300w, assets/produits/tel-verrou-n3-600.webp 600w" sizes="(min-width: 1600px) 344px, (min-width: 960px) 300px, 232px" width="600" height="1253" alt="" decoding="async">
+          <img class="tel-calque tel-calque--n2" src="assets/produits/tel-verrou-n2-300.webp" srcset="assets/produits/tel-verrou-n2-300.webp 300w, assets/produits/tel-verrou-n2-600.webp 600w" sizes="(min-width: 1600px) 344px, (min-width: 960px) 300px, 232px" width="600" height="1253" alt="" decoding="async">
+          <img class="tel-calque tel-calque--n1" src="assets/produits/tel-verrou-n1-300.webp" srcset="assets/produits/tel-verrou-n1-300.webp 300w, assets/produits/tel-verrou-n1-600.webp 600w" sizes="(min-width: 1600px) 344px, (min-width: 960px) 300px, 232px" width="600" height="1253" alt="" decoding="async">
         </div>
-        <figcaption class="scene__legende">
-          <span class="petit">Démonstrations fictives : entreprises et numéros inventés.</span>
-          <button class="rejouer" id="reprise" type="button">Rejouer l’appel</button>
-        </figcaption>
+        <figcaption class="exemple-note">Exemple fictif.</figcaption>
       </figure>
     </div>
   </section>
 
-  <section class="section nuit" aria-labelledby="t-probleme">
-    <div class="wrap silence">
-      <h2 id="t-probleme">Un appel manqué, c’est souvent un contrat pour le concurrent.</h2>
-      <figure class="manques" aria-label="Exemple fictif : deux appels manqués et une boîte vocale vide">
-        <ul>
-          <li><b>Appel manqué · 7 h 42</b><span>819 555-0173</span></li>
-          <li><b>Appel manqué · 12 h 15</b><span>613 555-0128</span></li>
-          <li class="vide"><b>Boîte vocale</b><span>Aucun nouveau message</span></li>
-        </ul>
-        <figcaption class="petit">Exemple fictif.</figcaption>
-      </figure>
-      <ul class="silence__chiffres" id="chiffres">
-        <li><b><span class="moins">de</span> 1 sur 7</b> à plus de 1 appel sur 4 reste sans réponse, selon les données des plateformes.</li>
-        <li><b><span class="moins">moins de</span> <span data-compte="3">3</span> %</b> des gens qui tombent sur la boîte vocale laissent un message.</li>
-      </ul>
-      <p class="petit">Sources : données de plateformes d’appels (fournisseurs), dont Invoca, mai 2024, aux États-Unis.</p>
-    </div>
-  </section>
+  <section class="section gris produits" aria-label="Nos trois outils">
+    <div class="wrap produits__liste">
 
-  <section class="section" id="repondeur" aria-labelledby="t-repondeur">
-    <div class="wrap deroule">
-      <div class="deroule__tete">
-        <h2 id="t-repondeur">Il répond comme vous le feriez.</h2>
-        <p class="lead">On écrit son script avec vous, pour votre métier : vos services, votre secteur, vos urgences. Il suit vos règles et vous passe l’appel quand il le faut.</p>
-        <p class="petit">Les répliques citées sont un exemple fictif.</p>
-        <figure class="script" aria-label="Exemple fictif : un extrait du script de Plomberie Lavoie">
-          <div class="script__fond">
-            <span class="photo-metier script__photo" aria-hidden="true"><span class="photo-note">Photo d’illustration</span></span>
-            <div class="script__carte">
-              <div class="script__tete"><b>Script de Plomberie Lavoie</b><span class="script__statut">Approuvé par vous</span></div>
-              <dl>
-                <div><dt>Accueil</dt><dd>Un court message annonce que l’appel est enregistré, puis il répond au nom de l’entreprise.</dd></div>
-                <div><dt>Urgences</dt><dd>Dégât d’eau, odeur de gaz : la consigne de sécurité, puis le transfert à votre cellulaire.</dd></div>
-                <div><dt>Secteur</dt><dd>Dans un rayon de 30 km. Ailleurs, il le dit poliment.</dd></div>
-                <div><dt>Rendez-vous</dt><dd>Du lundi au vendredi, de 8 h à 16 h. Il propose deux heures libres.</dd></div>
-              </dl>
-            </div>
+      <article class="produit produit--crm" id="crm" aria-labelledby="t-crm">
+        <div class="produit__texte">
+          <div class="produit__nom"><span class="produit-icone produit-icone--crm" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3.6 7.6a2.2 2.2 0 0 1 2.2-2.2h3.9l2 2.1h6.5a2.2 2.2 0 0 1 2.2 2.2v7.9a2.2 2.2 0 0 1-2.2 2.2H5.8a2.2 2.2 0 0 1-2.2-2.2z" fill="none" stroke="#fff" stroke-width="1.9" stroke-linejoin="round"/><path d="M3.6 10.6h16.8" fill="none" stroke="#fff" stroke-width="1.9"/></svg></span><h2 id="t-crm">Le CRM</h2></div>
+          <p class="lead">Un outil pour suivre chaque client, de sa demande à son paiement, et faire l’horaire de votre équipe.</p>
+          <ul class="inclus">
+            <li><b>Chaque demande devient un dossier, avec son historique</b></li>
+            <li><b>Des soumissions que vos clients acceptent en ligne</b></li>
+            <li><b>L’horaire de l’équipe, sur le cellulaire de chacun</b></li>
+          </ul>
+          <p class="produit__action"><a class="btn btn--contour" href="client/v2/?demo=1">Essayer la démo</a><span class="petit">Une entreprise fictive : rien n’est envoyé.</span></p>
+        </div>
+        <figure class="produit__scene">
+          <div class="produit__ecrans produit__ecrans--fenetre">
+            <div class="fenetre" id="crm-vues"><div class="fenetre__barre" aria-hidden="true"><i></i><i></i><i></i><span>agenceuio.ca/client</span></div><div class="fenetre__vues"><img class="vue est-active" data-adresse="agenceuio.ca/client" src="assets/produits/crm-dossier-760.webp" srcset="assets/produits/crm-dossier-760.webp 760w, assets/produits/crm-dossier-1440.webp 1440w, assets/produits/crm-dossier-2160.webp 2160w" sizes="(min-width: 1600px) 62vw, (min-width: 960px) 56vw, 132vw" width="1440" height="900" alt="Un dossier dans le CRM : la demande d’Amélie Côté pour un déménagement 4 ½, sa soumission de 1 264,73 $ acceptée, et l’historique de chaque échange." decoding="async" loading="lazy"><img class="vue" data-adresse="agenceuio.ca/soumission" src="assets/produits/crm-soumission-760.webp" srcset="assets/produits/crm-soumission-760.webp 760w, assets/produits/crm-soumission-1440.webp 1440w, assets/produits/crm-soumission-2160.webp 2160w" sizes="(min-width: 1600px) 62vw, (min-width: 960px) 56vw, 132vw" width="1440" height="900" alt="La soumission telle que le client la reçoit : trois lignes, les taxes, un total de 1 264,73 $, un dépôt de 300 $ et le bouton Accepter la soumission." decoding="async" loading="lazy"><img class="vue" data-adresse="agenceuio.ca/client" src="assets/produits/crm-horaire-760.webp" srcset="assets/produits/crm-horaire-760.webp 760w, assets/produits/crm-horaire-1440.webp 1440w, assets/produits/crm-horaire-2160.webp 2160w" sizes="(min-width: 1600px) 62vw, (min-width: 960px) 56vw, 132vw" width="1440" height="900" alt="L’horaire de la semaine dans le CRM : les quarts de chaque employé, les congés demandés et deux quarts à combler." decoding="async" loading="lazy"></div></div>
           </div>
-          <figcaption class="petit">Le script et les répliques citées sont un exemple fictif.</figcaption>
+          <figcaption class="exemple-note">Capture de la démo : entreprise et clients fictifs.</figcaption>
         </figure>
-      </div>
-      <div class="deroule__etapes">
-      <ol class="etapes" id="etapes">
-        <li><h3>Il répond à votre nom</h3><p>Après un court message qui annonce que l’appel est enregistré, il répond au nom de votre entreprise et passe à l’anglais si le client parle anglais.</p><p class="replique"><span class="qui">Agent</span><q>Bonjour, hi ! Plomberie Lavoie, comment je peux vous aider ?</q></p></li>
-        <li><h3>Il repère les urgences</h3><p>Dégât d’eau, odeur de gaz, chauffage en panne l’hiver : il donne la consigne de sécurité et transfère l’appel à votre cellulaire tout de suite.</p></li>
-        <li><h3>Il prend le besoin et les coordonnées</h3><p>Le service, depuis quand, le nom, le numéro confirmé à voix haute et l’adresse. Si l’adresse est hors de votre secteur, il le dit poliment.</p></li>
-        <li><h3>Il réserve</h3><p>Il propose deux heures libres dans votre agenda. Avec le forfait Répondeur, il promet plutôt un rappel avant une heure précise.</p><p class="replique"><span class="qui">Agent</span><q>Donc : chauffe-eau qui fuit, au 12, rue Laval, mardi 9 h. C’est bien ça ?</q></p></li>
-        <li><h3>Il vous envoie le résumé</h3><p>Un texto part à vous et au client. Si le client veut parler à quelqu’un, ou si l’agent ne comprend pas deux fois, il vous transfère l’appel avec un résumé.</p></li>
-      </ol>
-      <div class="points" id="points" aria-hidden="true"><i class="actif"></i><i></i><i></i><i></i><i></i></div>
-      </div>
-    </div>
-  </section>
+      </article>
 
-  <section class="section gris" id="modules" aria-labelledby="t-suite">
-    <div class="wrap">
-      <div class="tete tete--deux">
-        <h2 id="t-suite">Tout ce qui suit l’appel, au même endroit.</h2>
-        <p class="lead">Chaque appel devient une fiche, un rendez-vous ou un texto. Choisissez un module pour le voir travailler.</p>
-      </div>
-
-      <div class="onglets" id="onglets" aria-label="Les modules">
-        <button type="button" id="o-centre" data-m="centre" aria-controls="p-centre"><span>Centre<span class="o-long"> de contrôle</span></span></button>
-        <button type="button" id="o-texto" data-m="texto" aria-controls="p-texto"><span>Texto<span class="o-long"> après appel manqué</span></span></button>
-      </div>
-
-      <div class="panneaux">
-        <div class="panneau panneau--centre" id="p-centre">
-          <div class="panneau__texte">
-            <h3>Le centre de contrôle</h3>
-            <p>Avec les forfaits Croissance et Complet, chaque appel devient une fiche, sur votre cellulaire et votre ordinateur.</p>
-            <ul class="inclus">
-              <li><b>Les appels et les clients</b><span>Chaque appel avec son résumé, son besoin et sa suite.</span></li>
-              <li><b>L’agenda</b><span>Les rendez-vous pris par l’agent répondeur, avec les rappels.</span></li>
-              <li><b>Les avis Google</b><span>Une demande d’avis part après chaque travail.</span></li>
-              <li><b>Les textos automatiques</b><span>Relance des soumissions et rappels de rendez-vous.</span></li>
-              <li><b>Les graphiques et le rapport du mois</b><span>Appels pris, travaux réservés, avis reçus.</span></li>
-            </ul>
-            <p class="offre-ligne">Inclus dans Croissance et Complet.</p>
-          </div>
-          <div class="panneau__scene">
-            <figure class="bord" id="bord" aria-label="Exemple fictif du centre de contrôle">
-              <div class="bord__tete"><b>Aujourd’hui</b><span>Plomberie Lavoie</span></div>
-              <ul class="bord__appels">
-                <li style="--i:2"><span class="bord__heure">14 h 32</span><span class="bord__quoi"><b>Chauffe-eau qui fuit</b><span>12, rue Laval · mardi 9 h</span></span><span class="bord__statut bord__statut--rdv">Rendez-vous</span></li>
-                <li style="--i:1"><span class="bord__heure">11 h 05</span><span class="bord__quoi"><b>Odeur de gaz</b><span>Transféré à votre cellulaire</span></span><span class="bord__statut bord__statut--urgence">Urgence</span></li>
-                <li style="--i:0"><span class="bord__heure">9 h 40</span><span class="bord__quoi"><b>Soumission, salle de bain</b><span>Rappel promis avant 16 h</span></span><span class="bord__statut bord__statut--rappel">Rappel</span></li>
-              </ul>
-              <div class="bord__chiffres">
-                <div><b id="bord-appels">86</b><span>appels répondus ce mois-ci</span><span class="barres" aria-hidden="true"><i style="--h:42%;--i:0"></i><i style="--h:55%;--i:1"></i><i style="--h:51%;--i:2"></i><i style="--h:68%;--i:3"></i><i style="--h:74%;--i:4"></i><i style="--h:92%;--i:5"></i></span></div>
-                <div><b>4,8</b><span>note Google, 37 avis</span><span class="etoiles" aria-hidden="true"><svg style="--i:0"><use href="#i-etoile"/></svg><svg style="--i:1"><use href="#i-etoile"/></svg><svg style="--i:2"><use href="#i-etoile"/></svg><svg style="--i:3"><use href="#i-etoile"/></svg><svg style="--i:4"><use href="#i-etoile"/></svg></span></div>
-              </div>
-              <figcaption class="exemple-note">Exemple fictif.</figcaption>
-            </figure>
-          </div>
+      <article class="produit produit--site produit--vitrine" id="site-web" aria-labelledby="t-site">
+        <div class="produit__texte">
+          <div class="produit__nom"><span class="produit-icone produit-icone--site" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.4" fill="none" stroke="#fff" stroke-width="1.9"/><path d="M3.6 12h16.8M12 3.6c2.3 2.3 3.5 5.1 3.5 8.4s-1.2 6.1-3.5 8.4c-2.3-2.3-3.5-5.1-3.5-8.4S9.7 5.9 12 3.6z" fill="none" stroke="#fff" stroke-width="1.9" stroke-linejoin="round"/></svg></span><h2 id="t-site">Le site web</h2></div>
+          <p class="lead">Un site fait sur mesure, rapidement, qui vous amène des demandes. Chacune arrive dans votre CRM.</p>
+          <ul class="inclus">
+            <li><b>Pensé pour votre métier et pour Google</b></li>
+            <li><b>Le bouton d’appel et le formulaire sur chaque page</b></li>
+            <li><b>Hébergé et mis à jour par nous</b></li>
+          </ul>
+          <p class="produit__action"><a class="btn btn--contour" href="#contact" data-forfait="Site web" data-interet="2">Demander une soumission</a></p>
         </div>
-
-        <div class="panneau panneau--texto" id="p-texto">
-          <div class="panneau__texte">
-            <h3>Le texto après un appel manqué</h3>
-            <p>Si quelqu’un raccroche avant de parler, il reçoit tout de suite un texto à votre nom, avec une seule question : urgence ou soumission ? Sa réponse vous arrive par texto.</p>
-            <p>Le contact n’est pas perdu, et le texto respecte les demandes d’arrêt (ARRÊT ou STOP).</p>
-            <p class="offre-ligne">Inclus dans les trois forfaits.</p>
+        <figure class="produit__scene">
+          <div class="produit__ecrans produit__ecrans--fenetre">
+            <div class="fenetre"><div class="fenetre__barre" aria-hidden="true"><i></i><i></i><i></i><span>themobilo.com</span></div><div class="fenetre__page" data-defile><img src="assets/produits/site-mobilo-page-760.webp" srcset="assets/produits/site-mobilo-page-760.webp 760w, assets/produits/site-mobilo-page-1440.webp 1440w" sizes="(min-width: 960px) min(1400px, 86vw), 132vw" width="1440" height="3130" alt="Le site de Mobilo, une entreprise de déménagement, sur un ordinateur : « On modernise le déménagement », des photos de l’équipe, les avis Google, ses trois services, le calcul du prix en direct et le bouton Devis gratuit." decoding="async" loading="lazy"></div></div>
           </div>
-          <div class="panneau__scene">
-            <figure class="fil" id="fil" aria-label="Exemple fictif d'un texto après un appel manqué">
-              <ol>
-                <li data-etat="manque"><span class="bord__heure">14 h 32</span><span class="bord__quoi"><b>Appel manqué</b><span>Le 819 555-0142 a raccroché avant de parler.</span></span></li>
-                <li data-etat="envoye"><span class="bord__heure">14 h 32</span><span class="bord__quoi"><b>Texto envoyé à votre nom</b><q>Bonjour, ici Plomberie Lavoie. Désolé, on n’a pas pu répondre. C’est pour une urgence ou une soumission ? Répondez à ce texto, on vous revient vite.</q><span class="fil__ecrit" aria-hidden="true"><i></i><i></i><i></i></span></span></li>
-                <li data-etat="reponse"><span class="bord__heure">14 h 39</span><span class="bord__quoi"><b>Réponse du client</b><q>Pas une urgence. Une fuite sous l’évier : vous pouvez passer demain ?</q><span class="fil__ecrit" aria-hidden="true"><i></i><i></i><i></i></span></span></li>
-              </ol>
-              <figcaption class="exemple-note">Exemple fictif.</figcaption>
-            </figure>
-          </div>
-        </div>
-      </div>
-    </div>
-  </section>
+          <figcaption class="exemple-note">Le site de Mobilo, client de l’agence.</figcaption>
+        </figure>
+      </article>
 
-  <section class="section" id="calcul" aria-labelledby="t-calcul">
-    <div class="wrap">
-      <div class="calcul" id="calculateur">
-        <div class="calcul__tete">
-          <h2 id="t-calcul">Combien vous coûtent vos appels manqués ?</h2>
-          <p class="lead">Bougez les curseurs. Le calcul se fait dans votre navigateur, rien n’est envoyé.</p>
+      <article class="produit produit--repondeur" id="repondeur" aria-labelledby="t-repondeur">
+        <div class="produit__texte">
+          <div class="produit__nom"><span class="produit-icone produit-icone--repondeur" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M20 15.4c-1.2 0-2.4-.2-3.5-.6a1 1 0 0 0-1 .3l-1.6 2c-2.8-1.4-5.5-3.9-6.9-6.8l2-1.7c.3-.3.3-.7.2-1-.4-1.1-.6-2.3-.6-3.5a1 1 0 0 0-1-1H4.2C3.6 3 3 3.2 3 4c0 9.3 7.7 17 17 17 .7 0 1-.6 1-1.2v-3.4a1 1 0 0 0-1-1z" fill="#fff"/></svg></span><h2 id="t-repondeur">L’agent répondeur</h2></div>
+          <p class="lead">Un agent IA qui répond aux appels que vous manquez, à votre nom, et vous texte le résumé.</p>
+          <ul class="inclus">
+            <li><b>24 h sur 24, en français et en anglais</b></li>
+            <li><b>Les urgences transférées à votre cellulaire</b></li>
+            <li><b>Un texto part si quelqu’un raccroche avant de parler</b></li>
+          </ul>
+          <p class="produit__action"><a class="btn btn--contour" href="#forfaits">Voir les forfaits</a></p>
         </div>
-        <div class="calcul__corps">
-          <div class="curseurs">
-            <div class="curseur">
-              <label for="r-appels">Appels manqués par semaine <output id="o-appels" for="r-appels">5</output></label>
-              <input type="range" id="r-appels" min="0" max="30" value="5">
-            </div>
-            <div class="curseur">
-              <label for="r-taux">Sur 10 appelants, combien deviendraient clients <output id="o-taux" for="r-taux">3 sur 10</output></label>
-              <input type="range" id="r-taux" min="1" max="10" value="3">
-            </div>
-            <div class="curseur">
-              <label for="r-valeur">Valeur moyenne d’un contrat <output id="o-valeur" for="r-valeur">450 $</output></label>
-              <input type="range" id="r-valeur" min="100" max="5000" step="50" value="450">
+        <figure class="produit__scene">
+          <div class="produit__ecrans">
+            <div class="tel-anime produit__tel" data-sequence>
+              <img class="tel3d" src="assets/produits/tel-messages-base-300.webp" srcset="assets/produits/tel-messages-base-300.webp 300w, assets/produits/tel-messages-base-600.webp 600w" sizes="(min-width: 1600px) 340px, (min-width: 960px) 280px, 236px" width="600" height="1253" alt="Exemple fictif : les textos de l’agent répondeur sur le cellulaire du patron. Hier, Sophie : robinet de cuisine qui coule, rendez-vous jeudi 15 janvier à 9 h. Aujourd’hui, Marc : chauffe-eau qui fuit au sous-sol, 12, rue Laval, à rappeler avant midi." decoding="async" loading="lazy">
+              <img class="tel-calque tel-calque--m1" src="assets/produits/tel-messages-m1-300.webp" srcset="assets/produits/tel-messages-m1-300.webp 300w, assets/produits/tel-messages-m1-600.webp 600w" sizes="(min-width: 1600px) 340px, (min-width: 960px) 280px, 236px" width="600" height="1253" alt="" decoding="async">
+              <img class="tel-calque tel-calque--m2" src="assets/produits/tel-messages-m2-300.webp" srcset="assets/produits/tel-messages-m2-300.webp 300w, assets/produits/tel-messages-m2-600.webp 600w" sizes="(min-width: 1600px) 340px, (min-width: 960px) 280px, 236px" width="600" height="1253" alt="" decoding="async">
             </div>
           </div>
-          <div class="resultat">
-            <p class="resultat__montant"><span id="perte">2 920</span><span class="unite">$ par mois</span></p>
-            <p>En contrats qui pourraient vous échapper, selon ce scénario.</p>
-            <p class="roi" id="roi">Le forfait Répondeur coûte 199 $ par mois. Un seul contrat de 450 $ de plus par mois le paie.</p>
-            <a class="btn" href="#contact">Vérifier avec un audit gratuit</a>
-            <p class="petit">Calcul : appels manqués × 4,33 semaines × part qui deviendrait cliente × valeur d’un contrat. C’est un chiffre d’affaires possible, pas un profit ni un résultat garanti.</p>
-          </div>
-        </div>
-      </div>
+          <figcaption class="exemple-note">Exemple fictif : noms et numéros inventés.</figcaption>
+        </figure>
+      </article>
+
     </div>
   </section>
 
@@ -1239,8 +1320,7 @@ html[data-theme="sombre"] .menu__fermer:hover, html[data-theme="sombre"] .menu__
     <div class="wrap">
       <div class="tete tete--centre">
         <h2 id="t-forfaits">Trois forfaits. Aucun contrat.</h2>
-        <p class="lead">Prix par mois, en dollars canadiens. Aucune taxe ne s’ajoute. Les frais de départ paient l’installation et les tests de votre script. Vous arrêtez quand vous voulez.</p>
-        <p class="petit">Installé et suivi par notre équipe.</p>
+        <p class="lead">Les trois forfaits comprennent l’agent répondeur. Prix par mois, en dollars canadiens, aucune taxe ne s’ajoute.</p>
       </div>
 
       <div class="choix-forfait" id="choix-forfait" role="group" aria-label="Voir un forfait" aria-controls="liste-forfaits">
@@ -1251,55 +1331,61 @@ html[data-theme="sombre"] .menu__fermer:hover, html[data-theme="sombre"] .menu__
       <div class="forfaits" id="liste-forfaits">
         <div class="forfait forfait--vedette" data-nom="Répondeur">
           <div class="forfait__nom"><h3>Répondeur</h3><span class="etiquette">Pour commencer</span></div>
-          <p class="forfait__pour">Pour ne plus perdre un seul appel.</p>
+          <p class="forfait__pour outils"><span data-m="voix">Agent répondeur</span></p>
           <p class="forfait__prix"><b>199 $</b><span>par mois</span></p>
-          <p class="forfait__depart">Frais de départ : 299 $, crédités à partir de votre 4<sup>e</sup> facture <span class="forfait__valeur">1<sup>er</sup> mois satisfait ou remboursé, frais de départ compris</span></p>
-          <a class="btn" href="#contact" data-forfait="Répondeur">Choisir Répondeur</a>
+          <p class="forfait__depart">Frais de départ : 299 $, crédités dès la 4<sup>e</sup> facture <span class="forfait__valeur">1<sup>er</sup> mois satisfait ou remboursé, frais compris</span></p>
+          <a class="btn" href="#contact" data-forfait="Répondeur" data-interet="3">Choisir Répondeur</a>
           <ul>
-            <li data-m="voix">Agent répondeur IA pour les appels que vous ne prenez pas, 24 h sur&nbsp;24, en français et en anglais</li>
-            <li data-m="voix">Script écrit pour votre métier, avec les urgences</li>
-            <li data-m="voix">Résumé de chaque appel par texto, et un texto de confirmation à votre client</li>
-            <li data-m="voix">Seules les urgences sont transférées à votre cellulaire</li>
-            <li data-m="texto">Texto automatique si quelqu’un raccroche avant de parler</li>
-            <li data-m="voix">Suivi chaque mois : rapport par texto ou courriel, et 10 appels écoutés pour ajuster le script</li>
-            <li class="minutes" data-m="voix">250 minutes par mois, soit environ 80 à 190 appels</li>
+            <li data-m="voix">Agent répondeur IA pour vos appels manqués, 24 h sur&nbsp;24, en français et en anglais</li>
+            <li data-m="voix">Script écrit pour votre métier</li>
+            <li data-m="voix">Résumé de chaque appel par texto</li>
+            <li data-m="voix">Urgences transférées à votre cellulaire</li>
+            <li data-m="voix">Texto si quelqu’un raccroche avant de parler</li>
+            <li data-m="voix">Rapport et ajustements chaque mois</li>
+            <li class="minutes" data-m="voix">250 minutes par mois (80 à 190 appels)</li>
           </ul>
         </div>
         <div class="forfait" data-nom="Croissance">
           <div class="forfait__nom"><h3>Croissance</h3></div>
-          <p class="forfait__pour">Rendez-vous dans l’agenda, avis Google et rapport mensuel.</p>
+          <p class="forfait__pour outils"><span data-m="voix">Agent répondeur</span><span data-m="centre">CRM</span></p>
           <p class="forfait__prix"><b>299 $</b><span>par mois</span></p>
-          <p class="forfait__depart">Frais de départ : 399 $, crédités à partir de votre 4<sup>e</sup> facture <span class="forfait__valeur">1<sup>er</sup> mois satisfait ou remboursé, frais de départ compris</span></p>
-          <a class="btn btn--contour" href="#contact" data-forfait="Croissance">Choisir Croissance</a>
+          <p class="forfait__depart">Frais de départ : 399 $, crédités dès la 4<sup>e</sup> facture <span class="forfait__valeur">1<sup>er</sup> mois satisfait ou remboursé, frais compris</span></p>
+          <a class="btn btn--contour" href="#contact" data-forfait="Croissance" data-interet="4">Choisir Croissance</a>
           <ul>
             <li data-m="voix">Tout le forfait Répondeur</li>
             <li data-m="centre">Rendez-vous réservés dans votre agenda</li>
-            <li data-m="centre">Demandes d’avis Google après chaque travail</li>
-            <li data-m="centre">Textos automatiques : relance des soumissions, rappels de rendez-vous</li>
-            <li data-m="centre">Rapport mensuel complet par texto ou courriel : appels, rendez-vous, avis</li>
-            <li class="minutes" data-m="voix">500 minutes par mois, soit environ 170 à 380 appels</li>
+            <li data-m="centre">Demandes d’avis Google</li>
+            <li data-m="centre">Relances de soumissions et rappels de rendez-vous</li>
+            <li data-m="centre">Le CRM et le rapport du mois</li>
+            <li class="minutes" data-m="voix">500 minutes par mois (170 à 380 appels)</li>
           </ul>
         </div>
         <div class="forfait" data-nom="Complet">
           <div class="forfait__nom"><h3>Complet</h3></div>
-          <p class="forfait__pour">Croissance + un site web sur mesure, pour 100 $ de plus par mois.</p>
+          <p class="forfait__pour outils"><span data-m="voix">Agent répondeur</span><span data-m="centre">CRM</span><span data-m="site">Site web</span></p>
           <p class="forfait__prix"><b>399 $</b><span>par mois</span></p>
-          <p class="forfait__depart">Frais de départ : 799 $, création du site incluse <span class="forfait__valeur">1<sup>er</sup> mois satisfait ou remboursé, frais de départ compris</span></p>
-          <a class="btn btn--contour" href="#contact" data-forfait="Complet">Choisir Complet</a>
+          <p class="forfait__depart">Frais de départ : 799 $, création du site incluse <span class="forfait__valeur">1<sup>er</sup> mois satisfait ou remboursé, frais compris</span></p>
+          <a class="btn btn--contour" href="#contact" data-forfait="Complet" data-interet="4">Choisir Complet</a>
           <ul>
             <li data-m="centre">Tout le forfait Croissance</li>
             <li data-m="site">Site web sur mesure, bilingue, hébergé et mis à jour</li>
-            <li data-m="site">Graphiques des visites et de la provenance des clients</li>
+            <li data-m="site">Graphiques des visites de votre site</li>
             <li>Soutien prioritaire</li>
-            <li class="minutes" data-m="voix">750 minutes par mois, soit environ 250 à 560 appels</li>
+            <li class="minutes" data-m="voix">750 minutes par mois (250 à 560 appels)</li>
           </ul>
         </div>
       </div>
 
-      <details class="tuile carte" id="a-la-carte" open>
+      <div class="tuile seul">
+        <h3>Juste le CRM, ou juste un site web ?</h3>
+        <p>C’est possible, sans l’agent répondeur. Le prix dépend de votre équipe et de vos besoins : on vous fait une soumission.</p>
+        <a class="lien" href="#contact" data-forfait="CRM ou site web seul" data-interet="0">Demander une soumission</a>
+      </div>
+
+      <details class="tuile carte" id="a-la-carte">
         <summary>
           <h3>Minutes et options</h3>
-          <span class="carte__texte">Ce qui arrive si vous dépassez vos minutes, et ce qu’on peut ajouter.</span>
+          <span class="carte__texte">Si vous dépassez vos minutes, et ce qu’on peut ajouter.</span>
           <span class="carte__chevron"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 7.5l5 5 5-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
         </summary>
         <div class="carte__corps">
@@ -1312,78 +1398,24 @@ html[data-theme="sombre"] .menu__fermer:hover, html[data-theme="sombre"] .menu__
     </div>
   </section>
 
-  <section class="section" id="installation" aria-labelledby="t-installation">
-    <div class="wrap">
-      <div class="tete tete--deux">
-        <h2 id="t-installation">Vous restez sur le chantier. On installe tout.</h2>
-        <p class="lead">Vous nous expliquez comment vous travaillez. On écrit le script, on le teste avec de vrais appels, on installe tout et on suit les résultats avec vous.</p>
-      </div>
-      <div class="parcours-cadre">
-      <ol class="parcours" id="parcours">
-        <li style="--i:0">
-          <h3>L’audit gratuit</h3>
-          <p>On regarde vos appels, votre site et votre fiche Google, puis on vous dit ce qu’on ferait à votre place.</p>
-          <p class="parcours__vous"><span>Vous :</span> un appel de 15 minutes</p>
-        </li>
-        <li style="--i:1">
-          <h3>Le script</h3>
-          <p>On écrit avec vous ce qu’il dit : vos services, votre secteur, vos urgences, et quand il doit vous passer l’appel.</p>
-          <p class="parcours__vous"><span>Vous :</span> quelques réponses</p>
-        </li>
-        <li style="--i:2">
-          <h3>Les tests</h3>
-          <p>On l’appelle comme vos clients le feraient : accents, bruit de chantier, client pressé. On l’active seulement quand les tests sont bons.</p>
-          <p class="parcours__vous"><span>Vous :</span> votre accord</p>
-        </li>
-        <li class="parcours__ensuite" style="--i:3">
-          <h3>La mise en service</h3>
-          <p>On active avec vous le renvoi de vos appels. Vous recevez les résumés, et on ajuste le script au besoin.</p>
-          <p class="parcours__vous"><span>Vous :</span> lire vos résumés</p>
-        </li>
-      </ol>
-      <span class="photo-metier parcours__photo" aria-hidden="true"></span>
-      </div>
-      <div class="points" id="points-parcours" aria-hidden="true"><i class="actif"></i><i></i><i></i><i></i></div>
-      <p class="parcours__total">Ce qu’on vous demande, en tout : <span>un appel, quelques réponses, puis votre accord.</span></p>
-    </div>
-  </section>
-
-  <section class="section gris" id="confiance" aria-labelledby="t-confiance">
-    <div class="wrap">
-      <div class="confiance">
-        <div class="confiance__tete">
-          <h2 id="t-confiance">Vous décidez de ce qu’il dit.</h2>
-          <p class="lead">Il suit le script que vous avez approuvé et vous passe l’appel au besoin. Rien n’est activé sans votre accord.</p>
-          <a class="lien" href="confidentialite.html">Lire notre politique de confidentialité</a>
-        </div>
-        <ul class="garanties">
-          <li><h3>Il reste honnête</h3><p>Un court message annonce que l’appel est enregistré. Si un client demande s’il parle à une personne, l’agent confirme toujours qu’il est virtuel.</p></li>
-          <li><h3>Les urgences vont à vous</h3><p>Vous décidez ce qui est urgent. Pour un dégât d’eau ou une odeur de gaz, il donne la consigne de sécurité et transfère l’appel à votre cellulaire.</p></li>
-          <li><h3>Un humain quand il le faut</h3><p>Si le client veut parler à quelqu’un, ou si l’agent ne comprend pas deux fois de suite, il vous passe l’appel avec un résumé. Si vous ne répondez pas, il prend le message et vous envoie un texto urgent.</p></li>
-          <li><h3>Vos données et la Loi 25</h3><p>On vous explique ce que les outils demandent de votre côté, on installe une politique de confidentialité sur votre site, et les textos respectent ARRÊT et STOP.</p></li>
-        </ul>
-      </div>
-    </div>
-  </section>
-
   <section class="section" id="questions" aria-labelledby="t-questions">
     <div class="wrap faq">
       <div class="faq__aside">
         <h2 id="t-questions">Les questions qu’on nous pose.</h2>
-        <p>Une autre question ? On vous répond le jour même (ou dès le lendemain matin pour les demandes envoyées en soirée).</p>
+        <p>Une autre question ? Écrivez-nous.</p>
         <div class="faq__moyens">
           <a class="lien" href="mailto:info@agenceuio.ca">info@agenceuio.ca</a>
         </div>
       </div>
       <div class="questions">
-        <details><summary>Est-ce qu’il comprend bien le français d’ici ?<svg aria-hidden="true"><use href="#i-plus"/></svg></summary><p>Il parle français et anglais. Avant de l’activer, on teste votre script avec de vrais appels : accents, bruit de chantier, client pressé. On l’active seulement quand les tests sont bons.</p></details>
+        <details><summary>Qu’est-ce que j’ai à faire, moi ?<svg aria-hidden="true"><use href="#i-plus"/></svg></summary><p>Presque rien. Un appel de 15 minutes pour l’audit, quelques réponses pour la configuration, puis une heure ensemble pour vous montrer l’outil, à vous et à votre équipe. On installe et on teste tout avant de l’activer.</p></details>
+        <details><summary>Mes employés ont-ils besoin d’une app ?<svg aria-hidden="true"><use href="#i-plus"/></svg></summary><p>Ils reçoivent un lien pour créer leur compte dans Mon horaire, qui s’ouvre sur n’importe quel cellulaire. Ils y voient leurs quarts, les confirment et demandent leurs congés. Rien à télécharger dans un magasin d’apps.</p></details>
+        <details><summary>Est-ce que l’agent comprend bien le français d’ici ?<svg aria-hidden="true"><use href="#i-plus"/></svg></summary><p>Il parle français et anglais. Avant de l’activer, on teste votre script avec de vrais appels : accents, bruit de chantier, client pressé. On l’active seulement quand les tests sont bons.</p></details>
+        <details><summary>Est-ce que l’agent dit qu’il est virtuel ?<svg aria-hidden="true"><use href="#i-plus"/></svg></summary><p>Oui, si on le lui demande : il ne se fait jamais passer pour une personne. Un court message annonce aussi que l’appel est enregistré.</p></details>
         <details><summary>Est-ce que je garde mon numéro ?<svg aria-hidden="true"><use href="#i-plus"/></svg></summary><p>Oui. Les appels que vous ne prenez pas sont renvoyés vers l’agent répondeur ; on active le renvoi avec vous chez votre fournisseur. Il peut aussi prendre tous vos appels : c’est sur soumission.</p></details>
-        <details><summary>Combien de minutes sont incluses ?<svg aria-hidden="true"><use href="#i-plus"/></svg></summary><p>250, 500 ou 750 minutes par mois, selon le forfait, soit environ 80 à 190 appels pour 250 minutes. Le pourriel et les appels de moins de 15 secondes ne comptent jamais. On vous avertit à 80 %. Au-delà, c’est 0,39 $ la minute, ou un bloc de 250 minutes à 99 $ par mois si vous dépassez souvent.</p></details>
         <details><summary>Est-ce que je suis lié par un contrat ?<svg aria-hidden="true"><use href="#i-plus"/></svg></summary><p>Non. C’est au mois, et vous arrêtez quand vous voulez. Les frais de départ paient l’installation et les tests de votre script. Avec Répondeur et Croissance, ils vous reviennent en crédit sur la 4<sup>e</sup> facture ; ce qui dépasse cette facture (100 $ avec le forfait seul) passe sur la 5<sup>e</sup>. Ce crédit n’est jamais remis en argent : si vous arrêtez avant la 5<sup>e</sup> facture, le reste n’est pas remboursé. Le premier mois est satisfait ou remboursé, frais de départ compris.</p></details>
-        <details><summary>J’ai déjà un site. Dois-je le refaire ?<svg aria-hidden="true"><use href="#i-plus"/></svg></summary><p>Non. L’agent répondeur se branche sur votre numéro actuel : votre site ne change pas. Si vous n’avez pas de site, le forfait Complet en inclut un, fait sur mesure.</p></details>
-        <details><summary>Les demandes d’avis, c’est permis par Google ?<svg aria-hidden="true"><use href="#i-plus"/></svg></summary><p>Oui, tant qu’on ne filtre pas. Tous vos clients reçoivent la même demande, sans récompense et sans trier ceux qui sont satisfaits, comme le demandent les règles de Google.</p></details>
-        <details><summary>Garantissez-vous un nombre de clients ?<svg aria-hidden="true"><use href="#i-plus"/></svg></summary><p>Non. Le nombre de contrats dépend de vos appels, de vos prix et de votre service. On s’engage à installer les outils et à les faire fonctionner, et chaque résumé d’appel vous montre ce qu’ils font pour vous.</p></details>
-        <details><summary>Vous travaillez seulement avec les plombiers ?<svg aria-hidden="true"><use href="#i-plus"/></svg></summary><p>On se spécialise dans les métiers où un appel manqué coûte cher : plomberie, chauffage et climatisation, électricité, garages, toiture, déménagement. Les plombiers et les chauffagistes ont <a href="plombiers/">leur propre page</a>. Pour un autre domaine, écrivez-nous.</p></details>
+        <details><summary>J’ai déjà un site. Dois-je le refaire ?<svg aria-hidden="true"><use href="#i-plus"/></svg></summary><p>Non. Le CRM et l’agent répondeur marchent avec votre site actuel : on y branche seulement le formulaire, si vous le voulez. Si vous voulez un nouveau site, on le fait sur mesure.</p></details>
+        <details><summary>Avec quels métiers travaillez-vous ?<svg aria-hidden="true"><use href="#i-plus"/></svg></summary><p>Les entreprises de service, surtout les métiers : déménagement, plomberie, chauffage et climatisation, électricité, garages, toiture. Les plombiers et les chauffagistes ont <a href="plombiers/">leur propre page</a>. Pour un autre domaine, écrivez-nous.</p></details>
       </div>
     </div>
   </section>
@@ -1392,30 +1424,21 @@ html[data-theme="sombre"] .menu__fermer:hover, html[data-theme="sombre"] .menu__
     <div class="orbe" aria-hidden="true"></div>
     <div class="wrap contact">
       <div class="contact__texte">
-        <h2 id="t-contact">Parlons de vos appels.</h2>
-        <p class="lead">Laissez vos coordonnées pour un audit gratuit de 15 minutes, sans engagement. Rappel le jour même (ou dès le lendemain matin pour les demandes envoyées en soirée).</p>
-        <p class="equipe">Vous parlez directement à l’équipe qui installe votre agent.</p>
+        <h2 id="t-contact">Parlons de votre entreprise.</h2>
+        <p class="lead">Un audit gratuit de 15 minutes, sans engagement. On vous rappelle le jour même, ou le lendemain matin si vous écrivez le soir.</p>
+        <p class="equipe">Vous parlez directement à l’équipe qui installe vos outils.</p>
         <div class="contact__moyens">
           <a class="lien" href="mailto:info@agenceuio.ca">info@agenceuio.ca</a>
         </div>
         <p class="contact__vite" data-avec-chat hidden>Vous préférez choisir l’heure ? Notre assistant réserve votre audit, jour et nuit. <button class="lien lien--bouton" type="button" data-ouvre-chat>Choisir mon créneau</button></p>
-        <div class="audit">
-          <p>Pendant l’audit, on regarde avec vous :</p>
-          <ul>
-            <li>vos appels manqués, et à quelles heures ils arrivent ;</li>
-            <li>votre fiche Google et votre site ;</li>
-            <li>ce qu’on ferait à votre place, avec le forfait et son prix.</li>
-          </ul>
-        </div>
       </div>
       <form class="form" id="formulaire" action="https://api.web3forms.com/submit" method="POST" accept-charset="UTF-8">
-        <h3>Votre audit gratuit</h3>
+        <h3>Votre demande</h3>
         <p class="form__forfait" hidden></p>
         <input type="hidden" name="access_key" value="3a843130-1db8-460f-9c07-31bdf50c4334">
         <input type="hidden" name="subject" value="Audit gratuit · site agenceuio.ca">
         <input type="hidden" name="from_name" value="Site Agence UIO">
         <input type="hidden" name="forfait" value="">
-        <input type="hidden" name="scenario_calculateur" value="">
         <input type="checkbox" name="botcheck" class="cache" tabindex="-1" autocomplete="off" aria-hidden="true">
         <div class="champs">
           <div class="champ"><label for="f-nom">Votre nom</label><input id="f-nom" name="nom" autocomplete="name" required></div>
@@ -1423,9 +1446,18 @@ html[data-theme="sombre"] .menu__fermer:hover, html[data-theme="sombre"] .menu__
           <div class="champ"><label for="f-tel">Téléphone</label><input id="f-tel" name="telephone" type="tel" autocomplete="tel" inputmode="tel" required></div>
           <div class="champ"><label for="f-courriel">Courriel <span>(facultatif)</span></label><input id="f-courriel" name="courriel" type="email" autocomplete="email"></div>
         </div>
-        <details class="plus" id="plus" open>
+        <details class="plus" id="plus">
         <summary>Ajouter des détails <span>(facultatif)</span><svg aria-hidden="true"><use href="#i-plus"/></svg></summary>
         <div class="champs">
+          <div class="champ"><label for="f-interet">Ce qui vous intéresse <span>(facultatif)</span></label>
+            <select id="f-interet" name="interet">
+              <option value="">Choisir</option>
+              <option>Le CRM</option>
+              <option>Un site web</option>
+              <option>L’agent répondeur</option>
+              <option>Plusieurs, ou je ne sais pas encore</option>
+            </select>
+          </div>
           <div class="champ"><label for="f-metier">Votre métier <span>(facultatif)</span></label>
             <select id="f-metier" name="metier">
               <option value="">Choisir votre métier</option>
@@ -1450,11 +1482,11 @@ html[data-theme="sombre"] .menu__fermer:hover, html[data-theme="sombre"] .menu__
             </select>
           </div>
           <div class="champ champ--large"><label for="f-site">Votre site web <span>(facultatif)</span></label><input id="f-site" name="site_web" inputmode="url" autocomplete="url" placeholder="Ex. : plomberielavoie.ca"></div>
-          <div class="champ champ--large"><label for="f-message">Un mot sur votre situation <span>(facultatif)</span></label><textarea id="f-message" name="message" placeholder="Ex. : je rate des appels quand je suis sur un chantier"></textarea></div>
+          <div class="champ champ--large"><label for="f-message">Un mot sur votre situation <span>(facultatif)</span></label><textarea id="f-message" name="message" placeholder="Ex. : je gère mes soumissions et mes horaires sur papier"></textarea></div>
         </div>
         </details>
-        <p class="form__mention">On utilise ces renseignements pour vous rappeler, préparer votre audit et en faire le suivi. Le formulaire passe par Web3Forms et nos courriels par Google : ils peuvent être traités hors du Québec. <a href="confidentialite.html">Politique de confidentialité</a></p>
-        <button class="btn" type="submit">Demander mon audit gratuit</button>
+        <p class="form__mention">Ces renseignements servent à vous rappeler, à préparer votre audit ou votre soumission et à en faire le suivi. Ils passent par Web3Forms et Google, et peuvent être traités hors du Québec. <a href="confidentialite.html">Politique de confidentialité</a></p>
+        <button class="btn" type="submit">Envoyer ma demande</button>
         <p class="form__resultat" role="status" aria-live="polite"></p>
       </form>
     </div>
@@ -1470,7 +1502,7 @@ html[data-theme="sombre"] .menu__fermer:hover, html[data-theme="sombre"] .menu__
           <span class="logo__icone icone-uio" aria-hidden="true"></span>
           <span class="logo__mot" aria-hidden="true"><svg viewBox="0 0 1317 727" fill="currentColor"><use href="#i-mot" width="1317" height="727"/></svg><small>Agence</small></span>
         </a>
-        <p>Un agent répondeur IA, et tout ce qui suit l’appel, pour les entrepreneurs de métiers.</p>
+        <p>Un CRM, des sites web et un agent répondeur pour les entreprises de service.</p>
       </div>
       <div>
         <h2>Nous joindre</h2>
@@ -1488,13 +1520,12 @@ html[data-theme="sombre"] .menu__fermer:hover, html[data-theme="sombre"] .menu__
         </ul>
       </div>
     </div>
-    <p class="pied__sources">Source du chiffre : <a href="https://www.invoca.com/uk/blog/how-much-missed-sales-calls-cost-home-services-businesses" target="_blank" rel="noopener">Invoca, mai 2024</a> (appels sans réponse et messages vocaux, services à domicile, données de sa plateforme). Prix en dollars canadiens. Aucune taxe ne s’ajoute.</p>
     <div class="pied__bas"><span>© <span id="annee">2026</span> Agence UIO</span><span>Fait au Québec</span></div>
   </div>
 </footer>
 
 <nav class="barre" id="barre" aria-label="Nous joindre">
-  <a class="btn btn--contour" href="mailto:info@agenceuio.ca">Nous écrire</a>
+  <a class="btn btn--contour" href="client/v2/?demo=1">Essayer la démo</a>
   <a class="btn" href="#contact">Audit gratuit</a>
 </nav>
 
@@ -1505,24 +1536,8 @@ html[data-theme="sombre"] .menu__fermer:hover, html[data-theme="sombre"] .menu__
   document.getElementById('annee').textContent = new Date().getFullYear();
   var mq = matchMedia('(prefers-reduced-motion: reduce)');
   var calme = mq.matches;
-  var fmt = function (n) { return n.toLocaleString('fr-CA', { maximumFractionDigits: 0 }); };
   var avecIO = 'IntersectionObserver' in window;
-  var grand = matchMedia('(min-width: 960px)'), moyen = matchMedia('(min-width: 640px)');
-  // Fait monter un nombre jusqu'à sa valeur (ralenti à la fin)
-  function compter(el, de, a, ms, fin) {
-    var t0 = null;
-    function pas(t) { if (!t0) t0 = t; var k = Math.min(1, (t - t0) / ms), e = 1 - Math.pow(1 - k, 3); el.textContent = fmt(Math.round(de + (a - de) * e)); if (k < 1) fin.id = requestAnimationFrame(pas); }
-    cancelAnimationFrame(fin.id); fin.id = requestAnimationFrame(pas);
-  }
-  // Une démonstration qui se joue une seule fois, quand elle arrive à l'écran (sinon : l'état final, tout de suite)
-  function aLecran(el, jouer, seuil) {
-    if (!el || !avecIO || calme) return;
-    el.classList.add('attente');
-    var io = new IntersectionObserver(function (es) {
-      es.forEach(function (e) { if (!e.isIntersecting) return; io.disconnect(); el.classList.remove('attente'); el.classList.add('vu'); if (jouer) jouer(); });
-    }, { threshold: seuil || .35 });
-    io.observe(el);
-  }
+  var moyen = matchMedia('(min-width: 640px)');
 
   // En-tête : une ombre dès qu'on défile
   var nav = document.getElementById('nav'), tic = false;
@@ -1532,227 +1547,9 @@ html[data-theme="sombre"] .menu__fermer:hover, html[data-theme="sombre"] .menu__
   var logo = document.getElementById('logo');
   if (!calme) { logo.classList.add('ouvert'); setTimeout(function () { logo.classList.remove('ouvert'); }, 2400); }
 
-  // L'appel : au repos, la carte montre la fin (demande notée, résumé envoyé).
-  // Avec JavaScript, il se déroule une fois à l'arrivée ; le bouton le rejoue ou l'arrête.
-  // Les pastilles changent de métier : le même moteur, un autre script.
-  var appel = document.getElementById('appel'), lignes = appel.querySelectorAll('[data-t]');
-  var etat = document.getElementById('a-etat'), duree = document.getElementById('a-duree');
-  var bouton = document.getElementById('reprise'), fond = appel.parentNode;
-  var FIN_APPEL = 7400, FIN = 9000, SECONDES = 62, FIN_TEXTE = 'Appel terminé';
-  var minuteries = [], chrono = null, joue = false;
-  var METIERS = {
-    plomberie: { num: '819 555-0142', nom: 'Plomberie Lavoie', s: 62, resume: 'Nouvelle demande : chauffe-eau qui fuit, 12, rue Laval. À rappeler avant midi : 819 555-0142.', lignes: [
-      ['Client', 'Mon chauffe-eau fuit un peu. Vous pouvez passer cette semaine ?'],
-      ['Agent', 'Oui. C’est à quelle adresse ?'],
-      ['Client', 'Au 12, rue Laval.'],
-      ['Agent', 'C’est dans notre secteur. Le plombier vous rappelle avant midi pour fixer l’heure.', 'Selon votre secteur et votre script'],
-      ['Client', 'D’accord, merci.']],
-      suite: [['centre', 'Rappel promis avant midi', 'Chauffe-eau qui fuit · 12, rue Laval'], ['texto', 'Résumé envoyé par texto', 'À vous et au client']] },
-    chauffage: { num: '819 555-0187', nom: 'Chauffage Gagnon', s: 34, resume: 'Urgence transférée à votre cellulaire : fournaise en panne, 15 °C dans la maison. Client : 819 555-0187.', fin: 'Appel transféré', lignes: [
-      ['Client', 'Ma fournaise ne part plus, et il fait 15 degrés dans la maison.'],
-      ['Agent', 'C’est une urgence. Je vous transfère tout de suite au technicien, restez en ligne.', 'Urgence prévue dans votre script'],
-      ['Client', 'Merci, j’attends.']],
-      suite: [['urgence', 'Appel transféré à votre cellulaire', 'Fournaise en panne · 15 °C dans la maison'], ['texto', 'Résumé envoyé par texto', 'À vous, avec le numéro du client']] },
-    electricite: { num: '613 555-0119', nom: 'Électrique Roy', s: 52, resume: 'À rappeler avant 16 h : soumission pour une borne de recharge. Client : 613 555-0119.', lignes: [
-      ['Client', 'J’aimerais une soumission pour une borne de recharge dans mon garage.'],
-      ['Agent', 'Avec plaisir. Un électricien vous rappelle aujourd’hui avant 16 h.', 'Selon votre script : soumissions'],
-      ['Client', 'Parfait, merci.']],
-      suite: [['centre', 'Rappel promis avant 16 h', 'Soumission · borne de recharge'], ['texto', 'Résumé envoyé par texto', 'À vous et au client']] },
-    garage: { num: '613 555-0164', nom: 'Garage Dubé', s: 57, resume: 'Nouvelle demande : pose des pneus d’hiver sur une Civic 2019, pneus fournis. Client anglophone, à rappeler demain matin : 613 555-0164.', lignes: [
-      ['Client', 'Hi! Do you do winter tire changes this week?', '', 'en'],
-      ['Agent', 'Yes, we do. What car is it, and do you have the tires?', 'Passée à l’anglais', 'en'],
-      ['Client', 'A 2019 Civic. The tires are at home.', '', 'en'],
-      ['Agent', 'Perfect. The shop will call you back tomorrow morning to set a time.', 'Selon votre script', 'en'],
-      ['Client', 'Great, thanks!', '', 'en']],
-      suite: [['centre', 'Rappel promis demain matin', 'Pneus d’hiver · Civic 2019'], ['texto', 'Résumé envoyé par texto', 'À vous et au client']] }
-  };
-  var DEPARTS = [300, 1800, 3100, 4300, 5500, 6700], DEPARTS_SUITE = [7800, 8400];
-  // Le minutage suit la longueur de l'appel : la suite arrive après la dernière réplique
-  function minuter(m) { var der = DEPARTS[m.lignes.length]; DEPARTS_SUITE = [der + 1100, der + 1700]; FIN_APPEL = der + 700; FIN = der + 2300; }
-  // Le résumé par texto du premier écran arrive quand l'appel l'envoie, et suit le métier choisi
-  var resume = document.getElementById('resume'), resumeTexte = document.getElementById('resume-texte');
-  var COCHE = '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 10.5l3.2 3.2L15 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-  // Espaces insécables du français (avant ? ! : ; et entre un nombre et son unité), comme dans le reste de la page
-  function typo(t) { return t.replace(/ ([?!:;»])/g, '\u00a0$1').replace(/(\d) (h\b|°|%)/g, '$1\u00a0$2'); }
-  function noeud(tag, cls, texte) { var e = document.createElement(tag); if (cls) e.className = cls; if (texte) e.textContent = typo(texte); return e; }
-  function remplirCarte(carte, m) {
-    carte.querySelector('.appel__qui b').textContent = m.num;
-    carte.querySelector('.appel__qui span').textContent = m.nom + ' · agent répondeur';
-    var ol = carte.querySelector('.transcription'), ul = carte.querySelector('.appel__suite');
-    ol.textContent = ''; ul.textContent = '';
-    [['Agent', 'Bonjour, hi ! ' + m.nom + ', comment je peux vous aider ?', 'Juste avant, un court message annonce que l’appel est enregistré']].concat(m.lignes).forEach(function (l, i) {
-      var li = noeud('li'), q = noeud('q', '', l[1]);
-      li.dataset.t = DEPARTS[i]; if (l[3]) q.lang = l[3];
-      li.appendChild(noeud('span', 'qui', l[0])); li.appendChild(q);
-      if (l[2]) li.appendChild(noeud('small', 'selon', l[2]));
-      ol.appendChild(li);
-    });
-    m.suite.forEach(function (x, i) {
-      var li = noeud('li'), puce = noeud('i', 'puce puce--' + x[0]), d = noeud('div');
-      li.dataset.t = DEPARTS_SUITE[i]; puce.innerHTML = COCHE;
-      d.appendChild(noeud('b', '', x[1])); d.appendChild(noeud('span', '', x[2]));
-      li.appendChild(puce); li.appendChild(d); ul.appendChild(li);
-    });
-  }
-  function remplirResume(m) { if (resumeTexte) resumeTexte.textContent = typo(m.resume); }
-  // La carte garde la hauteur du plus long des quatre appels : rien ne saute quand on change de métier
-  function egaliser() {
-    var c = appel.cloneNode(true), h = 0;
-    c.removeAttribute('id'); c.classList.remove('joue', 'en-cours'); c.setAttribute('aria-hidden', 'true');
-    c.querySelectorAll('[id]').forEach(function (n) { n.removeAttribute('id'); });
-    c.style.cssText = 'position:absolute;left:0;top:0;visibility:hidden;min-height:0;width:' + appel.getBoundingClientRect().width + 'px';
-    fond.appendChild(c);
-    Object.keys(METIERS).forEach(function (k) { remplirCarte(c, METIERS[k]); h = Math.max(h, c.getBoundingClientRect().height); });
-    fond.removeChild(c);
-    appel.style.minHeight = Math.ceil(h) + 'px';
-  }
-  function enMinutes(s) { return Math.floor(s / 60) + ':' + ('0' + (s % 60)).slice(-2); }
-  function arreter() { minuteries.forEach(clearTimeout); minuteries = []; clearInterval(chrono); }
-  function finale() {
-    arreter(); joue = false;
-    if (resume) resume.classList.remove('attente');
-    appel.classList.remove('joue', 'en-cours'); fond.classList.remove('vive');
-    lignes.forEach(function (l) { l.classList.add('on'); });
-    etat.textContent = FIN_TEXTE; duree.textContent = enMinutes(SECONDES);
-    bouton.textContent = 'Rejouer l’appel';
-  }
-  function jouer() {
-    arreter(); joue = true;
-    if (resume) resume.classList.add('attente');
-    appel.classList.add('joue', 'en-cours'); fond.classList.add('vive');
-    lignes.forEach(function (l) { l.classList.remove('on'); });
-    etat.textContent = 'En ligne avec l’agent'; duree.textContent = '0:00';
-    bouton.textContent = 'Arrêter';
-    var debut = Date.now();
-    chrono = setInterval(function () {
-      var s = Math.min(SECONDES, Math.round((Date.now() - debut) / FIN_APPEL * SECONDES));
-      duree.textContent = enMinutes(s);
-    }, 200);
-    lignes.forEach(function (l) { minuteries.push(setTimeout(function () { l.classList.add('on'); }, +l.dataset.t)); });
-    minuteries.push(setTimeout(function () { if (resume) resume.classList.remove('attente'); }, DEPARTS_SUITE[1] + 250));
-    minuteries.push(setTimeout(function () { clearInterval(chrono); duree.textContent = enMinutes(SECONDES); appel.classList.remove('en-cours'); fond.classList.remove('vive'); etat.textContent = FIN_TEXTE; }, FIN_APPEL));
-    minuteries.push(setTimeout(finale, FIN));
-  }
-  bouton.addEventListener('click', function () { if (joue) finale(); else jouer(); });
-  document.addEventListener('visibilitychange', function () { if (document.hidden && joue) finale(); });
-  var metiers = document.getElementById('metiers');
-  metiers.addEventListener('click', function (e) {
-    var b = e.target.closest('button'); if (!b || b.getAttribute('aria-pressed') === 'true') return;
-    var m = METIERS[b.dataset.metier];
-    metiers.querySelectorAll('button').forEach(function (x) { x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); });
-    document.querySelectorAll('.scene__photo').forEach(function (p) { var oui = p.dataset.photo === b.dataset.metier; p.classList.toggle('actif', oui); if (oui) p.classList.add('pret'); });
-    arreter(); minuter(m); remplirCarte(appel, m); remplirResume(m); lignes = appel.querySelectorAll('[data-t]');
-    SECONDES = m.s; FIN_TEXTE = m.fin || 'Appel terminé';
-    if (calme) finale(); else jouer();
-  });
-  egaliser();
-  if (document.fonts && document.fonts.ready) document.fonts.ready.then(egaliser);
-  var largeurVue = innerWidth, ticR = null;
-  addEventListener('resize', function () { clearTimeout(ticR); ticR = setTimeout(function () { if (innerWidth !== largeurVue) { largeurVue = innerWidth; egaliser(); } }, 150); });
-  if (!calme) jouer(); else finale();
-  function selonSysteme(e) { calme = e.matches; if (calme && joue) finale(); }
+  // Mouvement réduit : suivre le réglage du système s'il change pendant la visite
+  function selonSysteme(e) { calme = e.matches; }
   if (mq.addEventListener) mq.addEventListener('change', selonSysteme); else if (mq.addListener) mq.addListener(selonSysteme);
-
-  // Déroulé : chaque étape s'allume quand on y arrive ; au cellulaire, les étapes se glissent
-  var listeEtapes = document.getElementById('etapes'), points = document.querySelectorAll('#points i');
-  if (avecIO) {
-    var ioE = new IntersectionObserver(function (es) { es.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add('vu'); ioE.unobserve(e.target); } }); }, { rootMargin: '0px 0px -30% 0px', threshold: .5 });
-    listeEtapes.querySelectorAll('li').forEach(function (li) { ioE.observe(li); });
-  }
-  // Au cellulaire, une liste d'étapes se glisse ; les points suivent
-  function carrousel(liste, pts, nom) {
-    var tic = false;
-    function selon() {
-      if (moyen.matches) { liste.removeAttribute('tabindex'); liste.removeAttribute('aria-label'); }
-      else { liste.tabIndex = 0; liste.setAttribute('aria-label', nom); }
-    }
-    liste.addEventListener('scroll', function () {
-      if (tic) return; tic = true;
-      requestAnimationFrame(function () {
-        var li = liste.querySelector('li'), pasL = li.getBoundingClientRect().width + 12;
-        var i = Math.max(0, Math.min(pts.length - 1, Math.round(liste.scrollLeft / pasL)));
-        if (liste.scrollLeft + liste.clientWidth >= liste.scrollWidth - 4) i = pts.length - 1;
-        pts.forEach(function (pt, k) { pt.classList.toggle('actif', k === i); });
-        tic = false;
-      });
-    }, { passive: true });
-    selon();
-    return selon;
-  }
-  var selonEtapes = carrousel(listeEtapes, points, 'Les cinq étapes d’un appel, à faire glisser');
-  var selonParcours = carrousel(document.getElementById('parcours'), document.querySelectorAll('#points-parcours i'), 'Les quatre étapes de l’installation, à faire glisser');
-  function selonLargeur() { selonEtapes(); selonParcours(); }
-
-  // Le coût du silence : les deux chiffres montent quand la bande arrive à l'écran
-  var chiffres = document.getElementById('chiffres'), comptes = chiffres.querySelectorAll('[data-compte]');
-  if (avecIO && !calme) comptes.forEach(function (n) { n.textContent = '0'; });
-  aLecran(chiffres, function () { comptes.forEach(function (n) { compter(n, 0, +n.dataset.compte, +n.dataset.compte > 9 ? 1100 : 700, {}); }); }, .6);
-
-  // Ce qui suit l'appel : trois onglets (flèches gauche et droite au clavier), un seul panneau à l'écran
-  var onglets = document.getElementById('onglets'), tabs = [].slice.call(onglets.querySelectorAll('button'));
-  var panneaux = tabs.map(function (b) { return document.getElementById(b.getAttribute('aria-controls')); });
-  onglets.setAttribute('role', 'tablist');
-  tabs.forEach(function (b, i) { b.setAttribute('role', 'tab'); panneaux[i].setAttribute('role', 'tabpanel'); panneaux[i].setAttribute('aria-labelledby', b.id); panneaux[i].tabIndex = 0; });
-  var fil = document.getElementById('fil'), filJoue = false;
-  if (!calme) fil.classList.add('attente');
-  // Texto après un appel manqué : il se joue la première fois qu'on ouvre son onglet
-  function jouerFil() {
-    if (filJoue) return; filJoue = true; fil.classList.remove('attente');
-    if (calme) return;
-    var li = fil.querySelectorAll('li');
-    fil.classList.add('joue');
-    [[150, function () { li[0].classList.add('montre'); }],
-     [850, function () { li[1].classList.add('montre', 'ecrit'); }],
-     [1850, function () { li[1].classList.remove('ecrit'); }],
-     [2650, function () { li[2].classList.add('montre', 'ecrit'); }],
-     [3650, function () { li[2].classList.remove('ecrit'); fil.classList.remove('joue'); }]
-    ].forEach(function (e) { setTimeout(e[1], e[0]); });
-  }
-  function ouvrir(i, focus, anime) {
-    tabs.forEach(function (b, k) {
-      var on = k === i;
-      b.setAttribute('aria-selected', on ? 'true' : 'false'); b.tabIndex = on ? 0 : -1;
-      panneaux[k].classList.toggle('inactif', !on); panneaux[k].inert = !on;
-      if (on && anime && !calme) { panneaux[k].classList.remove('entre'); void panneaux[k].offsetWidth; panneaux[k].classList.add('entre'); }
-    });
-    if (focus) tabs[i].focus();
-    if (panneaux[i].contains(fil)) jouerFil();
-  }
-  onglets.addEventListener('click', function (e) { var b = e.target.closest('[role=tab]'); if (b && b.getAttribute('aria-selected') !== 'true') ouvrir(tabs.indexOf(b), false, true); });
-  onglets.addEventListener('keydown', function (e) {
-    var i = tabs.indexOf(document.activeElement); if (i < 0) return;
-    var n = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: tabs.length - 1 }[e.key];
-    if (n === undefined) return;
-    e.preventDefault(); ouvrir((n + tabs.length) % tabs.length, true, true);
-  });
-  ouvrir(0, false, false);
-
-  // Centre de contrôle : les appels de la journée arrivent, le compteur monte
-  var chiffre = document.getElementById('bord-appels'), animChiffre = {};
-  aLecran(document.getElementById('bord'), function () { compter(chiffre, 0, 86, 1200, animChiffre); });
-
-  // Vous n'installez rien : les quatre étapes s'allument l'une après l'autre
-  aLecran(document.getElementById('parcours'), null, .3);
-
-  // Calculateur : un scénario, pas une mesure
-  var ra = document.getElementById('r-appels'), rt = document.getElementById('r-taux'), rv = document.getElementById('r-valeur');
-  var oa = document.getElementById('o-appels'), ot = document.getElementById('o-taux'), ov = document.getElementById('o-valeur'), perte = document.getElementById('perte'), roi = document.getElementById('roi');
-  var champScenario = document.querySelector('[name=scenario_calculateur]');
-  var affiche = null, animPerte = {};
-  function remplir(r) { r.style.setProperty('--p', ((r.value - r.min) / (r.max - r.min) * 100) + '%'); }
-  function calculer() {
-    [ra, rt, rv].forEach(remplir);
-    oa.textContent = ra.value; ot.textContent = rt.value + ' sur 10'; ov.textContent = fmt(+rv.value) + ' $';
-    var cible = Math.round(ra.value * 4.33 * (rt.value / 10) * rv.value / 10) * 10;
-    if (affiche === null || calme) perte.textContent = fmt(cible); else compter(perte, affiche, cible, 280, animPerte);
-    affiche = cible;
-    // Combien de contrats de plus paient le forfait Répondeur (199 $)
-    var n = Math.ceil(199 / rv.value), v = fmt(+rv.value) + '\u00a0$';
-    roi.textContent = 'Le forfait Répondeur coûte 199\u00a0$ par mois. ' + (n === 1 ? 'Un seul contrat de ' + v + ' de plus par mois le paie.' : n + ' contrats de ' + v + ' de plus par mois le paient.');
-    return cible;
-  }
-  [ra, rt, rv].forEach(function (r) { r.addEventListener('input', function () { var c = calculer(); champScenario.value = ra.value + ' appels manqués par semaine, ' + rt.value + ' sur 10 deviendraient clients, contrat moyen de ' + rv.value + ' $ : ' + fmt(c) + ' $ par mois'; }); });
-  calculer();
 
   // Forfaits au cellulaire : un seul à la fois, on choisit en haut (Répondeur d'abord)
   var choix = document.getElementById('choix-forfait'), plans = document.querySelectorAll('.forfait[data-nom]');
@@ -1766,12 +1563,8 @@ html[data-theme="sombre"] .menu__fermer:hover, html[data-theme="sombre"] .menu__
   choix.addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) montrerPlan(b.dataset.plan, true); });
   montrerPlan('Répondeur', false);
 
-  // À la carte : ouvert sur grand écran, replié au cellulaire. Détails du formulaire : repliés au cellulaire.
-  document.getElementById('a-la-carte').open = grand.matches;
+  // « Minutes et options » et les détails du formulaire restent repliés : moins à lire, on les ouvre au besoin.
   var plus = document.getElementById('plus');
-  plus.open = moyen.matches;
-  function selonMoyen() { selonLargeur(); if (moyen.matches) plus.open = true; }
-  if (moyen.addEventListener) moyen.addEventListener('change', selonMoyen); else if (moyen.addListener) moyen.addListener(selonMoyen);
 
   // Barre du bas : après le premier écran, cachée sur le formulaire et le pied de page
   var barre = document.getElementById('barre');
@@ -1788,9 +1581,16 @@ html[data-theme="sombre"] .menu__fermer:hover, html[data-theme="sombre"] .menu__
 
   // Bouton d'un forfait : le formulaire garde le forfait choisi
   var champForfait = document.querySelector('[name=forfait]'), texteForfait = document.querySelector('.form__forfait');
+  var champInteret = document.getElementById('f-interet');
   document.querySelectorAll('[data-forfait]').forEach(function (a) {
-    a.addEventListener('click', function () { champForfait.value = a.dataset.forfait; texteForfait.textContent = 'Forfait qui vous intéresse : ' + a.dataset.forfait; texteForfait.hidden = false; });
+    a.addEventListener('click', function () {
+      champForfait.value = a.dataset.forfait; texteForfait.textContent = 'Forfait qui vous intéresse : ' + a.dataset.forfait; texteForfait.hidden = false;
+      // l'intérêt suit le bouton (numéro de l'option : la page anglaise a les mêmes, traduites)
+      if (champInteret && a.dataset.interet) champInteret.selectedIndex = +a.dataset.interet;
+    });
   });
+  // un autre intérêt choisi à la main : le forfait du bouton ne vaut plus
+  if (champInteret) champInteret.addEventListener('change', function () { champForfait.value = ''; texteForfait.textContent = ''; texteForfait.hidden = true; });
 
   // Formulaire : sans JavaScript, il est envoyé normalement à Web3Forms (POST).
   // Avec JavaScript, on reste sur la page. La validation est celle du navigateur.
@@ -1800,7 +1600,7 @@ html[data-theme="sombre"] .menu__fermer:hover, html[data-theme="sombre"] .menu__
   form.addEventListener('invalid', function (e) { if (plus.contains(e.target)) plus.open = true; }, true);
   var resultat = form.querySelector('.form__resultat');
   function message(texte, ok, avecCourriel) {
-    resultat.textContent = texte; resultat.style.color = ok ? '#17623F' : '#B42318';
+    resultat.textContent = texte; resultat.dataset.etat = ok ? 'ok' : 'erreur';
     if (avecCourriel) {
       var a = document.createElement('a'); a.href = 'mailto:info@agenceuio.ca'; a.textContent = 'info@agenceuio.ca';
       resultat.appendChild(document.createTextNode(' ')); resultat.appendChild(a); resultat.appendChild(document.createTextNode('.'));
@@ -1819,11 +1619,11 @@ html[data-theme="sombre"] .menu__fermer:hover, html[data-theme="sombre"] .menu__
     try {
       var rep = await fetch(form.action, { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify(d), signal: ctrl ? ctrl.signal : undefined });
       var json = await rep.json().catch(function () { return {}; });
-      if (rep.ok && json.success) { message('Demande reçue. On vous rappelle le jour même (ou dès le lendemain matin pour les demandes envoyées en soirée).', true); form.reset(); champForfait.value = ''; champScenario.value = ''; texteForfait.hidden = true; }
+      if (rep.ok && json.success) { message('Demande reçue. On vous rappelle le jour même (ou dès le lendemain matin pour les demandes envoyées en soirée).', true); form.reset(); champForfait.value = ''; texteForfait.hidden = true; }
       else message(ECHEC, false, true);
     } catch (e) {
       message(ECHEC, false, true);
-    } finally { clearTimeout(delai); envoyer.disabled = false; envoyer.textContent = 'Demander mon audit gratuit'; }
+    } finally { clearTimeout(delai); envoyer.disabled = false; envoyer.textContent = 'Envoyer ma demande'; }
   });
 
   // Le chatbot de l'agence vient de notre serveur (uio-backend). Il se charge une fois la page prête,
@@ -1844,9 +1644,6 @@ html[data-theme="sombre"] .menu__fermer:hover, html[data-theme="sombre"] .menu__
   // Les photos de métier (grand écran seulement ; ailleurs, elles ne se chargent jamais) : celle du premier
   // écran vient avec la page, les autres quand la souris approche des métiers, celles du bas quand on en approche
   function pret(p) { p.classList.add('pret'); }
-  function photosMetiers() { document.querySelectorAll('.scene__photo').forEach(pret); }
-  metiers.addEventListener('pointerenter', photosMetiers, { once: true });
-  metiers.addEventListener('focusin', photosMetiers, { once: true });
   var photosBas = document.querySelectorAll('.script__photo, .parcours__photo');
   if (avecIO) {
     var ioP = new IntersectionObserver(function (es) { es.forEach(function (e) { if (e.isIntersecting) { pret(e.target); ioP.unobserve(e.target); } }); }, { rootMargin: '900px 0px' });
@@ -1883,13 +1680,11 @@ html[data-theme="sombre"] .menu__fermer:hover, html[data-theme="sombre"] .menu__
     if ('ResizeObserver' in window) new ResizeObserver(function () { placer(false); }).observe(groupe);
     else addEventListener('resize', function () { placer(false); });
   }
-  lentille(document.getElementById('metiers'), 'aria-pressed');
-  lentille(document.getElementById('onglets'), 'aria-selected');
   lentille(document.getElementById('choix-forfait'), 'aria-pressed');
 
   // Le reflet : seulement avec une souris
   if (matchMedia('(hover: hover) and (pointer: fine)').matches) {
-    document.querySelectorAll('.appel, .resume__carte, .bord, .fil, .forfait--vedette').forEach(function (c) {
+    document.querySelectorAll('.appel, .resume__carte, .fil, .forfait--vedette').forEach(function (c) {
       c.classList.add('reflet');
       c.addEventListener('pointermove', function (e) {
         var r = c.getBoundingClientRect();
@@ -1929,7 +1724,7 @@ html[data-theme="sombre"] .menu__fermer:hover, html[data-theme="sombre"] .menu__
   // Hors de l'écran, les animations continues dorment (batterie du cellulaire)
   if (avecIO) {
     var ioD = new IntersectionObserver(function (es) { es.forEach(function (e) { e.target.classList.toggle('dort', !e.isIntersecting); }); }, { rootMargin: '120px 0px' });
-    document.querySelectorAll('.hero, .nuit, #modules, #forfaits').forEach(function (s) { ioD.observe(s); });
+    document.querySelectorAll('.hero, .nuit, .produits, #forfaits').forEach(function (s) { ioD.observe(s); });
   }
 })();
 </script>
@@ -1979,6 +1774,338 @@ html[data-theme="sombre"] .menu__fermer:hover, html[data-theme="sombre"] .menu__
     if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) fermer();
   });
   b.hidden = false;
+})();
+</script>
+<script>
+/* v20 : chaque outil se montre en action (2026-12-13). Rien n'est caché sans script : sans lui, on voit l'état final.
+   Moins d'animations demandées (prefers-reduced-motion) : pas de défilement automatique ni lié à la page, des fondus seulement. */
+(function () {
+  var calme = matchMedia('(prefers-reduced-motion: reduce)'), avecIO = 'IntersectionObserver' in window;
+  // 1. Les notifications du premier écran et les textos de l'agent répondeur arrivent un par un quand le téléphone se montre
+  //    (rejoué à chaque retour). Les couches attendent d'être prêtes pour ne pas arriver à moitié chargées.
+  if (avecIO) document.querySelectorAll('.tel-anime[data-sequence]').forEach(function (t) {
+    var couches = [].slice.call(t.querySelectorAll('.tel-calque'));
+    if (!couches.length) return;
+    t.classList.add('attente');
+    var pretes = Promise.all(couches.map(function (i) { return i.decode ? i.decode().catch(function () {}) : Promise.resolve(); }));
+    var vu = false;
+    new IntersectionObserver(function (es) {
+      es.forEach(function (e) {
+        if (e.isIntersecting && e.intersectionRatio >= .5) {
+          if (vu) return; vu = true;
+          pretes.then(function () { if (!vu) return; t.classList.remove('joue'); void t.offsetWidth; t.classList.remove('attente'); t.classList.add('joue'); });
+        } else if (!e.isIntersecting) { vu = false; t.classList.remove('joue'); t.classList.add('attente'); }
+      });
+    }, { threshold: [0, .5] }).observe(t);
+  });
+  // 2. Le téléphone du premier écran se tourne un peu vers la souris (ordinateur seulement)
+  var hero = document.querySelector('.hero--trois'), tel = hero && hero.querySelector('.tel-anime');
+  if (tel && matchMedia('(hover: hover) and (pointer: fine)').matches) {
+    var cx = 0, cy = 0, x = 0, y = 0, raf = 0;
+    var pas = function () {
+      x += (cx - x) * .07; y += (cy - y) * .07;
+      var fini = Math.abs(cx - x) <= .02 && Math.abs(cy - y) <= .02;
+      if (fini && !cx && !cy) { x = 0; y = 0; tel.style.transform = ''; raf = 0; return; }
+      tel.style.transform = 'perspective(1000px) rotateX(' + y.toFixed(2) + 'deg) rotateY(' + x.toFixed(2) + 'deg)';
+      raf = fini ? 0 : requestAnimationFrame(pas);
+    };
+    hero.addEventListener('pointermove', function (e) {
+      if (calme.matches) return;
+      var r = hero.getBoundingClientRect();
+      cx = ((e.clientX - r.left) / r.width - .5) * 14; cy = -((e.clientY - r.top) / r.height - .5) * 9;
+      if (!raf) raf = requestAnimationFrame(pas);
+    });
+    hero.addEventListener('pointerleave', function () { if (!x && !y && !raf) return; cx = 0; cy = 0; if (!raf) raf = requestAnimationFrame(pas); });
+  }
+  // 3. CRM : chaque point montre son vrai écran dans la fenêtre. Tant que la fenêtre est visible, ils passent seuls
+  //    (pause quand la souris est sur l'outil) ; un clic sur un point arrête le défilement pour de bon.
+  var fen = document.getElementById('crm-vues'), liste = document.querySelector('#crm .inclus');
+  var vues = fen ? [].slice.call(fen.querySelectorAll('.vue')) : [], items = liste ? [].slice.call(liste.children) : [];
+  if (vues.length > 1 && vues.length === items.length) {
+    var adresse = fen.querySelector('.fenetre__barre span'), actif = 0, auto = !calme.matches;
+    var montrer = function (i) {
+      if (i === actif) return;
+      vues[actif].classList.remove('est-active', 'entre'); items[actif].classList.remove('est-actif'); boutons[actif].setAttribute('aria-pressed', 'false');
+      actif = i;
+      vues[i].classList.add('est-active', 'entre'); items[i].classList.add('est-actif'); boutons[i].setAttribute('aria-pressed', 'true');
+      if (adresse && vues[i].getAttribute('data-adresse')) adresse.textContent = vues[i].getAttribute('data-adresse');
+    };
+    var boutons = items.map(function (li, i) {
+      var b = document.createElement('button'), t = document.createElement('i');
+      b.type = 'button'; b.className = 'vue-bouton'; b.setAttribute('aria-controls', 'crm-vues'); b.setAttribute('aria-pressed', i ? 'false' : 'true');
+      while (li.firstChild) b.appendChild(li.firstChild);
+      t.className = 'vue-temps'; t.setAttribute('aria-hidden', 'true'); b.appendChild(t); li.appendChild(b);
+      b.addEventListener('click', function () { auto = false; liste.classList.remove('auto'); montrer(i); });
+      t.addEventListener('animationend', function () { if (auto && i === actif) montrer((actif + 1) % vues.length); });
+      return b;
+    });
+    liste.classList.add('inclus--vues'); items[0].classList.add('est-actif');
+    if (avecIO) new IntersectionObserver(function (es) { liste.classList.toggle('auto', auto && es[0].isIntersecting); }, { threshold: .45 }).observe(fen);
+  }
+  // 4. Site web : la page de Mobilo passe seule de l'accueil aux services puis au calcul du prix, seulement quand la fenêtre est visible
+  var page = document.querySelector('[data-defile]');
+  if (page && avecIO) new IntersectionObserver(function (es) { page.classList.toggle('defile', es[0].isIntersecting && !calme.matches); }, { threshold: .35 }).observe(page);
+})();
+</script>
+<script>
+/* v21 : une aurore boréale très légère dans le fond du premier écran (Yacine, 13 déc. 21 h 02 : « un petit effet
+   dans le fond, d'effet boréal… vraiment pas trop fort, très léger »). Moteur copié de client/v2/js/aurore.js (l'aurore
+   du CRM), avec un seul modèle, « accueil », et le thème lu seulement dans data-theme. Rien n'est dessiné quand le
+   premier écran ne se voit pas ou que la page est cachée ; « Réduire les animations » : une seule image, immobile.
+   Sans script : les trois lueurs habituelles seulement. */
+(function () {
+'use strict';
+const ORANGE = [255, 138, 61], PECHE = [255, 183, 125], BLEU = [58, 134, 255], CIEL = [127, 178, 255];
+const GLACE = [150, 200, 255], AZUR = [96, 160, 255], PECHE_VIF = [255, 184, 128], ABRICOT = [255, 160, 96], NUIT = [52, 96, 190];
+
+// Un rideau : y = [gauche, droite] du grand arc (part de la hauteur), tel = la même chose sur un écran en hauteur
+// (téléphone : la carte de connexion cache le milieu, l'aurore passe au-dessus et en dessous), arc = combien il se bombe au milieu,
+// ampleur = hauteur des ondulations (part de la hauteur), taille = largeur des formes, plancher = sa lumière là où il
+// s'éteint, graine = ses formes à lui ; clair / sombre : [bas d'un côté, bas de l'autre, haut des rayons].
+const MODELES = {
+  // Le fond du premier écran de l'accueil : deux rideaux, très légers (le titre passe devant)
+  accueil: {
+    alpha: { clair: 0.45, sombre: 0.55 }, vitesse: 0.7, rayons: 0.32, points: 40000, echelle: 3.5, ips: 30,
+    rideaux: [
+      { y: [0.3, 0.2], tel: [0.15, 0.09], arc: 0.05, ampleur: 0.05, taille: 1.1, force: 1, plancher: 0.06, graine: 2.3, clair: [BLEU, CIEL, CIEL], sombre: [GLACE, AZUR, BLEU] },
+      { y: [0.95, 0.68], tel: [0.58, 0.48], arc: 0.03, ampleur: 0.06, taille: 1.3, force: 0.8, plancher: 0.04, graine: 5.9, clair: [ORANGE, PECHE, PECHE], sombre: [PECHE_VIF, ABRICOT, CIEL] },
+    ],
+  },
+};
+
+const DEPART = 20;          // s : l'instant de la première image (et de l'image immobile)
+
+// Tables lues sans calcul dans la boucle des points, selon u = hauteur au-dessus du bord / longueur des rayons
+// (de 0 à 5) : le bord vif (BORD), le corps du rideau (CORPS), les rayons (RAYONS), le voile au-dessus (VOILE) et le
+// passage de la couleur du bas à celle du haut (MELANGE) ; sous le bord, une lueur en cloche (LUEUR, exp(-x²) de 0 à 3).
+const N = 1024, U_MAX = 5, K_U = N / U_MAX, K_LUEUR = N / 3;
+const BORD = new Float32Array(N + 1), CORPS = new Float32Array(N + 1), RAYONS = new Float32Array(N + 1);
+const VOILE = new Float32Array(N + 1), MELANGE = new Float32Array(N + 1), LUEUR = new Float32Array(N + 1);
+const MELANGE_SOMBRE = new Float32Array(N + 1);   // sombre : la couleur du haut vient plus vite (un orange pâle sur le bleu nuit fait brun)
+for (let i = 0; i <= N; i++) {
+  const u = i / K_U, g = i / K_LUEUR;
+  BORD[i] = Math.exp(-u / 0.22); CORPS[i] = Math.exp(-u / 0.55); RAYONS[i] = Math.exp(-u); VOILE[i] = Math.exp(-u / 1.6);
+  MELANGE[i] = Math.min(1, 0.6 * u); MELANGE_SOMBRE[i] = Math.min(1, 1.6 * u); LUEUR[i] = Math.exp(-g * g);
+}
+
+// Un bruit doux à une dimension (valeurs au hasard, toujours les mêmes, lissées) : rayons, longueurs, éclats
+const BRUIT = new Float32Array(256);
+{
+  let s = 20261211;
+  for (let i = 0; i < 256; i++) {
+    s = (s + 0x6D2B79F5) >>> 0;
+    let t = Math.imul(s ^ (s >>> 15), s | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    BRUIT[i] = ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  }
+}
+function bruit(x) {
+  const i = Math.floor(x), f = x - i, u = f * f * (3 - 2 * f);
+  const a = BRUIT[i & 255];
+  return a + (BRUIT[(i + 1) & 255] - a) * u;
+}
+// Le même bruit, en courbe de Catmull-Rom : jamais de palier aux points de la grille, donc aucune forme régulière
+function bruitDoux(x) {
+  const i = Math.floor(x), f = x - i;
+  const p0 = BRUIT[(i - 1) & 255], p1 = BRUIT[i & 255], p2 = BRUIT[(i + 1) & 255], p3 = BRUIT[(i + 2) & 255];
+  return p1 + 0.5 * f * (p2 - p0 + f * (2 * p0 - 5 * p1 + 4 * p2 - p3 + f * (3 * (p1 - p2) + p3 - p0)));
+}
+const lisse = (a, b, v) => { const k = v <= a ? 0 : v >= b ? 1 : (v - a) / (b - a); return k * k * (3 - 2 * k); };
+const borne = (v, min, max) => (v < min ? min : v > max ? max : v);
+
+// Lance l'aurore dans ce canevas ; rend la fonction qui l'arrête (elle s'arrête aussi toute seule quand le canevas
+// quitte la page).
+function demarrerAurore(canevas, nom = 'accueil', options = {}) {
+  const modele = MODELES[nom] || MODELES.accueil;
+  const ctx = canevas && canevas.getContext ? canevas.getContext('2d') : null;
+  if (!ctx || !window.matchMedia) return () => {};
+  const racine = document.documentElement;
+  const mqSombre = window.matchMedia('(prefers-color-scheme: dark)');
+  const mqCalme = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const pauseFeuille = options.pauseFeuille !== false;
+
+  let W = 0, H = 0, Wc = 0, Hc = 0, sx = 1, sy = 1;
+  let img = null, accR = null, accG = null, accB = null, accA = null, colY = null;
+  let sombre = false, force = 1, calme = mqCalme.matches;
+  let visible = !('IntersectionObserver' in window);
+  let raf = 0, dernier = 0, temps = DEPART, arrete = false, compte = 0, feuille = false;
+
+  function lireTheme() {
+    const th = racine.getAttribute('data-theme');
+    sombre = th === 'sombre';   // l'accueil suit seulement son bouton du thème (aucun thème = clair)
+    const f = parseFloat(getComputedStyle(canevas).getPropertyValue('--aurore-force'));
+    force = f > 0 && f <= 3 ? f : 1;
+  }
+
+  // La taille du canevas suit celle de l'écran, en points plus gros (modele.points au plus)
+  function mesurer() {
+    const wc = canevas.clientWidth, hc = canevas.clientHeight;
+    if (!wc || !hc) return false;
+    const e = Math.max(modele.echelle, Math.sqrt((wc * hc) / modele.points));   // un point du canevas = 3 px et plus
+    const w = Math.max(8, Math.round(wc / e)), h = Math.max(8, Math.round(hc / e));
+    Wc = wc; Hc = hc; sx = wc / w; sy = hc / h;
+    if (w !== W || h !== H) {
+      W = w; H = h;
+      canevas.width = W; canevas.height = H;
+      img = ctx.createImageData(W, H);
+      const n = W * H;
+      accR = new Float32Array(n); accG = new Float32Array(n); accB = new Float32Array(n); accA = new Float32Array(n);
+      colY = new Float32Array(W);
+    }
+    return true;
+  }
+
+  function dessiner(t) {
+    accR.fill(0); accG.fill(0); accB.fill(0); accA.fill(0);
+    const amax = (sombre ? modele.alpha.sombre : modele.alpha.clair) * force;
+    const L0 = borne(modele.rayons * Hc, 110, 320); // longueur des rayons (px)
+    const g = borne(0.07 * Hc, 30, 70);             // la lueur sous le bord (px) : large, le rideau se fond dans le ciel
+    const invG = sy / g;                            // en points du canevas
+    const lam0 = borne(0.55 * Wc, 240, 520);        // largeur des formes (px)
+    const v = modele.vitesse * borne(Wc / 1000, 0.5, 1.2);   // un petit écran : un mouvement plus court
+    const v1 = 80 * v, v2 = 50 * v, vw = 12 * v, ve = 16 * v, vp = 90 * v;   // px par seconde
+    const enHauteur = Hc > 1.3 * Wc;
+    for (let c = 0; c < modele.rideaux.length; c++) {
+      const r = modele.rideaux[c];
+      const [bas1, bas2, haut] = sombre ? r.sombre : r.clair;
+      const MEL = sombre ? MELANGE_SOMBRE : MELANGE;
+      const lam = lam0 * r.taille, gr = r.graine, ry = enHauteur && r.tel ? r.tel : r.y;
+      const A = borne(r.ampleur * Hc, 18, 64);
+      const souffle = (0.86 + 0.14 * bruitDoux(t * 0.06 + gr * 3.3)) * r.force * amax;
+      // 1er passage : la ligne du bas de chaque colonne
+      for (let x = 0; x < W; x++) {
+        const xc = (x + 0.5) * sx, u = xc / Wc, m = u - 0.5;
+        const y0 = (ry[0] + (ry[1] - ry[0]) * u - r.arc * (1 - 4 * m * m)) * Hc;
+        const dev = bruitDoux((xc + vw * t) / (lam * 1.9) + gr * 3.7) - 0.5;               // déformation lente
+        const n1 = bruitDoux((xc - v1 * t) / lam + 0.6 * dev + gr) * 2 - 1;                // glisse vers la droite
+        const n2 = bruitDoux((xc + v2 * t) / (lam * 0.57) + gr * 2.3) * 2 - 1;             // glisse vers la gauche
+        colY[x] = y0 + A * (0.72 * n1 + 0.28 * n2);
+      }
+      // 2e passage : la lumière de chaque colonne, puis ses points
+      for (let x = 0; x < W; x++) {
+        const xc = (x + 0.5) * sx;
+        const yb = colY[x];
+        const pente = (colY[x < W - 1 ? x + 1 : x] - colY[x > 0 ? x - 1 : x]) / ((x > 0 && x < W - 1 ? 2 : 1) * sx);
+        const p2 = pente * pente, pli = p2 / (p2 + 0.08);                                   // un pli : plus vif
+        const allume = lisse(0.22, 0.74, bruitDoux((xc - ve * t) / (lam * 1.3) + gr * 5.3))    // il s'allume par endroits
+          * (0.6 + 0.4 * bruitDoux((xc + 0.7 * ve * t) / (lam * 0.5) + gr * 7.1));
+        const eclat = bruit((xc - vp * t) / 160 + gr * 9.1);                                 // des éclats qui courent
+        const lum = (r.plancher + (1 - r.plancher) * allume) * (0.62 + 0.55 * eclat * eclat) * (0.8 + 0.4 * pli) * souffle;
+        if (lum < 0.004) continue;
+        const ray = 0.25 + 0.75 * Math.pow(0.6 * bruit(xc / 21 + t * 0.22 + gr * 11) + 0.4 * bruit(xc / 45 - t * 0.1 + gr * 5), 1.6);
+        const L = L0 * (0.4 + 1.2 * Math.pow(bruit(xc / 120 + t * 0.03 + gr * 23), 1.3));
+        const k = lisse(0.3, 0.7, bruitDoux(xc / (lam * 2.2) + t * 0.01 + gr * 1.9));      // sa couleur change le long de l'arc
+        const r0 = bas1[0] + (bas2[0] - bas1[0]) * k, g0 = bas1[1] + (bas2[1] - bas1[1]) * k, b0 = bas1[2] + (bas2[2] - bas1[2]) * k;
+        const dr = haut[0] - r0, dg = haut[1] - g0, db = haut[2] - b0;
+        const invL = sy / L;                          // u par point du canevas
+        const ybl = yb / sy;
+        const bande = 0.3 * lum, corps = 0.26 * lum, rayons = 0.3 * (0.55 + 0.45 * ray) * lum, voile = 0.1 * lum;
+        const bord = bande + corps + rayons + voile;
+        const base = x * H, ybord = Math.min(H - 1, Math.floor(ybl - 0.5));
+        // au-dessus du bord : la lumière baisse en montant, on s'arrête dès qu'elle ne se voit plus
+        for (let y = ybord; y >= 0; y--) {
+          const i = ((ybl - y - 0.5) * invL * K_U) | 0;
+          if (i > N) break;
+          const a = bande * BORD[i] + corps * CORPS[i] + rayons * RAYONS[i] + voile * VOILE[i];
+          if (a < 0.0025) break;
+          const m = MEL[i], j = base + y;
+          accA[j] += a; accR[j] += (r0 + dr * m) * a; accG[j] += (g0 + dg * m) * a; accB[j] += (b0 + db * m) * a;
+        }
+        // sous le bord : une lueur courte
+        for (let y = Math.max(0, ybord + 1); y < H; y++) {
+          const i = ((y + 0.5 - ybl) * invG * K_LUEUR) | 0;
+          if (i > N) break;
+          const a = bord * LUEUR[i];
+          if (a < 0.0025) break;
+          const j = base + y;
+          accA[j] += a; accR[j] += r0 * a; accG[j] += g0 * a; accB[j] += b0 * a;
+        }
+      }
+    }
+    // Les points du canevas : clair, la couleur moyenne et son voile ; sombre, la lumière qui s'ajoute
+    const px = img.data;
+    let o = 0;
+    for (let y = 0; y < H; y++) {
+      for (let x = 0, j = y; x < W; x++, j += H, o += 4) {
+        const A = accA[j];
+        if (A < 0.004) { px[o + 3] = 0; continue; }
+        if (sombre) {
+          const r = accR[j], v = accG[j], b = accB[j];
+          const mx = r > v ? (r > b ? r : b) : (v > b ? v : b);
+          const al = mx >= 255 ? 1 : mx / 255;
+          px[o] = r / al; px[o + 1] = v / al; px[o + 2] = b / al; px[o + 3] = al * 255;
+        } else {
+          px[o] = accR[j] / A; px[o + 1] = accG[j] / A; px[o + 2] = accB[j] / A; px[o + 3] = (A > 1 ? 1 : A) * 255;
+        }
+      }
+    }
+    ctx.putImageData(img, 0, 0);
+    if (!canevas.classList.contains('pret')) canevas.classList.add('pret');
+  }
+
+  function boucle(maintenant) {
+    raf = 0;
+    if (arrete) return;
+    if (!canevas.isConnected) { arreter(); return; }
+    if (!visible || document.hidden || calme) return;
+    raf = requestAnimationFrame(boucle);
+    const ecart = maintenant - dernier;
+    if (dernier && ecart < 1000 / modele.ips - 4) return;
+    if (pauseFeuille && compte++ % 10 === 0) feuille = !!document.querySelector('dialog[open]');
+    if (feuille) { dernier = maintenant; return; }   // une feuille ouverte cache le fond : rien à dessiner
+    temps += dernier ? Math.min(0.1, ecart / 1000) : 0;
+    dernier = maintenant;
+    if (!W && !mesurer()) return;
+    dessiner(temps);
+  }
+
+  function relancer() {
+    if (arrete || !visible || document.hidden) return;
+    if (calme) {                                  // « Réduire les animations » : une seule image, immobile
+      if (raf) { cancelAnimationFrame(raf); raf = 0; }
+      if (mesurer()) { lireTheme(); dessiner(DEPART); }
+      return;
+    }
+    if (!raf) { dernier = 0; raf = requestAnimationFrame(boucle); }
+  }
+
+  const io = 'IntersectionObserver' in window ? new IntersectionObserver(entrees => {
+    if (!canevas.isConnected) { arreter(); return; }
+    visible = entrees[entrees.length - 1].isIntersecting;
+    if (visible) { mesurer(); lireTheme(); }
+    relancer();
+  }) : null;
+  const ro = 'ResizeObserver' in window ? new ResizeObserver(() => { if (mesurer() && calme) relancer(); }) : null;
+  const mo = new MutationObserver(() => { lireTheme(); if (calme) relancer(); });
+  const changerTheme = () => { lireTheme(); if (calme) relancer(); };
+  const changerCalme = () => { calme = mqCalme.matches; relancer(); };
+  const surRedimension = () => { if (mesurer() && calme) relancer(); };
+
+  function arreter() {
+    if (arrete) return;
+    arrete = true;
+    if (raf) cancelAnimationFrame(raf);
+    raf = 0;
+    if (io) io.disconnect();
+    if (ro) ro.disconnect();
+    mo.disconnect();
+    if (mqSombre.removeEventListener) { mqSombre.removeEventListener('change', changerTheme); mqCalme.removeEventListener('change', changerCalme); }
+    document.removeEventListener('visibilitychange', relancer);
+    window.removeEventListener('resize', surRedimension);
+  }
+
+  lireTheme();
+  if (io) io.observe(canevas);
+  if (ro) ro.observe(canevas); else window.addEventListener('resize', surRedimension);
+  mo.observe(racine, { attributes: true, attributeFilter: ['data-theme', 'class'] });
+  if (mqSombre.addEventListener) { mqSombre.addEventListener('change', changerTheme); mqCalme.addEventListener('change', changerCalme); }
+  document.addEventListener('visibilitychange', relancer);
+  relancer();
+  return arreter;
+}
+
+var voile = document.querySelector('.hero--trois .aurore__voile');
+if (voile) demarrerAurore(voile, 'accueil');
 })();
 </script>
 </body>
