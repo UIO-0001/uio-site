@@ -710,12 +710,12 @@ function clientComplet(p) {
     lu_le: iso(maintenant()),
     client: {
       id: p.id, nom: p.nom, tel: p.tel, numero: p.numero, courriel: p.courriel, adresse: p.adresse, langue: p.langue,
-      ramassage: p.ramassage || '', depot: p.depot || '', statut: a.statut, statut_auto: a.statut_auto, attend: a.attend, raison: a.raison, appele_le: a.appele_le, note: p.note,
+      statut: a.statut, statut_auto: a.statut_auto, attend: a.attend, raison: a.raison, appele_le: a.appele_le, note: p.note,
       paiement: pai, relances, arret: p.arret, retiree: !!p.retiree,
     },
     fil,
     peut: {
-      appeler: !!p.numero, texto: peutTexter(p), repondre: peutTexter(p) && fil_conv, courriel: !!p.courriel, itineraire: !!(p.adresse || p.ramassage || p.depot),
+      appeler: !!p.numero, texto: peutTexter(p), repondre: peutTexter(p) && fil_conv, courriel: !!p.courriel, itineraire: !!p.adresse,
       demander_paiement: (D.drapeaux.carte || !!D.parametres.courriel_interac) && !!(p.numero || p.courriel) && !(dp && ouverte(dp)),
       noter_paiement: true,
       avis: textos && !!D.parametres.lien_avis_google && !!p.numero && !p.arret && !avisRecent && !!(dp && dp.etat === 'paye'),
@@ -1003,14 +1003,6 @@ function ecrire(methode, chemin, corps, q) {
       p.note = String(c.note || '').trim().slice(0, 1000);
       p.ev.push({ sorte: 'note', quand: maintenantIso() });
       return { ok: true, note: p.note };
-    case '/portal/espace/client/adresses': {
-      if (!p) return erreur(404, 'Introuvable.', 'introuvable');
-      const [ram, dep] = [c.ramassage, c.depot].map(v => String(v || '').replace(/\s+/g, ' ').trim());
-      if (ram.length > 200 || dep.length > 200) return erreur(400, 'Une adresse est trop longue : 200 caractères au plus.', 'refus');
-      p.ramassage = ram;
-      p.depot = dep;
-      return { ok: true, client: clientComplet(p).client };
-    }
     case '/portal/espace/client/retirer':
       if (!p) return erreur(404, 'Introuvable.', 'introuvable');
       p.retiree = c.retirer === true;
@@ -1270,15 +1262,13 @@ export function repondre(methode, adresse, corps) {
       const p = parId(q.get('id'));
       if (!p) return erreur(404, 'Ce client est introuvable.', 'introuvable');
       const dmd = [...p.ev].reverse().find(e => e.sorte === 'demande' && (a => a.depart || a.arrivee)(employesDemo.adressesDemande(e.details)));
-      const adr0 = dmd ? employesDemo.adressesDemande(dmd.details) : { depart: '', arrivee: '' };
-      // Les adresses de ramassage et de dépôt écrites dans la fiche passent avant celles des demandes
-      const adr = (p.ramassage || p.depot) ? { depart: p.ramassage || '', arrivee: p.depot || '' } : adr0;
+      const adr = dmd ? employesDemo.adressesDemande(dmd.details) : { depart: '', arrivee: '' };
       const service = ((dmd && dmd.details) || []).find(([l]) => /^service/i.test(l))?.[1] || '';
       const [depart, arrivee] = employesDemo.lieux(adr.depart || p.adresse || '', adr.arrivee, service);
       if (!depart) return { disponible: true, trajet: null };
       if (!arrivee) {                   // une simple adresse (sans départ ni arrivée) : pas de carte, comme avant
         const livraison = employesDemo.estLivraison(service) && depart === String(adr.arrivee || '').trim();
-        const epingle = !!(p.ramassage || p.depot) || (dmd && employesDemo.formeTrajet(dmd.details)) || employesDemo.estLivraison(service);
+        const epingle = (dmd && employesDemo.formeTrajet(dmd.details)) || employesDemo.estLivraison(service);
         return (epingle ? carteDemo(employesDemo.lieuCarte(depart), '') : Promise.resolve('')).then(carte => ({ disponible: true, trajet: {
           lieu: depart, livraison, depart, arrivee: '', lien: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(depart)}`, carte } }));
       }
