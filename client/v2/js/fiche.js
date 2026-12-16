@@ -1,5 +1,5 @@
 // La fiche d'un client (son dossier) : en-tête (nom, statut, « Modifier le statut », coordonnées, et trois gestes :
-// Appeler, Texto, « ⋯ »), Demande et Historique à gauche ; Paiement, Soumissions, Textos planifiés et Note interne
+// Appeler, Texto, « ⋯ »), Demande, Adresses et Historique à gauche ; Paiement, Soumissions, Textos planifiés et Note interne
 // dans le panneau de droite (contrat §4, §6.6, §11). Un seul geste principal par carte ; le reste dans un « ⋯ ».
 // Un bloc vide ne se montre pas.
 import { etat, NOMS_ECRANS } from './etat.js';
@@ -61,7 +61,7 @@ function gardeActive(zone) {
 function redessiner(zone, dessin, actifAvant = '') {
   const actif = gardeActive(zone) || actifAvant;
   const pris = {};
-  for (const id of ['f-reponse', 'f-note']) {
+  for (const id of ['f-reponse', 'f-note', 'f-ramassage', 'f-depot']) {
     const t = zone.querySelector('#' + id);
     if (t && (t === document.activeElement || t.value !== (enregistre.get(t) || ''))) {
       pris[id] = { v: t.value, debut: t.selectionStart, fin: t.selectionEnd };
@@ -79,7 +79,7 @@ function redessiner(zone, dessin, actifAvant = '') {
     if (change) t.value = b.v;
     const dedans = document.activeElement === t;
     if (dedans) t.setSelectionRange(b.debut, b.fin);
-    if (change) t.dispatchEvent(new Event(id === 'f-note' && !dedans ? 'uio-enregistrer' : 'input'));
+    if (change) t.dispatchEvent(new Event(id !== 'f-reponse' && !dedans ? 'uio-enregistrer' : 'input'));
   }
 }
 
@@ -184,14 +184,15 @@ function construire(zone, r, { versReponse = false, garder = false, vivant }) {
   const soum = carteSoumissions(r, recharger);
   const rel = carteRelances(r, recharger);
   const note = carteNote(c);
+  const adr = carteAdresses(c, !dem);
   const prioriteSoumission = !c.paiement && ['nouvelle', 'soumission'].includes(c.statut);
   const panneau = prioriteSoumission ? [soum, paie] : [paie, soum];
   const grille = estOrdi()
     ? el('div', { class: 'f-grille' },
-        el('div', { class: 'f-gauche' }, dem, histo),
+        el('div', { class: 'f-gauche' }, dem, adr, histo),
         el('div', { class: 'f-panneau' }, ...panneau, rel, note))
     : el('div', { class: 'f-grille' },
-        ...(prioriteSoumission ? [dem, soum, paie] : [dem, paie, soum]), rel, histo, note);
+        ...(prioriteSoumission ? [dem, adr, soum, paie] : [dem, adr, paie, soum]), rel, histo, note);
 
   dernier = { r, recharger };
   vider(zone, retour(), tete, attente, grille);
@@ -661,6 +662,65 @@ function carteRelances(r, recharger) {
 }
 
 // ─── Note interne (enregistrée toute seule ; « Enregistrée » le dit) ─────────
+// ─── Adresses (demande de Mobilo, 15 déc.) : ramassage et dépôt, facultatifs, enregistrés tout seuls comme la note ───
+// Elles passent avant celles des demandes pour le trajet, la carte et les déménagements. Sans carte Demande (un client
+// ajouté à la main), le trajet se montre ici.
+function carteAdresses(c, avecTrajet) {
+  const entree = (id, valeur, garde) => {
+    const t = el('input', {
+      class: 'entree', id, type: 'text', maxlength: '200', autocomplete: 'off', placeholder: 'Facultatif',
+      'aria-describedby': 'f-adr-etat', dataset: { garde },
+    });
+    t.value = valeur || '';
+    enregistre.set(t, t.value);
+    return t;
+  };
+  const ram = entree('f-ramassage', c.ramassage, 'ramassage');
+  const dep = entree('f-depot', c.depot, 'depot');
+  const etatA = el('p', { class: 'note-etat', id: 'f-adr-etat', 'aria-live': 'polite' });
+  const montrer = (sorte, texte) => {
+    etatA.className = 'note-etat' + (sorte ? ' ' + sorte : '');
+    vider(etatA, sorte === 'ok' ? icone('check') : null, texte);
+  };
+  let derniere = [c.ramassage || '', c.depot || ''];
+  const pareil = () => ram.value.trim() === derniere[0].trim() && dep.value.trim() === derniere[1].trim();
+  const enregistrer = async () => {
+    if (pareil()) return;
+    const envoi = [ram.value.trim(), dep.value.trim()];
+    montrer('', 'Enregistrement…');
+    try {
+      const r = await envoyer('/portal/espace/client/adresses', { id: c.id, ramassage: envoi[0], depot: envoi[1] });
+      const n = (r && r.client) || {};
+      derniere = [n.ramassage !== undefined ? n.ramassage : envoi[0], n.depot !== undefined ? n.depot : envoi[1]];
+      c.ramassage = derniere[0];
+      c.depot = derniere[1];
+      enregistre.set(ram, derniere[0]);
+      enregistre.set(dep, derniere[1]);
+      invalider();
+      if (pareil()) montrer('ok', 'Enregistrées');
+    } catch (e) {
+      montrer('err', e.message);
+    }
+  };
+  const plusTard = attendre(enregistrer, 1200);
+  for (const t of [ram, dep]) {
+    t.addEventListener('input', () => {
+      if (!pareil() && etatA.classList.contains('ok')) montrer('', '');
+      plusTard();
+    });
+    t.addEventListener('blur', enregistrer);
+    t.addEventListener('uio-enregistrer', enregistrer);
+    t.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); enregistrer(); } });
+  }
+  const champA = (id, libelle, t) => el('div', { class: 'champ' }, el('label', { for: id }, libelle), t);
+  return carte('Adresses', { id: 'f-adr-t', classe: 'f-note f-adr' },
+    el('div', { class: 'bloc pile' },
+      champA('f-ramassage', 'Adresse de ramassage', ram),
+      champA('f-depot', 'Adresse de dépôt', dep),
+      etatA),
+    avecTrajet && (c.ramassage || c.depot) ? blocTrajet(c) : null);
+}
+
 function carteNote(c) {
   const t = el('textarea', {
     class: 'entree', id: 'f-note', maxlength: '1000', rows: '3', placeholder: 'Ajouter une note pour l’équipe…',
