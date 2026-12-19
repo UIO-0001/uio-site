@@ -4,9 +4,10 @@
 import { etat } from './etat.js';
 import {
   el, vider, icone, carte, enteteEcran, squelette, erreurEcran, argent, nombre, heure, jourMois, jourLong,
-  maintenant, ecartJours, pluriel, prenom, pastilleUrgence, avecExposant, itineraire,
+  maintenant, ecartJours, pluriel, prenom, pastilleUrgence, avecExposant, itineraire, annoncer,
 } from './ui.js';
-import { chargerAccueil, chargerParametres } from './donnees.js';
+import { chargerAccueil, chargerParametres, copieAccueil } from './donnees.js';
+import { sessionReconnue } from './session.js';
 import { boutonAppeler, boutonCourriel, boutonTraite, appeleTexte } from './actions.js';
 import { virementInterac } from './feuilles.js';
 import { bandeauInstallation } from './installer.js';
@@ -37,11 +38,27 @@ export async function afficher(zone, args, vivant) {
     el('div', { class: 'tdb' },
       el('div', { class: 'pile' }, squelette(4), squelette(3)),
       el('div', { class: 'pile' }, squelette(3))));
+  // À l'ouverture de l'app : dès que le serveur a reconnu la session (une réponse courte), le dernier
+  // Tableau de cet appareil remplace les squelettes en attendant l'accueil frais, plus long à lire.
+  let termine = false;
+  let copieMontree = false;
+  const copie = etat.accueil ? null : copieAccueil();
+  if (copie) {
+    sessionReconnue().then(ok => {
+      if (!ok || termine || etat.accueil || !vivant()) return;
+      copieMontree = true;
+      construire(zone, copie);
+    });
+  }
   try {
     const a = await chargerAccueil();
+    termine = true;
     if (vivant()) construire(zone, a);
   } catch (e) {
-    if (vivant()) erreurEcran(zone, e, () => afficher(zone, args, vivant));
+    termine = true;
+    if (!vivant()) return;
+    if (copieMontree) annoncer(e.message, { erreur: true });   // la copie reste ; le Tableau se relira tout seul
+    else erreurEcran(zone, e, () => afficher(zone, args, vivant));
   }
 }
 
@@ -94,7 +111,8 @@ function construire(zone, a) {
 // Le tableau de bord en montre 6 au plus, dans l'ordre du serveur (urgences d'abord) ; les autres
 // sont dans Dossiers → À traiter.
 const MAX_ACCUEIL = 6;
-const AUCUNE = 'Aucune demande à traiter.';
+// Liste vide : une fin nette (loi pic-fin), « Tout est traité. » avec un crochet, plutôt qu'un manque
+const toutTraite = () => el('p', { class: 'vide fini' }, icone('check'), 'Tout est traité.');
 
 function blocTraiter(zone, a) {
   const t = a.a_traiter || { total: 0, personnes: [] };
@@ -102,7 +120,7 @@ function blocTraiter(zone, a) {
   const urgences = (t.personnes || []).filter(p => p.urgence).length;
   const corps = personnes.length
     ? el('div', { class: 'att-liste' }, personnes.map(p => ligneAttente(zone, p)))
-    : el('p', { class: 'vide' }, AUCUNE);
+    : toutTraite();
   const c = carte('Demandes à traiter', { compte: t.total || null, id: 'tdb-traiter' }, corps);
   if (urgences && c.querySelector('.cpt')) c.querySelector('.cpt').classList.add('urg');
   if ((t.total || 0) > personnes.length) {
@@ -128,7 +146,10 @@ function ligneAttente(zone, p) {
   return ligne;
 }
 
-const lienIcone = (href, nom, titre, libelle) => el('a', { class: 'bt q ic', href, title: titre, 'aria-label': libelle }, icone(nom));
+// L'icône seule au téléphone ; à l'ordinateur, le mot à côté (comme « Traité » dans la fiche). Le nom complet
+// reste dans aria-label, qui commence par le mot visible.
+const motVisible = mot => el('span', { class: 'att__mot', 'aria-hidden': 'true' }, mot);
+const lienIcone = (href, nom, titre, libelle) => el('a', { class: 'bt q ic avec-mot', href, title: titre, 'aria-label': libelle }, icone(nom), motVisible(titre));
 
 function actionsAttente(zone, ligne, p, appele) {
   const actions = el('div', { class: 'att__actions' });
@@ -143,12 +164,33 @@ function actionsAttente(zone, ligne, p, appele) {
   }
   if (p.repondre) actions.append(lienIcone(`#client/${p.id}/repondre`, 'sms', 'Répondre', `Répondre à ${p.nom}`));
   else if (parNumero) actions.append(lienIcone('sms:' + p.numero, 'sms', 'Texto', `Texto à ${p.nom}`));
-  // « Traité » de actions.js (le message du bas garde son « Annuler ») : l'icône seule, le nom reste dans aria-label
-  const traite = boutonTraite(p, { classe: 'bt q ic', apres: () => retirer(zone, ligne, p) });
+  // « Traité » de actions.js (le message du bas garde son « Annuler ») : la ligne part tout de suite, sans
+  // attendre le serveur (loi de Doherty) ; l'écran est relu quand le serveur a répondu, et la ligne revient
+  // s'il a refusé.
+  let photo = null;
+  const traite = boutonTraite(p, {
+    classe: 'bt q ic avec-mot',
+    avant: () => { photo = etat.accueil ? JSON.parse(JSON.stringify(etat.accueil)) : null; retirer(zone, ligne, p); },
+    apres: () => relire(zone),
+    echec: () => remettre(zone, photo, p),
+  });
   for (const n of [...traite.childNodes]) if (n.nodeType === Node.TEXT_NODE) n.remove();
+  traite.append(motVisible('Traité'));
   traite.title = 'Traité';
   actions.append(traite);
   return actions;
+}
+
+// « Traité » refusé : la ligne revient, avec le focus sur son nom. Le serveur fait foi ; s'il ne répond pas,
+// l'accueil d'avant le geste.
+async function remettre(zone, photo, p) {
+  try { await chargerAccueil(); } catch (e) {
+    if (photo) { etat.accueil = photo; try { etat.surAccueil(photo); } catch (x) { /* la coquille suivra */ } }
+  }
+  if (etat.route.nom !== 'tableau' || !etat.accueil) return;
+  construire(zone, etat.accueil);
+  const n = zone.querySelector(`[data-garde="n-${p.id}"]`);
+  if (n) n.focus();
 }
 
 function retirer(zone, ligne, p) {
@@ -160,19 +202,25 @@ function retirer(zone, ligne, p) {
     etat.surAccueil(a);
   }
   const suivant = ligne.nextElementSibling || ligne.previousElementSibling;
+  const nomSuivant = suivant && suivant.querySelector('[data-garde]');
+  const garde = nomSuivant ? nomSuivant.dataset.garde : '';
   ligne.classList.add('sortie');
   setTimeout(() => {
     const carteT = ligne.closest('.carte');
     ligne.remove();
-    if (carteT) {
+    const enPlace = !!carteT && document.contains(carteT);
+    if (enPlace) {
       const cpt = carteT.querySelector('.cpt');
       if (cpt && a) { cpt.textContent = nombre(a.a_traiter.total); cpt.hidden = !a.a_traiter.total; }
       const liste = carteT.querySelector('.att-liste');
-      if (liste && !liste.children.length) liste.replaceWith(el('p', { class: 'vide' }, AUCUNE));
+      if (liste && !liste.children.length) liste.replaceWith(toutTraite());
     }
-    const cible = suivant && document.contains(suivant) ? suivant.querySelector('.att__nom a') : document.getElementById('tdb-traiter');
+    // Le focus va à la demande suivante (ou à la carte). Si l'écran a déjà été redessiné (le serveur a
+    // répondu avant la fin du glissement), seulement si le focus s'est perdu avec le bouton.
+    const actif = document.activeElement;
+    if (!enPlace && actif && actif !== document.body) return;
+    const cible = (garde && document.querySelector(`#ecran [data-garde="${garde}"]`)) || document.getElementById('tdb-traiter');
     if (cible) { if (cible.id) cible.setAttribute('tabindex', '-1'); cible.focus({ preventScroll: true }); }
-    relire(zone);
   }, 280);
 }
 

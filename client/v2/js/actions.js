@@ -35,11 +35,29 @@ export function boutonCourriel(p, { libelle = 'Courriel', classe = 'bt', sujet =
 // (la personne revient dans « À traiter », sa demande redevient nouvelle) et l'écran se redessine.
 export const ANNULER_MS = 10000;
 
+// Ce qu'il restera à traiter après cette personne (null : on ne le sait pas), lu avant l'envoi, car
+// invalider() efface l'accueil. Le message le dit : « Plus que 2 à traiter. », puis « Tout est traité. »
+// (lois du gradient de but et pic-fin : voir la fin approcher, et finir sur une bonne note).
+function resteATraiter(p) {
+  const a = etat.accueil;
+  if (!a || !a.a_traiter) return null;
+  const total = Number(a.a_traiter.total) || 0;
+  const encore = (a.a_traiter.personnes || []).some(x => x.id === p.id);
+  return Math.max(0, encore ? total - 1 : total);
+}
+
+function messageTraite(p, reste) {
+  const base = p.nom ? `Demande traitée : ${p.nom}.` : 'Demande traitée.';
+  if (reste === null) return base;
+  return reste === 0 ? `${base} Tout est traité.` : `${base} Plus que ${reste} à traiter.`;
+}
+
 export async function traiter(p) {
   const cle = hex(8);
+  const reste = resteATraiter(p);
   const r = await envoyer('/portal/espace/client/traite', { id: p.id, cle });
   invalider();
-  annoncer(p.nom ? `Demande traitée : ${p.nom}.` : 'Demande traitée.', {
+  annoncer(messageTraite(p, reste), {
     duree: ANNULER_MS,
     action: { libelle: 'Annuler', icone: 'defaire', fn: () => annulerTraite(p, cle) },
   });
@@ -58,11 +76,13 @@ async function annulerTraite(p, cle) {
   }
 }
 
-export function boutonTraite(p, { classe = 'bt', apres }) {
+// `avant` : le geste se voit tout de suite (la ligne part), sans attendre le serveur ; `echec` : il revient.
+export function boutonTraite(p, { classe = 'bt', avant = null, apres, echec = null }) {
   const b = el('button', { type: 'button', class: classe, 'aria-label': p.nom ? `Traité : ${p.nom}` : 'Traité' }, icone('check'), 'Traité');
   b.addEventListener('click', async () => {
     b.disabled = true;
     b.classList.add('occupe');
+    if (avant) avant();
     try {
       const r = await traiter(p);
       if (apres) apres(r);
@@ -70,6 +90,7 @@ export function boutonTraite(p, { classe = 'bt', apres }) {
       annoncer(e.message, { erreur: true });
       b.disabled = false;
       b.classList.remove('occupe');
+      if (echec) echec(e);
     }
   });
   return b;

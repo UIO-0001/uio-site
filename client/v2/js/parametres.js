@@ -7,7 +7,7 @@ import {
   el, vider, icone, carte, enteteEcran, squelette, erreurEcran, annoncer, copier, confirmer, heure, quand, boutonOccupe,
 } from './ui.js';
 import { sonsActifs, reglerSons, vibrationsActives, reglerVibrations } from './retour.js';
-import { ordreModifie, retablirOrdre } from './menu.js';
+import { ordreModifie, retablirOrdre, ongletsDuMenu, deplacerOnglet } from './menu.js';
 import { chargerFusion, carteGoogle, NOTIFS_ICI } from './fusion.js';
 import { carteSoumissionsParametres, badgeModeTest } from './forfaits.js';
 import { lire, envoyer } from './api.js';
@@ -439,11 +439,58 @@ function carteApparence() {
     id: 'pr-vibrations', titre: 'Vibrations', coche: vibrationsActives(),
     changer: async oui => { reglerVibrations(oui); return true; },
   }));
-  // Ordre de la barre de gauche : seulement s'il a été changé en glissant les onglets (menu.js)
-  const ordre = ordreModifie() ? el('div', { class: 'reg-l' }, el('div', { class: 'ligne' },
-    el('div', null, el('b', null, 'Ordre de la barre de gauche'), el('small', null, 'Modifié')),
-    el('button', { type: 'button', class: 'bt', on: { click: e => { retablirOrdre(); e.currentTarget.closest('.reg-l').remove(); annoncer('Ordre d’origine rétabli.'); } } }, 'Rétablir l’ordre'))) : null;
-  return carte('Apparence', { id: 'pr-apparence' }, el('div', { class: 'reg-l' }, groupe), sons, ordre);
+  return carte('Apparence', { id: 'pr-apparence' }, el('div', { class: 'reg-l' }, groupe), sons, ordreMenu());
+}
+
+// Ordre de la barre de gauche (ordinateur) : on glisse les onglets (menu.js), ou on les monte et descend
+// ici d'un clic, sans glisser (WCAG 2.5.7). « Rétablir l'ordre » seulement s'il a été changé.
+function ordreMenu() {
+  if (!ongletsDuMenu().length) return null;
+  const liste = el('ol', { class: 'ordre-menu' });
+  const retablir = el('button', { type: 'button', class: 'bt', on: { click: () => {
+    retablirOrdre();
+    // La barre est redessinée par l'app (événement « uio-menu ») : la liste suit
+    setTimeout(() => {
+      dessiner();
+      const resume = liste.closest('.reg-l') && liste.closest('.reg-l').querySelector('summary');
+      if (resume) resume.focus();   // le bouton disparaît : le focus ne se perd pas
+      annoncer('Ordre d’origine rétabli.');
+    }, 0);
+  } } }, 'Rétablir l’ordre');
+  const statut = el('small', null, '');
+  const dessiner = (focus = null) => {
+    const ls = ongletsDuMenu();
+    vider(liste, ls.map((o, i) => el('li', null,
+      el('span', { class: 'num', 'aria-hidden': 'true' }, String(i + 1)),
+      el('b', null, o.titre),
+      el('button', {
+        type: 'button', class: 'bt q ic monter', 'aria-label': `Monter ${o.titre}`, disabled: i === 0,
+        dataset: { nom: o.nom, sens: '-1' }, on: { click: () => bouger(o, -1) },
+      }, icone('chev')),
+      el('button', {
+        type: 'button', class: 'bt q ic descendre', 'aria-label': `Descendre ${o.titre}`, disabled: i === ls.length - 1,
+        dataset: { nom: o.nom, sens: '1' }, on: { click: () => bouger(o, 1) },
+      }, icone('chev')))));
+    const modifie = ordreModifie();
+    retablir.hidden = !modifie;
+    statut.textContent = modifie ? 'Modifié' : 'Glissez les onglets, ou changez l’ordre ici';
+    if (focus) {
+      // Le bouton touché reste sous le doigt ; au bout de la liste, l'autre flèche de la même ligne
+      const b = liste.querySelector(`button[data-nom="${focus.nom}"][data-sens="${focus.sens}"]`);
+      const cible = b && !b.disabled ? b : liste.querySelector(`button[data-nom="${focus.nom}"]:not(:disabled)`);
+      if (cible) cible.focus();
+    }
+  };
+  const bouger = (o, sens) => {
+    if (!deplacerOnglet(o.nom, sens)) return;
+    dessiner({ nom: o.nom, sens: String(sens) });
+    const ls = ongletsDuMenu();
+    annoncer(`${o.titre} : position ${ls.findIndex(x => x.nom === o.nom) + 1} sur ${ls.length}.`);
+  };
+  dessiner();
+  return el('div', { class: 'reg-l ordre-menu-l' },
+    el('div', { class: 'ligne' }, el('div', null, el('b', null, 'Ordre de la barre de gauche'), statut), retablir),
+    el('details', { class: 'marche' }, el('summary', null, 'Changer l’ordre'), liste));
 }
 
 // ─── Session ───────────────────────────────────────────────────────────────

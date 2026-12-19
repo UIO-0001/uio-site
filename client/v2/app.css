@@ -12,7 +12,7 @@
 :root {
   color-scheme: light;
   --page: #F3F6FA; --surf: #FFFFFF; --surf-2: #F8FAFC; --surf-3: #F1F4F8;
-  --encre: #1B2536; --t2: #526079; --t3: #67748A; --t4: #98A4B6;
+  --encre: #1B2536; --t2: #526079; --t3: #616E84; --t4: #98A4B6;   /* --t3 : 4,5:1 sur les fonds teintés (avant #67748A, 4,4:1) */
   --trait: #E5EAF1; --trait2: #D3DBE6;
   --action: #3B6296; --action-survol: #4A72A8; --sur-action: #FFFFFF; --lien: #2F578A; --action-t: #EBF1F9; --action-b: #BFD0E6;
   --urg: #B42318; --urg-t: #FEF0EE; --sur-urg: #FFFFFF;
@@ -556,7 +556,7 @@ button.compte:hover, button.compte[aria-expanded="true"] { background: var(--sur
 }
 /* Nombre d'un onglet : une petite pastille grise, distincte du mot (Yacine, 10 déc. : « différence avec la calligraphie des chiffres ») */
 .puces button small { display: inline-flex; align-items: center; justify-content: center; min-width: 22px; height: 20px; padding: 0 7px; border-radius: 10px;
-  font-size: 13px; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; letter-spacing: 0; color: var(--t2); background: color-mix(in srgb, var(--encre) 9%, transparent); }
+  font-size: 13px; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; letter-spacing: 0; color: color-mix(in srgb, var(--t2), var(--encre) 30%); background: color-mix(in srgb, var(--encre) 9%, transparent); }
 .puces button small:empty { display: none; }
 /* Sélection : un contour, jamais un bloc plein */
 .puces button[aria-pressed="true"] { background: var(--action-t); border-color: var(--action); color: var(--encre); box-shadow: inset 0 0 0 1px var(--action); }
@@ -2469,3 +2469,59 @@ details.reg-avance > .reg { margin-top: 12px; }
 .so-plus-c { display: grid; gap: 16px; padding-bottom: 8px; }
 @media (prefers-reduced-motion: reduce) { .so-menu { transition: opacity .01s; transform: none; } }
 @media (prefers-reduced-transparency: reduce) { .so-menu { background: var(--surf); -webkit-backdrop-filter: none; backdrop-filter: none; } }
+
+/* ─── 9 lois de l'UX + accessibilité (2026-12-19) ──────────────────────────
+   Jakob : rien ne change de place. Fitts : 24 px au moins pour chaque cible. Doherty : « Traité » répond tout
+   de suite. Gradient de but : « Pour bien démarrer » montre où on en est. Pic-fin : « Tout est traité. »
+   WCAG 2.2 AA : contrastes de 4,5:1, focus jamais caché sous la barre du bas (2.4.11), nom lu = mot affiché. */
+
+/* Tableau : à l'ordinateur, « Texto » et « Traité » ont leur mot à côté de l'icône (on reconnaît au lieu de
+   deviner) ; au téléphone, l'icône seule, comme avant */
+.att__mot { display: none; }
+@media (min-width: 1024px) {
+  .att__actions .bt.ic.avec-mot { width: auto; padding: 0 12px; gap: 6px; }
+  .att__actions .bt.ic.avec-mot .att__mot { display: inline; }
+}
+
+/* Liste vide : une fin nette */
+.vide.fini { display: flex; align-items: center; gap: 8px; }
+.vide.fini svg.i { flex: none; width: 18px; height: 18px; color: var(--ok); }
+
+/* « Pour bien démarrer » : « 2 sur 6 », une barre, et les étapes faites restent cochées */
+.pbd-progres { display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-bottom: 1px solid var(--trait); }
+.pbd-compte { flex: none; font-size: 13px; font-weight: 600; color: var(--t2); }
+.pbd-barre { flex: 1; height: 6px; border-radius: 3px; background: var(--gris-t); overflow: hidden; }
+.pbd-barre i { display: block; height: 100%; border-radius: inherit; background: var(--ok); transition: width .4s var(--doux); }
+.pbd-t { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.pbd-m { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; border-radius: 50%; border: 1.5px solid var(--t4); }
+.pbd-l .pbd-m svg.i { width: 12px; height: 12px; color: var(--surf); stroke-width: 3; }
+.pbd-l.pbd-fait { cursor: default; min-height: 40px; padding-top: 8px; padding-bottom: 8px; font-size: 14px; color: var(--t2); }
+.pbd-l.pbd-fait:hover { background: none; color: var(--t2); }
+.pbd-l.pbd-fait .pbd-m { border-color: var(--ok); background: var(--ok); }
+@media (min-width: 1024px) { .pbd-progres { padding: 12px 18px; } }
+@media (prefers-reduced-motion: reduce) { .pbd-barre i { transition: none; } }
+
+/* Paramètres › Apparence : l'ordre de la barre de gauche, sans glisser (WCAG 2.5.7) ; seulement là où la
+   barre de gauche existe */
+.ordre-menu-l { display: none; }
+@media (min-width: 1024px) { .ordre-menu-l { display: flex; } }
+details.marche > ol.ordre-menu { display: block; list-style: none; margin: 2px 0 4px; padding: 0; border: 1px solid var(--trait); border-radius: 10px; font-size: 15px; }
+.ordre-menu li { display: flex; align-items: center; gap: 10px; padding: 2px 6px 2px 12px; border-top: 1px solid var(--trait); }
+.ordre-menu li:first-child { border-top: 0; }
+.ordre-menu li > .num { width: 18px; font-size: 13px; color: var(--t2); text-align: right; }
+.ordre-menu li > b { flex: 1; min-width: 0; font-weight: 600; }
+.ordre-menu .bt.ic { color: var(--t2); }
+.ordre-menu .bt.ic:disabled { opacity: .35; }
+.ordre-menu .monter svg.i { transform: rotate(-90deg); }
+.ordre-menu .descendre svg.i { transform: rotate(90deg); }
+
+/* Fitts (WCAG 2.5.8) : 24 px au moins, sans rien déplacer */
+button.em-etiq { min-height: 24px; }
+.ev__lien { min-height: 24px; padding: 3px 0; margin-top: 1px; }
+.tab a.nm { padding-block: 2px; margin-block: -2px; }
+
+/* Téléphone : ce qui a le focus ne passe jamais sous la barre du bas, ni sous « Publier l'horaire » (2.4.11) */
+@media (max-width: 1023.98px) {
+  html { scroll-padding-bottom: calc(96px + var(--bas)); }
+  html:has(.em-publier.p) { scroll-padding-bottom: calc(150px + var(--bas)); }
+}
