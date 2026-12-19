@@ -42,7 +42,7 @@ export async function api(chemin, { methode = 'GET', corps = null, sansJeton = f
   if (etat.demo) {
     await new Promise(r => setTimeout(r, 40));
     const rep = await etat.demo.repondre(methode, chemin, corps);     // une réponse, ou une promesse (la carte)
-    if (rep && rep.__erreur) throw new ErreurApi(rep.error, rep.statut || 400, rep.code || '');
+    if (rep && rep.__erreur) throw new ErreurApi(rep.error, rep.statut || 400, rep.code || '', rep);
     return rep === undefined ? {} : JSON.parse(JSON.stringify(rep));
   }
   const entetes = { Accept: 'application/json' };
@@ -71,10 +71,41 @@ export async function api(chemin, { methode = 'GET', corps = null, sansJeton = f
     const code = (donnees && donnees.code) || '';
     const message = (donnees && typeof donnees.error === 'string' && donnees.error) || MESSAGES[rep.status] || 'Le serveur a refusé cette demande.';
     if (rep.status === 401 && !sansJeton) etat.surPerte();
-    throw new ErreurApi(message, rep.status, code);
+    throw new ErreurApi(message, rep.status, code, donnees);
   }
   return donnees || {};
 }
 
 export const lire = (chemin, options) => api(chemin, options);
 export const envoyer = (chemin, corps, options = {}) => api(chemin, { ...options, methode: 'POST', corps });
+
+// Un fichier (le contrat PDF du commerce) : un Blob, avec le même jeton. Démo : demo.js donne une adresse du
+// site ({ url }) ou le fichier téléversé ({ base64, type }).
+export async function lireFichier(chemin) {
+  if (etat.demo) {
+    const r = await etat.demo.repondre('GET', chemin, null);
+    if (r && r.__erreur) throw new ErreurApi(r.error, r.statut || 400, r.code || '');
+    if (r && r.url) return (await fetch(r.url, { cache: 'no-store' })).blob();
+    const brut = atob((r && r.base64) || '');
+    const octets = new Uint8Array(brut.length);
+    for (let i = 0; i < brut.length; i += 1) octets[i] = brut.charCodeAt(i);
+    return new Blob([octets], { type: (r && r.type) || 'application/pdf' });
+  }
+  const entetes = {};
+  const jeton = etat.session && etat.session.jeton;
+  if (jeton) entetes.Authorization = 'Bearer ' + jeton;
+  debut();
+  let rep;
+  try {
+    rep = await fetch(BACKEND + chemin, { headers: entetes, cache: 'no-store', credentials: 'omit', referrerPolicy: 'no-referrer', mode: 'cors' });
+  } catch (e) {
+    throw new ErreurApi('Connexion impossible. Vérifiez votre accès à Internet.', 0, 'reseau');
+  } finally {
+    fin();
+  }
+  if (!rep.ok) {
+    if (rep.status === 401) etat.surPerte();
+    throw new ErreurApi(rep.status === 404 ? 'Aucun contrat n’est enregistré.' : (MESSAGES[rep.status] || 'Le serveur a refusé cette demande.'), rep.status, '');
+  }
+  return rep.blob();
+}
