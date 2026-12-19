@@ -310,14 +310,14 @@ async function nouvelleSoumission({ personne, donnees, apres, travail = null }) 
   const qui = [personne.nom, personne.tel || personne.courriel].filter(Boolean)
     .flatMap((x, i) => (i ? [' · ', el('span', { class: 'nw' }, x)] : [x]));
   ouvrirFeuille({
-    titre: 'Nouvelle soumission', sous: qui, fermer: 'Annuler',
+    titre: 'Nouvelle soumission', sous: qui, fermer: 'Annuler', focusChamp: false,
     apres: () => { if (fait && apres) apres(); },
     construire(corps, f) {
       const rangees = el('div', { class: 'so-lignes' });
       const lignes = [];                         // { description, qte, prix, total, noeud }
       const err = erreurBloc();
       const aide = el('p', { class: 'aide-champ', id: 'so-lignes-aide', 'aria-live': 'polite' });
-      const grille = el('dl', { class: 'so-totaux', 'aria-live': 'polite' });
+      const grille = el('div', { class: 'so-totaux' });
       const choixTaxes = segment('so-taxes', [['aucune', 'Aucune'], ['en_sus', 'En sus'], ['incluses', 'Incluses']], taxesDefaut, 'Taxes');
       // Le travail : date, heure, durée (prérempli depuis un rendez-vous de l'agenda) et ses conflits
       let evenement = (travail && travail.evenement) || '';
@@ -349,12 +349,12 @@ async function nouvelleSoumission({ personne, donnees, apres, travail = null }) 
       };
       for (const x of [tDate, tHeure]) x.addEventListener('change', changerTravail);
       tDuree.addEventListener('change', verifierAgenda);
-      const blocTravail = el('fieldset', { class: 'champ so-travail' }, el('legend', { class: 'lb' }, 'Date et heure du travail (facultatif)'),
-        el('div', { class: 'rv-ligne' },
-          el('div', { class: 'champ' }, el('label', { for: 'so-t-date' }, 'Jour'), tDate),
-          el('div', { class: 'champ' }, el('label', { for: 'so-t-heure' }, 'Heure'), tHeure),
-          el('div', { class: 'champ' }, el('label', { for: 'so-t-duree' }, 'Durée'), tDuree)),
+      tDate.setAttribute('aria-label', 'Jour du travail');
+      tHeure.setAttribute('aria-label', 'Heure du travail');
+      const blocTravail = el('fieldset', { class: 'champ so-travail' }, el('legend', { class: 'lb' }, 'Date du travail'),
+        el('div', { class: 'so-quand' }, tDate, tHeure),
         lie, avert);
+      const champDuree = champ('so-t-duree', 'Durée prévue', tDuree);
       // Le contrat du commerce, joint au lien (coché s'il existe)
       const contrat = fo && fo.contrat;
       const joindre = contrat ? el('input', { type: 'checkbox', role: 'switch', id: 'so-contrat', checked: true }) : null;
@@ -368,7 +368,7 @@ async function nouvelleSoumission({ personne, donnees, apres, travail = null }) 
       const depot = el('input', { class: 'entree', id: 'so-depot', inputmode: 'decimal', autocomplete: 'off', placeholder: '0,00', 'aria-describedby': peut.depot ? null : 'so-depot-aide' });
       const validite = el('input', { class: 'entree', id: 'so-validite', type: 'date', value: reg.validite || '' });
       const note = el('textarea', { class: 'entree', id: 'so-note', rows: '3', maxlength: '500' });
-      const canaux = [['courriel', 'Courriel'], ...(peut.messages ? [['messages', 'Texto']] : []), ['lien', 'Copier le lien']];
+      const canaux = [['courriel', 'Courriel'], ...(peut.messages ? [['messages', 'Texto']] : []), ['lien', 'Lien']];
       const choixEnvoi = segment('so-envoi', canaux, personne.courriel ? 'courriel' : (peut.messages ? 'messages' : 'lien'), 'Envoi');
       const courriel = el('input', { class: 'entree', id: 'so-courriel', type: 'email', inputmode: 'email', autocapitalize: 'none', autocomplete: 'off', spellcheck: 'false', maxlength: '254', value: personne.courriel || '', placeholder: 'client@exemple.ca' });
       const champCourriel = champ('so-courriel', 'Courriel du client', courriel);
@@ -391,12 +391,14 @@ async function nouvelleSoumission({ personne, donnees, apres, travail = null }) 
       const dessinerTotaux = () => {
         const t = calcul();
         const taxes = valeurSeg(corps, 'so-taxes');
-        const rangs = [['Sous-total', t.sous_total_cents]];
-        if (taxes !== 'aucune') rangs.push(['TPS (5 %)', t.tps_cents], ['TVQ (9,975 %)', t.tvq_cents]);
-        vider(grille, rangs.map(([l, v]) => el('div', null, el('dt', null, l), el('dd', { class: 'num' }, argent(v)))),
-          el('div', { class: 'so-total' }, el('dt', null, 'Total'), el('dd', { class: 'num' }, argent(t.total_cents))));
         if (aideNumeros) aideNumeros.hidden = taxes === 'aucune';
         if (depotAuto) depot.value = t.total_cents >= 100 ? sansDollar(arrondi(t.total_cents * pct, 100)) : '';
+        const d = lireDepot();
+        vider(grille,
+          el('div', { class: 'so-total' }, el('dt', null, 'Total'), el('dd', { class: 'num' }, argent(t.total_cents))),
+          el('div', { class: 'so-detail' }, el('dt', { class: 'sr' }, 'Taxes'), el('dd', { class: 'num' }, taxes === 'aucune' ? 'Aucune taxe'
+            : `${argent(t.sous_total_cents)} + TPS ${argent(t.tps_cents)} + TVQ ${argent(t.tvq_cents)}`)),
+          d ? el('div', { class: 'so-detail so-depot-l' }, el('dt', null, `Dépôt à l’acceptation${pct && depotAuto ? ` (${pct}${NBSP}%)` : ''}`), el('dd', { class: 'num' }, argent(d))) : null);
         for (const l of lignes) {
           const v = l.qte.value.trim() && l.prix.value.trim() ? nombreQte(l.qte.value) : null;
           const p = l.prix.value.trim() ? lireMontant(l.prix.value) : null;
@@ -533,19 +535,73 @@ async function nouvelleSoumission({ personne, donnees, apres, travail = null }) 
           sup.noeud.querySelector('.so-retirer').click();
         }
         if (f.duree_min) optionsDuree(Number(f.duree_min));
-        for (const [b, x] of boutonsForfaits) b.setAttribute('aria-pressed', String(x === f));
+        for (const [b, x] of boutonsForfaits) b.setAttribute('aria-selected', String(x === f));
+        valeurForfait.textContent = `${f.nom} · ${argent(f.prix_cents)}`;
+        valeurForfait.classList.add('choisi');
+        blocPas.hidden = !f.heure_sup_cents;
+        if (f.heure_sup_cents) { pasPrix.textContent = `${argent(f.heure_sup_cents)} l’heure`; pasValeur.textContent = String(valeurSup()); moins.disabled = valeurSup() <= 0; }
         maj();
         verifierAgenda();                    // la durée du forfait ; le lien avec le rendez-vous reste
       };
       const groupes = parCategorie(fo && fo.forfaits);
-      const blocForfaits = groupes.length ? el('div', { class: 'champ so-forfaits' }, el('span', { class: 'lb' }, 'Forfaits'),
-        groupes.map(([cat, fs]) => el('div', { class: 'so-fo-g', role: 'group', 'aria-label': cat }, el('span', { class: 'so-fo-cat' }, cat),
-          el('div', { class: 'so-fo' }, fs.map(f => {
-            const b = el('button', { type: 'button', class: 'so-fo-b', 'aria-pressed': 'false', on: { click: () => choisirForfait(f) } },
-              el('b', null, f.nom), el('small', { class: 'num' }, argent(f.prix_cents)));
+      const valeurForfait = el('span', { class: 'so-fo-val' }, 'Choisir');
+      const boutonForfait = el('button', { type: 'button', class: 'so-fo-bouton', id: 'so-forfait', 'aria-haspopup': 'listbox', 'aria-expanded': 'false' },
+        el('span', { class: 'so-fo-lb' }, 'Forfait'), valeurForfait, icone('haut-bas'));
+      const menu = el('div', { class: 'so-menu', role: 'listbox', 'aria-label': 'Forfaits', hidden: true },
+        groupes.map(([cat, fs]) => el('div', { class: 'so-menu-g', role: 'group', 'aria-label': cat },
+          el('div', { class: 'so-menu-cat', 'aria-hidden': 'true' }, cat),
+          fs.map(f => {
+            const b = el('button', { type: 'button', class: 'so-menu-o', role: 'option', 'aria-selected': 'false', on: { click: () => { choisirForfait(f); fermerMenu(true); } } },
+              el('span', { class: 'so-menu-coche' }, icone('check')), el('span', { class: 'so-menu-nom' }, f.nom),
+              el('span', { class: 'so-menu-prix num' }, argent(f.prix_cents)));
             boutonsForfaits.push([b, f]);
             return b;
-          }))))) : null;
+          }))),
+        el('div', { class: 'so-menu-g' }, el('button', { type: 'button', class: 'so-menu-o so-menu-libre', role: 'option', on: { click: () => { fermerMenu(true); plus.open = true; const l = lignes.find(x => !x.optionnel); if (l) l.description.focus(); } } },
+          el('span', { class: 'so-menu-coche' }), el('span', { class: 'so-menu-nom' }, 'Prix sur mesure'), el('span', { class: 'so-menu-prix' }, icone('chev'))))) ;
+      const options = () => [...menu.querySelectorAll('.so-menu-o')];
+      const surDehors = e => { if (!menu.contains(e.target) && !boutonForfait.contains(e.target)) fermerMenu(false); };
+      function ouvrirMenu() {
+        menu.hidden = false;
+        boutonForfait.setAttribute('aria-expanded', 'true');
+        requestAnimationFrame(() => menu.classList.add('ouvert'));
+        const choisi = options().find(o => o.getAttribute('aria-selected') === 'true') || options()[0];
+        if (choisi) choisi.focus({ preventScroll: true });
+        document.addEventListener('pointerdown', surDehors, true);
+      }
+      function fermerMenu(rendreFocus) {
+        if (menu.hidden) return;
+        menu.classList.remove('ouvert');
+        menu.hidden = true;
+        boutonForfait.setAttribute('aria-expanded', 'false');
+        document.removeEventListener('pointerdown', surDehors, true);
+        if (rendreFocus) boutonForfait.focus({ preventScroll: true });
+      }
+      boutonForfait.addEventListener('click', () => (menu.hidden ? ouvrirMenu() : fermerMenu(true)));
+      menu.addEventListener('keydown', e => {
+        const os = options(), i = os.indexOf(document.activeElement);
+        if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); fermerMenu(true); }
+        else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); const n = os[(i + (e.key === 'ArrowDown' ? 1 : -1) + os.length) % os.length]; if (n) n.focus(); }
+        else if (e.key === 'Tab') fermerMenu(false);
+      });
+      // Heures supplémentaires : un pas − / + (la ligne de la soumission suit)
+      const pasValeur = el('output', { class: 'so-pas-v num', 'aria-live': 'polite' }, '0');
+      const pasPrix = el('small', { class: 'num' });
+      const regler = n => {
+        const sup = lignes.find(l => l.optionnel);
+        if (!sup) return;
+        const v = Math.max(0, Math.min(24, n));
+        sup.qte.value = String(v);
+        pasValeur.textContent = String(v);
+        moins.disabled = v <= 0;
+        maj();
+      };
+      const valeurSup = () => { const sup = lignes.find(l => l.optionnel); return sup ? Math.round(Number(String(sup.qte.value || '0').replace(',', '.')) || 0) : 0; };
+      const moins = el('button', { type: 'button', class: 'so-pas-b', 'aria-label': 'Une heure de moins', disabled: true, on: { click: () => regler(valeurSup() - 1) } }, '−');
+      const plusUn = el('button', { type: 'button', class: 'so-pas-b', 'aria-label': 'Une heure de plus', on: { click: () => regler(valeurSup() + 1) } }, '+');
+      const blocPas = el('div', { class: 'so-pas', hidden: true },
+        el('span', { class: 'so-pas-lb' }, 'Heures supplémentaires', pasPrix), el('div', { class: 'so-pas-c' }, moins, pasValeur, plusUn));
+      const blocForfaits = groupes.length ? el('div', { class: 'champ so-forfait' }, el('div', { class: 'so-fo-ancre' }, boutonForfait, menu), blocPas) : null;
 
       const termine = (r, mode) => {
         fait = true;
@@ -594,22 +650,28 @@ async function nouvelleSoumission({ personne, donnees, apres, travail = null }) 
         majApercu();
       };
 
-      corps.append(
+      const blocLignes = el('div', { class: 'champ' }, el('span', { class: 'lb' }, groupes.length ? 'Lignes de la soumission' : 'Lignes'), rangees, aide,
+        aideSup,
+        el('button', { type: 'button', class: 'bt q', on: { click: () => { const d = ajouterLigne(); if (d) d.description.focus(); } } }, icone('ajout'), 'Ajouter une ligne'));
+      const plus = el('details', { class: 'so-plus' }, el('summary', null, 'Plus d’options'),
+        el('div', { class: 'so-plus-c' },
+          groupes.length ? blocLignes : null,
+          champDuree,
+          choixTaxes, aideNumeros,
+          champ('so-depot', pct ? `Dépôt (${pct}${NBSP}%)` : 'Dépôt à l’acceptation', el('div', { class: 'montant-entree' }, depot, el('span', { 'aria-hidden': 'true' }, '$')),
+            donnees.peut && donnees.peut.depot ? null : el('p', { class: 'aide-champ', id: 'so-depot-aide' }, 'Sans paiement en ligne : demandez le dépôt ensuite, depuis la fiche.')),
+          blocContrat,
+          champ('so-validite', 'Valide jusqu’au', validite),
+          champ('so-note', 'Note', note),
+          apercu));
+      corps.append(...[
         blocForfaits,
-        el('div', { class: 'champ' }, el('span', { class: 'lb' }, 'Lignes'), rangees, aide,
-          aideSup,
-          el('button', { type: 'button', class: 'bt q', on: { click: () => { const d = ajouterLigne(); if (d) d.description.focus(); } } }, icone('ajout'), 'Ajouter une ligne')),
+        groupes.length ? null : blocLignes,
         blocTravail,
-        choixTaxes, aideNumeros,
-        el('div', { class: 'champ so-t-champ' }, el('span', { class: 'lb' }, 'Totaux'), grille),
-        champ('so-depot', pct ? `Dépôt (${pct}${NBSP}%)` : 'Dépôt à l’acceptation (facultatif)', el('div', { class: 'montant-entree' }, depot, el('span', { 'aria-hidden': 'true' }, '$')),
-          donnees.peut && donnees.peut.depot ? null : el('p', { class: 'aide-champ', id: 'so-depot-aide' }, 'Sans paiement en ligne : demandez le dépôt ensuite, depuis la fiche.')),
-        blocContrat,
-        champ('so-validite', 'Valide jusqu’au', validite),
-        champ('so-note', 'Note (facultatif)', note),
+        el('dl', { class: 'so-resume', 'aria-live': 'polite' }, grille),
         choixEnvoi, champCourriel,
-        apercu,
-        err, zoneBouton);
+        plus,
+        err, zoneBouton].filter(Boolean));
       ajouterLigne();
       choixTaxes.addEventListener('change', maj);
       choixEnvoi.addEventListener('change', majEnvoi);
