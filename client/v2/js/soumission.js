@@ -317,7 +317,7 @@ async function nouvelleSoumission({ personne, donnees, apres, travail = null }) 
       const lignes = [];                         // { description, qte, prix, total, noeud }
       const err = erreurBloc();
       const aide = el('p', { class: 'aide-champ', id: 'so-lignes-aide', 'aria-live': 'polite' });
-      const grille = el('div', { class: 'so-totaux' });
+      const grille = el('dl', { class: 'so-totaux' });  // dl > div > dt/dd (un seul niveau de div : HTML et lecteurs d'écran)
       const choixTaxes = segment('so-taxes', [['aucune', 'Aucune'], ['en_sus', 'En sus'], ['incluses', 'Incluses']], taxesDefaut, 'Taxes');
       // Le travail : date, heure, durée (prérempli depuis un rendez-vous de l'agenda) et ses conflits
       let evenement = (travail && travail.evenement) || '';
@@ -668,7 +668,7 @@ async function nouvelleSoumission({ personne, donnees, apres, travail = null }) 
         blocForfaits,
         groupes.length ? null : blocLignes,
         blocTravail,
-        el('dl', { class: 'so-resume', 'aria-live': 'polite' }, grille),
+        el('div', { class: 'so-resume', 'aria-live': 'polite' }, grille),
         choixEnvoi, champCourriel,
         plus,
         err, zoneBouton].filter(Boolean));
