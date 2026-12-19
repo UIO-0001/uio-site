@@ -83,8 +83,10 @@ function entreprise() {
 }
 
 function lienNav(n, onglet, glissable = false) {
-  const a = el('a', { href: '#' + n.nom, dataset: { nav: n.nom }, 'aria-label': onglet && n.court ? n.titre : null }, icone(n.icone), el('span', null, onglet && n.court ? n.court : n.titre));
-  if (n.pastille) a.append(el('em', { class: 'pastille-attente', hidden: true }));
+  // Le nom lu est le mot affiché, puis le nombre (WCAG 2.5.3 : « Tableau 3 à traiter », jamais un autre nom
+  // que celui que la personne voit et peut dire à la commande vocale)
+  const a = el('a', { href: '#' + n.nom, dataset: { nav: n.nom } }, icone(n.icone), el('span', null, onglet && n.court ? n.court : n.titre));
+  if (n.pastille) a.append(' ', el('em', { class: 'pastille-attente', hidden: true }));
   if (glissable) {
     a.setAttribute('aria-describedby', 'nav-aide');
     a.append(icone('poignee', 'poignee'));
@@ -105,7 +107,7 @@ function coquille() {
     el('div', { class: 'marque' }, el('i', { 'aria-hidden': 'true' }, initiales(entreprise())),
       el('div', null, el('b', null, entreprise()))),
     principale,
-    el('p', { class: 'sr', id: 'nav-aide' }, 'Glissez pour changer l’ordre, ou Alt et flèche haut ou bas.'),
+    el('p', { class: 'sr', id: 'nav-aide' }, 'Glissez pour changer l’ordre, ou Alt et flèche haut ou bas, ou Paramètres, Apparence.'),
     annonceNav,
     el('div', { class: 'cote-bas' },
       el('div', { class: 'nav' }, NAV_BAS.map(n => lienNav(n))),
@@ -121,8 +123,7 @@ function pastilles() {
   const n = etat.accueil ? Number(etat.accueil.attente) || 0 : 0;
   for (const p of document.querySelectorAll('.pastille-attente')) {
     p.hidden = n <= 0;
-    p.textContent = n > 99 ? '99+' : String(n);
-    p.setAttribute('aria-label', `${n} à traiter`);
+    vider(p, n > 99 ? '99+' : String(n), el('span', { class: 'sr' }, ' à traiter'));
   }
   try {
     if (navigator.setAppBadge) {
@@ -226,8 +227,9 @@ function entrer() {
   entre = true;
   document.title = entreprise();                    // l'écran ajoutera son nom (« Paiements · … »)
   coquille();
-  router();
+  // La session est vérifiée avant le premier écran : le Tableau attend ce oui pour montrer sa copie gardée
   if (!etat.demo) session.renouveler().catch(() => { /* le jeton actuel reste bon */ });
+  router();
   chargerAccueil().catch(() => { /* les pastilles attendront */ });
   // Le routeur attend déjà l'état de la fusion avant de dessiner : un rafraîchissement ici annulerait le
   // tableau de bord encore en cours de chargement (il restait sur son squelette).

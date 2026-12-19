@@ -5,6 +5,7 @@
 // - Doigt ou stylet (tablette) : appui long de 0,35 s, puis on glisse ; un doigt qui bouge avant
 //   fait défiler, comme d'habitude.
 // - Clavier : Alt + flèche haut ou bas sur un onglet.
+// - Sans glisser : Paramètres › Apparence › « Changer l'ordre » (boutons Monter et Descendre).
 // L'ordre est gardé sur cet appareil (localStorage). Un onglet absent de l'ordre gardé (nouveau, ou
 // caché parce que pas offert) prend sa place d'origine à la fin. La barre du bas du téléphone ne change pas.
 import { etat } from './etat.js';
@@ -35,6 +36,27 @@ export function ordreModifie() { return !!lireOrdre(); }
 export function retablirOrdre() {
   try { localStorage.removeItem(cle()); } catch (e) { /* rien à retirer */ }
   window.dispatchEvent(new CustomEvent('uio-menu'));
+}
+
+// Les onglets de la barre de gauche, dans l'ordre affiché (Paramètres › Apparence)
+export function ongletsDuMenu() {
+  return [...document.querySelectorAll('.nav-principale > a[data-nav]')]
+    .map(a => ({ nom: a.dataset.nav, titre: (a.querySelector('span') || a).textContent.trim() }));
+}
+
+// Monter (-1) ou descendre (+1) un onglet d'une place, d'un simple clic : la même chose que le glisser,
+// sans glisser (WCAG 2.5.7). L'ordre est gardé comme après un glissement.
+export function deplacerOnglet(nom, sens) {
+  const nav = document.querySelector('.nav-principale');
+  if (!nav) return false;
+  const ls = [...nav.querySelectorAll(':scope > a[data-nav]')];
+  const i = ls.findIndex(a => a.dataset.nav === nom);
+  const j = i + sens;
+  if (i < 0 || j < 0 || j >= ls.length) return false;
+  if (sens < 0) nav.insertBefore(ls[i], ls[j]);
+  else nav.insertBefore(ls[i], ls[j].nextSibling);
+  ecrireOrdre([...nav.querySelectorAll(':scope > a[data-nav]')].map(a => a.dataset.nav));
+  return true;
 }
 
 // La liste dans l'ordre choisi ; sans ordre gardé, telle quelle.

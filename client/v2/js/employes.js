@@ -26,6 +26,8 @@ export function libelleOnglet(l) {
 const JOURS = ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dimanche'];
 const JOURS_C = ['lun.', 'mar.', 'mer.', 'jeu.', 'ven.', 'sam.', 'dim.'];
 const MOIS_C = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juill.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
+const MOIS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
+const moisDe = iso => MOIS[Number(iso.slice(5, 7)) - 1];
 const POSTES = ['Déménageur', 'Chauffeur', 'Chef d’équipe', 'Aide'];
 const ordi = () => window.matchMedia('(min-width: 1024px)').matches;
 const aujourdHui = () => isoJour(maintenant());
@@ -100,20 +102,16 @@ export function compterConges(n) {
   congesATraiter = n;
   const b = document.querySelector('.vues button[data-k="conges"]');
   if (!b) return;
-  const avant = b.querySelector('small');
-  if (avant) avant.remove();
-  if (n) {
-    b.append(el('small', { class: 'num vues-n', 'aria-hidden': 'true' }, nombre(n)));
-    b.setAttribute('aria-label', `Congés, ${pluriel(n, 'demande à traiter', 'demandes à traiter')}`);
-  } else b.removeAttribute('aria-label');
+  nombreVue(b, n, n > 1 ? 'demandes à traiter' : 'demande à traiter');
   // Téléphone : « Congés » et « Paie » sont dans « Équipe », qui porte le nombre
   const e = document.querySelector('.vues button[data-k="equipe"]');
-  if (!e) return;
-  const avantE = e.querySelector('small');
-  if (avantE) avantE.remove();
-  if (n) e.append(el('small', { class: 'num vues-n tel-seul', 'aria-hidden': 'true' }, nombre(n)));
-  if (n) e.setAttribute('aria-label', 'Équipe, ' + pluriel(n, 'demande de congé', 'demandes de congé'));
-  else e.removeAttribute('aria-label');
+  if (e) nombreVue(e, n, n > 1 ? 'demandes de congé' : 'demande de congé', ' tel-seul');
+}
+// Le nombre d'une puce : affiché, puis lu avec ce qu'il compte (« Congés 2 demandes à traiter ») ; le nom lu
+// contient toujours le mot et le nombre que la personne voit (WCAG 2.5.3, commande vocale)
+function nombreVue(b, n, sorte, classe = '') {
+  for (const x of [...b.childNodes].slice(1)) x.remove();   // garde le mot de la puce
+  if (n) b.append(' ', el('small', { class: 'num vues-n' + classe }, nombre(n)), el('span', { class: 'sr' + classe }, ' ' + sorte));
 }
 
 let etatTextos = false;           // le commerce a des textos (numéro Twilio) : les liens partent du serveur
@@ -189,10 +187,11 @@ function blocQuart(q, emp, s, charger) {
   const alertes = q.alertes || [];
   const principal = el('button', {
     type: 'button', class: 'em-q' + (q.etat === 'brouillon' ? ' brouillon' : '') + (q.modifie ? ' modifie' : '') + (e ? '' : ' combler'),
-    'aria-label': `${e ? e.nom : 'À combler'}, ${jourCourt(q.date)}, ${plage(q)}${q.travail ? ', ' + q.travail : ''}, ${etatTexte(q)}${alertes.length ? '. ' + alertes.map(a => a.texte).join(' ') : ''}`,
     title: [q.travail, q.adresse, q.modifie ? MODIFIE : '', ...alertes.map(a => a.texte)].filter(Boolean).join(' · ') || null,
     on: { click: ev => { ev.stopPropagation(); feuilleQuart({ s, quart: q, apres: charger }); } },
   },
+  // Le nom lu est ce qui est affiché (WCAG 2.5.3), avec avant qui et quel jour, et après l'état et les avertissements
+  el('span', { class: 'sr' }, `${e ? e.nom : 'À combler'}, ${jourCourt(q.date)}, `),
   // Les heures passent sur deux lignes, seulement après le tiret, quand la colonne est étroite (portable de 1280 px) :
   // « 7 h 30 – » puis « 15 h 30 ✓ ». Jamais coupées au milieu d'une heure, et le crochet suit toujours l'heure de fin.
   el('b', { class: 'num' },
@@ -200,8 +199,9 @@ function blocQuart(q, emp, s, charger) {
     el('span', null, h(q.fin),
       q.confirme_le ? el('span', { class: 'em-ok', 'aria-hidden': 'true' }, icone('check')) : null,
       alertes.length ? el('i', { class: 'em-al', 'aria-hidden': 'true' }) : null)),
-  q.travail ? el('span', { class: 'em-tr' }, q.travail) : null,
-  q.modifie ? el('small', { class: 'em-mod' }, MODIFIE) : null);
+  q.travail ? [' ', el('span', { class: 'em-tr' }, q.travail)] : null,
+  q.modifie ? [' ', el('small', { class: 'em-mod' }, MODIFIE)] : null,
+  el('span', { class: 'sr' }, (q.modifie ? '' : `, ${etatTexte(q)}`) + (alertes.length ? '. ' + alertes.map(a => a.texte).join(' ') : '')));
   return el('div', { class: 'em-qw' }, principal,
     e ? null : el('button', {
       type: 'button', class: 'em-donner', on: { click: ev => { ev.stopPropagation(); feuilleDonner({ s, quart: q, apres: charger }); } },
@@ -263,10 +263,11 @@ function dessinerHoraire(zone, s, charger) {
       el('div', { class: 'em-nom', role: 'columnheader' }, el('small', null, pluriel(s.employes.length, 'employé', 'employés'))),
       jours.map((j, i) => el('div', { class: 'em-jc', role: 'columnheader' },
         el('button', {
-          type: 'button', class: 'em-jour' + (j.date === auj ? ' auj' : ''), 'aria-label': `${j.titre}, voir la journée`,
+          type: 'button', class: 'em-jour' + (j.date === auj ? ' auj' : ''),
           on: { click: () => ouvrirJour(j.date) },
-        }, el('span', null, JOURS_C[i]), el('b', { class: 'num' }, String(jourNum(j.date))),
-        j.ferie ? el('small', { class: 'em-ferie', title: j.ferie }, 'Férié') : null)))),
+        }, el('span', null, JOURS_C[i]), ' ', el('b', { class: 'num' }, String(jourNum(j.date))), el('span', { class: 'sr' }, ' ' + moisDe(j.date)),
+        j.ferie ? [' ', el('small', { class: 'em-ferie', title: j.ferie }, 'Férié'), el('span', { class: 'sr' }, ` (${j.ferie})`)] : null,
+        el('span', { class: 'sr' }, ', voir la journée'))))),
     nCombler ? ligne('', 'À combler', pluriel(nCombler, 'quart sans employé', 'quarts sans employé'), ' combler') : null,
     s.employes.map(e => ligne(e.id, e.nom, `${e.poste || 'Employé'} · ${heures(e.minutes_semaine)}`)),
     el('div', { class: 'em-ligne em-pied', role: 'row' },
@@ -317,11 +318,13 @@ function dessinerHoraire(zone, s, charger) {
   };
   jours.forEach((j, i) => {
     const n = s.quarts.filter(q => q.date === j.date).length;
+    // Le nom lu suit ce qui est affiché : « lun. 7 décembre, 3 quarts » (WCAG 2.5.3)
     bande.append(el('button', {
       type: 'button', dataset: { date: j.date }, class: j.date === auj ? 'auj' : null,
-      'aria-label': `${j.titre}, ${n ? pluriel(n, 'quart', 'quarts') : 'aucun quart'}`,
       on: { click: () => { choisi = j.date; dessinerJour(); } },
-    }, el('span', null, JOURS_C[i]), el('b', { class: 'num' }, String(jourNum(j.date))), el('small', { class: 'num' }, n ? String(n) : '–')));
+    }, el('span', null, JOURS_C[i]), ' ', el('b', { class: 'num' }, String(jourNum(j.date))), el('span', { class: 'sr' }, ` ${moisDe(j.date)},`), ' ',
+    n ? [el('small', { class: 'num' }, String(n)), el('span', { class: 'sr' }, n > 1 ? ' quarts' : ' quart')]
+      : [el('small', { class: 'num', 'aria-hidden': 'true' }, '–'), el('span', { class: 'sr' }, 'aucun quart')]));
   });
   dessinerJour();
 

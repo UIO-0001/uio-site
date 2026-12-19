@@ -191,8 +191,10 @@ export function carteMot() {
 }
 
 // ─── « Pour bien démarrer » ───────────────────────────────────────────────
-// Ce que le patron règle lui-même : seulement ce qui manque, une ligne par réglage, et la ligne est le geste
-// (le bon champ des Paramètres s'ouvre, ou la connexion à Google). La carte disparaît quand tout est fait ;
+// Ce que le patron règle lui-même : une ligne par réglage, et la ligne qui reste à faire est le geste
+// (le bon champ des Paramètres s'ouvre, ou la connexion à Google). Les étapes faites restent, cochées, avec
+// « 3 sur 6 » et une barre qui se remplit (loi du gradient de but : on finit plus volontiers ce qu'on voit
+// avancer ; « Créer votre compte » est déjà coché). Ce qui reste est en haut. La carte disparaît quand tout est fait ;
 // « Masquer » la retire de cet appareil (tout reste dans Paramètres).
 const PLUS_TARD = 'fusion.demarrer.plus_tard';   // l'ancien « Plus tard » (7 jours), encore respecté
 const PLUS_TARD_MS = 7 * 864e5;
@@ -228,15 +230,32 @@ export function etapesDemarrer(p) {
   return etapes;
 }
 
+// Une ligne : la marque (cercle vide, ou coché), le titre ; une étape faite n'est plus un geste.
+function ligneDemarrer(e, apres) {
+  const titre = el('span', { class: 'pbd-t' }, el('span', { class: 'pbd-m', 'aria-hidden': 'true' }, e.fait ? icone('check') : null),
+    el('span', null, e.fait ? el('span', { class: 'sr' }, 'Fait : ') : null, e.titre));
+  if (e.fait) return el('div', { class: 'pbd-l pbd-fait' }, titre);
+  if (e.google) return el('button', { type: 'button', class: 'pbd-l', on: { click: () => connecterGoogle(apres) } }, titre, icone('chev'));
+  return el('a', { class: 'pbd-l', href: '#parametres', on: { click: () => sessionStorage.setItem('fusion.cible', e.cible) } }, titre, icone('chev'));
+}
+
 export function carteDemarrer(p, apres = null) {
   if (!p || demarrerMasque()) return null;
-  const restent = etapesDemarrer(p).filter(e => !e.fait);
-  if (!restent.length) return null;
+  const etapes = [{ fait: true, titre: 'Créer votre compte' }, ...etapesDemarrer(p)];
+  const faites = etapes.filter(e => e.fait).length;
+  if (faites === etapes.length) return null;
   const masquer = el('button', { type: 'button', class: 'bt q ic', title: 'Masquer', 'aria-label': 'Masquer « Pour bien démarrer »' }, icone('annuler'));
-  const c = carte('Pour bien démarrer', { id: 'tdb-demarrer', classe: 'pbd', droite: masquer },
-    el('ul', { class: 'pbd-liste' }, restent.map(e => el('li', null, e.google
-      ? el('button', { type: 'button', class: 'pbd-l', on: { click: () => connecterGoogle(apres) } }, el('span', null, e.titre), icone('chev'))
-      : el('a', { class: 'pbd-l', href: '#parametres', on: { click: () => sessionStorage.setItem('fusion.cible', e.cible) } }, el('span', null, e.titre), icone('chev'))))));
+  const progres = el('div', { class: 'pbd-progres' },
+    el('span', { class: 'pbd-compte num', 'aria-hidden': 'true' }, `${faites} sur ${etapes.length}`),
+    el('div', {
+      class: 'pbd-barre', role: 'progressbar', 'aria-label': 'Pour bien démarrer',
+      'aria-valuemin': '0', 'aria-valuemax': String(etapes.length), 'aria-valuenow': String(faites),
+      'aria-valuetext': `${faites} ${faites > 1 ? 'étapes faites' : 'étape faite'} sur ${etapes.length}`,
+    }, el('i', { style: { width: Math.round(faites / etapes.length * 100) + '%' } })));
+  // Ce qui reste à faire en haut, à sa place d'avant ; les étapes faites dessous, plus petites
+  const ordre = [...etapes.filter(e => !e.fait), ...etapes.filter(e => e.fait)];
+  const c = carte('Pour bien démarrer', { id: 'tdb-demarrer', classe: 'pbd', droite: masquer }, progres,
+    el('ul', { class: 'pbd-liste' }, ordre.map(e => el('li', null, ligneDemarrer(e, apres)))));
   masquer.addEventListener('click', () => {
     try { localStorage.setItem(MASQUE, '1'); } catch (x) { /* stockage refusé : masqué pour cette visite */ }
     const ecran = document.getElementById('ecran');

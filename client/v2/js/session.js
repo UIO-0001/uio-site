@@ -24,6 +24,7 @@ export function garder(s) {
 
 export function oublier() {
   try { localStorage.removeItem(CLE); } catch (e) { /* rien à faire */ }
+  try { localStorage.removeItem('uio-espace-accueil'); } catch (e) { /* la copie du Tableau (donnees.js) part avec */ }
 }
 
 function nomAppareil() {
@@ -66,14 +67,25 @@ export async function connexion(nom, motDePasse) {
 }
 
 // Au démarrage : le serveur rend un jeton neuf quand celui-ci a plus de 7 jours, sinon le même.
-export async function renouveler() {
+let verification = null;   // la vérification de ce démarrage (promesse)
+
+export function renouveler() {
   const avant = etat.session && etat.session.jeton;
-  const r = await envoyer('/portal/espace/session', {});
-  // Une réponse arrivée après une déconnexion ou un changement de compte ne touche à rien
-  if (r && r.jeton && etat.session && etat.session.jeton === avant) {
-    etat.session = { ...etat.session, jeton: r.jeton, expire: r.expire };
-    garder(etat.session);
-  }
+  verification = envoyer('/portal/espace/session', {}).then(r => {
+    // Une réponse arrivée après une déconnexion ou un changement de compte ne touche à rien
+    if (r && r.jeton && etat.session && etat.session.jeton === avant) {
+      etat.session = { ...etat.session, jeton: r.jeton, expire: r.expire };
+      garder(etat.session);
+    }
+  });
+  return verification;
+}
+
+// Vrai quand le serveur a reconnu la session de ce démarrage. Le Tableau n'affiche la copie gardée sur
+// l'appareil (donnees.js) qu'après : une session retirée à distance (« Déconnecter partout », appareil
+// perdu) ne montre jamais rien, même hors ligne.
+export function sessionReconnue() {
+  return verification ? verification.then(() => true, () => false) : Promise.resolve(false);
 }
 
 // « Se déconnecter » sort même si le serveur ne répond pas ; « de tous les appareils » doit

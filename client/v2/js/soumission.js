@@ -151,7 +151,9 @@ export function carteSoumissions(r, recharger) {
     }
   };
   const charger = async () => {
-    const attente = el('p', { class: 'aide-champ', role: 'status' }, 'Chargement des soumissions…');
+    // Des lignes grises à la place du texte, comme les autres cartes (Doherty) ; le texte reste pour les lecteurs d'écran
+    const attente = el('div', { class: 'squelette', 'aria-busy': 'true' }, el('i'), el('i'),
+      el('span', { class: 'sr', role: 'status' }, 'Chargement des soumissions…'));
     vider(corps, attente);
     try {
       dessiner(await lire('/portal/espace/soumissions?id=' + encodeURIComponent(c.id)));
