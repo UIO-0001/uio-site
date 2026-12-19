@@ -4,7 +4,8 @@
 // - la raison quand une demande de paiement n'est pas possible (au lieu d'un bouton absent) ;
 // - « Connecter mon agenda Google » : le patron relie SON agenda d'un bouton (une permission à accepter chez Google).
 import { etat } from './etat.js';
-import { el, icone, carte, ouvrirFeuille, annoncer, hex, maintenant, cleJour, prenom, confirmer } from './ui.js';
+import { el, vider, icone, carte, ouvrirFeuille, annoncer, hex, maintenant, cleJour, confirmer, attendre, heure, jourSemaine } from './ui.js';
+import { conflitsTexte, lireLibre, preparerSoumission } from './soumission.js';
 import { lire, envoyer } from './api.js';
 import { invalider } from './donnees.js';
 import { surIos, dansLApp } from './installer.js';
@@ -273,7 +274,10 @@ export function boutonPaiementBloque(c) {
 }
 
 // ─── Planifier un rendez-vous (agenda Google) ─────────────────────────────
-const DUREES = [[30, '30 min'], [60, '1 h'], [90, '1 h 30'], [120, '2 h'], [180, '3 h'], [240, 'Demi-journée'], [480, 'Journée']];
+// À chaque changement de jour, d'heure ou de durée : GET /portal/espace/fusion/libre (« Déjà prévu : … »).
+// Un 409 « conflit » montre la liste et « Planifier quand même » (forcer). Créé : « Préparer la soumission »
+// ouvre la feuille de soumission déjà remplie (client, date, heure, durée, événement).
+const DUREES = [[30, '30 min'], [60, '1 h'], [90, '1 h 30'], [120, '2 h'], [150, '2 h 30'], [180, '3 h'], [240, 'Demi-journée'], [480, 'Journée']];
 
 export function boutonRendezVous(c, { classe = 'bt', apres = null } = {}) {
   if (!agendaRelie() && googleOffert()) {
@@ -300,25 +304,66 @@ function demainDix() {
   return { date: cleJour(d), heure: '10:00' };
 }
 
+// Le client d'un nouveau rendez-vous de l'Agenda : la recherche dans la liste des clients (nom, courriel,
+// 3 chiffres du numéro) ; sans choix, le nom écrit reste celui du rendez-vous.
+function choixClient(surChoix) {
+  const nom = el('input', { class: 'entree', id: 'rv-nom', maxlength: '60', autocomplete: 'off', placeholder: 'Nom ou numéro d’un client', 'aria-describedby': 'rv-nom-aide', role: 'combobox', 'aria-expanded': 'false', 'aria-controls': 'rv-choix', 'aria-autocomplete': 'list' });
+  const liste = el('ul', { class: 'rv-choix', id: 'rv-choix', role: 'listbox', hidden: true });
+  const aide = el('p', { class: 'aide-champ', id: 'rv-nom-aide' }, 'Choisissez un client de la liste pour lui préparer une soumission ensuite.');
+  const choisi = el('div', { class: 'rv-choisi', hidden: true });
+  let no = 0;
+  const fermer = () => { liste.hidden = true; nom.setAttribute('aria-expanded', 'false'); };
+  const prendre = c => {
+    surChoix(c);
+    fermer();
+    vider(choisi, el('div', null, el('b', null, c.nom), el('small', null, [c.tel, c.courriel].filter(Boolean).join(' · '))),
+      el('button', { type: 'button', class: 'bt q', on: { click: () => { surChoix(null); choisi.hidden = true; nom.hidden = false; aide.hidden = false; nom.value = ''; nom.focus(); } } }, 'Changer'));
+    choisi.hidden = false;
+    nom.hidden = true;
+    aide.hidden = true;
+  };
+  const chercher = attendre(async () => {
+    const q = nom.value.trim();
+    const n = ++no;
+    if (q.length < 2) { fermer(); return; }
+    try {
+      const r = await lire('/portal/espace/clients?filtre=tous&q=' + encodeURIComponent(q));
+      if (n !== no) return;
+      const cs = (r.clients || []).slice(0, 5);
+      vider(liste, cs.map(c => el('li', { role: 'option' }, el('button', { type: 'button', class: 'rv-choix-l', on: { click: () => prendre(c) } },
+        el('b', null, c.nom), c.tel || c.courriel ? el('small', null, c.tel || c.courriel) : null))));
+      liste.hidden = !cs.length;
+      nom.setAttribute('aria-expanded', String(!!cs.length));
+    } catch (e) { fermer(); }
+  }, 250);
+  nom.addEventListener('input', () => { surChoix(null); chercher(); });
+  nom.addEventListener('keydown', e => { if (e.key === 'Escape') fermer(); });
+  return { nom, noeud: el('div', { class: 'champ rv-client' }, el('label', { for: 'rv-nom' }, 'Client'), choisi, nom, liste, aide) };
+}
+
 export function planifier({ personne = null, apres = null } = {}) {
   const cle = hex(8);
   let resultat = null;
+  let client = personne;                 // le client choisi (fiche, ou recherche dans l'Agenda)
   ouvrirFeuille({
-    titre: 'Planifier un rendez-vous',
+    titre: personne ? 'Planifier un rendez-vous' : 'Nouveau rendez-vous',
     sous: personne ? personne.nom : 'Dans votre agenda Google',
     apres: () => { if (resultat && apres) apres(resultat); },
     construire(corps, f) {
       const defaut = demainDix();
-      const nom = personne ? null : el('input', { class: 'entree', id: 'rv-nom', maxlength: '60', autocomplete: 'off', placeholder: 'Ex. : Karine Lefebvre' });
+      const adresse = el('input', { class: 'entree', id: 'rv-adresse', maxlength: '200', autocomplete: 'street-address', value: (personne && personne.adresse) || '' });
+      const courriel = el('input', { class: 'entree', id: 'rv-courriel', type: 'email', maxlength: '254', autocomplete: 'off', inputmode: 'email', value: (personne && personne.courriel) || '', placeholder: 'client@exemple.ca' });
+      const recherche = personne ? null : choixClient(c => {
+        client = c;
+        if (c && c.courriel && !courriel.value.trim()) courriel.value = c.courriel;
+        if (c && c.adresse && !adresse.value.trim()) adresse.value = c.adresse;
+      });
       const jour = el('input', { class: 'entree', id: 'rv-date', type: 'date', value: defaut.date, min: cleJour(maintenant()) });
       const hh = el('input', { class: 'entree', id: 'rv-heure', type: 'time', value: defaut.heure, step: '900' });
       const duree = el('select', { class: 'entree', id: 'rv-duree' }, DUREES.map(([v, t]) => el('option', { value: String(v), selected: v === 60 }, t)));
-      const motif = el('input', { class: 'entree', id: 'rv-motif', maxlength: '120', autocomplete: 'off', placeholder: 'Ex. : Soumission, visite, travaux' });
-      const adresse = el('input', { class: 'entree', id: 'rv-adresse', maxlength: '200', autocomplete: 'street-address', value: (personne && personne.adresse) || '' });
+      const motif = el('input', { class: 'entree', id: 'rv-motif', maxlength: '120', autocomplete: 'off', placeholder: 'Ex. : Soumission, visite, travaux' });
       // Rappel par courriel au client la veille : coché par défaut (le dernier choix est retenu)
-      const courrielConnu = (personne && personne.courriel) || '';
       const rappel = el('input', { type: 'checkbox', role: 'switch', id: 'rv-rappel', checked: localStorage.getItem('fusion.rappel') !== '0' });
-      const courriel = el('input', { class: 'entree', id: 'rv-courriel', type: 'email', maxlength: '254', autocomplete: 'off', inputmode: 'email', value: courrielConnu, placeholder: 'client@exemple.ca' });
       const champCourriel = el('div', { class: 'champ', hidden: !rappel.checked }, el('label', { for: 'rv-courriel' }, 'Courriel du client'), courriel);
       const note = el('p', { class: 'paie-d' });
       const majRappel = () => {
@@ -329,57 +374,105 @@ export function planifier({ personne = null, apres = null } = {}) {
       };
       rappel.addEventListener('change', () => { localStorage.setItem('fusion.rappel', rappel.checked ? '1' : '0'); majRappel(); });
       majRappel();
+
+      // Les conflits de l'agenda, sous les champs (jamais bloquants avant l'envoi)
+      const conflit = el('p', { class: 'so-avert', role: 'status', hidden: true });
+      let noLibre = 0;
+      const verifierLibre = attendre(async () => {
+        const n = ++noLibre;
+        const r = await lireLibre(jour.value, hh.value, Number(duree.value));
+        if (n !== noLibre) return;
+        const texte = r && !r.libre ? conflitsTexte(r.conflits) : '';
+        conflit.textContent = texte;
+        conflit.hidden = !texte;
+      }, 250);
+      for (const x of [jour, hh, duree]) x.addEventListener('change', () => { forcerZone.hidden = true; verifierLibre(); });
+
       const err = el('p', { class: 'erreur-champ', role: 'alert', hidden: true });
+      const forcerZone = el('div', { class: 'so-avert rv-forcer', role: 'alert', hidden: true });
       const champ = (id, libelle, entree) => el('div', { class: 'champ' }, el('label', { for: id }, libelle), entree);
       const bouton = el('button', { type: 'submit', class: 'bt p plein' }, icone('agenda'), 'Ajouter à mon agenda');
-      const formulaire = el('form', {
-        class: 'pile-f', novalidate: true, on: {
-          submit: async e => {
-            e.preventDefault();
-            err.hidden = true;
-            if (!jour.value || !hh.value) { err.textContent = 'Choisissez le jour et l’heure.'; err.hidden = false; return; }
-            if (rappel.checked && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(courriel.value.trim())) {
-              err.textContent = 'Écrivez le courriel du client pour lui envoyer un rappel, ou décochez la case.';
-              err.hidden = false;
-              courriel.focus();
-              return;
-            }
-            bouton.disabled = true;
-            bouton.classList.add('occupe');
-            try {
-              const r = await envoyer('/portal/espace/fusion/rdv', {
-                id: personne ? personne.id : undefined, nom: nom ? nom.value.trim() : undefined,
-                date: jour.value, heure: hh.value, duree: Number(duree.value),
-                motif: motif.value.trim(), adresse: adresse.value.trim(), cle,
-                rappel: rappel.checked, courriel: rappel.checked ? courriel.value.trim() : undefined,
-              });
-              resultat = r;
-              invalider();
-              const qui = personne ? prenom(personne.nom) : (nom && nom.value.trim());
-              annoncer(`Rendez-vous ajouté à votre agenda${qui ? ' : ' + qui : ''}, ${jour.value.split('-').reverse().slice(0, 2).join('/')} à ${hh.value.replace(':', ' h ')}.`, { duree: 6000 });
-              f.fermer();
-            } catch (x) {
-              err.textContent = x.message;
-              err.hidden = false;
-              bouton.disabled = false;
-              bouton.classList.remove('occupe');
-            }
-          },
-        },
-      },
-      nom ? champ('rv-nom', 'Client', nom) : null,
-      el('div', { class: 'rv-ligne' }, champ('rv-date', 'Jour', jour), champ('rv-heure', 'Heure', hh), champ('rv-duree', 'Durée', duree)),
-      champ('rv-motif', 'Motif (facultatif)', motif),
-      champ('rv-adresse', 'Adresse (facultatif)', adresse),
-      el('label', { class: 'inter', for: 'rv-rappel' }, el('span', null, el('b', null, 'Rappel par courriel la veille'),
-        el('small', null, 'Un courriel automatique au client, au nom de votre entreprise.')), rappel),
-      champCourriel,
-      note,
-      err, bouton);
+
+      const fini = r => {
+        resultat = r;
+        invalider();
+        const qui = client ? client.nom : (recherche && recherche.nom.value.trim());
+        const rv = r.rendez_vous || {};
+        const quandTxt = `${jourSemaine(r.date || jour.value)}, ${heureTxt(rv.heure || hh.value)}`;
+        f.titre('Rendez-vous ajouté');
+        const fermer = f.d.querySelector('.feuille__tete > .bt');
+        if (fermer) fermer.textContent = 'Fermer';
+        const pid = (client && client.id) || rv.id || '';
+        const travail = { date: r.date || jour.value, heure: rv.heure || hh.value, duree: Number(duree.value), evenement: rv.evenement || '' };
+        vider(corps,
+          el('div', { class: 'fait', role: 'status' }, icone('check'), el('div', null, el('b', null, 'Rendez-vous ajouté à votre agenda.'), el('span', null, [qui, quandTxt].filter(Boolean).join(' · ')))),
+          el('div', { class: 'rangee-bt' },
+            pid ? el('button', { type: 'button', class: 'bt p plein', on: { click: () => {
+              if (apres) apres(resultat);          // la feuille de soumission remplace celle-ci : l'écran se relit maintenant
+              resultat = null;
+              preparerSoumission({ personneId: pid, travail, apres });
+            } } }, icone('formulaire'), 'Préparer la soumission') : null,
+            el('button', { type: 'button', class: 'bt plein', on: { click: () => f.fermer() } }, 'Fermer')),
+          pid ? null : el('p', { class: 'aide-champ' }, 'Pour préparer une soumission, choisissez un client de la liste.'));
+      };
+
+      const soumettre = async forcer => {
+        err.hidden = true;
+        if (!jour.value || !hh.value) { err.textContent = 'Choisissez le jour et l’heure.'; err.hidden = false; return; }
+        if (rappel.checked && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(courriel.value.trim())) {
+          err.textContent = 'Écrivez le courriel du client pour lui envoyer un rappel, ou décochez la case.';
+          err.hidden = false;
+          courriel.focus();
+          return;
+        }
+        bouton.disabled = true;
+        bouton.classList.add('occupe');
+        try {
+          const r = await envoyer('/portal/espace/fusion/rdv', {
+            id: client ? client.id : undefined, nom: !client && recherche ? recherche.nom.value.trim() : undefined,
+            date: jour.value, heure: hh.value, duree: Number(duree.value),
+            motif: motif.value.trim(), adresse: adresse.value.trim(), cle,
+            rappel: rappel.checked, courriel: rappel.checked ? courriel.value.trim() : undefined,
+            forcer: forcer || undefined,
+          });
+          fini(r);
+        } catch (x) {
+          bouton.disabled = false;
+          bouton.classList.remove('occupe');
+          if (x.code === 'conflit') {
+            const liste = (x.donnees && x.donnees.conflits) || [];
+            conflit.hidden = true;
+            vider(forcerZone,
+              el('p', null, el('b', null, 'Ce moment est déjà pris dans votre agenda.')),
+              liste.length ? el('p', null, conflitsTexte(liste)) : null,
+              el('button', { type: 'button', class: 'bt plein', on: { click: () => soumettre(true) } }, 'Planifier quand même'));
+            forcerZone.hidden = false;
+            forcerZone.scrollIntoView({ block: 'nearest' });
+            return;
+          }
+          err.textContent = x.message;
+          err.hidden = false;
+        }
+      };
+      const formulaire = el('form', { class: 'pile-f', novalidate: true, on: { submit: e => { e.preventDefault(); soumettre(false); } } },
+        recherche ? recherche.noeud : null,
+        el('div', { class: 'rv-ligne' }, champ('rv-date', 'Jour', jour), champ('rv-heure', 'Heure', hh), champ('rv-duree', 'Durée', duree)),
+        conflit,
+        champ('rv-motif', 'Motif (facultatif)', motif),
+        champ('rv-adresse', 'Adresse (facultatif)', adresse),
+        el('label', { class: 'inter', for: 'rv-rappel' }, el('span', null, el('b', null, 'Rappel par courriel la veille'),
+          el('small', null, 'Un courriel automatique au client, au nom de votre entreprise.')), rappel),
+        champCourriel,
+        note,
+        forcerZone,
+        err, bouton);
       corps.append(formulaire);
+      verifierLibre();
     },
   });
 }
+
+const heureTxt = hm => heure(hm);
 
 export async function annulerRdv(rv, apres) {
   const oui = await confirmer({ titre: 'Retirer ce rendez-vous de l’agenda ?', texte: `${rv.heure || ''} ${rv.nom || rv.titre}`.trim(), oui: 'Retirer', non: 'Garder', danger: true });

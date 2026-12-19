@@ -2,12 +2,17 @@
 // Demander le dépôt, Relancer, et « ⋯ » : Copier le lien, Annuler) et la feuille « Nouvelle soumission » (lignes,
 // taxes, dépôt, validité, note, envoi par courriel, par Messages ou par lien copié). Le serveur
 // (soumissions.py) écrit, envoie et suit ; le client décide sur agenceuio.ca/soumission/#<jeton>.
+// Forfaits (forfaits.js) : un geste remplit la ligne principale et l'heure supplémentaire ; date et heure du
+// travail (vérifiées dans l'agenda) ; dépôt au pourcentage des réglages ; contrat joint. Dépôt payé : le serveur
+// (reservations.py) réserve le travail dans l'agenda et la carte le dit (« Réservé à l'agenda »).
 import {
   el, vider, icone, carte, ouvrirFeuille, annoncer, argent, lireMontant, hex, attendre, copier, annoncerCopie,
-  ouvrirLien, confirmer, boutonOccupe, jourMois, heure, ecartJours, estOrdi,
+  ouvrirLien, confirmer, boutonOccupe, jourMois, heure, ecartJours, estOrdi, jourSemaine, cleJour, maintenant,
 } from './ui.js';
 import { lire, envoyer } from './api.js';
 import { invalider } from './donnees.js';
+import { etat } from './etat.js';
+import { chargerForfaits, parCategorie, descriptionForfait, dureeTexte } from './forfaits.js';
 
 const LIGNES_MAX = 20;
 const NBSP = ' ';
@@ -39,6 +44,31 @@ const nombreQte = t => {
   return n >= 0.01 && n <= 9999 ? n : null;
 };
 const qteTexte = q => String(q).replace('.', ',');
+
+// ─── Le travail : date, heure, durée ; les conflits de l'agenda ───────────
+const finDe = (hm, min) => {
+  const [h, m] = hm.split(':').map(Number);
+  const t = (h * 60 + m + Number(min || 0)) % 1440;
+  return `${String(Math.floor(t / 60)).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}`;
+};
+// « sam. 12 déc., 8 h à 11 h »
+export function travailTexte(t) {
+  if (!t || !t.date) return '';
+  const fin = t.fin || (t.heure && t.duree ? finDe(t.heure, t.duree) : '');
+  return `${jourSemaine(t.date)}` + (t.heure ? `, ${heure(t.heure)}` + (fin ? ` à ${heure(fin)}` : '') : '');
+}
+// « Déjà prévu : Déménagement Tremblay, 8 h à 11 h »
+export function conflitsTexte(conflits) {
+  if (!conflits || !conflits.length) return '';
+  return 'Déjà prévu' + NBSP + ': ' + conflits.map(c => `${c.titre || 'Rendez-vous'}, ` + (c.journee ? 'toute la journée' : `${heure(c.heure)}${c.fin ? ` à ${heure(c.fin)}` : ''}`)).join(' ; ');
+}
+// GET /portal/espace/fusion/libre : null si l'agenda n'est pas relié ou ne répond pas (jamais bloquant)
+export async function lireLibre(date, hh, duree) {
+  if (!(etat.fusion && etat.fusion.agenda) || !/^\d{4}-\d{2}-\d{2}$/.test(date || '') || !/^\d{2}:\d{2}$/.test(hh || '')) return null;
+  try {
+    return await lire(`/portal/espace/fusion/libre?date=${encodeURIComponent(date)}&heure=${encodeURIComponent(hh)}&duree=${encodeURIComponent(String(duree || 60))}`);
+  } catch (e) { return null; }
+}
 
 function champ(id, libelle, entree, aide = null) {
   return el('div', { class: 'champ' }, el('label', { for: id }, libelle), entree, aide);
@@ -143,11 +173,14 @@ function ligneSoumission(s, c, d, recharger) {
   if (s.vue_le && s.etat !== 'envoyee') lignes.push(el('p', { class: 'paie-d' }, `Vue le ${jourMois(s.vue_le)}`));
   if (s.etat === 'acceptee') lignes.push(el('p', { class: 'paie-d' }, `Acceptée le ${jourMois(s.decide_le)} par `, el('b', null, s.accepte_nom)));
   if (s.etat === 'refusee') lignes.push(el('p', { class: 'paie-d' }, `Refusée le ${jourMois(s.decide_le)}` + (s.raison ? ` · ${s.raison}` : '')));
+  if (s.travail && s.travail.date) lignes.push(el('p', { class: 'paie-d' }, 'Travail' + NBSP + ': ', el('b', null, travailTexte(s.travail))));
   if (s.depot_cents) {
     const dp = s.depot;
-    lignes.push(el('p', { class: 'paie-d' }, `Dépôt de ${argent(s.depot_cents)}` +
-      (dp ? ` · ${dp.etat === 'paye' ? 'payé' : 'demandé'}` : (s.etat === 'acceptee' ? ' · à demander' : ''))));
+    lignes.push(el('p', { class: 'paie-d' }, dp && dp.etat === 'paye' ? `Dépôt reçu · ${argent(s.depot_cents)}`
+      : dp ? `Dépôt demandé · ${argent(s.depot_cents)}`
+        : s.etat === 'acceptee' ? `Dépôt à demander · ${argent(s.depot_cents)}` : `Dépôt à l’acceptation · ${argent(s.depot_cents)}`));
   }
+  if (s.contrat && s.contrat.nom) lignes.push(el('p', { class: 'paie-d' }, `Contrat joint · ${s.contrat.nom}`));
   if ((s.relances || []).length) lignes.push(el('p', { class: 'paie-d' }, `Relancée le ${s.relances.map(x => jourMois(x)).join(' et le ')}`));
   const boutons = el('div', { class: 'boutons' });
   const occupe = async (b, fn) => {
@@ -175,7 +208,8 @@ function ligneSoumission(s, c, d, recharger) {
   }, icone('plus'));
   return el('div', { class: 'bloc so-ligne' },
     el('div', { class: 'so-tete' }, el('div', { class: 'paie-montant num' }, argent(s.total_cents)), plus),
-    el('div', { class: 'paie-l' }, el('span', { class: 'st ' + (ETATS[s.etat] || 'at') }, s.libelle)),
+    el('div', { class: 'paie-l' }, el('span', { class: 'st ' + (ETATS[s.etat] || 'at') }, s.libelle),
+      s.reservee ? el('span', { class: 'st ac' }, 'Réservé à l’agenda') : null),
     lignes, boutons.children.length ? boutons : null);
 }
 
@@ -191,7 +225,12 @@ function menuSoumission(s, c, recharger) {
     construire(corps, f) {
       corps.append(el('div', { class: 'rangee-bt' },
         el('button', { type: 'button', class: 'bt plein', on: { click: async () => { annoncerCopie(await copier(s.lien), 'Lien copié.'); f.fermer(); } } }, 'Copier le lien'),
-        s.peut && s.peut.annuler ? el('button', { type: 'button', class: 'bt plein danger', on: { click: () => { f.fermer(); annuler(); } } }, 'Annuler la soumission') : null));
+        s.peut && s.peut.annuler ? el('button', { type: 'button', class: 'bt plein danger', on: { click: () => { f.fermer(); annuler(); } } }, 'Annuler la soumission') : null,
+        // Démonstration seulement : ce que fait le client sur sa page (accepter, payer le dépôt)
+        etat.demo && s.peut && s.peut.annuler ? el('button', { type: 'button', class: 'bt plein', on: { click: async () => {
+          f.fermer();
+          try { await envoyer('/portal/espace/soumission/demo-client', { id: s.id }); invalider(); annoncer('Démonstration : le client a accepté et payé le dépôt.'); recharger(); } catch (x) { annoncer(x.message, { erreur: true }); }
+        } } }, 'Démonstration : le client accepte et paie le dépôt') : null));
     },
   });
 }
@@ -238,12 +277,33 @@ function demanderDepot({ soumission, personne, apres }) {
   });
 }
 
+// ─── Préparer la soumission depuis un rendez-vous de l'agenda ─────────────
+// travail : { date, heure, duree, evenement } ; la feuille s'ouvre déjà remplie.
+export async function preparerSoumission({ personneId, travail = null, apres = null }) {
+  try {
+    const [r, d] = await Promise.all([
+      lire('/portal/espace/client?id=' + encodeURIComponent(personneId)),
+      lire('/portal/espace/soumissions?id=' + encodeURIComponent(personneId)),
+    ]);
+    await nouvelleSoumission({ personne: r.client, donnees: d, apres, travail });
+  } catch (x) {
+    annoncer(x.message, { erreur: true });
+  }
+}
+
+const DUREES_T = [30, 60, 90, 120, 150, 180, 240, 300, 360, 480, 600, 720];
+const sansDollar = c => argent(c).replace(/\s\$$/, '');
+
 // ─── La feuille « Nouvelle soumission » ────────────────────────────────────
-function nouvelleSoumission({ personne, donnees, apres }) {
+async function nouvelleSoumission({ personne, donnees, apres, travail = null }) {
   const reg = donnees.reglages || {};
   const peut = donnees.peut || {};
   const cle = hex(8);
   let fait = false;
+  let fo = null;                               // forfaits, dépôt %, taxes, contrat
+  try { fo = await chargerForfaits(); } catch (e) { fo = null; }
+  const pct = fo && fo.depot_pourcent > 0 ? fo.depot_pourcent : 0;
+  const taxesDefaut = fo && fo.source && fo.source !== 'aucun' && fo.taxes ? fo.taxes : (reg.taxes || 'aucune');
   // Le client, sous le titre : le numéro ne se coupe jamais
   const qui = [personne.nom, personne.tel || personne.courriel].filter(Boolean)
     .flatMap((x, i) => (i ? [' · ', el('span', { class: 'nw' }, x)] : [x]));
@@ -256,11 +316,53 @@ function nouvelleSoumission({ personne, donnees, apres }) {
       const err = erreurBloc();
       const aide = el('p', { class: 'aide-champ', id: 'so-lignes-aide', 'aria-live': 'polite' });
       const grille = el('dl', { class: 'so-totaux', 'aria-live': 'polite' });
-      const choixTaxes = segment('so-taxes', [['aucune', 'Aucune'], ['en_sus', 'En sus'], ['incluses', 'Incluses']], reg.taxes || 'aucune', 'Taxes');
+      const choixTaxes = segment('so-taxes', [['aucune', 'Aucune'], ['en_sus', 'En sus'], ['incluses', 'Incluses']], taxesDefaut, 'Taxes');
+      // Le travail : date, heure, durée (prérempli depuis un rendez-vous de l'agenda) et ses conflits
+      let evenement = (travail && travail.evenement) || '';
+      let forfaitChoisi = null;
+      const tDate = el('input', { class: 'entree', id: 'so-t-date', type: 'date', value: (travail && travail.date) || '', min: cleJour(maintenant()) });
+      const tHeure = el('input', { class: 'entree', id: 'so-t-heure', type: 'time', step: '900', value: (travail && travail.heure) || '' });
+      const dureeInit = Number((travail && travail.duree) || 60);
+      const tDuree = el('select', { class: 'entree', id: 'so-t-duree' });
+      const optionsDuree = v => {
+        const liste = DUREES_T.includes(v) ? DUREES_T : [...DUREES_T, v].sort((a, b) => a - b);
+        vider(tDuree, liste.map(x => el('option', { value: String(x), selected: x === v }, dureeTexte(x))));
+      };
+      optionsDuree(dureeInit);
+      const avert = el('p', { class: 'so-avert', role: 'status', hidden: true });
+      const lie = el('p', { class: 'aide-champ', hidden: !evenement }, 'Lié au rendez-vous de votre agenda : il sera marqué « Réservé » quand le dépôt sera payé.');
+      let noLibre = 0;
+      const verifierAgenda = attendre(async () => {
+        const n = ++noLibre;
+        if (evenement || !tDate.value || !tHeure.value) { avert.hidden = true; return; }
+        const r = await lireLibre(tDate.value, tHeure.value, Number(tDuree.value));
+        if (n !== noLibre) return;
+        const texte = r && !r.libre ? conflitsTexte(r.conflits) : '';
+        avert.textContent = texte;
+        avert.hidden = !texte;
+      }, 300);
+      const changerTravail = () => {
+        if (evenement) { evenement = ''; lie.hidden = true; }
+        verifierAgenda();
+      };
+      for (const x of [tDate, tHeure]) x.addEventListener('change', changerTravail);
+      tDuree.addEventListener('change', verifierAgenda);
+      const blocTravail = el('fieldset', { class: 'champ so-travail' }, el('legend', { class: 'lb' }, 'Date et heure du travail (facultatif)'),
+        el('div', { class: 'rv-ligne' },
+          el('div', { class: 'champ' }, el('label', { for: 'so-t-date' }, 'Jour'), tDate),
+          el('div', { class: 'champ' }, el('label', { for: 'so-t-heure' }, 'Heure'), tHeure),
+          el('div', { class: 'champ' }, el('label', { for: 'so-t-duree' }, 'Durée'), tDuree)),
+        lie, avert);
+      // Le contrat du commerce, joint au lien (coché s'il existe)
+      const contrat = fo && fo.contrat;
+      const joindre = contrat ? el('input', { type: 'checkbox', role: 'switch', id: 'so-contrat', checked: true }) : null;
+      const blocContrat = contrat ? el('label', { class: 'inter', for: 'so-contrat' },
+        el('span', null, el('b', null, 'Joindre le contrat'), el('small', null, `${contrat.nom} · le client doit l’accepter avant d’accepter la soumission`)), joindre) : null;
       // Des taxes sans numéros de TPS et de TVQ : le seul rappel de la feuille
       const aideNumeros = !reg.no_tps || !reg.no_tvq
         ? el('p', { class: 'aide-champ', hidden: true }, 'Ajoutez vos numéros de TPS et de TVQ dans ', el('a', { href: '#parametres', on: { click: () => { sessionStorage.setItem('fusion.cible', 'pa-no-tps'); f.fermer(); } } }, 'Paramètres'), '.')
         : null;
+      let depotAuto = pct > 0;
       const depot = el('input', { class: 'entree', id: 'so-depot', inputmode: 'decimal', autocomplete: 'off', placeholder: '0,00', 'aria-describedby': peut.depot ? null : 'so-depot-aide' });
       const validite = el('input', { class: 'entree', id: 'so-validite', type: 'date', value: reg.validite || '' });
       const note = el('textarea', { class: 'entree', id: 'so-note', rows: '3', maxlength: '500' });
@@ -276,7 +378,9 @@ function nouvelleSoumission({ personne, donnees, apres }) {
       const zoneBouton = el('div', { class: 'rangee-bt' });
 
       const lireDepot = () => { const v = depot.value.trim(); return v ? lireMontant(v) : 0; };
-      const lignesValides = () => lignes.map(l => ({ description: l.description.value.trim(), quantite: nombreQte(l.qte.value), prix_cents: l.prix.value.trim() === '' ? null : lireMontant(l.prix.value) }));
+      // Une ligne facultative (l'heure supplémentaire d'un forfait) à 0 n'est pas envoyée
+      const aZero = l => l.optionnel && !(Number(String(l.qte.value || '').replace(',', '.')) > 0);
+      const lignesValides = () => lignes.filter(l => !aZero(l)).map(l => ({ description: l.description.value.trim(), quantite: nombreQte(l.qte.value), prix_cents: l.prix.value.trim() === '' ? null : lireMontant(l.prix.value) }));
       const calcul = () => {
         const v = lignesValides().filter(l => l.description || l.prix_cents !== null).map(l => ({ ...l, total_cents: l.quantite !== null && l.prix_cents !== null ? totalLigne(l.prix_cents, l.quantite) : 0 }));
         return { lignes: v, ...totaux(v, valeurSeg(corps, 'so-taxes') || 'aucune') };
@@ -290,6 +394,7 @@ function nouvelleSoumission({ personne, donnees, apres }) {
         vider(grille, rangs.map(([l, v]) => el('div', null, el('dt', null, l), el('dd', { class: 'num' }, argent(v)))),
           el('div', { class: 'so-total' }, el('dt', null, 'Total'), el('dd', { class: 'num' }, argent(t.total_cents))));
         if (aideNumeros) aideNumeros.hidden = taxes === 'aucune';
+        if (depotAuto) depot.value = t.total_cents >= 100 ? sansDollar(arrondi(t.total_cents * pct, 100)) : '';
         for (const l of lignes) {
           const v = l.qte.value.trim() && l.prix.value.trim() ? nombreQte(l.qte.value) : null;
           const p = l.prix.value.trim() ? lireMontant(l.prix.value) : null;
@@ -303,6 +408,10 @@ function nouvelleSoumission({ personne, donnees, apres }) {
           id: personne.id, lignes: v.map(l => ({ description: l.description, quantite: l.quantite === null ? 0 : l.quantite, prix_cents: l.prix_cents === null ? -1 : l.prix_cents })),
           taxes: valeurSeg(corps, 'so-taxes') || 'aucune', depot_cents: lireDepot() || 0, validite: validite.value, note: note.value.trim(),
           envoi: valeurSeg(corps, 'so-envoi'), courriel: courriel.value.trim(), langue: personne.langue === 'en' ? 'en' : 'fr',
+          forfait: forfaitChoisi ? forfaitChoisi.id : undefined,
+          travail_date: tDate.value || undefined, travail_heure: tDate.value ? tHeure.value : undefined,
+          duree: tDate.value ? Number(tDuree.value) : undefined, evenement: evenement || undefined,
+          joindre_contrat: joindre ? joindre.checked : false,
         };
       };
       const verifier = () => {
@@ -315,6 +424,8 @@ function nouvelleSoumission({ personne, donnees, apres }) {
         const d = lireDepot();
         if (d === null || (d && (d < 100 || d > t.total_cents))) return 'Le dépôt doit être d’au moins 1,00 $ et ne peut dépasser le total.';
         if (!validite.value) return 'Choisissez la date de validité.';
+        if (tDate.value && !tHeure.value) return 'Choisissez l’heure du travail.';
+        if (tHeure.value && !tDate.value) return 'Choisissez le jour du travail.';
         if (valeurSeg(corps, 'so-envoi') === 'courriel' && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(courriel.value.trim())) return 'Écrivez le courriel du client.';
         return '';
       };
@@ -372,7 +483,7 @@ function nouvelleSoumission({ personne, donnees, apres }) {
         if (lignes.length >= LIGNES_MAX) { aide.textContent = `Une soumission a ${LIGNES_MAX} lignes au plus.`; return; }
         const i = lignes.length + 1;
         const description = el('input', { class: 'entree', id: `so-d${i}-${hex(2)}`, maxlength: '120', autocomplete: 'off', value: valeurs.description || '', 'aria-label': 'Description de la ligne' });
-        const qte = el('input', { class: 'entree', inputmode: 'decimal', autocomplete: 'off', value: valeurs.quantite || '1', 'aria-label': 'Quantité' });
+        const qte = el('input', { class: 'entree', inputmode: 'decimal', autocomplete: 'off', value: valeurs.quantite || '1', 'aria-label': valeurs.optionnel ? 'Quantité d’heures supplémentaires' : 'Quantité' });
         const prix = el('input', { class: 'entree', inputmode: 'decimal', autocomplete: 'off', placeholder: '0,00', value: valeurs.prix || '', 'aria-label': 'Prix unitaire' });
         const total = el('span', { class: 'so-l-total num', 'aria-live': 'polite' });
         const retirer = el('button', { type: 'button', class: 'bt q so-retirer', 'aria-label': 'Retirer cette ligne' }, icone('annuler'));
@@ -381,7 +492,7 @@ function nouvelleSoumission({ personne, donnees, apres }) {
           el('div', { class: 'so-q' }, el('span', { class: 'lb' }, 'Quantité'), qte),
           el('div', { class: 'so-p' }, el('span', { class: 'lb' }, 'Prix'), el('div', { class: 'montant-entree' }, prix, el('span', { 'aria-hidden': 'true' }, '$'))),
           el('div', { class: 'so-t' }, el('span', { class: 'lb' }, 'Total'), total), retirer);
-        const rec = { description, qte, prix, total, noeud };
+        const rec = { description, qte, prix, total, noeud, optionnel: !!valeurs.optionnel };
         lignes.push(rec);
         rangees.append(noeud);
         for (const x of [description, qte, prix]) x.addEventListener('input', maj);
@@ -392,12 +503,47 @@ function nouvelleSoumission({ personne, donnees, apres }) {
           noeud.remove();
           retirer.disabled = true;
           for (const l of lignes) l.noeud.querySelector('.so-retirer').hidden = lignes.length < 2;
+          aideSup.hidden = !lignes.some(l => l.optionnel);
           maj();
         });
         for (const l of lignes) l.noeud.querySelector('.so-retirer').hidden = lignes.length < 2;
         aide.textContent = '';
-        return description;
+        aideSup.hidden = !lignes.some(l => l.optionnel);
+        return rec;
       };
+      const aideSup = el('p', { class: 'aide-champ', hidden: true }, 'L’heure supplémentaire n’apparaît sur la soumission que si sa quantité dépasse 0.');
+
+      // Les forfaits, par catégorie : un geste remplit la ligne principale (et l'heure supplémentaire)
+      const boutonsForfaits = [];
+      const choisirForfait = f => {
+        forfaitChoisi = f;
+        const principale = lignes.find(l => !l.optionnel) || ajouterLigne();
+        if (!principale) return;
+        principale.description.value = descriptionForfait(f);
+        principale.qte.value = '1';
+        principale.prix.value = sansDollar(f.prix_cents);
+        const sup = lignes.find(l => l.optionnel);
+        if (f.heure_sup_cents) {
+          if (sup) sup.prix.value = sansDollar(f.heure_sup_cents);
+          else ajouterLigne({ description: 'Heure supplémentaire', quantite: '0', prix: sansDollar(f.heure_sup_cents), optionnel: true });
+        } else if (sup) {
+          sup.noeud.querySelector('.so-retirer').hidden = false;
+          sup.noeud.querySelector('.so-retirer').click();
+        }
+        if (f.duree_min) optionsDuree(Number(f.duree_min));
+        for (const [b, x] of boutonsForfaits) b.setAttribute('aria-pressed', String(x === f));
+        maj();
+        verifierAgenda();                    // la durée du forfait ; le lien avec le rendez-vous reste
+      };
+      const groupes = parCategorie(fo && fo.forfaits);
+      const blocForfaits = groupes.length ? el('div', { class: 'champ so-forfaits' }, el('span', { class: 'lb' }, 'Forfaits'),
+        groupes.map(([cat, fs]) => el('div', { class: 'so-fo-g', role: 'group', 'aria-label': cat }, el('span', { class: 'so-fo-cat' }, cat),
+          el('div', { class: 'so-fo' }, fs.map(f => {
+            const b = el('button', { type: 'button', class: 'so-fo-b', 'aria-pressed': 'false', on: { click: () => choisirForfait(f) } },
+              el('b', null, f.nom), el('small', { class: 'num' }, argent(f.prix_cents)));
+            boutonsForfaits.push([b, f]);
+            return b;
+          }))))) : null;
 
       const termine = (r, mode) => {
         fait = true;
@@ -409,7 +555,9 @@ function nouvelleSoumission({ personne, donnees, apres }) {
         suite.push(el('button', { type: 'button', class: 'bt plein', on: { click: async () => annoncerCopie(await copier(r.lien), 'Lien copié.') } }, icone('lien'), 'Copier le lien'));
         const message = mode === 'courriel' ? `Soumission envoyée par courriel à ${r.courriel}.`
           : mode === 'messages' ? 'Soumission prête dans Messages.' : 'Soumission créée. Le lien est prêt à copier.';
+        const av = (r.avertissements || []).filter(Boolean);
         vider(corps, el('div', { class: 'fait', role: 'status' }, icone('check'), el('div', null, el('b', null, message), el('span', null, `${argent(r.soumission.total_cents)} · ${personne.nom}`))),
+          av.length ? el('div', { class: 'so-avert' }, av.map(a => el('p', null, typeof a === 'string' ? a : conflitsTexte(a.conflits || [a])))) : null,
           r.texte ? el('div', { class: 'apercu-sms' }, r.texte) : null,
           el('div', { class: 'rangee-bt' }, ...suite));
       };
@@ -445,12 +593,16 @@ function nouvelleSoumission({ personne, donnees, apres }) {
       };
 
       corps.append(
+        blocForfaits,
         el('div', { class: 'champ' }, el('span', { class: 'lb' }, 'Lignes'), rangees, aide,
-          el('button', { type: 'button', class: 'bt q', on: { click: () => { const d = ajouterLigne(); if (d) d.focus(); } } }, icone('ajout'), 'Ajouter une ligne')),
+          aideSup,
+          el('button', { type: 'button', class: 'bt q', on: { click: () => { const d = ajouterLigne(); if (d) d.description.focus(); } } }, icone('ajout'), 'Ajouter une ligne')),
+        blocTravail,
         choixTaxes, aideNumeros,
         el('div', { class: 'champ so-t-champ' }, el('span', { class: 'lb' }, 'Totaux'), grille),
-        champ('so-depot', 'Dépôt à l’acceptation (facultatif)', el('div', { class: 'montant-entree' }, depot, el('span', { 'aria-hidden': 'true' }, '$')),
+        champ('so-depot', pct ? `Dépôt (${pct}${NBSP}%)` : 'Dépôt à l’acceptation (facultatif)', el('div', { class: 'montant-entree' }, depot, el('span', { 'aria-hidden': 'true' }, '$')),
           donnees.peut && donnees.peut.depot ? null : el('p', { class: 'aide-champ', id: 'so-depot-aide' }, 'Sans paiement en ligne : demandez le dépôt ensuite, depuis la fiche.')),
+        blocContrat,
         champ('so-validite', 'Valide jusqu’au', validite),
         champ('so-note', 'Note (facultatif)', note),
         choixEnvoi, champCourriel,
@@ -461,8 +613,11 @@ function nouvelleSoumission({ personne, donnees, apres }) {
       choixEnvoi.addEventListener('change', majEnvoi);
       for (const x of [depot, validite, note, courriel]) x.addEventListener('input', majApercu);
       depot.addEventListener('blur', () => { const c = lireDepot(); if (c) depot.value = argent(c).replace(/ \$$/, ''); });
+      depot.addEventListener('input', () => { depotAuto = false; });
+      if (joindre) joindre.addEventListener('change', majApercu);
       dessinerTotaux();
       majEnvoi();
+      verifierAgenda();
     },
   });
 }

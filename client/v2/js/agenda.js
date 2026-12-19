@@ -17,7 +17,7 @@ export async function afficher(zone, args, vivant) {
   const recharger = () => afficher(zone, args, vivant);
   const entete = () => enteteEcran('Agenda', {
     sous: `${JOURS} prochains jours`,
-    actions: relie ? el('button', { type: 'button', class: 'bt p', on: { click: () => planifier({ apres: recharger }) } }, icone('ajout'), 'Rendez-vous') : null,
+    actions: relie ? el('button', { type: 'button', class: 'bt p', on: { click: () => planifier({ apres: recharger }) } }, icone('ajout'), 'Nouveau rendez-vous') : null,
   });
   // Ni agenda Google ni agent qui réserve : seulement l'offre de connecter son agenda
   if (!relie && !(etat.drapeaux || {}).agenda) {
@@ -44,6 +44,8 @@ export async function afficher(zone, args, vivant) {
 export const rafraichir = afficher;
 
 function ligne(rv, relie, recharger) {
+  // Dépôt payé : reservations.py renomme l'événement « Réservé — <nom> (<forfait>) »
+  const reserve = /^Réservé(\s|$)/.test(rv.titre || '');
   const nom = rv.id ? el('a', { class: 'nm', href: '#client/' + rv.id }, rv.nom || rv.titre) : el('span', { class: 'nm' }, rv.nom || rv.titre || 'Rendez-vous');
   const boutons = [];
   if (rv.itineraire) {
@@ -55,7 +57,7 @@ function ligne(rv, relie, recharger) {
   return el('div', { class: 'ag-l' },
     el('div', { class: 'h' }, rv.journee ? 'Toute la journée' : heure(rv.heure), !rv.journee && rv.fin ? el('span', null, ` à ${heure(rv.fin)}`) : null),
     el('div', { class: 'ag-c' },
-      nom,
+      reserve ? el('div', { class: 'ag-nm' }, nom, el('span', { class: 'st ac' }, 'Réservé')) : nom,
       rv.motif ? el('div', { class: 'mo' }, rv.motif) : (rv.id && rv.titre && !rv.titre.includes(rv.nom || '§') ? el('div', { class: 'mo' }, rv.titre) : null),
       rv.adresse ? el('div', { class: 'ad' }, rv.adresse) : null,
       rv.rappel ? el('div', { class: 'rp' }, icone('horloge'),
@@ -70,7 +72,7 @@ function montrer(zone, r, entete, relie, recharger, offre = null, statut = null)
   const corps = jours.length
     ? jours.map(j => carte(j.titre, { compte: j.rendez_vous.length, classe: 'ag-jour' }, j.rendez_vous.map(rv => ligne(rv, relie, recharger))))
     : [el('div', { class: 'carte' }, el('p', { class: 'vide' }, `Aucun rendez-vous dans les ${JOURS} prochains jours.`),
-      relie ? el('p', { class: 'vide' }, 'Touchez « Rendez-vous » pour planifier une rencontre avec un client : elle s’ajoute à votre agenda Google.') : null)];
+      relie ? el('p', { class: 'vide' }, 'Touchez « Nouveau rendez-vous » pour planifier une rencontre avec un client : elle s’ajoute à votre agenda Google.') : null)];
   const tete = entete();
   if (total) {
     const sous = tete.querySelector('p, .sous, span');

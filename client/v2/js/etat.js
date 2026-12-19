@@ -23,9 +23,10 @@ export const etat = {
 export const NOMS_ECRANS = { tableau: 'Tableau de bord', clients: 'Dossiers', paiements: 'Paiements', employes: 'Employés', agenda: 'Agenda', rapport: 'Rapport' };
 
 export class ErreurApi extends Error {
-  constructor(message, statut = 0, code = '') {
+  constructor(message, statut = 0, code = '', donnees = null) {
     super(message);
     this.statut = statut;
     this.code = code;
+    this.donnees = donnees;          // le corps de la réponse (ex. : les conflits d'un 409 « conflit »)
   }
 }

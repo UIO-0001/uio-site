@@ -38,7 +38,13 @@
       errNom: 'Écrivez votre nom complet.', errPanne: 'L’envoi n’a pas fonctionné. Réessayez dans quelques minutes.',
       errLimite: 'Trop d’essais. Réessayez un peu plus tard.', annonceAcceptee: 'Soumission acceptée.', annonceRefusee: 'Soumission refusée.',
       demo: 'Aperçu de démonstration : aucune donnée n’est envoyée.', cadeau: '{qte} × {prix}',
-      tps: 'TPS (5 %)', tvq: 'TVQ (9,975 %)', numTps: 'N° de TPS : {n}', numTvq: 'N° de TVQ : {n}', taxesIncluses: 'Taxes incluses dans les prix.'
+      tps: 'TPS (5 %)', tvq: 'TVQ (9,975 %)', numTps: 'N° de TPS : {n}', numTvq: 'N° de TVQ : {n}', taxesIncluses: 'Taxes incluses dans les prix.',
+      travailTitre: 'Date du travail', travailDe: '{jour}, de {debut} à {fin}', travailA: '{jour}, à {debut}',
+      contratTitre: 'Contrat', contratLire: 'Lire le contrat (PDF)', contratLu: 'J’ai lu et j’accepte le contrat.',
+      errContrat: 'Lisez et acceptez le contrat.', payerDepot: 'Payer le dépôt de {montant}',
+      depotContact: 'Le commerce vous contactera pour le dépôt.',
+      reservee: 'Réservé pour le {jour} à {heure}', reserveeAide: 'Dépôt de {montant} reçu. L’entreprise a été avisée.',
+      demoPayer: 'Démonstration : touchez le bouton pour simuler le paiement du dépôt.'
     },
     en: {
       titre: 'Quote', soumission: 'Quote', chargement: 'Loading…',
@@ -61,12 +67,19 @@
       errNom: 'Enter your full name.', errPanne: 'Sending did not work. Try again in a few minutes.',
       errLimite: 'Too many attempts. Try again a little later.', annonceAcceptee: 'Quote accepted.', annonceRefusee: 'Quote declined.',
       demo: 'Demonstration preview: no data is sent.', cadeau: '{qte} × {prix}',
-      tps: 'GST (5%)', tvq: 'QST (9.975%)', numTps: 'GST no.: {n}', numTvq: 'QST no.: {n}', taxesIncluses: 'Taxes included in the prices.'
+      tps: 'GST (5%)', tvq: 'QST (9.975%)', numTps: 'GST no.: {n}', numTvq: 'QST no.: {n}', taxesIncluses: 'Taxes included in the prices.',
+      travailTitre: 'Date of the work', travailDe: '{jour}, from {debut} to {fin}', travailA: '{jour}, at {debut}',
+      contratTitre: 'Contract', contratLire: 'Read the contract (PDF)', contratLu: 'I have read and accept the contract.',
+      errContrat: 'Read and accept the contract.', payerDepot: 'Pay the {montant} deposit',
+      depotContact: 'The business will contact you about the deposit.',
+      reservee: 'Booked for {jour} at {heure}', reserveeAide: 'Deposit of {montant} received. The business has been notified.',
+      demoPayer: 'Demo: tap the button to simulate the deposit payment.'
     }
   };
 
   var morceau = (location.hash || '').slice(1);
-  var demo = /^demo(-acceptee)?$/.test(morceau) ? morceau : '';
+  var demo = /^demo(-acceptee|-reservee)?$/.test(morceau) ? morceau : '';
+  var demoPaye = false;                        // démo : « Payer le dépôt » touché
   var jeton = /^[A-Za-z0-9_-]{26}$/.test(morceau) ? morceau : '';
 
   var etat = { langue: 'fr', choisie: false, donnees: null, erreur: null };
@@ -103,6 +116,32 @@
       return locale().indexOf('fr') === 0 ? texte.replace(/^1 /, '1er ') : texte;   // « 1er décembre »
     } catch (e) { return d.toISOString().slice(0, 10); }
   }
+  // « samedi 12 décembre 2026 » (long) ou « sam. 12 déc. » (court), pour « AAAA-MM-JJ »
+  function jour(cle, court) {
+    var d = new Date(cle + 'T12:00:00Z');
+    if (isNaN(d.getTime())) return '';
+    try {
+      var o = court ? { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' }
+        : { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' };
+      var texte = new Intl.DateTimeFormat(locale(), o).format(d);
+      return locale().indexOf('fr') === 0 ? texte.replace(/ 1 /, ' 1er ') : texte;
+    } catch (e) { return cle; }
+  }
+  // « 8 h », « 8 h 30 » ; en anglais « 8:00 a.m. »
+  function heureTexte(hm) {
+    var m = /^(\d{1,2}):(\d{2})$/.exec(hm || '');
+    if (!m) return '';
+    var h = Number(m[1]), mi = Number(m[2]);
+    if (etat.langue === 'en') {
+      var suffixe = h < 12 ? ' a.m.' : ' p.m.';
+      return ((h % 12) || 12) + ':' + m[2] + suffixe.replace(' ', NBSP);
+    }
+    return h + NBSP + 'h' + (mi ? NBSP + m[2] : '');
+  }
+  function lienContrat() {
+    return demo ? 'contrat-demo.pdf' : API + '/soumission/' + jeton + '/contrat';
+  }
+
   function annoncer(texte) {
     var zone = $('annonce');
     zone.textContent = '';
@@ -174,6 +213,16 @@
     m.textContent = meta.join(' ') + (d.validite ? (meta.length ? ' · ' : '') + modele(x.valide, { date: date(d.validite, true) }) : '');
     m.hidden = !m.textContent;
 
+    var tr0 = d.travail;
+    $('travail').hidden = !(tr0 && tr0.date);
+    if (tr0 && tr0.date) {
+      $('travail-quand').textContent = tr0.heure
+        ? modele(tr0.fin ? x.travailDe : x.travailA, { jour: jour(tr0.date), debut: heureTexte(tr0.heure), fin: heureTexte(tr0.fin) })
+        : jour(tr0.date);
+    }
+    $('contrat').hidden = !d.contrat;
+    if (d.contrat) $('contrat-lien').href = lienContrat();
+
     var corps = $('corps-lignes');
     vider(corps);
     (d.lignes || []).forEach(function (l) {
@@ -209,17 +258,25 @@
       var paye = !!dep.paye;
       $('depot-titre').textContent = paye ? modele(x.depotPaye, { montant: argent(dep.montant_cents) }) : modele(x.depotTitre, { montant: argent(dep.montant_cents) });
       var accepte = d.statut === 'acceptee';
-      $('depot-aide').textContent = paye ? '' : (accepte && !(dep.lien && DEPOT_RE.test(dep.lien)) ? x.depotAttente : x.depotAide);
+      $('depot-aide').textContent = paye ? '' : (accepte && !(dep.lien && DEPOT_RE.test(dep.lien)) ? x.depotContact : x.depotAide);
       if (demo) {
-        // Démo : jamais un vrai lien de paiement, ni même une valeur qui y ressemble
+        // Démo : jamais un vrai lien de paiement, ni même une valeur qui y ressemble ; le bouton simule le paiement
         lien.removeAttribute('href');
-        if (accepte && !paye) { lien.textContent = x.depotLien; lien.setAttribute('aria-disabled', 'true'); lien.hidden = false; }
-        $('depot-aide').textContent = etat.langue === 'en'
-          ? 'Demo only. No payment will be taken.'
-          : 'Démonstration seulement. Aucun paiement ne sera prélevé.';
+        lien.removeAttribute('aria-disabled');
+        if (accepte && !paye) {
+          lien.textContent = modele(x.payerDepot, { montant: argent(dep.montant_cents) });
+          lien.setAttribute('role', 'button');
+          lien.tabIndex = 0;
+          lien.hidden = false;
+          $('depot-aide').textContent = x.demoPayer;
+        } else if (!paye) {
+          $('depot-aide').textContent = etat.langue === 'en'
+            ? 'Demo only. No payment will be taken.'
+            : 'Démonstration seulement. Aucun paiement ne sera prélevé.';
+        }
       } else if (accepte && !paye && dep.lien && DEPOT_RE.test(dep.lien)) {
         lien.href = dep.lien;
-        lien.textContent = x.depotLien;
+        lien.textContent = modele(x.payerDepot, { montant: argent(dep.montant_cents) });
         lien.hidden = false;
       }
     }
@@ -236,7 +293,10 @@
     var s = $('statut');
     s.hidden = true;
     $('decision').hidden = d.statut !== 'a_decider';
-    if (d.statut === 'acceptee') {
+    if (d.statut === 'acceptee' && d.reservee && d.travail && d.travail.date) {
+      statut('ok', modele(x.reservee, { jour: jour(d.travail.date, true), heure: heureTexte(d.travail.heure) }),
+        dep ? modele(x.reserveeAide, { montant: argent(dep.montant_cents) }) : '');
+    } else if (d.statut === 'acceptee') {
       statut('ok', x.acceptee, d.accepte_nom ? modele(x.accepteeAide, { date: date(d.decide_le), nom: d.accepte_nom }) : modele(x.accepteeSans, { date: date(d.decide_le) }));
     } else if (d.statut === 'refusee') {
       statut('annule', x.refusee, modele(x.refuseeAide, { date: date(d.decide_le) }));
@@ -249,6 +309,7 @@
       $('form-accepter').hidden = true;
       $('form-refuser').hidden = true;
       $('engagement').textContent = modele(x.engagement, { total: argent(d.total_cents) });
+      $('case-contrat').hidden = !d.contrat;
     }
 
     var tel = (d.telephone || '').replace(/[^\d+]/g, '');
@@ -275,12 +336,15 @@
     return {
       commerce: 'Déménagements Exemple', telephone: '514 555-0100', courriel: 'info@exemple.ca', couleur: '#1D4ED8', langue: 'fr',
       client: 'Amélie C.', date: '2026-12-01T10:40:00-05:00', validite: '2026-12-31',
-      statut: demo === 'demo-acceptee' ? 'acceptee' : 'a_decider', lignes: lignes, taxes: 'en_sus',
+      statut: demo !== 'demo' ? 'acceptee' : 'a_decider', lignes: lignes, taxes: 'en_sus',
       sous_total_cents: sous, tps_cents: tps, tvq_cents: tvq, total_cents: sous + tps + tvq,
       no_tps: '123456789 RT 0001', no_tvq: '1234567890 TQ 0001',
       note: 'Prix valable pour un déménagement en semaine. Le camion est fourni avec ses sangles et ses couvertures.',
-      depot: { montant_cents: 30000, lien: null, paye: false },
-      decide_le: demo === 'demo-acceptee' ? '2026-12-03T08:50:00-05:00' : '', accepte_nom: demo === 'demo-acceptee' ? 'Amélie Côté' : ''
+      depot: { montant_cents: 37942, lien: null, paye: demo === 'demo-reservee' || demoPaye },
+      travail: { date: '2026-12-12', heure: '08:00', fin: '12:00', duree: 240 },
+      contrat: { nom: 'Contrat de service.pdf' },
+      reservee: demo === 'demo-reservee' || demoPaye, reserve_le: demo === 'demo-reservee' || demoPaye ? '2026-12-03T09:02:00-05:00' : '',
+      decide_le: demo !== 'demo' ? '2026-12-03T08:50:00-05:00' : '', accepte_nom: demo !== 'demo' ? 'Amélie Côté' : ''
     };
   }
 
@@ -337,6 +401,7 @@
   function erreurDe(rep) {
     var x = t(), code = rep.json && rep.json.code;
     if (code === 'nom') return x.errNom;
+    if (code === 'contrat') return x.errContrat;
     return (code === 'limite' || rep.statut === 429) ? x.errLimite : x.errPanne;
   }
 
@@ -345,6 +410,7 @@
     champ.hidden = true;
     boutonsActifs(false, ids);
     if (demo) {
+      if (chemin === 'accepter') demo = 'demo-acceptee';
       var d = donneesDemo();
       d.statut = chemin === 'accepter' ? 'acceptee' : 'refusee';
       d.decide_le = new Date().toISOString();
@@ -391,13 +457,32 @@
   $('form-accepter').addEventListener('submit', function (e) {
     e.preventDefault();
     var nom = $('nom').value.replace(/\s+/g, ' ').trim();
-    if (nom.length < 2) { var z = $('accepter-erreur'); z.textContent = t().errNom; z.hidden = false; $('nom').focus(); return; }
-    decider('accepter', { nom: nom }, ['confirmer-acceptation', 'annuler-acceptation'], 'accepter-erreur');
+    var z = $('accepter-erreur');
+    if (nom.length < 2) { z.textContent = t().errNom; z.hidden = false; $('nom').focus(); return; }
+    var avecContrat = !!(etat.donnees && etat.donnees.contrat);
+    if (avecContrat && !$('contrat-lu').checked) { z.textContent = t().errContrat; z.hidden = false; $('contrat-lu').focus(); return; }
+    var corps = { nom: nom };
+    if (avecContrat) corps.contrat_lu = true;
+    decider('accepter', corps, ['confirmer-acceptation', 'annuler-acceptation'], 'accepter-erreur');
   });
   $('form-refuser').addEventListener('submit', function (e) {
     e.preventDefault();
     decider('refuser', { raison: $('raison').value.trim() }, ['confirmer-refus', 'annuler-refus'], 'refuser-erreur');
   });
+  // Démo : « Payer le dépôt » simule le paiement ; le travail est réservé
+  function payerDemo(e) {
+    if (!demo || !etat.donnees || etat.donnees.statut !== 'acceptee') return;
+    if (e.type === 'keydown' && e.key !== 'Enter' && e.key !== ' ') return;
+    e.preventDefault();
+    demoPaye = true;
+    var d = donneesDemo();
+    d.accepte_nom = etat.donnees.accepte_nom || d.accepte_nom;
+    recevoir(d);
+    window.scrollTo(0, 0);
+    annoncer(modele(t().reservee, { jour: jour(d.travail.date, true), heure: heureTexte(d.travail.heure) }));
+  }
+  $('depot-lien').addEventListener('click', payerDemo);
+  $('depot-lien').addEventListener('keydown', payerDemo);
   $('reessayer').addEventListener('click', lire);
   $('imprimer').addEventListener('click', function () { window.print(); });
   window.addEventListener('hashchange', function () { location.reload(); });

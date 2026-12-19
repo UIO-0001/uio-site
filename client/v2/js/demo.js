@@ -374,7 +374,17 @@ export function initialiser(mode) {
   };
   if (agent) plombier(); else demenageur();
   if (!agent) trajetsGoogle();
-  soumissionsDemo.initialiser({ personnes: () => D.personnes, maintenant, iso, nouvelId, parametres: () => D.parametres, commerce: () => D.commerce, t });
+  RDV_APP.length = 0;
+  GOOGLE_DEMO = !agent;                 // Déménagements Exemple : l'agenda Google est déjà connecté (parcours de la soumission)
+  if (!agent) {                         // un déménagement déjà à l'agenda : le conflit du parcours de démonstration
+    const nadia = D.personnes.find(x => x.nom === 'Nadia Tremblay');
+    RDV_APP.push({ evenement: 'ev_demo_tremblay', debut: t(5, '08:00'), fin: t(5, '11:00'), personne: nadia ? nadia.id : null, nom: 'Nadia Tremblay',
+      titre: 'Déménagement Tremblay', motif: 'Déménagement 4 ½, Rosemont à Laval', adresse: '4210, rue Beaubien Est, Montréal', rappel: '' });
+  }
+  soumissionsDemo.initialiser({
+    personnes: () => D.personnes, maintenant, iso, nouvelId, parametres: () => D.parametres, commerce: () => D.commerce, t,
+    libre: conflitsDemo, reserver: reserverDemo,
+  });
 }
 
 export function session() {
@@ -758,7 +768,7 @@ const RDV_APP = [];
 let GOOGLE_DEMO = false;                // « Connecter mon agenda Google » touché dans la démo
 function vueRdvApp(r) {
   return { evenement: r.evenement, heure: iso(ms(r.debut)).slice(11, 16), fin: iso(ms(r.fin)).slice(11, 16), journee: false,
-    titre: `RDV — ${r.nom}`, nom: r.nom, id: r.personne, motif: r.motif, adresse: r.adresse,
+    titre: r.titre || `RDV — ${r.nom}`, nom: r.nom, id: r.personne, motif: r.motif, adresse: r.adresse,
     itineraire: r.adresse ? itin(r.adresse) : null, source: 'app', annulable: true, rappel: r.rappel ? { etat: 'courriel' } : null };
 }
 function agendaFusion(q) {
@@ -773,6 +783,33 @@ function agendaFusion(q) {
     j.rendez_vous.sort((a, b) => a.heure.localeCompare(b.heure));
   }
   return base;
+}
+
+// Les événements qui chevauchent un moment (GET /portal/espace/fusion/libre, 409 « conflit » de /fusion/rdv)
+function conflitsDemo(date, hm, duree) {
+  const debut = ms(`${date}T${hm}:00-05:00`), fin = debut + (Number(duree) || 60) * 60e3;
+  const evs = RDV_APP.map(r => ({ titre: r.titre || `RDV — ${r.nom}`, debut: ms(r.debut), fin: ms(r.fin) }));
+  if (D.drapeaux.agenda) for (const r of rendezVous()) evs.push({ titre: r.motif ? `${r.nom} (${r.motif})` : r.nom, debut: ms(r.debut), fin: ms(r.fin || r.debut) + (r.fin ? 0 : 3600e3) });
+  if (GOOGLE_DEMO) {
+    const j = plusJours(aujourdhui(), 2);
+    evs.push({ titre: 'Dentiste', debut: ms(`${j}T16:30:00-05:00`), fin: ms(`${j}T17:15:00-05:00`) });
+  }
+  return evs.filter(e => e.debut < fin && e.fin > debut).sort((a, b) => a.debut - b.debut)
+    .map(e => ({ titre: e.titre, heure: iso(e.debut).slice(11, 16), fin: iso(e.fin).slice(11, 16), journee: false }));
+}
+
+// Dépôt payé (démo de reservations.py) : l'événement lié est mis à jour, sinon un nouveau est créé
+function reserverDemo(so, nomForfait) {
+  const p = parId(so.personne);
+  const nom = p ? p.nom : 'Client';
+  const titre = `Réservé — ${nom}` + (nomForfait ? ` (${nomForfait})` : '');
+  const r = so.evenement && RDV_APP.find(x => x.evenement === so.evenement);
+  if (r) { r.titre = titre; return r.evenement; }
+  const debut = `${so.travail.date}T${so.travail.heure}:00-05:00`;
+  const n = { evenement: nouvelId('ev_'), debut, fin: iso(ms(debut) + (so.travail.duree || 60) * 60e3), personne: so.personne, nom, titre,
+    motif: nomForfait || 'Travail réservé', adresse: (p && p.adresse) || '', rappel: '' };
+  RDV_APP.push(n);
+  return n.evenement;
 }
 
 function agenda(q, vide = false) {
@@ -961,6 +998,8 @@ function ecrire(methode, chemin, corps, q) {
       const debut = `${c.date}T${c.heure}:00-05:00`;
       if (ms(debut) < maintenant() - 5 * 60e3) return erreur(400, 'Ce moment est déjà passé.', 'refus');
       const fin = iso(ms(debut) + (Number(c.duree) || 60) * 60e3);
+      const conflits = conflitsDemo(c.date, c.heure, c.duree);
+      if (conflits.length && !c.forcer) return { ...erreur(409, 'Ce moment est déjà pris dans votre agenda.', 'conflit'), conflits };
       const courriel = c.rappel ? String(c.courriel || (p && p.courriel) || '').trim().toLowerCase() : '';
       if (c.rappel && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(courriel)) return erreur(400, 'Écrivez le courriel du client pour lui envoyer un rappel la veille.', 'refus');
       const r = { evenement: nouvelId('ev_'), debut, fin, personne: p ? p.id : null, nom: p ? p.nom : (c.nom || 'Client'), motif: c.motif || '', adresse: c.adresse || (p && p.adresse) || '', rappel: courriel };
@@ -1250,7 +1289,7 @@ export function repondre(methode, adresse, corps) {
   const u = new URL(adresse, 'https://demo.invalid');
   const q = u.searchParams;
   if (/^\/portal\/espace\/(employe|quart|conge\/|demenagement)/.test(u.pathname)) return employesDemo.repondre(methode, u.pathname, corps, q);
-  if (/^\/portal\/espace\/soumission/.test(u.pathname)) return soumissionsDemo.repondre(methode, u.pathname, corps, q);
+  if (/^\/portal\/espace\/(soumission|forfaits|contrat)/.test(u.pathname)) return soumissionsDemo.repondre(methode, u.pathname, corps, q);
   if (methode !== 'GET') return ecrire(methode, u.pathname, corps, q);
   switch (u.pathname) {
     case '/portal/espace/accueil': return accueil();
@@ -1299,9 +1338,14 @@ export function repondre(methode, adresse, corps) {
       mot: 'Nouveau : envoyez vos soumissions en ligne depuis la fiche d’un client. Votre client l’accepte d’un clic.',
     };
     case '/portal/espace/fusion/agenda': return agendaFusion(q);
+    case '/portal/espace/fusion/libre': {
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(q.get('date') || '') || !/^\d{2}:\d{2}$/.test(q.get('heure') || '')) return erreur(400, 'Choisissez le jour et l’heure.', 'refus');
+      const conflits = conflitsDemo(q.get('date'), q.get('heure'), q.get('duree'));
+      return { libre: !conflits.length, conflits };
+    }
     case '/portal/espace/mois': return mois(q);
     case '/portal/espace/parametres': return { ...D.parametres, resume: { ...D.parametres.resume } };
-    case '/portal/espace/stripe': return { ...D.parametres.stripe, exigences: 0 };
+    case '/portal/espace/stripe': return { ...D.parametres.stripe, exigences: 0, mode_test: true };
     case '/portal/rapport': return rapport(q);
     case '/portal/centre': return D.drapeaux.ga4 ? { actif: true, telephonie: D.drapeaux.agent, visites: visites() } : { actif: true, telephonie: D.drapeaux.agent, visites: null };
     case '/portal/centre/demandes': return demandesCentre();

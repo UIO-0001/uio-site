@@ -9,6 +9,7 @@ import {
 import { sonsActifs, reglerSons, vibrationsActives, reglerVibrations } from './retour.js';
 import { ordreModifie, retablirOrdre } from './menu.js';
 import { chargerFusion, carteGoogle, NOTIFS_ICI } from './fusion.js';
+import { carteSoumissionsParametres, badgeModeTest } from './forfaits.js';
 import { lire, envoyer } from './api.js';
 import { chargerParametres } from './donnees.js';
 import { carteInstallation, installer, dansLApp, surIos } from './installer.js';
@@ -84,7 +85,7 @@ function construire(zone, p, vivant) {
   const d = etat.drapeaux || {};
   const refaire = () => construire(zone, p, vivant);
   // Ce qu'on change souvent en haut ; ce qui se règle une fois, dans « Avancé » (fermé)
-  const cartes = [cartePaiements(p), carteResume(p), carteAvis(p, d), carteNotifications(vivant), carteApparence()].filter(Boolean);
+  const cartes = [cartePaiements(p), carteSoumissionsParametres(), carteResume(p), carteAvis(p, d), carteNotifications(vivant), carteApparence()].filter(Boolean);
   const avancees = [carteRelances(p, d), carteCarte(p), carteTaxes(p), carteInterac(p), carteModeleRappel(p),
     carteGoogle(refaire, { parametres: true }), carteInstallation(), carteSession()].filter(Boolean);
   const avant = zone.querySelector('details.reg-avance');
@@ -134,7 +135,7 @@ function cartePaiements(p) {
   const s = p.stripe;
   if (stripeAFaire(s)) {
     lignes.push(el('div', { class: 'reg-l' }, el('div', { class: 'ligne' },
-      el('div', null, el('b', null, 'Paiement par carte'), el('small', null, s.relie ? 'Vérification à terminer' : 'Aucun compte Stripe relié')),
+      modeTest(el('div', null, el('b', null, 'Paiement par carte'), el('small', null, s.relie ? 'Vérification à terminer' : 'Aucun compte Stripe relié'))),
       boutonStripe(s.relie ? 'Continuer la vérification' : 'Relier un compte Stripe'))));
   }
   lignes.push(el('div', { class: 'reg-l' }, champTexte({
@@ -238,13 +239,22 @@ function carteRelances(p, d) {
     })));
 }
 
+// « Mode test » à côté du titre quand la clé Stripe de la plateforme est une clé de test (GET /portal/espace/stripe)
+function modeTest(bloc) {
+  const titre = bloc.querySelector('b');
+  const zone = el('span', { class: 'mode-test' });
+  titre.after(zone);
+  badgeModeTest(zone);
+  return bloc;
+}
+
 // Stripe relié (ou vérification envoyée) : son statut et le débit préautorisé
 function carteCarte(p) {
   const s = p.stripe;
   if (!s || !s.disponible || stripeAFaire(s)) return null;
   return carte('Paiement par carte', { id: 'pr-carte' },
     el('div', { class: 'reg-l' }, el('div', { class: 'ligne' },
-      el('div', null, el('b', null, 'Compte Stripe')),
+      modeTest(el('div', null, el('b', null, 'Compte Stripe'))),
       s.actif ? el('span', { class: 'st ac' }, 'Relié') : el('span', { class: 'st so' }, 'Vérification en cours'))),
     s.actif ? el('div', { class: 'reg-l' }, interrupteur({
       id: 'pa-debit', titre: 'Débit bancaire préautorisé', sous: 'À partir de 500,00 $',

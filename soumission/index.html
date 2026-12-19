@@ -14,8 +14,8 @@
 <link rel="icon" type="image/svg+xml" href="../assets/logo/uio-icone.svg?v=3">
 <link rel="icon" type="image/png" sizes="32x32" href="../assets/favicon-32.png?v=3">
 <link rel="preload" href="../assets/fonts/hanken-grotesk.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="soumission.css?v=2026-12-13-1">
-<script src="soumission.js?v=2026-12-13-1" defer></script>
+<link rel="stylesheet" href="soumission.css?v=2026-12-19-1">
+<script src="soumission.js?v=2026-12-19-1" defer></script>
 </head>
 <body>
 <main class="page">
@@ -51,6 +51,11 @@
         </div>
       </div>
 
+      <div class="travail" id="travail" hidden>
+        <p class="etiquette" data-t="travailTitre">Date du travail</p>
+        <p class="travail-quand" id="travail-quand"></p>
+      </div>
+
       <table class="lignes" id="lignes">
         <caption class="sr" data-t="detail">Détail de la soumission</caption>
         <thead>
@@ -79,6 +84,14 @@
 
       <p class="numeros" id="numeros" hidden></p>
 
+      <div class="contrat" id="contrat" hidden>
+        <p class="etiquette" data-t="contratTitre">Contrat</p>
+        <a class="contrat-lien" id="contrat-lien" href="#" target="_blank" rel="noopener noreferrer">
+          <svg class="i-bouton" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3.5h7l4.5 4.5v12.5H7z"/><path d="M14 3.5V8h4.5"/><path d="M9.5 13h6M9.5 16.5h6"/></svg>
+          <span data-t="contratLire">Lire le contrat (PDF)</span>
+        </a>
+      </div>
+
       <div class="decision" id="decision" hidden>
         <div class="boutons" id="choix">
           <button type="button" class="bouton principal" id="accepter" data-t="accepter">Accepter la soumission</button>
@@ -89,6 +102,10 @@
           <label class="etiquette" for="nom" data-t="nom">Nom complet</label>
           <input class="champ" id="nom" type="text" autocomplete="name" maxlength="120" aria-describedby="engagement">
           <p class="aide" id="engagement"></p>
+          <label class="case" id="case-contrat" for="contrat-lu" hidden>
+            <input type="checkbox" id="contrat-lu">
+            <span data-t="contratLu">J’ai lu et j’accepte le contrat.</span>
+          </label>
           <p class="message-erreur" id="accepter-erreur" role="alert" hidden></p>
           <div class="boutons">
             <button type="submit" class="bouton principal" id="confirmer-acceptation" data-t="confirmer">Confirmer l’acceptation</button>
