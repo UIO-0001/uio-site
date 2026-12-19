@@ -465,6 +465,10 @@
     if (avecContrat) corps.contrat_lu = true;
     decider('accepter', corps, ['confirmer-acceptation', 'annuler-acceptation'], 'accepter-erreur');
   });
+  $('contrat-lu').addEventListener('change', function () {
+    var z = $('accepter-erreur');
+    if (this.checked && z.textContent === t().errContrat) { z.textContent = ''; z.hidden = true; }
+  });
   $('form-refuser').addEventListener('submit', function (e) {
     e.preventDefault();
     decider('refuser', { raison: $('raison').value.trim() }, ['confirmer-refus', 'annuler-refus'], 'refuser-erreur');
