@@ -181,6 +181,21 @@ textarea.champ { resize: vertical; }
   .carte { padding: 22px 16px 18px; border-radius: 14px; }
 }
 
+/* Zoom du téléphone (moins de 320 px : 150 % ou 200 % de zoom) : moins de marges, le prix sous la ligne, les totaux
+   qui passent à la ligne, et les mots coupés avec un trait d'union plutôt qu'au milieu (test « 20 téléphones ») */
+@media (max-width: 319.98px) {
+  body { -webkit-hyphens: auto; hyphens: auto; }
+  .page { padding-left: 8px; padding-right: 8px; }
+  .carte { padding: 18px 12px 16px; }
+  .commerce { font-size: 19px; overflow-wrap: break-word; }
+  .lignes .c-d { overflow-wrap: break-word; }
+  .lignes tr { grid-template-columns: minmax(0, 1fr); }
+  .lignes td.c-t { grid-column: 1; grid-row: 2; text-align: left; padding-left: 0; }
+  .lignes td.c-detail { grid-column: 1; grid-row: 3; }
+  .totaux > div { flex-wrap: wrap; gap: 0 12px; }
+  .totaux dd { margin-left: auto; }
+}
+
 @media print {
   :root { color-scheme: light; --page: #fff; --surf: #fff; --encre: #000; --t2: #333; --t3: #555; --trait: #bbb; }
   body { background: #fff; color: #000; }
