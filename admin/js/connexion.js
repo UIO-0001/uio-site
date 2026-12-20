@@ -8,7 +8,7 @@ import { api, ErreurApi, retenirSession } from './api.js';
 import { appareil, nomAppareil } from './appareil.js';
 import { clesPossibles, biometrieDispo, preparer, signer, creer, messageCle } from './cles.js';
 import { qrSvg } from './qr.js';
-import { prenom, salutation } from './tableau.js';
+import { prenom } from './tableau.js';
 import { titre, phrase, erreurZone, champ, identifiantCache, champMotDePasse, champCode, occuper, progression, depliant } from './ui.js';
 
 const CLE_ICI = 'uio-admin-cle-ici';           // une clé d'accès existe sur cet appareil : { identifiant, id }
@@ -110,7 +110,7 @@ export function ecranConnexion({ message = '' } = {}) {
   const identifiant = champ({ etiquette: 'Identifiant', type: 'text', name: 'username', autocomplete: 'username', autocapitalize: 'none',
     autocorrect: 'off', spellcheck: 'false', required: true, maxlength: 30, enterkeyhint: 'next', value: lire('localStorage', IDENTIFIANT) || '' });
   const mdp = champMotDePasse({ etiquette: 'Mot de passe', autocomplete: 'current-password' });
-  const continuer = el('button', { class: avecCle && ici ? 'btn btn--contour btn--plein' : 'btn btn--plein', type: 'submit' }, 'Continuer');
+  const continuer = el('button', { class: 'btn btn--plein', type: 'submit' }, 'Continuer');
   const form = el('form', { novalidate: true }, identifiant.boite, mdp.boite, continuer);
   form.addEventListener('submit', async ev => {
     ev.preventDefault();
@@ -132,28 +132,29 @@ export function ecranConnexion({ message = '' } = {}) {
     }
   });
 
-  const blocs = [titre(nom ? salutation()(nom) : 'CRM d’Agence UIO'),
-    phrase(nom ? 'Le CRM de l’agence, rien que pour l’équipe.' : 'Les clients, l’argent et l’équipe de l’agence, réservés à l’équipe.'), erreur];
+  // Reel « la page de connexion que l'IA te donne » (Yacine, 19 déc. 2026) : ni phrase d'accueil ni carte ; la marque,
+  // puis des boutons en bas, à portée du pouce. Face ID (ou une clé d'accès) d'abord ; le formulaire du mot de passe
+  // attend derrière « Utiliser mon mot de passe » (tout de suite affiché si l'appareil n'a pas de clé d'accès).
+  const entete = titre('Connexion au CRM');
+  entete.classList.add('sr');
+  const blocs = [entete, erreur];
   if (avecCle) {
-    const boutonCle = el('button', { class: ici ? 'btn btn--plein' : 'btn btn--contour btn--plein', type: 'button' },
+    const boutonCle = el('button', { class: 'btn btn--plein', type: 'button' },
       icone(ici ? bio.icone : 'i-cle'), ici ? `Entrer avec ${bio.nom}` : 'Entrer avec une clé d’accès');
-    boutonCle.addEventListener('click', () => entrerAvecCle(boutonCle, erreur, () => { form.hidden = false; autre.hidden = true; }));
-    const autre = lien('Utiliser mon mot de passe', () => { form.hidden = false; autre.hidden = true; identifiant.input.value ? mdp.input.focus() : identifiant.input.focus(); });
-    if (ici) {
-      if (!estTelephone()) boutonCle.setAttribute('data-focus', '');
-      form.hidden = true;
-      blocs.push(boutonCle, el('div', { class: 'ecran__liens' }, autre), form);
-    } else {
-      autre.hidden = true;
-      focusSiOrdinateur(identifiant.input.value ? mdp.input : identifiant.input);
-      blocs.push(form, el('div', { class: 'ou' }, 'ou'), boutonCle);
-    }
+    const autre = el('button', { class: 'btn btn--doux btn--plein', type: 'button' }, 'Utiliser mon mot de passe');
+    // Une fois le formulaire ouvert, « Continuer » devient le bouton principal ; la clé d'accès passe au second plan.
+    const montrer = () => { form.hidden = false; autre.hidden = true; boutonCle.classList.add('btn--doux'); };
+    boutonCle.addEventListener('click', () => entrerAvecCle(boutonCle, erreur, montrer));
+    autre.addEventListener('click', () => { montrer(); identifiant.input.value ? mdp.input.focus() : identifiant.input.focus(); });
+    if (!estTelephone()) boutonCle.setAttribute('data-focus', '');
+    form.hidden = true;
+    blocs.push(boutonCle, autre, form);
   } else {
     focusSiOrdinateur(identifiant.input.value ? mdp.input : identifiant.input);
     blocs.push(form);
   }
   blocs.push(liens(
-    nom ? lien('Pas toi ?', () => { ecrire('localStorage', PRENOM, null); ecrire('localStorage', IDENTIFIANT, null); oublierCleIci(); ecranConnexion(); }) : null,
+    nom ? lien(`Pas ${nom}\u00a0?`, () => { ecrire('localStorage', PRENOM, null); ecrire('localStorage', IDENTIFIANT, null); oublierCleIci(); ecranConnexion(); }) : null,
     lien('Problème pour entrer ?', ecranDepannage)));
   afficher(...blocs);
   if (avecCle) preparerDefi();

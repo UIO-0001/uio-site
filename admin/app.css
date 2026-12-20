@@ -1691,3 +1691,86 @@ html[data-theme="sombre"] .afaire__ligne[data-prio="urgent"] .afaire__prio { col
 .clients__retires { grid-column: 1 / -1; margin-top: 8px; }
 .clients__retires-liste > li { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
 .clients__retires-liste .confirmer { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+
+/* ═══ Connexion (20 déc. 2026, reel « la page de connexion que l'IA te donne ») ═══
+   Comme l'espace client (/client/v2/) : une vraie image en haut (le ciel, une aurore immobile aux couleurs du logo,
+   l'horizon d'une très grande planète et un soleil qui se lève), puis le sol, où tout se tient à portée du pouce : la
+   marque, les boutons pleine largeur, les liens du bas. Plus de carte de verre ni de phrase d'accueil. Les autres
+   étapes (code, invitation, dépannage…) gardent ce décor. Les règles plus haut restent ; celles-ci passent par-dessus. */
+.connexion {
+  --cx-sol: #FFFFFF; --cx-ciel-haut: #E9F0FA; --cx-ciel-bas: #C9DBF3;
+  --cx-doux: rgba(27, 37, 54, .055); --cx-doux-survol: rgba(27, 37, 54, .09);
+  --cx-R: 150vw; --cx-s: 9vw;          /* rayon de la planète ; hauteur de l'arc au-dessus du sol plat (≥ 8,6 % de la largeur) */
+  --cx-bord: rgba(58, 134, 255, .5); --cx-brume: rgba(58, 134, 255, .14); --cx-brume-2: rgba(255, 150, 90, .12);
+  --cx-soleil: rgba(255, 168, 108, .55); --cx-soleil-2: rgba(255, 138, 61, .14); --cx-soleil-coeur: #FFF6EC; --cx-soleil-trait: rgba(255, 190, 140, .8);
+  --cx-aurore-1: rgba(58, 134, 255, .2); --cx-aurore-2: rgba(255, 150, 90, .24); --cx-aurore-3: rgba(127, 178, 255, .18);
+  position: relative; isolation: isolate; overflow: hidden; display: flex; flex-direction: column; place-items: initial;
+  min-height: 100vh; min-height: 100svh; padding: 0; background: var(--cx-ciel-haut);
+}
+html[data-theme="sombre"] .connexion {
+  --cx-sol: #0A0D13; --cx-ciel-haut: #0E1013; --cx-ciel-bas: #142542;
+  --cx-doux: rgba(255, 255, 255, .09); --cx-doux-survol: rgba(255, 255, 255, .14);
+  --cx-bord: rgba(190, 216, 255, .95); --cx-brume: rgba(58, 134, 255, .5); --cx-brume-2: rgba(255, 138, 61, .16);
+  --cx-soleil: rgba(255, 214, 178, .5); --cx-soleil-2: rgba(255, 138, 61, .2); --cx-soleil-coeur: #FFFFFF; --cx-soleil-trait: rgba(255, 240, 225, .9);
+  --cx-aurore-1: rgba(96, 160, 255, .3); --cx-aurore-2: rgba(255, 138, 61, .2); --cx-aurore-3: rgba(150, 200, 255, .16);
+}
+/* Le ciel : 40 % de l'écran au plus (moins si l'étape a besoin de place, 120 px au moins) */
+.connexion__ciel {
+  position: relative; flex: 1 1 0; min-height: 120px; max-height: 40svh; overflow: hidden;
+  background: linear-gradient(to bottom, var(--cx-ciel-haut) 0%, color-mix(in srgb, var(--cx-ciel-haut) 60%, var(--cx-ciel-bas)) 55%, var(--cx-ciel-bas) 100%);
+}
+.connexion__ciel i { position: absolute; border-radius: 50%; filter: blur(30px); }
+.connexion__ciel i:nth-child(1) { left: -22%; top: 22%; width: 92%; height: 30%; background: var(--cx-aurore-1); transform: rotate(-9deg); }
+.connexion__ciel i:nth-child(2) { right: -20%; bottom: 6%; width: 84%; height: 30%; background: var(--cx-aurore-2); transform: rotate(5deg); }
+.connexion__ciel i:nth-child(3) { left: 24%; top: -8%; width: 70%; height: 24%; background: var(--cx-aurore-3); transform: rotate(4deg); }
+html[data-theme="sombre"] .connexion__ciel::before {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='640' height='420'%3E%3Cg fill='white'%3E%3Ccircle cx='76.2' cy='211.1' r='0.9' fill-opacity='0.67'/%3E%3Ccircle cx='609.9' cy='371.3' r='0.9' fill-opacity='0.65'/%3E%3Ccircle cx='269.2' cy='240.5' r='1.1' fill-opacity='0.75'/%3E%3Ccircle cx='314.2' cy='324.7' r='0.8' fill-opacity='0.41'/%3E%3Ccircle cx='393.1' cy='46.5' r='0.5' fill-opacity='0.54'/%3E%3Ccircle cx='521.4' cy='287.8' r='1.1' fill-opacity='0.45'/%3E%3Ccircle cx='254.2' cy='146.0' r='0.7' fill-opacity='0.77'/%3E%3Ccircle cx='639.8' cy='215.7' r='0.5' fill-opacity='0.72'/%3E%3Ccircle cx='57.4' cy='226.0' r='0.7' fill-opacity='0.55'/%3E%3Ccircle cx='560.9' cy='295.7' r='0.9' fill-opacity='0.45'/%3E%3Ccircle cx='542.6' cy='154.9' r='0.8' fill-opacity='0.52'/%3E%3Ccircle cx='255.2' cy='246.0' r='0.8' fill-opacity='0.81'/%3E%3Ccircle cx='272.3' cy='337.1' r='0.9' fill-opacity='0.82'/%3E%3Ccircle cx='254.8' cy='220.4' r='0.8' fill-opacity='0.62'/%3E%3Ccircle cx='628.6' cy='215.4' r='0.5' fill-opacity='0.62'/%3E%3Ccircle cx='490.1' cy='343.6' r='1.1' fill-opacity='0.59'/%3E%3Ccircle cx='429.1' cy='301.3' r='0.8' fill-opacity='0.56'/%3E%3Ccircle cx='308.6' cy='96.1' r='0.5' fill-opacity='0.66'/%3E%3Ccircle cx='292.3' cy='197.2' r='0.9' fill-opacity='0.41'/%3E%3Ccircle cx='257.3' cy='419.3' r='0.9' fill-opacity='0.77'/%3E%3Ccircle cx='321.2' cy='201.1' r='0.8' fill-opacity='0.53'/%3E%3Ccircle cx='188.4' cy='113.0' r='0.5' fill-opacity='0.35'/%3E%3Ccircle cx='564.5' cy='403.5' r='0.9' fill-opacity='0.85'/%3E%3Ccircle cx='230.4' cy='83.9' r='1.1' fill-opacity='0.57'/%3E%3Ccircle cx='327.2' cy='347.0' r='0.8' fill-opacity='0.61'/%3E%3Ccircle cx='580.7' cy='349.2' r='0.7' fill-opacity='0.55'/%3E%3Ccircle cx='519.6' cy='184.1' r='1.1' fill-opacity='0.76'/%3E%3Ccircle cx='329.7' cy='190.2' r='0.6' fill-opacity='0.88'/%3E%3Ccircle cx='539.2' cy='201.2' r='0.5' fill-opacity='0.67'/%3E%3Ccircle cx='578.1' cy='155.5' r='0.6' fill-opacity='0.74'/%3E%3Ccircle cx='263.2' cy='188.7' r='0.5' fill-opacity='0.31'/%3E%3Ccircle cx='288.8' cy='229.6' r='0.5' fill-opacity='0.65'/%3E%3Ccircle cx='127.2' cy='50.7' r='0.5' fill-opacity='0.74'/%3E%3Ccircle cx='612.1' cy='280.8' r='1.1' fill-opacity='0.48'/%3E%3Ccircle cx='3.3' cy='279.1' r='0.9' fill-opacity='0.75'/%3E%3Ccircle cx='608.0' cy='206.6' r='1.1' fill-opacity='0.86'/%3E%3Ccircle cx='349.3' cy='198.7' r='0.6' fill-opacity='0.87'/%3E%3Ccircle cx='560.6' cy='212.0' r='0.5' fill-opacity='0.52'/%3E%3C/g%3E%3C/svg%3E") 0 0 / 640px 420px, url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='410' height='290'%3E%3Cg fill='white'%3E%3Ccircle cx='110.1' cy='184.8' r='0.5' fill-opacity='0.45'/%3E%3Ccircle cx='275.0' cy='75.2' r='0.8' fill-opacity='0.49'/%3E%3Ccircle cx='238.4' cy='231.8' r='0.9' fill-opacity='0.78'/%3E%3Ccircle cx='380.3' cy='79.3' r='0.9' fill-opacity='0.47'/%3E%3Ccircle cx='123.5' cy='140.3' r='0.6' fill-opacity='0.69'/%3E%3Ccircle cx='163.6' cy='62.2' r='0.6' fill-opacity='0.33'/%3E%3Ccircle cx='40.6' cy='278.4' r='0.5' fill-opacity='0.89'/%3E%3Ccircle cx='175.8' cy='25.4' r='0.8' fill-opacity='0.74'/%3E%3Ccircle cx='395.0' cy='258.1' r='0.6' fill-opacity='0.36'/%3E%3Ccircle cx='328.9' cy='65.2' r='0.6' fill-opacity='0.64'/%3E%3Ccircle cx='122.7' cy='7.7' r='0.5' fill-opacity='0.58'/%3E%3Ccircle cx='361.9' cy='82.0' r='1.1' fill-opacity='0.28'/%3E%3Ccircle cx='140.8' cy='82.4' r='0.7' fill-opacity='0.42'/%3E%3Ccircle cx='88.4' cy='203.8' r='0.7' fill-opacity='0.48'/%3E%3Ccircle cx='306.4' cy='41.7' r='0.5' fill-opacity='0.26'/%3E%3Ccircle cx='11.9' cy='128.7' r='0.6' fill-opacity='0.8'/%3E%3Ccircle cx='87.4' cy='259.9' r='0.9' fill-opacity='0.62'/%3E%3Ccircle cx='36.5' cy='71.3' r='1.1' fill-opacity='0.61'/%3E%3C/g%3E%3C/svg%3E") 210px 130px / 410px 290px;
+  -webkit-mask-image: linear-gradient(to bottom, #000 20%, rgba(0, 0, 0, .35) 65%, transparent 92%);
+  mask-image: linear-gradient(to bottom, #000 20%, rgba(0, 0, 0, .35) 65%, transparent 92%);
+}
+/* Le sol : plus de carte ; la marque flotte entre l'horizon et l'étape, l'étape se tient en bas */
+.connexion__carte {
+  position: relative; flex: 0 0 auto; min-height: 60svh; width: 100%; max-width: none;
+  display: flex; flex-direction: column; align-items: center; gap: 24px;
+  padding: 26px max(20px, env(safe-area-inset-right, 0px)) calc(10px + env(safe-area-inset-bottom, 0px)) max(20px, env(safe-area-inset-left, 0px));
+  border-radius: 0; background: var(--cx-sol); box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none;
+}
+/* L'arc de la planète et son liseré (il cache la moitié du soleil), le soleil, puis la brume au-dessus de l'horizon */
+.connexion__carte::before {
+  --cx-c: 50% calc(100% + var(--cx-R) - var(--cx-s) - 1px);
+  --cx-sun: 70% calc(95px + 1.33vw);
+  content: ""; position: absolute; left: 0; right: 0; bottom: calc(100% - 1px); height: calc(var(--cx-s) + 96px); pointer-events: none;
+  background:
+    radial-gradient(circle at var(--cx-c), var(--cx-sol) calc(var(--cx-R) - 1px), var(--cx-bord) var(--cx-R), rgba(190, 216, 255, 0) calc(var(--cx-R) + 2.5px)),
+    radial-gradient(30px 7px at var(--cx-sun), var(--cx-soleil-coeur), rgba(255, 255, 255, 0)),
+    radial-gradient(84px 7px at var(--cx-sun), var(--cx-soleil-trait), rgba(255, 236, 214, 0)),
+    radial-gradient(220px 58px at var(--cx-sun), var(--cx-soleil), var(--cx-soleil-2) 50%, rgba(255, 138, 61, 0)),
+    radial-gradient(circle at var(--cx-c), var(--cx-brume) var(--cx-R), var(--cx-brume) calc(var(--cx-R) + 4px),
+      var(--cx-brume-2) calc(var(--cx-R) + 30px), rgba(255, 150, 90, 0) calc(var(--cx-R) + 96px));
+}
+.connexion__logo { margin: auto 0; justify-content: center; gap: 14px; }
+.connexion__logo .icone-uio { width: 52px; height: 52px; }
+.connexion__logo .mot svg { width: 60px; height: 33px; }
+.connexion .ecran { width: 100%; max-width: 400px; gap: 14px; }
+.connexion .ecran > form { gap: 16px; }
+.connexion .ecran__titre { font-size: 1.625rem; }
+/* Les boutons : des pilules pleine largeur ; la nuit, le bouton principal est blanc */
+.connexion .btn { min-height: 52px; padding-block: 8px; border-radius: 999px; font-size: 1rem; white-space: normal; text-wrap: balance; }   /* texte agrandi 200 % : deux lignes plutôt que coupé */
+.connexion .btn--doux { background: var(--cx-doux); color: var(--encre); }
+html[data-theme="sombre"] .connexion .btn--doux { color: var(--encre); }
+html[data-theme="sombre"] .connexion .btn:not(.btn--doux):not(.btn--contour):not(.btn--discret) { background: #FFFFFF; color: #0B0E14; }
+@media (hover: hover) {
+  .connexion .btn--doux:hover { background: var(--cx-doux-survol); }
+  html[data-theme="sombre"] .connexion .btn:not(.btn--doux):not(.btn--contour):not(.btn--discret):hover { background: #E8ECF2; }
+}
+.connexion .champ input:not([type=checkbox]):not([type=range]) { min-height: 52px; border-radius: 14px; }
+.connexion .ecran__liens .lien { min-height: 44px; font-size: .875rem; color: var(--texte-3); }
+@media (min-width: 1024px) {
+  .connexion__ciel { max-height: 46svh; }
+  .connexion__carte { min-height: 54svh; padding-bottom: 16px; }
+}
+@media (min-width: 1024px) and (pointer: fine) { .connexion .btn, .connexion .champ input:not([type=checkbox]):not([type=range]) { min-height: 48px; } }
+/* La zone lue par les lecteurs d'écran (#annonce, 1 px) se plaçait sous l'écran et le faisait défiler d'un pixel */
+#annonce.sr { top: 0; left: 0; }
+@media print { .connexion__ciel, .connexion__carte::before { display: none; } }

@@ -594,7 +594,7 @@ function carteSession() {
   });
   const partout = el('button', { type: 'button', class: 'bt q danger' }, 'Se déconnecter de tous les appareils');
   partout.addEventListener('click', async () => {
-    const oui = await confirmer({ titre: 'Se déconnecter de tous les appareils', texte: 'Chaque appareil devra se reconnecter avec le mot de passe.', oui: 'Se déconnecter de tous les appareils', danger: true });
+    const oui = await confirmer({ titre: 'Se déconnecter de tous les appareils', texte: 'Chaque appareil devra se reconnecter (code par courriel ou mot de passe).', oui: 'Se déconnecter de tous les appareils', danger: true });
     if (!oui) return;
     boutonOccupe(partout, true);
     try { await etat.seDeconnecter(true); } catch (e) { annoncer(e.message, { erreur: true }); boutonOccupe(partout, false); }
