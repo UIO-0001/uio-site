@@ -2550,3 +2550,47 @@ button.em-etiq { min-height: 24px; }
   .reg .champ.champ-choix > select.entree:focus { border-color: var(--action); box-shadow: var(--anneau); }
   .champ.champ-choix > .etat-champ { flex-basis: 100%; }
 }
+
+/* ═══ Zoom du téléphone et très petits écrans (moins de 320 px) ══════════════
+   Test « 20 téléphones » (19 déc.) : avec le texte agrandi d'Android ou le zoom de Safari à 150 % et 200 %, une page
+   de 393 px n'a plus que 262 ou 197 px de large. La mise en page normale (320 px et plus) ne change pas : ici, les
+   rangées passent à la ligne au lieu de sortir de l'écran, et les mots se coupent avec un trait d'union, jamais au
+   milieu d'une syllabe. */
+@media (max-width: 319.98px) {
+  body { -webkit-hyphens: auto; hyphens: auto; }
+  .att__nom a, .eq-l, .f-tete h1, .f-tete .coord span, .f-tete .coord a, .dl dd, .dm-nom, .dm-service, .dm-trajet, .dm-info dd,
+  .jour-l__eq span, .co-tete > div > b, .rv-choix-l b, .fo-c b, .menu-l b, .menu-l span { overflow-wrap: break-word; }
+  .entete h1 { font-size: 24px; }
+
+  /* Barre du bas : moins de marge, et les mots rapetissent juste assez pour tenir (plus grands qu'à 100 % quand
+     même : à 200 %, 7,5 px de la page font 15 px à l'écran) */
+  #onglets { left: 6px; right: 6px; padding: 4px; }
+  #onglets a { padding: 4px 0; }
+  #onglets a > span { font-size: clamp(7px, calc((100vw - 22px) / 24), 12px); letter-spacing: -.01em; }
+
+  /* Boutons et choix : le texte passe à la ligne ; les vues (Paiements, Employés) font deux rangées au besoin */
+  .bt { white-space: normal; text-align: center; max-width: 100%; }
+  .vues { flex-wrap: wrap; }
+  .vues button { white-space: normal; }
+  .seg { grid-auto-flow: row; grid-auto-columns: auto; grid-template-columns: minmax(0, 1fr); }
+  .entete .actions { margin-left: 0; max-width: 100%; }
+  .carte > .th { flex-wrap: wrap; }
+  .carte > .th .droite { flex-wrap: wrap; max-width: 100%; }
+
+  /* Tableau : les gestes d'une demande sous son nom ; Aujourd'hui : l'heure au-dessus */
+  .att-liste > .att { grid-template-columns: minmax(0, 1fr); padding: 12px 12px 12px 14px; }
+  .att__actions { justify-content: flex-start; }
+  .jour-l { grid-template-columns: minmax(0, 1fr) auto; gap: 2px 10px; padding: 12px 14px; }
+  .jour-l__h { grid-column: 1 / -1; }
+  .jour-l__c { grid-column: 1; }
+  .jour-l__droite { grid-column: 2; grid-row: 2; align-self: start; }
+
+  /* Paiements : un total par ligne (le montant reste entier) */
+  .pay-resume { grid-template-columns: minmax(0, 1fr); }
+  .pay-c:nth-child(even) { border-left: 0; }
+  .pay-c + .pay-c { border-top: 1px solid var(--trait); }
+  .pay-c__vl { white-space: normal; }
+
+  /* Listes (Plus, Paramètres) : le carré de l'icône rapetisse */
+  .menu-l { gap: 10px; padding: 10px 12px; }
+}
