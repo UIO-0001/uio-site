@@ -38,7 +38,7 @@ const px = n => n.toFixed(1);
 const enHaut = n => n.getBoundingClientRect().top + (window.scrollY || 0);   // dans la page : un défilement ne compte pas
 const vue = n => { const r = n.getBoundingClientRect(); return r.width > 2 && r.height > 2; };   // pas cachée (1 px pour les lecteurs d'écran)
 let enCours = null;                // termine le passage en cours (un seul à la fois)
-const COURBE = 'cubic-bezier(.65, 0, .35, 1)';            // un glissement qui dure tout le passage : part et arrive en douceur
+const COURBE_LIQUIDE = 'cubic-bezier(.37, 0, .63, 1)';    // la courbe des bords du liquide (adoucir) : le sol bouge avec eux
 const DUREE_CLAVIER = 440;                                // ms : le sol suit le clavier qui s'ouvre ou se ferme
 const COURBE_CLAVIER = 'cubic-bezier(.32, .72, 0, 1)';    // part vite et se pose en douceur, comme le clavier
 const SAISIE = 'input:not([type=checkbox]):not([type=radio]):not([type=button]):not([type=submit]):not([type=reset])'
@@ -222,14 +222,12 @@ export function passer(sol, ecran, changer, { sens = 1, marque = null, ciel = nu
   const avantSol = enHaut(sol), avantMarque = place(marque), avantPied = place(pied);
   const copieMarque = avantMarque != null ? figer(marque, rs) : null;    // si elle se cache (clavier, petit écran), elle s'efface
   const opaciteMarque = avantMarque != null ? parseFloat(getComputedStyle(marque).opacity) : 1;
-  const avantClavier = !!racine && racine.hasAttribute('data-clavier');
   if (ajustement) ajustement();
   faire(true);
   // Après : le sol à sa nouvelle place (saut > 0 : il monte), le nouvel écran dans le sol ; tout est lu avant d'animer
   const rs1 = sol.getBoundingClientRect(), re1 = ecran.getBoundingClientRect();
   const saut = avantSol - enHaut(sol);
   const apresMarque = place(marque), apresPied = place(pied);
-  const clavier = !!racine && racine.hasAttribute('data-clavier') !== avantClavier;
 
   const W = rs1.width, vw = window.innerWidth / 100;
   const R = 150 * vw, s = 9 * vw;
@@ -282,10 +280,12 @@ export function passer(sol, ecran, changer, { sens = 1, marque = null, ciel = nu
     { transform: 'translateX(0px)', opacity: 1, easing: 'cubic-bezier(.4, 0, 1, 1)' },
     { transform: `translateX(${-GLISSE * sens}px)`, opacity: 0, offset: 0.4 },
     { transform: `translateX(${-GLISSE * sens}px)`, opacity: 0 }]);
-  // Le sol glisse à sa nouvelle place avec tout ce qu'il porte (le liquide, la copie de l'ancien écran) : au rythme du
-  // clavier s'il s'ouvre ou se ferme avec ce passage, sinon pendant tout le passage. Les liens du bas restent où ils
-  // sont ; la marque glisse à sa place, ou sa copie s'efface avec l'ancien écran, ou elle apparaît avec le nouveau.
-  const [dureeSol, courbeSol] = clavier ? [Math.min(total, DUREE_CLAVIER), COURBE_CLAVIER] : [total, COURBE];
+  // Le sol glisse à sa nouvelle place avec tout ce qu'il porte (le liquide, la copie de l'ancien écran), EN MÊME TEMPS
+  // que le liquide passe (Yacine, 20 déc. 2026 : « ça monte et ensuite ça fait l'animation, ça devrait le faire en même
+  // temps ») : il part avec le bord avant, sur la même courbe, et arrive quand ce bord a traversé tout le sol. Les liens
+  // du bas restent où ils sont ; la marque glisse à sa place, ou sa copie s'efface avec l'ancien écran, ou elle apparaît
+  // avec le nouveau.
+  const dureeSol = Math.min(total, trajet + Math.max(...rangees.map(r => r.avant))), courbeSol = COURBE_LIQUIDE;
   const ecart = (avant, apres) => (avant != null && apres != null ? avant - apres - saut : null);
   const glisseSol = decaler(sol, saut, dureeSol, courbeSol);
   const glissePied = decaler(pied, ecart(avantPied, apresPied), dureeSol, courbeSol);
