@@ -1,6 +1,6 @@
 // Démarrage, coquille (barre de côté, barre d'onglets, pastilles) et routeur par le « # » de l'adresse.
 // Écrans : #tableau, #clients[/filtre], #client/pe_…[/repondre], #paiements[/vue], #agenda,
-// #rapport[/AAAA-MM], #parametres, #plus, #aide.
+// #rapport[/AAAA-MM], #parametres[/section], #plus, #aide.
 import { etat, NOMS_ECRANS } from './etat.js';
 import { $, el, vider, icone, initiales, initialiserFeuille, annoncer } from './ui.js';
 import * as session from './session.js';
@@ -139,9 +139,18 @@ function courant() {
   return nom;
 }
 
+// L'écran s'ouvre depuis l'onglet « Plus » de la barre du bas (téléphone, tablette) : Rapport, Paramètres, Aide,
+// et Employés ou Agenda, celui des deux que la barre n'a pas. Il porte alors « ‹ Plus » en haut à gauche.
+function dansPlus(nom) {
+  if (nom === 'employes') return agendaReel();
+  if (nom === 'agenda') return avecAgenda() && !agendaReel();
+  return nom === 'rapport' || nom === 'parametres' || nom === 'aide';
+}
+etat.dansPlus = dansPlus;
+
 function marquerCourant() {
   const c = courant();
-  const surPlus = ['rapport', 'parametres', 'aide', 'plus'].includes(c) || (c === 'employes' && agendaReel()) || (c === 'agenda' && !agendaReel());
+  const surPlus = c === 'plus' || dansPlus(c);
   for (const a of document.querySelectorAll('#cote a[data-nav]')) {
     if (a.dataset.nav === c) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
   }
@@ -149,6 +158,8 @@ function marquerCourant() {
     const oui = a.dataset.nav === c || (a.dataset.nav === 'plus' && surPlus);
     if (oui) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
   }
+  // La barre a pu changer après l'écran (l'agenda arrive) : « ‹ Plus » suit Employés et Agenda
+  for (const a of document.querySelectorAll('#ecran a[data-retour-plus]')) a.hidden = !dansPlus(etat.route.nom);
 }
 
 // ─── Routeur ───────────────────────────────────────────────────────────────
@@ -233,7 +244,11 @@ function entrer() {
   chargerAccueil().catch(() => { /* les pastilles attendront */ });
   // Le routeur attend déjà l'état de la fusion avant de dessiner : un rafraîchissement ici annulerait le
   // tableau de bord encore en cours de chargement (il restait sur son squelette).
-  chargerFusion().then(() => { if (entre) coquille(); });
+  chargerFusion().then(() => {
+    if (!entre) return;
+    coquille();
+    if (etat.route.nom === 'plus') rafraichir();          // l'agenda est connu : Employés ou Agenda dans « Plus »
+  });
   finirGoogle(() => { if (entre) { coquille(); aller('#agenda'); } });   // retour de Google (agenda)
   dernierRafraichi = Date.now();
 }
@@ -287,8 +302,10 @@ etat.surAccueil = a => {
   }
   const agendaAvant = !!$('#cote a[data-nav="agenda"]');
   const barreAvant = !!$('#onglets a[data-nav="agenda"]');
-  if (agendaAvant !== avecAgenda() || barreAvant !== agendaReel()) coquille();
-  else {
+  if (agendaAvant !== avecAgenda() || barreAvant !== agendaReel()) {
+    coquille();
+    if (etat.route.nom === 'plus') rafraichir();          // Employés ou Agenda passe de la barre à « Plus »
+  } else {
     const marque = $('#cote .marque b');
     if (marque && marque.textContent !== entreprise()) coquille();
     pastilles();

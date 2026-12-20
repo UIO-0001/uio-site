@@ -362,7 +362,7 @@ async function nouvelleSoumission({ personne, donnees, apres, travail = null }) 
         el('span', null, el('b', null, 'Joindre le contrat'), el('small', null, `${contrat.nom} · le client doit l’accepter avant d’accepter la soumission`)), joindre) : null;
       // Des taxes sans numéros de TPS et de TVQ : le seul rappel de la feuille
       const aideNumeros = !reg.no_tps || !reg.no_tvq
-        ? el('p', { class: 'aide-champ', hidden: true }, 'Ajoutez vos numéros de TPS et de TVQ dans ', el('a', { href: '#parametres', on: { click: () => { sessionStorage.setItem('fusion.cible', 'pa-no-tps'); f.fermer(); } } }, 'Paramètres'), '.')
+        ? el('p', { class: 'aide-champ', hidden: true }, 'Ajoutez vos numéros de TPS et de TVQ dans ', el('a', { href: '#parametres/taxes', on: { click: () => { sessionStorage.setItem('fusion.cible', 'pa-no-tps'); f.fermer(); } } }, 'Paramètres'), '.')
         : null;
       let depotAuto = pct > 0;
       const depot = el('input', { class: 'entree', id: 'so-depot', inputmode: 'decimal', autocomplete: 'off', placeholder: '0,00', 'aria-describedby': peut.depot ? null : 'so-depot-aide' });

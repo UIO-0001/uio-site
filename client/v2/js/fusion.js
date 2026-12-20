@@ -146,12 +146,12 @@ function boutonConnecter(apres, texte = 'Connecter mon agenda') {
 // Paramètres : la carte avec l'en-tête « Agenda Google », comme les autres cartes de l'écran
 function carteGoogleParametres(g, apres) {
   if (g.relie) {
-    return carte('Agenda Google', { classe: 'g-param' },
+    return carte('Agenda Google', { classe: 'g-param', id: 'pr-google' },
       el('div', { class: 'g-lie' },
         el('div', null, el('b', null, 'Connecté'), g.courriel ? el('small', null, g.courriel) : null),
         el('button', { type: 'button', class: 'bt', on: { click: () => deconnecterGoogle(apres) } }, 'Déconnecter')));
   }
-  return carte('Agenda Google', { classe: 'g-param' },
+  return carte('Agenda Google', { classe: 'g-param', id: 'pr-google' },
     el('div', { class: 'g-corps' },
       el('p', null, 'Vos rendez-vous dans l’app, et les rencontres que vous planifiez ajoutées directement à votre agenda Google.'),
       el('small', null, 'Google demande une seule permission : voir et ajouter des événements dans votre agenda. Elle se retire en tout temps.'),
@@ -212,9 +212,9 @@ export function etapesDemarrer(p) {
   const s = p.stripe;
   const etapes = [];
   if (g.disponible || g.relie) etapes.push({ fait: !!g.relie, titre: 'Connecter votre agenda Google', google: true });
-  if (s && s.disponible) etapes.push({ fait: !!s.relie, titre: 'Accepter les cartes de crédit', cible: 'pr-paiements' });
-  etapes.push({ fait: !!p.courriel_interac, titre: 'Ajouter votre courriel Interac', cible: 'pa-interac' });
-  etapes.push({ fait: !!p.lien_avis_google, titre: 'Ajouter votre lien d’avis Google', cible: 'ra-lien' });
+  if (s && s.disponible) etapes.push({ fait: !!s.relie, titre: 'Accepter les cartes de crédit', cible: 'pr-paiements', section: 'paiements' });
+  etapes.push({ fait: !!p.courriel_interac, titre: 'Ajouter votre courriel Interac', cible: 'pa-interac', section: 'paiements' });
+  etapes.push({ fait: !!p.lien_avis_google, titre: 'Ajouter votre lien d’avis Google', cible: 'ra-lien', section: 'avis' });
   // Les notifications s'activent appareil par appareil (Paramètres › Notifications) : « fait » sur CET appareil.
   // iPhone : seulement dans l'app installée (Paramètres le dit).
   const pousse = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
@@ -222,10 +222,10 @@ export function etapesDemarrer(p) {
   if ((etat.drapeaux || {}).notifications !== false && (pousse || iphone)) {
     let ici = false;
     try { ici = localStorage.getItem(NOTIFS_ICI) === '1'; } catch (e) { /* stockage refusé */ }
-    etapes.push({ fait: ici, titre: 'Activer les notifications', cible: 'pr-notifs' });
+    etapes.push({ fait: ici, titre: 'Activer les notifications', cible: 'pr-notifs', section: 'notifications' });
   }
   if (r.actif && r.destination !== 'cellulaires') {
-    etapes.push({ fait: !!r.cellulaire, titre: 'Recevoir le résumé du soir par texto', cible: 'rs-cell' });
+    etapes.push({ fait: !!r.cellulaire, titre: 'Recevoir le résumé du soir par texto', cible: 'rs-cell', section: 'resume' });
   }
   return etapes;
 }
@@ -236,7 +236,7 @@ function ligneDemarrer(e, apres) {
     el('span', null, e.fait ? el('span', { class: 'sr' }, 'Fait : ') : null, e.titre));
   if (e.fait) return el('div', { class: 'pbd-l pbd-fait' }, titre);
   if (e.google) return el('button', { type: 'button', class: 'pbd-l', on: { click: () => connecterGoogle(apres) } }, titre, icone('chev'));
-  return el('a', { class: 'pbd-l', href: '#parametres', on: { click: () => sessionStorage.setItem('fusion.cible', e.cible) } }, titre, icone('chev'));
+  return el('a', { class: 'pbd-l', href: '#parametres/' + e.section, on: { click: () => sessionStorage.setItem('fusion.cible', e.cible) } }, titre, icone('chev'));
 }
 
 export function carteDemarrer(p, apres = null) {
@@ -286,7 +286,7 @@ export function boutonPaiementBloque(c) {
             : 'Une demande est déjà ouverte pour ce client, ou ce service n’est pas encore activé. Écrivez-nous au besoin.',
           oui: sansMoyen ? 'Aller aux Paramètres' : 'Compris', non: 'Retour',
         });
-        if (oui && sansMoyen) location.hash = '#parametres';
+        if (oui && sansMoyen) location.hash = '#parametres/paiements';
       },
     },
   }, icone('argent'), 'Envoyer une demande de paiement');

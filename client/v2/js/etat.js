@@ -17,6 +17,7 @@ export const etat = {
   surPerte: () => {},    // la session est terminée : retour à la connexion
   seDeconnecter: async () => {},  // posé par app.js (Paramètres → Session)
   rafraichirEcran: () => {},      // posé par app.js : l'écran courant relit le serveur (après « Annuler »)
+  dansPlus: () => false,          // posé par app.js : l'écran (par son nom) s'ouvre depuis l'onglet « Plus » de la barre du bas
 };
 
 // Les écrans d'où l'on ouvre une fiche (lien de retour « ‹ Dossiers », onglet allumé)

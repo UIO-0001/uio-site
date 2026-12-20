@@ -2,7 +2,7 @@
 // GET /portal/espace/fusion/agenda (tous les événements, ceux de l'agent répondeur comme ceux du patron)
 // et « Rendez-vous » en ajoute un ; sinon, l'agenda de l'agent répondeur comme dans l'app de base.
 // La carte « Connecter mon agenda Google » (fusion.carteGoogle) s'ajoute quand le serveur l'offre.
-import { el, vider, icone, carte, enteteEcran, squelette, erreurEcran, heure, jourSemaine, nombre } from './ui.js';
+import { el, vider, icone, carte, enteteEcran, squelette, erreurEcran, heure, jourSemaine, nombre, retourPlus } from './ui.js';
 import { lire } from './api.js';
 import { etat } from './etat.js';
 import { agendaRelie, planifier, annulerRdv, chargerFusion, carteGoogle, google } from './fusion.js';
@@ -21,14 +21,14 @@ export async function afficher(zone, args, vivant) {
   });
   // Ni agenda Google ni agent qui réserve : seulement l'offre de connecter son agenda
   if (!relie && !(etat.drapeaux || {}).agenda) {
-    vider(zone, entete(), carteGoogle(recharger) || el('div', { class: 'carte' }, el('p', { class: 'vide' }, 'Aucun agenda n’est relié à votre espace.')));
+    vider(zone, retourPlus('agenda'), entete(), carteGoogle(recharger) || el('div', { class: 'carte' }, el('p', { class: 'vide' }, 'Aucun agenda n’est relié à votre espace.')));
     return;
   }
   // La carte Google : en haut pour offrir de le connecter, en bas pour dire lequel est connecté
   const g = google();
   const offre = !g.relie ? carteGoogle(recharger) : null;
   const statut = g.relie ? carteGoogle(recharger) : null;
-  vider(zone, entete(), offre, el('div', { class: 'pile' }, squelette(3), squelette(2)));
+  vider(zone, retourPlus('agenda'), entete(), offre, el('div', { class: 'pile' }, squelette(3), squelette(2)));
   const charger = async () => {
     try {
       const r = await lire(relie ? '/portal/espace/fusion/agenda?jours=' + JOURS : '/portal/espace/agenda?jours=' + JOURS);
@@ -78,5 +78,5 @@ function montrer(zone, r, entete, relie, recharger, offre = null, statut = null)
     const sous = tete.querySelector('p, .sous, span');
     if (sous) sous.textContent = `${nombre(total)} rendez-vous · ${JOURS} prochains jours`;
   }
-  vider(zone, tete, offre, ...corps, statut);
+  vider(zone, retourPlus('agenda'), tete, offre, ...corps, statut);
 }

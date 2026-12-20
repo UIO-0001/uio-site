@@ -9,6 +9,7 @@ import {
   annoncerCopie,
   el, vider, carte, enteteEcran, squelette, erreurEcran, ouvrirFeuille, confirmer, annoncer, boutonOccupe, hex,
   copier, ouvrirLien, argent, nombre, pluriel, maintenant, icone, prenom, avatar, enCarre, jourLong, quandPhrase, telephone,
+  lienRetour, retourPlus,
 } from './ui.js';
 import { lire, envoyer } from './api.js';
 import { plusJours, lundiDe, isoJour } from './demo-employes.js';
@@ -129,8 +130,10 @@ export async function afficher(zone, args, vivant) {
       on: { click: () => { location.hash = '#employes/' + k + ((k === 'horaire' || k === 'demenagements') && args[1] ? '/' + args[1] : ''); } },
     }, k === 'demenagements' ? libelleDemenagements : t)));
   const contenu = el('div', { class: 'em-zone' }, squelette(5));
-  const retour = sousEquipe ? el('a', { class: 'em-retour tel-seul', href: '#employes/equipe' }, icone('retour'), 'Équipe') : null;
-  vider(zone, enteteEcran('Employés'), vues, retour, contenu);
+  // En haut à gauche : « ‹ Équipe » dans Congés et Paie au téléphone (des sous-écrans d'Équipe) ; sinon « ‹ Plus »
+  // quand Employés s'ouvre depuis Plus
+  const retour = sousEquipe ? lienRetour('#employes/equipe', 'Équipe', 'tel-seul') : null;
+  vider(zone, retourPlus('employes', sousEquipe ? 'tel-cache' : ''), retour, enteteEcran('Employés'), vues, contenu);
   if (congesATraiter) compterConges(congesATraiter);
   await ({ demenagements: ongletDemenagements, horaire, equipe, conges, paie })[vue](contenu, semaine, vivant);
 }
