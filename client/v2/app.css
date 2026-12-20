@@ -2795,3 +2795,15 @@ button.em-etiq { min-height: 24px; }
 
 /* Premier chargement sans réseau (theme.js) : une phrase sous « Chargement… » après 15 s */
 .chargement-long { max-width: 32ch; margin: 0; padding: 0 24px; text-align: center; font-size: 15px; line-height: 1.45; color: var(--t2); }
+
+/* ═══ Coins imbriqués (Yacine, 20 déc. 2026, reel « nested corners ») ═══
+   Un fond collé au bord d'une carte suit le coin de la carte moins sa bordure (16 − 1 = 15 px) ; sinon son
+   coin carré dépasse du coin arrondi (ligne survolée ou touchée, pied de tableau). Les cartes faites de lignes
+   (Plus, Paramètres, Se déconnecter, Dossiers, Paiements, Paie) rognent donc ce qu'elles portent à leur coin.
+   overflow: clip ne crée pas de zone de défilement : rien ne défile ni ne colle autrement qu'avant. Le contour
+   du focus de ces lignes passe à l'intérieur (-3 px), pour ne pas être rogné par la carte. */
+.carte:has(> .menu-l), .cl-carte { overflow: clip; }
+.carte:has(> .menu-l) > .menu-l:focus-visible, .cl-carte .liste-l:focus-visible { outline-offset: -3px; }
+.tab tfoot td:first-child { border-bottom-left-radius: 15px; }
+.tab tfoot td:last-child { border-bottom-right-radius: 15px; }
+.em-total-l { border-radius: 0 0 15px 15px; }
