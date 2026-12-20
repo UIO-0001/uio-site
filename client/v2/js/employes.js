@@ -12,7 +12,7 @@ import {
   lienRetour, retourPlus,
 } from './ui.js';
 import { lire, envoyer } from './api.js';
-import { plusJours, lundiDe, isoJour } from './demo-employes.js';
+import { plusJours, lundiDe, isoJour, jourQuebec } from './demo-employes.js';
 import { onglet as ongletDemenagements } from './demenagements.js';
 
 // « Déménagements » (ou « Travaux » : le serveur dit lequel) est le premier onglet : on assigne une équipe à un déménagement.
@@ -31,7 +31,7 @@ const MOIS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 
 const moisDe = iso => MOIS[Number(iso.slice(5, 7)) - 1];
 const POSTES = ['Déménageur', 'Chauffeur', 'Chef d’équipe', 'Aide'];
 const ordi = () => window.matchMedia('(min-width: 1024px)').matches;
-const aujourdHui = () => isoJour(maintenant());
+const aujourdHui = () => jourQuebec(maintenant());
 
 // ─── Petits formats ────────────────────────────────────────────────────────
 // Espaces insécables : « 18 h 30 » ne se coupe jamais en fin de ligne
@@ -169,7 +169,7 @@ function barreSemaine(s, charger, jourPourAjout) {
       el('button', { type: 'button', class: 'bt dm-ajout', on: { click: () => feuilleQuart({ s, date: jourPourAjout(), apres: charger }) } },
         icone('ajout'), el('span', { class: 'txt' }, 'Ajouter un quart')),
       el('button', {
-        type: 'button', class: 'bt em-publier' + (n ? ' p' : ' tel-cache'), disabled: !n, on: { click: () => publier(s, charger) },
+        type: 'button', class: 'bt em-publier' + (n ? ' p' : ' tel-cache'), disabled: !n, on: { click: e => publier(s, charger, e.currentTarget) },
       }, n ? `Publier l’horaire (${n})` : s.quarts.length ? 'Horaire publié' : 'Publier l’horaire')));
 }
 
@@ -402,8 +402,11 @@ function confirmerPublication(s) {
   });
 }
 
-async function publier(s, charger) {
+async function publier(s, charger, bouton = null) {
+  if (bouton && bouton.disabled) return;
   if (!await confirmerPublication(s)) return;
+  // Le bouton reste occupé pendant l'envoi : un 2e toucher ne publie pas deux fois (le serveur refuse aussi)
+  if (bouton) boutonOccupe(bouton, true);
   try {
     const r = await envoyer('/portal/espace/quarts/publier', { semaine: s.semaine, cle: hex(8) });
     charger();
@@ -412,7 +415,10 @@ async function publier(s, charger) {
       return;
     }
     feuilleEnvois(r.envois, { titre: 'Horaire publié', sous: `${pluriel(r.publies, 'quart publié', 'quarts publiés')}.` });
-  } catch (e) { annoncer(e.message, { erreur: true }); }
+  } catch (e) {
+    if (bouton) boutonOccupe(bouton, false);
+    annoncer(e.message, { erreur: true });
+  }
 }
 
 // Après un geste qui prévient des employés : la feuille ne s'ouvre que s'il reste quelqu'un à prévenir à la main

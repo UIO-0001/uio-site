@@ -20,6 +20,7 @@ import { chargerFusion, agendaRelie, googleOffert, retourGoogle, finirGoogle } f
 import { ordonner, rendreGlissable } from './menu.js';
 import { carteCompte, fermerMenuCompte } from './compte.js';
 import { demarrerVerre } from './verre.js';
+import { preparerRaccourcis, fermerRaccourcis, transitionCarte } from './navigation.js';
 
 const avecAgenda = () => !!(etat.drapeaux.agenda || agendaRelie() || googleOffert());   // fusion : agenda de l'agent, agenda Google relié, ou à connecter
 const agendaReel = () => !!(etat.drapeaux.agenda || agendaRelie());                     // un agenda existe vraiment (barre du bas du téléphone)
@@ -113,7 +114,10 @@ function coquille() {
       el('div', { class: 'nav' }, NAV_BAS.map(n => lienNav(n))),
       // La personne (sinon l'entreprise) ; dessous, le nom de connexion seulement s'il est différent
       carteCompte({ nom: nomCompte, sous: utilisateur && utilisateur !== nomCompte ? utilisateur : '' })));
-  vider($('#onglets'), visibles(ONGLETS).map(n => lienNav(n, true)));
+  const barre = $('#onglets');
+  vider(barre, visibles(ONGLETS).map(n => lienNav(n, true)));
+  fermerRaccourcis(false);
+  preparerRaccourcis(barre);                       // rester appuyé sur un onglet : ses raccourcis (navigation.js)
   rendreGlissable(principale, annonceNav);
   pastilles();
   marquerCourant();
@@ -203,7 +207,9 @@ async function router() {
   document.title = route.nom === 'tableau' ? entreprise() : `${(ECRANS[route.nom] || ECRANS.tableau).titre} · ${entreprise()}`;
   marquerCourant();
   const surPlace = avant && avant.nom === route.nom && avant.args[0] === route.args[0] && route.nom !== 'tableau';
-  if (!surPlace) {
+  // Une ligne de liste qui devient la fiche (et le retour) : transition de vue, sans le fondu habituel
+  const carte = surPlace ? null : transitionCarte(avant, route);
+  if (!surPlace && !carte) {
     window.scrollTo(0, 0);
     // v2 : le nouvel écran arrive en fondu, bloc après bloc (app.css « .ecran.arrive ») ; la classe reste
     // jusqu'à la fin du chargement, puis part : un rafraîchissement plus tard ne rejoue rien.
@@ -212,7 +218,9 @@ async function router() {
     zone.classList.add('arrive');
   }
   try {
-    await (ECRANS[route.nom] || ECRANS.tableau).module.afficher(zone, route.args, vivant);
+    const dessiner = () => (ECRANS[route.nom] || ECRANS.tableau).module.afficher(zone, route.args, vivant);
+    if (carte) await carte(() => { window.scrollTo(0, 0); return dessiner(); });
+    else await dessiner();
   } catch (e) {
     if (!vivant()) return;
     console.warn('[espace] écran', e);
