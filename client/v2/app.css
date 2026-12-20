@@ -165,6 +165,16 @@ sup { font-size: .68em; line-height: 0; vertical-align: .5em; }
 }
 #reveil::before { content: ""; width: 14px; height: 14px; border-radius: 50%; border: 2px solid currentColor; border-right-color: transparent; animation: tourne .9s linear infinite; flex: none; }
 
+/* ─── Chargement (réseau lent) : un signe au lieu d'une page vide, seulement après 0,4 s pour ne pas clignoter ─── */
+.chargement {
+  position: fixed; inset: 0; z-index: 5; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px;
+  color: var(--t2); font-size: 15px; font-weight: 600; opacity: 0; animation: chargement-voir .2s ease .4s forwards; pointer-events: none;
+}
+.chargement::before { content: ""; width: 26px; height: 26px; border-radius: 50%; border: 2.5px solid var(--trait2); border-top-color: var(--action); animation: tourne .9s linear infinite; }
+@keyframes chargement-voir { to { opacity: 1; } }
+#connexion:not([hidden]) ~ .chargement, #app:not([hidden]) ~ .chargement { display: none; }
+@media (prefers-reduced-motion: reduce) { .chargement::before { animation: none; border-color: var(--action); } }
+
 /* ─── Connexion ────────────────────────────────────────────────────────── */
 #connexion { min-height: 100vh; min-height: 100dvh; display: flex; align-items: center; justify-content: center; padding: 32px 16px calc(32px + var(--bas)); }
 .connexion { width: 100%; max-width: 400px; }
@@ -1216,7 +1226,9 @@ dialog.feuille[open] { animation: monte .22s cubic-bezier(.16, 1, .3, 1); }
 .em-ordi { display: none; }
 .em-tel { display: flex; flex-direction: column; gap: 12px; }
 @media (min-width: 1024px) { .em-ordi { display: flex; flex-direction: column; gap: 10px; } .em-tel { display: none; } }
-.em-grille { overflow-x: auto; }
+/* position : les mots cachés pour le lecteur d'écran (.sr, en absolu) restent dans la grille qui défile ; sans elle,
+   ils élargissaient la page de 102 px sur un iPad couché (test « 20 téléphones », 19 déc.) */
+.em-grille { position: relative; overflow-x: auto; }
 .em-ligne { display: grid; grid-template-columns: 200px repeat(7, minmax(96px, 1fr)); min-width: 872px; border-top: 1px solid var(--trait); }
 .em-ligne.em-tete { border-top: 0; background: var(--surf-2); border-radius: 12px 12px 0 0; }
 .em-nom { display: flex; flex-direction: column; justify-content: center; gap: 1px; padding: 10px 14px; min-width: 0; border-right: 1px solid var(--trait); }
@@ -2549,4 +2561,64 @@ button.em-etiq { min-height: 24px; }
   .reg .champ.champ-choix > select.entree { flex: none; width: auto; max-width: 60%; min-height: 44px; padding: 8px 10px; border-color: transparent; background-color: transparent; box-shadow: none; color: var(--t2); }
   .reg .champ.champ-choix > select.entree:focus { border-color: var(--action); box-shadow: var(--anneau); }
   .champ.champ-choix > .etat-champ { flex-basis: 100%; }
+}
+
+/* ═══ Zoom du téléphone et très petits écrans (moins de 320 px) ══════════════
+   Test « 20 téléphones » (19 déc.) : avec le texte agrandi d'Android ou le zoom de Safari à 150 % et 200 %, une page
+   de 393 px n'a plus que 262 ou 197 px de large. La mise en page normale (320 px et plus) ne change pas : ici, les
+   rangées passent à la ligne au lieu de sortir de l'écran, et les mots se coupent avec un trait d'union, jamais au
+   milieu d'une syllabe. */
+@media (max-width: 319.98px) {
+  body { -webkit-hyphens: auto; hyphens: auto; }
+  .att__nom a, .eq-l, .f-tete h1, .dl dd, .dm-nom, .dm-service, .dm-trajet, .dm-info dd,
+  .jour-l__eq span, .co-tete > div > b, .rv-choix-l b, .fo-c b, .menu-l b, .menu-l span { overflow-wrap: break-word; }
+  .entete h1 { font-size: 24px; }
+
+  /* Barre du bas : moins de marge, et les mots rapetissent juste assez pour tenir (plus grands qu'à 100 % quand
+     même : à 200 %, 7,5 px de la page font 15 px à l'écran) */
+  #onglets { left: 6px; right: 6px; padding: 4px; }
+  #onglets a { padding: 4px 0; }
+  #onglets a > span { font-size: clamp(7px, calc((100vw - 22px) / 25.5), 12px); letter-spacing: -.01em; }
+
+  /* Boutons et choix : le texte passe à la ligne ; les vues (Paiements, Employés) font deux rangées au besoin */
+  .bt { white-space: normal; text-align: center; max-width: 100%; }
+  .vues { flex-wrap: wrap; }
+  .vues button { white-space: normal; }
+  .seg { grid-auto-flow: row; grid-auto-columns: auto; grid-template-columns: minmax(0, 1fr); }
+  .entete .actions { margin-left: 0; max-width: 100%; }
+  .carte > .th { flex-wrap: wrap; }
+  .carte > .th .droite { flex-wrap: wrap; max-width: 100%; }
+
+  /* Tableau : les gestes d'une demande sous son nom ; Aujourd'hui : l'heure au-dessus */
+  .att-liste > .att { grid-template-columns: minmax(0, 1fr); padding: 12px 12px 12px 14px; }
+  .att__actions { justify-content: flex-start; }
+  .jour-l { grid-template-columns: minmax(0, 1fr) auto; gap: 2px 10px; padding: 12px 14px; }
+  .jour-l__h { grid-column: 1 / -1; }
+  .jour-l__c { grid-column: 1; }
+  .jour-l__droite { grid-column: 2; grid-row: 2; align-self: start; }
+
+  /* Paiements : un total par ligne (le montant reste entier) */
+  .pay-resume { grid-template-columns: minmax(0, 1fr); }
+  .pay-c:nth-child(even) { border-left: 0; }
+  .pay-c + .pay-c { border-top: 1px solid var(--trait); }
+  .pay-c__vl { white-space: normal; }
+
+  /* Listes (Plus, Paramètres) : moins de marge ; étiquettes d'état et gestes de l'agenda passent à la ligne */
+  .menu-l { gap: 10px; padding: 10px 12px; }
+  .pst { white-space: normal; flex: 0 1 auto; }
+  .ag-d { flex-wrap: wrap; }
+  .em-co .em-co-ouvrir { min-width: 0; max-width: calc(100% + 16px); }
+  .em-co .tx { min-width: 0; }
+}
+/* Zoom 200 % (moins de 250 px) : les icônes décoratives des listes laissent la place aux mots */
+@media (max-width: 249.98px) {
+  .menu-l span.ic-carre, .menu-l > svg.i:first-child { display: none; }
+  /* Fiche d'un client : le temps de route au-dessus du bouton Itinéraire ; l'heure d'un événement passe à la ligne */
+  .f-trajet-l { flex-wrap: wrap; gap: 8px 12px; }
+  .f-trajet-ic { display: none; }
+  .f-trajet-t { flex-basis: 100%; }
+  .ev__l1 time { white-space: normal; }
+  .chiffres-l { grid-template-columns: minmax(0, 1fr); }
+  .chiffres-l > div:nth-child(even) { border-left: 0; }
+  .chiffres-l > div:nth-child(2) { border-top: 1px solid var(--trait); }
 }

@@ -20,9 +20,41 @@
 <link rel="icon" type="image/png" sizes="32x32" href="../../assets/favicon-32.png?v=3">
 <link rel="apple-touch-icon" href="../../assets/apple-touch-icon.png?v=3">
 <link rel="preload" href="../../assets/fonts/hanken-grotesk.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="app.css?v=clientv2-2026-12-20-1">
-<script src="theme.js?v=clientv2-2026-12-20-1"></script>
-<script type="module" src="js/app.js?v=clientv2-2026-12-20-1"></script>
+<link rel="stylesheet" href="app.css?v=clientv2-2026-12-20-2">
+<script src="theme.js?v=clientv2-2026-12-20-2"></script>
+<script type="module" src="js/app.js?v=clientv2-2026-12-20-2"></script>
+<!-- Réseau lent : tous les modules partent en même temps au lieu d'arriver par vagues (test « 20 téléphones » : 7 s en 3G) -->
+<link rel="modulepreload" href="js/actions.js">
+<link rel="modulepreload" href="js/agenda.js">
+<link rel="modulepreload" href="js/api.js">
+<link rel="modulepreload" href="js/aurore.js">
+<link rel="modulepreload" href="js/chatbot.js">
+<link rel="modulepreload" href="js/clients.js">
+<link rel="modulepreload" href="js/compte.js">
+<link rel="modulepreload" href="js/connexion.js">
+<link rel="modulepreload" href="js/demenagements.js">
+<link rel="modulepreload" href="js/demo-employes.js">
+<link rel="modulepreload" href="js/donnees.js">
+<link rel="modulepreload" href="js/employes.js">
+<link rel="modulepreload" href="js/etat.js">
+<link rel="modulepreload" href="js/feuilles.js">
+<link rel="modulepreload" href="js/fiche.js">
+<link rel="modulepreload" href="js/forfaits.js">
+<link rel="modulepreload" href="js/fusion.js">
+<link rel="modulepreload" href="js/installer.js">
+<link rel="modulepreload" href="js/menu.js">
+<link rel="modulepreload" href="js/paiements.js">
+<link rel="modulepreload" href="js/parametres.js">
+<link rel="modulepreload" href="js/plus.js">
+<link rel="modulepreload" href="js/rapport.js">
+<link rel="modulepreload" href="js/retour.js">
+<link rel="modulepreload" href="js/session.js">
+<link rel="modulepreload" href="js/site.js">
+<link rel="modulepreload" href="js/soumission.js">
+<link rel="modulepreload" href="js/tableau.js">
+<link rel="modulepreload" href="js/textes.js">
+<link rel="modulepreload" href="js/ui.js">
+<link rel="modulepreload" href="js/verre.js">
 </head>
 <body>
 <svg class="sprite" aria-hidden="true" focusable="false">
@@ -88,6 +120,9 @@
   </div>
   <nav id="onglets" aria-label="Navigation principale"></nav>
 </div>
+
+<!-- Visible tant que l'app se charge (réseau lent) ; app.css le cache dès que la connexion ou l'app s'affiche -->
+<div id="chargement" class="chargement" role="status"><span>Chargement…</span></div>
 
 <dialog id="feuille" class="feuille" aria-labelledby="feuille-titre"></dialog>
 <div id="annonces" aria-live="polite"></div>
