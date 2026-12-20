@@ -12,6 +12,7 @@ import {
 import { lire, envoyer } from './api.js';
 import { chargerParametres, invalider } from './donnees.js';
 import { texteRelance, texteAvis, lienSms, lienCourriel } from './textes.js';
+import { chargerForfaits, selecteurForfait, montantAvecTaxes } from './forfaits.js';
 
 // « 1,234 » ou « 12,5,0 » : on ne devine pas. Le patron réécrit le montant sans ambiguïté.
 const messageMontant = v => (String(v || '').trim() && lireMontant(v) === null
@@ -50,6 +51,9 @@ function montrerErreur(n, message) {
   n.hidden = !message;
 }
 
+// Le dépôt : un pourcentage du total, arrondi au cent (comme le serveur pour la soumission)
+const arrondiDepot = (total, pct) => Math.floor((2 * total * pct + 100) / 200);
+
 // ─── Demande de paiement ───────────────────────────────────────────────────
 export async function demandePaiement({ personne, apres = null }) {
   const d = etat.drapeaux || {};
@@ -60,6 +64,9 @@ export async function demandePaiement({ personne, apres = null }) {
     return;
   }
   const aucunMoyen = parametres && !d.carte && !parametres.courriel_interac;
+  // Les forfaits du commerce (Paramètres › Soumissions) : un geste remplit le montant et la description
+  let fo = null;
+  try { fo = await chargerForfaits(); } catch (e) { fo = null; }
   let cle = hex(8);
   let fait = null;
   // Montant, description ou langue changés après une 1re création (courriel raté…) : c'est une autre demande,
@@ -300,7 +307,36 @@ export async function demandePaiement({ personne, apres = null }) {
       };
       choixCanal.addEventListener('change', majCanal);
 
+      // Forfait choisi : montant = prix + heures en plus (+ TPS et TVQ si les prix sont avant taxes), ou le dépôt
+      const taxesFo = fo && fo.taxes === 'en_sus' ? 'en_sus' : 'aucune';
+      const pctDepot = fo && Number(fo.depot_pourcent) > 0 ? Number(fo.depot_pourcent) : 0;
+      let choix = { forfait: null, heures: 0 };
+      const detailForfait = el('p', { class: 'aide-champ num', hidden: true });
+      const partie = pctDepot ? segment('dp-partie', [['total', 'Total'], ['depot', `Dépôt (${pctDepot} %)`]], 'total', 'Montant demandé') : null;
+      if (partie) partie.hidden = true;
+      const remplir = () => {
+        const f = choix.forfait;
+        if (partie) partie.hidden = !f;
+        detailForfait.hidden = !f;
+        if (!f) return;
+        const base = f.prix_cents + choix.heures * (f.heure_sup_cents || 0);
+        const t = montantAvecTaxes(base, taxesFo);
+        const depot = partie && valeurSeg(corps, 'dp-partie') === 'depot';
+        const cents = depot ? arrondiDepot(t.total_cents, pctDepot) : t.total_cents;
+        const quoi = [f.categorie, f.nom].filter(Boolean).join(', ') + (choix.heures ? ` + ${choix.heures} h` : '');
+        montant.value = argent(cents).replace(/\s*\$$/, '');
+        description.value = (depot ? `Dépôt ${pctDepot} % · ${quoi}` : quoi).slice(0, 80);
+        detailForfait.textContent = (taxesFo === 'en_sus'
+          ? `${argent(base)} + TPS ${argent(t.tps_cents)} + TVQ ${argent(t.tvq_cents)} = ${argent(t.total_cents)}`
+          : `Total ${argent(t.total_cents)}`) + (depot ? ` · dépôt ${pctDepot} % : ${argent(cents)}` : '');
+        nouvelleDemande();
+        majApercu();
+      };
+      const selecteur = selecteurForfait({ forfaits: fo && fo.forfaits, surChoix: c => { choix = c; remplir(); } });
+      if (partie) partie.addEventListener('change', remplir);
+
       corps.append(
+        ...(selecteur ? [selecteur.noeud, partie, detailForfait] : []).filter(Boolean),
         champ('dp-montant', 'Montant', el('div', { class: 'montant-entree' }, montant, el('span', { 'aria-hidden': 'true' }, '$'))),
         champ('dp-desc', 'Description (facultatif)', description),
         langue,
