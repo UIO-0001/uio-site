@@ -2566,7 +2566,7 @@ button.em-etiq { min-height: 24px; }
      même : à 200 %, 7,5 px de la page font 15 px à l'écran) */
   #onglets { left: 6px; right: 6px; padding: 4px; }
   #onglets a { padding: 4px 0; }
-  #onglets a > span { font-size: clamp(7px, calc((100vw - 22px) / 24), 12px); letter-spacing: -.01em; }
+  #onglets a > span { font-size: clamp(7px, calc((100vw - 22px) / 25.5), 12px); letter-spacing: -.01em; }
 
   /* Boutons et choix : le texte passe à la ligne ; les vues (Paiements, Employés) font deux rangées au besoin */
   .bt { white-space: normal; text-align: center; max-width: 100%; }
@@ -2591,6 +2591,17 @@ button.em-etiq { min-height: 24px; }
   .pay-c + .pay-c { border-top: 1px solid var(--trait); }
   .pay-c__vl { white-space: normal; }
 
-  /* Listes (Plus, Paramètres) : le carré de l'icône rapetisse */
+  /* Listes (Plus, Paramètres) : moins de marge ; étiquettes d'état et gestes de l'agenda passent à la ligne */
   .menu-l { gap: 10px; padding: 10px 12px; }
+  .pst { white-space: normal; flex: 0 1 auto; }
+  .ag-d { flex-wrap: wrap; }
+  .em-co .em-co-ouvrir { min-width: 0; max-width: calc(100% + 16px); }
+  .em-co .tx { min-width: 0; }
+}
+/* Zoom 200 % (moins de 250 px) : les icônes décoratives des listes laissent la place aux mots */
+@media (max-width: 249.98px) {
+  .menu-l span.ic-carre, .menu-l > svg.i:first-child { display: none; }
+  .chiffres-l { grid-template-columns: minmax(0, 1fr); }
+  .chiffres-l > div:nth-child(even) { border-left: 0; }
+  .chiffres-l > div:nth-child(2) { border-top: 1px solid var(--trait); }
 }
