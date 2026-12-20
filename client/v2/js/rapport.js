@@ -5,7 +5,7 @@
 import { etat } from './etat.js';
 import {
   el, vider, carte, enteteEcran, squelette, erreurEcran, argent, nombre, pluriel, moisTitre, cleMois, maintenant, icone,
-  jourMois, versDate, duree, SOURCES, MOIS,
+  jourMois, versDate, duree, SOURCES, MOIS, retourPlus,
 } from './ui.js';
 import { lire } from './api.js';
 import { chargerCentre, demandes30Jours, chargerAccueil } from './donnees.js';
@@ -37,7 +37,7 @@ export async function afficher(zone, args, vivant) {
   const offerts = ONGLETS.filter(x => x[3]());
   const ent = (sous, actions) => {
     const f = document.createDocumentFragment();
-    f.append(enteteEcran('Rapport', { sous, actions }));
+    f.append(retourPlus('rapport'), enteteEcran('Rapport', { sous, actions }));
     if (offerts.length > 1) {
       f.append(el('div', { class: 'puces vues rap-onglets', role: 'group', 'aria-label': 'Rapport' },
         offerts.map(([k, t]) => el('button', {

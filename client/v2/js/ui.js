@@ -492,6 +492,21 @@ export function carte(titre, { compte = null, droite = null, classe = '', id = n
   return el('section', { class: 'carte' + (classe ? ' ' + classe : ''), 'aria-labelledby': id || null }, tete, ...corps);
 }
 
+// Lien de retour en haut à gauche d'un écran, comme dans une app d'iPhone : il nomme l'écran d'où l'on vient.
+// « ordi-cache » : seulement avec la barre du bas (téléphone, tablette) ; l'ordinateur a la barre de gauche.
+export function lienRetour(href, nom, classe = 'ordi-cache') {
+  return el('a', { class: 'retour' + (classe ? ' ' + classe : ''), href }, icone('retour'), nom);
+}
+
+// « ‹ Plus » : en haut d'un écran qui s'ouvre depuis l'onglet « Plus ». L'app le montre ou le cache quand la
+// barre du bas change (app.js, marquerCourant) : Employés et Agenda y entrent ou en sortent.
+export function retourPlus(nom = etat.route.nom, classe = '') {
+  const a = lienRetour('#plus', 'Plus', 'ordi-cache' + (classe ? ' ' + classe : ''));
+  a.dataset.retourPlus = '';
+  a.hidden = !etat.dansPlus(nom);
+  return a;
+}
+
 export function enteteEcran(titre, { sous = null, actions = null } = {}) {
   return el('div', { class: 'entete' },
     el('h1', null, titre),

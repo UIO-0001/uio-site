@@ -311,7 +311,7 @@ export async function demandePaiement({ personne, apres = null }) {
       if (aucunMoyen) {
         corps.append(el('div', { class: 'encart' },
           el('div', { class: 'lb' }, 'Aucun mode de paiement configuré'),
-          el('a', { class: 'bt', href: '#parametres', on: { click: () => f.fermer() } }, 'Configurer les modes de paiement')));
+          el('a', { class: 'bt', href: '#parametres/paiements', on: { click: () => f.fermer() } }, 'Configurer les modes de paiement')));
       }
       apercu.setAttribute('aria-labelledby', 'dp-apercu-l');
       corps.append(zoneBoutons);

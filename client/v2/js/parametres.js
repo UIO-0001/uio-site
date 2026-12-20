@@ -1,26 +1,58 @@
-// Paramètres : en haut ce qu'on change souvent (Paiements, Résumé du soir, Avis Google, Notifications de cet
-// appareil, Apparence) ; dans « Avancé », fermé, ce qui se règle une fois (relances automatiques, Stripe,
-// numéros de taxes, avis Interac, courriel de rappel, agenda Google, application, session) (contrat §6.8, §8, §9, §11).
+// Paramètres. À l'ordinateur, une page : en haut ce qu'on change souvent (Paiements, Soumissions, Résumé du soir,
+// Avis Google, Notifications de cet appareil, Apparence) ; dans « Avancé », fermé, ce qui se règle une fois
+// (relances automatiques, Stripe, numéros de taxes, avis Interac, courriel de rappel, agenda Google, application,
+// session) (contrat §6.8, §8, §9, §11).
+// Avec la barre du bas (téléphone, tablette), comme les Réglages de l'iPhone : une liste groupée (le nom, la valeur
+// à droite, un chevron), et chaque section sur son écran, #parametres/<section>, avec « ‹ Paramètres » en haut à
+// gauche. À l'ordinateur, #parametres/<section> montre la page entière, à cette section.
 import { etat } from './etat.js';
 import {
   annoncerCopie,
   el, vider, icone, carte, enteteEcran, squelette, erreurEcran, annoncer, copier, confirmer, heure, quand, boutonOccupe,
+  enCarre, estOrdi, lienRetour, retourPlus,
 } from './ui.js';
 import { sonsActifs, reglerSons, vibrationsActives, reglerVibrations } from './retour.js';
 import { ordreModifie, retablirOrdre, ongletsDuMenu, deplacerOnglet } from './menu.js';
-import { chargerFusion, carteGoogle, NOTIFS_ICI } from './fusion.js';
+import { chargerFusion, carteGoogle, google, NOTIFS_ICI } from './fusion.js';
 import { carteSoumissionsParametres, badgeModeTest } from './forfaits.js';
 import { lire, envoyer } from './api.js';
 import { chargerParametres } from './donnees.js';
-import { carteInstallation, installer, dansLApp, surIos } from './installer.js';
+import { carteInstallation, etatInstallation, installer, dansLApp, surIos } from './installer.js';
+
+// Les sections, dans l'ordre de la page ; `id` : le titre de sa carte, `avance` : dans « Avancé »
+const SECTIONS = [
+  { cle: 'paiements', titre: 'Paiements', icone: 'argent', teinte: '#28B54C', id: 'pr-paiements' },
+  { cle: 'soumissions', titre: 'Soumissions', icone: 'formulaire', teinte: '#0A7AFF', id: 'pr-soumissions' },
+  { cle: 'resume', titre: 'Résumé du soir', icone: 'horloge', teinte: '#5E5CE6', id: 'pr-resume' },
+  { cle: 'avis', titre: 'Avis Google', icone: 'etoile', teinte: '#F57C1F', id: 'pr-avis' },
+  { cle: 'notifications', titre: 'Notifications', icone: 'cloche', teinte: '#F2453D', id: 'pr-notifs' },
+  { cle: 'apparence', titre: 'Apparence', icone: 'apparence', teinte: '#0A7AFF', id: 'pr-apparence' },
+  { cle: 'relances', titre: 'Relances automatiques', icone: 'envoyer', teinte: '#21A3BC', id: 'pr-relances', avance: true },
+  { cle: 'carte', titre: 'Paiement par carte', icone: 'carte', teinte: '#5E5CE6', id: 'pr-carte', avance: true },
+  { cle: 'taxes', titre: 'Numéros de taxes', icone: 'pourcent', teinte: '#8E8E93', id: 'pr-taxes', avance: true },
+  { cle: 'interac', titre: 'Avis de virement Interac', icone: 'interac', teinte: '#E8920A', id: 'pr-interac', avance: true },
+  { cle: 'rappel', titre: 'Courriel de rappel', icone: 'courriel', teinte: '#0A7AFF', id: 'pr-rappel', avance: true },
+  { cle: 'agenda', titre: 'Agenda Google', icone: 'agenda', teinte: '#F2453D', id: 'pr-google', avance: true },
+  { cle: 'application', titre: 'Application', icone: 'installer', teinte: '#28B54C', id: 'pr-app', avance: true },
+  { cle: 'session', titre: 'Session', icone: 'sortie', teinte: '#8E8E93', id: 'pr-session', avance: true },
+];
+// Les réglages que « Pour bien démarrer », une feuille ou une soumission viennent chercher : leur section
+const SECTION_DE_CIBLE = {
+  'pr-paiements': 'paiements', 'pa-interac': 'paiements', 'ra-lien': 'avis', 'pr-notifs': 'notifications', 'rs-cell': 'resume', 'pa-no-tps': 'taxes',
+};
+const THEMES = { clair: 'Clair', sombre: 'Sombre' };
 
 export async function afficher(zone, args, vivant) {
-  vider(zone, enteteEcran('Paramètres'), el('div', { class: 'reg' }, squelette(4), squelette(3)));
+  const section = !estOrdi() && SECTIONS.find(x => x.cle === args[0]);
+  vider(zone,
+    section ? lienRetour('#parametres', 'Paramètres') : retourPlus('parametres'),
+    enteteEcran(section ? section.titre : 'Paramètres'),
+    el('div', { class: 'reg' }, squelette(4), squelette(3)));
   const charger = async () => {
     try {
       const [p] = await Promise.all([chargerParametres(true), chargerFusion()]);
       if (!vivant()) return;
-      construire(zone, p, vivant);
+      construire(zone, p, vivant, args[0] || '');
     } catch (e) {
       if (vivant()) erreurEcran(zone, e, charger);
     }
@@ -81,32 +113,92 @@ function interrupteur({ id, titre, sous = null, coche, changer, desactive = fals
     etatC);
 }
 
-function construire(zone, p, vivant) {
+// Ce que chaque section offre à ce commerce : `si` (elle existe ici), `carte` (la construire), `valeur` (à droite
+// dans la liste du téléphone : un mot ou deux, ou rien)
+function offres(p, d, vivant, refaire) {
+  const r = p.resume || {};
+  const s = p.stripe;
+  const ix = p.interac || {};
+  const g = google();
+  const app = etatInstallation();
+  let notifsIci = false;
+  try { notifsIci = localStorage.getItem(NOTIFS_ICI) === '1'; } catch (e) { /* stockage refusé */ }
+  return {
+    paiements: { carte: () => cartePaiements(p) },
+    soumissions: { carte: () => carteSoumissionsParametres() },
+    resume: { carte: () => carteResume(p), valeur: r.actif ? heure(r.heure || '18:00') : 'Désactivé' },
+    avis: { carte: () => carteAvis(p, d) },
+    notifications: { si: d.notifications !== false, carte: () => carteNotifications(vivant), valeur: notifsIci ? 'Activées' : '' },
+    apparence: { carte: carteApparence, valeur: THEMES[lireTheme()] || 'Automatique' },
+    relances: { carte: () => carteRelances(p, d) },
+    carte: { si: !!(s && s.disponible && !stripeAFaire(s)), carte: () => carteCarte(p), valeur: s && s.actif ? 'Relié' : '' },
+    taxes: { carte: () => carteTaxes(p) },
+    interac: { si: !!(ix.disponible && ix.adresse), carte: () => carteInterac(p), valeur: ix.confirmation_gmail && ix.confirmation_gmail.code ? 'Code reçu' : '' },
+    rappel: { carte: () => carteModeleRappel(p) },
+    agenda: { si: !!g.disponible, carte: () => carteGoogle(refaire, { parametres: true }), valeur: g.relie ? 'Connecté' : '' },
+    application: { si: !!app, carte: carteInstallation, valeur: app === 'app' || app === 'installee' ? 'Installée' : '' },
+    session: { carte: carteSession },
+  };
+}
+
+function construire(zone, p, vivant, section = '') {
   const d = etat.drapeaux || {};
-  const refaire = () => construire(zone, p, vivant);
-  // Ce qu'on change souvent en haut ; ce qui se règle une fois, dans « Avancé » (fermé)
-  const cartes = [cartePaiements(p), carteSoumissionsParametres(), carteResume(p), carteAvis(p, d), carteNotifications(vivant), carteApparence()].filter(Boolean);
-  const avancees = [carteRelances(p, d), carteCarte(p), carteTaxes(p), carteInterac(p), carteModeleRappel(p),
-    carteGoogle(refaire, { parametres: true }), carteInstallation(), carteSession()].filter(Boolean);
+  const refaire = () => construire(zone, p, vivant, section);
+  const o = offres(p, d, vivant, refaire);
+  const liste = SECTIONS.map(x => ({ ...x, ...o[x.cle] })).filter(x => x.si !== false);
+  // Venu de « Pour bien démarrer », d'une feuille ou d'une soumission : le bon réglage
+  const cible = sessionStorage.getItem('fusion.cible');
+  if (!estOrdi()) {
+    const x = liste.find(y => y.cle === section);
+    const c = x && x.carte();
+    if (c) {
+      sessionStorage.removeItem('fusion.cible');
+      const entreprise = (etat.compte && etat.compte.entreprise) || '';
+      document.title = entreprise ? `${x.titre} · ${entreprise}` : x.titre;
+      vider(zone, lienRetour('#parametres', 'Paramètres'), enteteEcran(x.titre), el('div', { class: 'reg reg-seul reg-section' }, c));
+      viser(cible);
+      return;
+    }
+    const vers = cible && SECTION_DE_CIBLE[cible];
+    if (vers && liste.some(y => y.cle === vers)) {         // la liste : le réglage cherché est sur l'écran de sa section
+      location.replace('#parametres/' + vers);
+      return;
+    }
+    sessionStorage.removeItem('fusion.cible');
+    const ligne = y => enCarre(el('a', { class: 'menu-l', href: '#parametres/' + y.cle },
+      icone(y.icone), el('div', null, el('b', null, y.titre)), y.valeur ? el('span', { class: 'reg-val' }, y.valeur) : null, icone('chev', 'ch')), y.teinte);
+    vider(zone, retourPlus('parametres'), enteteEcran('Paramètres'),
+      el('div', { class: 'pile reg-index' },
+        el('nav', { class: 'carte menu-plus', 'aria-label': 'Paramètres' }, liste.filter(y => !y.avance).map(ligne)),
+        el('h2', { class: 'reg-groupe', id: 'pr-groupe-avance' }, 'Avancé'),
+        el('nav', { class: 'carte menu-plus', 'aria-labelledby': 'pr-groupe-avance' }, liste.filter(y => y.avance).map(ligne))));
+    return;
+  }
+  // Ordinateur : ce qu'on change souvent en haut ; ce qui se règle une fois, dans « Avancé » (fermé)
+  const cartes = liste.filter(y => !y.avance).map(y => y.carte()).filter(Boolean);
+  const avancees = liste.filter(y => y.avance).map(y => y.carte()).filter(Boolean);
   const avant = zone.querySelector('details.reg-avance');
   const ix = p.interac || {};
   const codeEnAttente = !!(ix.confirmation_gmail && ix.confirmation_gmail.code);
   const avance = el('details', { class: 'reg-avance', open: (avant && avant.open) || codeEnAttente },
     el('summary', null, el('span', null, 'Avancé'), icone('chev')),
     el('div', { class: 'reg' }, avancees));
-  vider(zone, enteteEcran('Paramètres'), el('div', { class: 'reg' }, cartes), avance);
-  // Venu de « Pour bien démarrer » ou d'une feuille : le bon réglage, au centre de l'écran
-  const cible = sessionStorage.getItem('fusion.cible');
+  vider(zone, retourPlus('parametres'), enteteEcran('Paramètres'), el('div', { class: 'reg' }, cartes), avance);
   sessionStorage.removeItem('fusion.cible');
-  const n = cible && document.getElementById(cible);
-  if (n) {
-    const dans = n.closest('details');
-    if (dans) dans.open = true;
-    setTimeout(() => {                 // après le focus que le routeur donne à l'écran
-      n.scrollIntoView({ block: 'center' });
-      if (n.matches('input, select')) n.focus({ preventScroll: true });
-    }, 0);
-  }
+  const x = liste.find(y => y.cle === section);
+  viser(cible || (x && x.id), !cible);
+}
+
+// Le réglage cherché : un champ au centre de l'écran, avec le focus ; une section, en haut
+function viser(id, section = false) {
+  const n = id && document.getElementById(id);
+  if (!n) return;
+  const dans = n.closest('details');
+  if (dans) dans.open = true;
+  setTimeout(() => {                 // après le focus que le routeur donne à l'écran
+    n.scrollIntoView({ block: section ? 'start' : 'center' });
+    if (n.matches('input, select, textarea')) n.focus({ preventScroll: true });
+  }, 0);
 }
 
 // ─── Paiements ─────────────────────────────────────────────────────────────
@@ -164,7 +256,7 @@ function carteResume(p) {
       id: 'rs-actif', titre: 'Recevoir le résumé par texto', sous: cellulaires ? 'Aux cellulaires du commerce' : null,
       coche: r.actif, changer: (oui, e) => enregistrer({ resume: { actif: oui } }, e),
     })),
-    el('div', { class: 'reg-l' }, el('div', { class: 'champ' }, el('label', { for: 'rs-heure' }, 'Heure d’envoi'), choix, etatH)),
+    el('div', { class: 'reg-l' }, el('div', { class: 'champ champ-choix' }, el('label', { for: 'rs-heure' }, 'Heure d’envoi'), choix, etatH)),
     cellulaires ? null : el('div', { class: 'reg-l' }, champTexte({
       id: 'rs-cell', libelle: 'Cellulaire', valeur: r.cellulaire, type: 'tel', max: 20, cle: 'cellulaire',
       transformer: v => ({ resume: { cellulaire: v } }), attributs: { inputmode: 'tel', autocomplete: 'tel' },

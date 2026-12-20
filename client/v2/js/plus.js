@@ -2,15 +2,16 @@
 // tant que l’app n’est pas installée), « Se déconnecter » ; un titre par ligne, sans sous-titre.
 // « Aide » : les questions fréquentes, une ou deux lignes chacune.
 import { etat } from './etat.js';
-import { el, vider, icone, carte, enteteEcran, initiales, enCarre, confirmer, boutonOccupe, annoncer } from './ui.js';
+import { el, vider, icone, carte, enteteEcran, initiales, enCarre, confirmer, boutonOccupe, annoncer, retourPlus } from './ui.js';
 import { ligneInstallation } from './installer.js';
 
 export function afficher(zone) {
   const compte = etat.compte || {};
   const service = compte.service || null;
+  // Employés ou Agenda : celui des deux que la barre du bas n'a pas (app.js, dansPlus ; redessiné si elle change)
   const entrees = [
-    document.querySelector('#onglets a[data-nav="employes"]') ? null : ['#employes', 'employes', 'Employés', '#21A3BC'],
-    document.querySelector('#onglets a[data-nav="agenda"]') || !document.querySelector('#cote a[data-nav="agenda"]') ? null : ['#agenda', 'agenda', 'Agenda', '#F2453D'],
+    etat.dansPlus('employes') ? ['#employes', 'employes', 'Employés', '#21A3BC'] : null,
+    etat.dansPlus('agenda') ? ['#agenda', 'agenda', 'Agenda', '#F2453D'] : null,
     ['#rapport', 'rapport', 'Rapport', '#5E5CE6'],
     ['#parametres', 'reglages', 'Paramètres', '#8E8E93'],
     ['#aide', 'aide', 'Aide', '#0A7AFF'],
@@ -27,6 +28,8 @@ export function afficher(zone) {
         enCarre(ligneInstallation(), '#28B54C')),
       carteSortie()));
 }
+
+export const rafraichir = afficher;
 
 // « Se déconnecter », seul en rouge au bas de l'écran, comme dans les Réglages de l'iPhone (l'ordinateur
 // a le menu de la carte du compte, compte.js). Une confirmation d'abord : sur un téléphone, un doigt glisse.
@@ -62,6 +65,7 @@ const insecables = t => t.replace(/« /g, '«\u00a0').replace(/ ([»?:])/g, '\u0
 
 export function afficherAide(zone) {
   vider(zone,
+    retourPlus('aide'),
     enteteEcran('Aide'),
     el('div', { class: 'reg reg-seul' },
       carte('Questions fréquentes', { id: 'ai-faq' }, el('dl', { class: 'aide-l' }, AIDE.map(([t, d]) => [el('dt', null, insecables(t)), el('dd', null, insecables(d))])))));
