@@ -433,7 +433,7 @@ async function inscription() {
 }
 
 function carteNotifications(vivant) {
-  const corps = el('div', { class: 'reg-l' }, el('p', { class: 'aide-champ' }, 'Chargement…'));
+  const corps = el('div', { class: 'reg-l' }, el('p', { class: 'aide-champ', role: 'status' }, 'Lecture des appareils qui reçoivent les notifications…'));
   const c = carte('Notifications', { id: 'pr-notifs' }, corps);
   const possible = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
   const montrer = async () => {

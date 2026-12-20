@@ -185,9 +185,10 @@ sup { font-size: .68em; line-height: 0; vertical-align: .5em; }
   --cx-fort: var(--action); --cx-fort-survol: var(--action-survol); --cx-sur-fort: #FFFFFF;
   --cx-doux: rgba(27, 37, 54, .055); --cx-doux-survol: rgba(27, 37, 54, .09);
   --cx-badge: #1B2536; --cx-sur-badge: #FFFFFF;
+  --cx-vague-a: #2F5A97; --cx-vague-b: #4A7BC4; --cx-vague-c: #8FB4E8; --cx-vague-reflet: rgba(255, 255, 255, .55);
   position: relative; isolation: isolate; overflow: hidden;
   min-height: 100vh; min-height: 100svh; display: flex; flex-direction: column;
-  background: var(--cx-ciel-haut);
+  background: linear-gradient(to bottom, var(--cx-ciel-haut) 50%, var(--cx-sol) 50%);   /* le bas : la couleur du sol, si l'horizon descend (passage liquide) */
 }
 /* Le ciel prend le haut (42 % de l'écran au plus, moins si les champs ont besoin de place, 130 px au moins), le sol
    tout le reste ; s'il n'y a pas assez de place pour les deux, la page défile */
@@ -202,15 +203,12 @@ sup { font-size: .68em; line-height: 0; vertical-align: .5em; }
 .cx__marque img { width: 44px; height: 44px; border-radius: 50%; flex: none; }
 .cx__marque .logo-sombre { display: none; }
 .cx__etape { position: relative; display: flex; flex-direction: column; }
-/* Le passage « liquide » (connexion.js) : la copie figée de l'étape d'avant, collée au bas de l'étape (là où elle
-   était), qui s'efface derrière un bord ondulé souligné d'un liseré de lumière */
-.cx__liquide { position: absolute; left: 0; right: 0; bottom: 0; z-index: 2; pointer-events: none; }
-.cx__liquide-copie { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: flex-end; background: var(--cx-sol); }
-.cx__liquide-bord {
-  position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible;
-  filter: drop-shadow(0 0 6px var(--cx-brume));
-}
-.cx__liquide-bord path { fill: none; stroke: var(--cx-bord); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+/* Le passage liquide (vague.js) : le liquide qui coule d'un bord du sol à l'autre, en dégradé, un reflet sur ses bords */
+#connexion .vague { position: absolute; left: 0; z-index: 4; pointer-events: none; overflow: visible; }
+#connexion .vague-a { stop-color: var(--cx-vague-a); }
+#connexion .vague-b { stop-color: var(--cx-vague-b); }
+#connexion .vague-c { stop-color: var(--cx-vague-c); }
+#connexion .vague-reflet { fill: none; stroke: var(--cx-vague-reflet); stroke-width: 1.5; stroke-linecap: round; }
 .cx__groupe, .cx__boutons { display: flex; flex-direction: column; gap: 12px; }
 .cx__avis { font-size: 15px; color: var(--t2); text-align: center; text-wrap: pretty; }
 .cx__erreur { font-size: 15px; font-weight: 600; color: var(--urg); text-align: center; text-wrap: pretty; }
@@ -524,10 +522,13 @@ button.compte:hover, button.compte[aria-expanded="true"] { background: var(--sur
 .erreur-ecran p { color: var(--t2); max-width: 46ch; }
 
 /* Squelettes de chargement */
-.squelette { display: flex; flex-direction: column; gap: 12px; padding: 18px; }
+/* Le squelette garde la place, mais ne se montre qu'après 0,15 s : une lecture rapide ne fait plus clignoter de
+   barres grises (reel « 9 astuces pour qu'une app paraisse rapide », 20 déc. 2026) */
+.squelette { display: flex; flex-direction: column; gap: 12px; padding: 18px; animation: squelette-voir .2s ease .15s backwards; }
 .squelette i { display: block; height: 14px; border-radius: 6px; background: var(--gris-t); animation: pulse 1.4s ease-in-out infinite; }
 .squelette i:nth-child(2) { width: 70%; } .squelette i:nth-child(3) { width: 45%; }
 @keyframes pulse { 50% { opacity: .5; } }
+@keyframes squelette-voir { from { opacity: 0; } }
 
 /* ─── Tableau de bord ──────────────────────────────────────────────────── */
 .tdb { display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr); align-items: start; }
@@ -2200,6 +2201,7 @@ dialog.feuille::backdrop { -webkit-backdrop-filter: blur(6px) saturate(120%); ba
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="clair"]) #connexion {
     --cx-sol: #0A0D13; --cx-ciel-haut: #0E1013; --cx-ciel-bas: #142542;
+    --cx-vague-a: #FFFFFF; --cx-vague-b: #E4ECF8; --cx-vague-c: #B9CEEE; --cx-vague-reflet: rgba(58, 134, 255, .6);
     --cx-fort: #FFFFFF; --cx-fort-survol: #E8ECF2; --cx-sur-fort: #0B0E14;
     --cx-doux: rgba(255, 255, 255, .09); --cx-doux-survol: rgba(255, 255, 255, .14);
     --cx-badge: #2E343E; --cx-sur-badge: #EEF0F3;
@@ -2212,6 +2214,7 @@ dialog.feuille::backdrop { -webkit-backdrop-filter: blur(6px) saturate(120%); ba
 }
 :root[data-theme="sombre"] #connexion {
   --cx-sol: #0A0D13; --cx-ciel-haut: #0E1013; --cx-ciel-bas: #142542;
+  --cx-vague-a: #FFFFFF; --cx-vague-b: #E4ECF8; --cx-vague-c: #B9CEEE; --cx-vague-reflet: rgba(58, 134, 255, .6);
   --cx-fort: #FFFFFF; --cx-fort-survol: #E8ECF2; --cx-sur-fort: #0B0E14;
   --cx-doux: rgba(255, 255, 255, .09); --cx-doux-survol: rgba(255, 255, 255, .14);
   --cx-badge: #2E343E; --cx-sur-badge: #EEF0F3;

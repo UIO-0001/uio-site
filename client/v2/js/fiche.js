@@ -10,7 +10,7 @@ import {
   annoncer, copier, confirmer, duree, itineraire, boutonOccupe, maintenant, estOrdi, sansAccents, ouvrirFeuille,
 } from './ui.js';
 import { lire, envoyer } from './api.js';
-import { invalider } from './donnees.js';
+import { invalider, versionDonnees } from './donnees.js';
 import { boutonAppeler, appeleTexte, traiter } from './actions.js';
 import { boutonPaiementBloque, boutonRendezVous } from './fusion.js';
 import { demandePaiement, marquerPaye, noterPaiement, virementInterac, modifierStatut, relanceManuelle, avisManuel, modifierCoordonnees } from './feuilles.js';
@@ -21,6 +21,44 @@ import { ligneEquipeFiche } from './demenagements.js';
 const TEXTE_MAX = 600;
 
 let dernier = null;
+
+// La fiche est lue dès qu'on appuie sur son lien (ou que la souris s'y arrête) : quand l'écran s'ouvre, une partie
+// de l'attente est déjà faite (reel « 9 astuces pour qu'une app paraisse rapide », 20 déc. 2026). Une lecture
+// d'avance sert une fois, 10 s au plus, et jamais après une écriture (versionDonnees) ; si elle a échoué, l'écran
+// relit simplement.
+const AVANCE_MS = 10000;
+const avance = new Map();                            // id → { p : la lecture, t : son heure, v : la version des données }
+const cheminFiche = id => '/portal/espace/client?id=' + encodeURIComponent(id);
+function precharger(id) {
+  if (!id || !(etat.session || etat.demo)) return;
+  const deja = avance.get(id);
+  if (deja && Date.now() - deja.t < AVANCE_MS && deja.v === versionDonnees()) return;
+  for (const [k, a] of avance) if (Date.now() - a.t >= AVANCE_MS) avance.delete(k);
+  const p = lire(cheminFiche(id));
+  p.catch(() => {});                                 // l'écran relira, et montrera l'erreur s'il y a lieu
+  avance.set(id, { p, t: Date.now(), v: versionDonnees() });
+}
+function lireFiche(id) {
+  const a = avance.get(id);
+  avance.delete(id);
+  if (a && Date.now() - a.t < AVANCE_MS && a.v === versionDonnees()) return a.p.catch(() => lire(cheminFiche(id)));
+  return lire(cheminFiche(id));
+}
+function idDuLien(cible) {
+  if (!cible || typeof cible.closest !== 'function') return '';
+  const ligne = cible.closest('tr');
+  const a = cible.closest('a[href^="#client/"]') || (ligne ? ligne.querySelector('a[href^="#client/"]') : null);
+  if (!a) return '';
+  try { return decodeURIComponent(a.getAttribute('href').slice(8).split('/')[0]); } catch (e) { return ''; }
+}
+let survol = 0;
+document.addEventListener('pointerdown', e => precharger(idDuLien(e.target)), { capture: true, passive: true });
+document.addEventListener('pointerover', e => {
+  if (e.pointerType !== 'mouse') return;
+  clearTimeout(survol);
+  const id = idDuLien(e.target);
+  if (id) survol = setTimeout(() => precharger(id), 90);
+}, { passive: true });
 
 export async function afficher(zone, args, vivant) {
   const id = args[0] || '';
@@ -85,7 +123,7 @@ function redessiner(zone, dessin, actifAvant = '') {
 
 async function charger(zone, id, versReponse, vivant, garder = false) {
   try {
-    const r = await lire('/portal/espace/client?id=' + encodeURIComponent(id));
+    const r = await lireFiche(id);
     if (!vivant()) return;
     construire(zone, r, { versReponse, garder, vivant });
   } catch (e) {
@@ -110,7 +148,7 @@ function construire(zone, r, { versReponse = false, garder = false, vivant }) {
   const peut = r.peut || {};
   const recharger = () => {
     const actif = gardeActive(zone);
-    return lire('/portal/espace/client?id=' + encodeURIComponent(c.id)).then(n => {
+    return lire(cheminFiche(c.id)).then(n => {
       if (!vivant()) return;
       redessiner(zone, () => construire(zone, n, { garder: true, vivant }), actif);
     }).catch(e => annoncer(e.message, { erreur: true }));

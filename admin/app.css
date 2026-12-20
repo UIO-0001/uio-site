@@ -1705,7 +1705,8 @@ html[data-theme="sombre"] .afaire__ligne[data-prio="urgent"] .afaire__prio { col
   --cx-soleil: rgba(255, 168, 108, .55); --cx-soleil-2: rgba(255, 138, 61, .14); --cx-soleil-coeur: #FFF6EC; --cx-soleil-trait: rgba(255, 190, 140, .8);
   --cx-aurore-1: rgba(58, 134, 255, .2); --cx-aurore-2: rgba(255, 150, 90, .24); --cx-aurore-3: rgba(127, 178, 255, .18);
   position: relative; isolation: isolate; overflow: hidden; display: flex; flex-direction: column; place-items: initial;
-  min-height: 100vh; min-height: 100svh; padding: 0; background: var(--cx-ciel-haut);
+  min-height: 100vh; min-height: 100svh; padding: 0;
+  background: linear-gradient(to bottom, var(--cx-ciel-haut) 50%, var(--cx-sol) 50%);   /* le bas : la couleur du sol, si l'horizon descend (passage liquide) */
 }
 html[data-theme="sombre"] .connexion {
   --cx-sol: #0A0D13; --cx-ciel-haut: #0E1013; --cx-ciel-bas: #142542;
@@ -1771,6 +1772,14 @@ html[data-theme="sombre"] .connexion .btn:not(.btn--doux):not(.btn--contour):not
   .connexion__carte { min-height: 54svh; padding-bottom: 16px; }
 }
 @media (min-width: 1024px) and (pointer: fine) { .connexion .btn, .connexion .champ input:not([type=checkbox]):not([type=range]) { min-height: 48px; } }
+/* Le passage liquide d'un écran à l'autre (vague.js, le même que l'espace client) : le liquide qui coule d'un bord du sol à l'autre */
+.connexion { --cx-vague-a: #2F5A97; --cx-vague-b: #4A7BC4; --cx-vague-c: #8FB4E8; --cx-vague-reflet: rgba(255, 255, 255, .55); }
+html[data-theme="sombre"] .connexion { --cx-vague-a: #FFFFFF; --cx-vague-b: #E4ECF8; --cx-vague-c: #B9CEEE; --cx-vague-reflet: rgba(58, 134, 255, .6); }
+.connexion .vague { position: absolute; left: 0; z-index: 4; pointer-events: none; overflow: visible; }
+.connexion .vague-a { stop-color: var(--cx-vague-a); }
+.connexion .vague-b { stop-color: var(--cx-vague-b); }
+.connexion .vague-c { stop-color: var(--cx-vague-c); }
+.connexion .vague-reflet { fill: none; stroke: var(--cx-vague-reflet); stroke-width: 1.5; stroke-linecap: round; }
 /* La zone lue par les lecteurs d'écran (#annonce, 1 px) se plaçait sous l'écran et le faisait défiler d'un pixel */
 #annonce.sr { top: 0; left: 0; }
 @media print { .connexion__ciel, .connexion__carte::before { display: none; } }

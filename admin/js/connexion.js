@@ -10,6 +10,7 @@ import { clesPossibles, biometrieDispo, preparer, signer, creer, messageCle } fr
 import { qrSvg } from './qr.js';
 import { prenom } from './tableau.js';
 import { titre, phrase, erreurZone, champ, identifiantCache, champMotDePasse, champCode, occuper, progression, depliant } from './ui.js';
+import { passer } from './vague.js';
 
 const CLE_ICI = 'uio-admin-cle-ici';           // une clé d'accès existe sur cet appareil : { identifiant, id }
 const PLUS_TARD = 'uio-admin-cle-plus-tard';   // « Plus tard » : Face ID n'est pas reproposé avant 7 jours
@@ -34,16 +35,28 @@ export const oublierCleIci = () => ecrire('localStorage', CLE_ICI, null);
 const plusTardRecent = () => Date.now() - Number(lire('localStorage', PLUS_TARD) || 0) < 7 * 864e5;
 
 // ─── Affichage d'un écran ──────────────────────────────────────────────────
+// D'un écran à l'autre : le liquide de la connexion (vague.js) coule d'un bord à l'autre ; sans lui (premier écran,
+// « Réduire les animations »), l'entrée d'avant. « Retour » le fait couler dans l'autre sens.
+let sens = 1;
+const revenir = action => () => { sens = -1; action(); };
 function afficher(...enfants) {
   generation++;
   arreterDefi();
   const ecran = $('#ecran');
-  vider(ecran, enfants);
-  ecran.classList.remove('entre');
-  void ecran.offsetWidth;                       // relance l'animation d'entrée
-  ecran.classList.add('entre');
-  const cible = ecran.querySelector('[data-focus]') || ecran.querySelector('h1');
-  if (cible) cible.focus({ preventScroll: true });
+  const carte = ecran.closest('.connexion__carte');
+  const changer = liquide => {
+    vider(ecran, enfants);
+    ecran.classList.remove('entre');
+    if (!liquide) {
+      void ecran.offsetWidth;                   // relance l'animation d'entrée
+      ecran.classList.add('entre');
+    }
+    const cible = ecran.querySelector('[data-focus]') || ecran.querySelector('h1');
+    if (cible) cible.focus({ preventScroll: true });
+  };
+  if (carte && ecran.childElementCount) passer(carte, ecran, changer, { sens, marque: carte.querySelector('.connexion__logo'), ciel: $('.connexion__ciel') });
+  else changer(false);
+  sens = 1;
   window.scrollTo({ top: 0 });
 }
 const chargement = texte => el('div', { class: 'chargement' }, el('span', { class: 'roue', 'aria-hidden': 'true' }), el('p', { role: 'status' }, texte));
@@ -143,9 +156,17 @@ export function ecranConnexion({ message = '' } = {}) {
       icone(ici ? bio.icone : 'i-cle'), ici ? `Entrer avec ${bio.nom}` : 'Entrer avec une clé d’accès');
     const autre = el('button', { class: 'btn btn--doux btn--plein', type: 'button' }, 'Utiliser mon mot de passe');
     // Une fois le formulaire ouvert, « Continuer » devient le bouton principal ; la clé d'accès passe au second plan.
-    const montrer = () => { form.hidden = false; autre.hidden = true; boutonCle.classList.add('btn--doux'); };
+    // Le formulaire arrive avec le liquide, comme un nouvel écran
+    const montrer = () => {
+      if (!form.hidden) return;
+      const ecran = $('#ecran'), carte = ecran.closest('.connexion__carte');
+      passer(carte, ecran, () => {
+        form.hidden = false; autre.hidden = true; boutonCle.classList.add('btn--doux');
+        identifiant.input.value ? mdp.input.focus() : identifiant.input.focus();
+      }, { marque: carte && carte.querySelector('.connexion__logo'), ciel: $('.connexion__ciel') });
+    };
     boutonCle.addEventListener('click', () => entrerAvecCle(boutonCle, erreur, montrer));
-    autre.addEventListener('click', () => { montrer(); identifiant.input.value ? mdp.input.focus() : identifiant.input.focus(); });
+    autre.addEventListener('click', montrer);
     if (!estTelephone()) boutonCle.setAttribute('data-focus', '');
     form.hidden = true;
     blocs.push(boutonCle, autre, form);
@@ -234,7 +255,7 @@ function ecranCode({ jeton, identifiant }) {
   });
   afficher(titre('Ton code de vérification'),
     phrase('Ouvre ton appli de codes (Mots de passe sur iPhone, Google Authenticator sur Android) et entre les 6 chiffres d’', el('b', null, 'Agence UIO'), '.'),
-    erreur, form, liens(lien('Retour', () => ecranConnexion())));
+    erreur, form, liens(lien('Retour', revenir(() => ecranConnexion()))));
 }
 
 // Après la connexion : on retient le prénom (pour dire bonjour), puis Face ID est proposé
@@ -491,5 +512,5 @@ function ecranDepannage() {
       el('span', null, 'Attends 15 minutes. Face ID et l’empreinte marchent encore pendant ce temps.')),
     el('div', { class: 'info info--attention' }, el('b', null, 'Téléphone perdu ou mot de passe oublié'),
       el('span', null, 'Remets ton compte à zéro avec l’ancien mot de passe du CRM : le code de vérification et les clés d’accès sont effacés, toutes tes sessions se ferment, et un courriel part à la boîte de l’agence.')),
-    erreur, form, liens(lien('Retour', () => ecranConnexion())));
+    erreur, form, liens(lien('Retour', revenir(() => ecranConnexion()))));
 }

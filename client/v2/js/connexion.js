@@ -10,6 +10,7 @@ import { el, vider, icone } from './ui.js';
 import { etat } from './etat.js';
 import * as session from './session.js';
 import { demarrerAurore } from './aurore.js';
+import { passer } from './vague.js';
 
 const COURRIEL_RE = /^[^\s@]{1,64}@[^\s@]+\.[^\s@]{2,}$/;
 const NOMS = { google: 'Continuer avec Google', courriel: 'Continuer avec mon courriel', nom: 'Avec mon mot de passe' };
@@ -31,79 +32,6 @@ function erreurSur(zone, champ, texte) {
   if (champ) {
     if (texte) champ.setAttribute('aria-invalid', 'true'); else champ.removeAttribute('aria-invalid');
   }
-}
-
-// ─── Le passage « liquide » d'une étape à l'autre ──────────────────────────
-// Reel « Liquid login form animation » (Yacine, 20 déc. 2026 : « fais tous les changements… montre-moi les aperçus ») :
-// une copie figée de l'étape d'avant reste par-dessus la nouvelle et s'efface derrière un bord qui ondule, souligné
-// d'un liseré de lumière comme l'horizon. Le bord traverse l'étape en 0,56 s ; au milieu du trajet il se bombe selon
-// deux ondes douces à phases au hasard (jamais deux fois la même forme), puis se redresse : il plie sans casser. La
-// nouvelle étape est déjà là, avec le focus (le clavier du téléphone reste ouvert) ; la copie ne reçoit ni toucher ni
-// lecteur d'écran. Rien de tout ça avec « Réduire les animations ».
-const NS = 'http://www.w3.org/2000/svg';
-const RANGEES = 48;
-const DUREE_MS = 560;
-const AMPLEUR = 0.16;              // le bombé du bord au milieu du trajet, en part de la largeur
-const calme = () => !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
-const adoucir = t => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
-
-function figer(etape) {
-  const ancien = etape.firstElementChild;
-  if (!ancien || calme() || typeof requestAnimationFrame !== 'function') return null;
-  const copie = ancien.cloneNode(true);
-  const champs = ancien.querySelectorAll('input'), copies = copie.querySelectorAll('input');
-  champs.forEach((c, i) => { if (copies[i]) copies[i].value = c.value; });
-  for (const n of copie.querySelectorAll('[id], [for], [name], [role], [aria-describedby], [aria-controls]')) {
-    for (const a of ['id', 'for', 'name', 'role', 'aria-describedby', 'aria-controls']) n.removeAttribute(a);
-  }
-  const hauteur = ancien.getBoundingClientRect().height;
-  const bord = document.createElementNS(NS, 'svg');
-  bord.setAttribute('class', 'cx__liquide-bord');
-  bord.setAttribute('viewBox', '0 0 100 100');
-  bord.setAttribute('preserveAspectRatio', 'none');
-  const chemin = document.createElementNS(NS, 'path');
-  chemin.setAttribute('vector-effect', 'non-scaling-stroke');
-  bord.append(chemin);
-  return { noeud: el('div', { class: 'cx__liquide', 'aria-hidden': 'true', inert: true }, el('div', { class: 'cx__liquide-copie' }, copie), bord), hauteur };
-}
-
-function essuyer(etape, { noeud, hauteur }, sens) {
-  const copie = noeud.firstChild, chemins = noeud.lastChild.childNodes;
-  noeud.style.setProperty('height', Math.ceil(Math.max(hauteur, etape.getBoundingClientRect().height)) + 'px');
-  etape.append(noeud);
-  // La forme du bord : deux ondes douces (une grande, une petite) à phases au hasard, ramenées entre -1 et 1
-  const a = Math.random() * Math.PI * 2, b = Math.random() * Math.PI * 2;
-  const brut = Array.from({ length: RANGEES + 1 }, (_, i) => {
-    const y = i / RANGEES;
-    return 0.72 * Math.sin(2 * Math.PI * 0.55 * y + a) + 0.28 * Math.sin(2 * Math.PI * 1.3 * y + b);
-  });
-  const max = Math.max(...brut.map(Math.abs)) || 1;
-  const vague = brut.map(v => v / max);
-  const debut = performance.now();
-  function image(t) {
-    if (!noeud.isConnected) return;
-    const p = Math.min(1, Math.max(0, (t - debut) / DUREE_MS));
-    const avance = adoucir(p), bombe = AMPLEUR * Math.sin(Math.PI * p);
-    const bord = vague.map((v, i) => [((sens > 0 ? 1 - avance : avance) + bombe * v) * 100, (i / RANGEES) * 100]);
-    const cote = sens > 0 ? 0 : 100;
-    const points = [`${cote}% 0%`, ...bord.map(([x, y]) => `${x.toFixed(2)}% ${y.toFixed(2)}%`), `${cote}% 100%`];
-    copie.style.setProperty('clip-path', `polygon(${points.join(', ')})`);
-    const d = 'M' + bord.map(([x, y]) => `${x.toFixed(2)} ${y.toFixed(2)}`).join(' L');
-    for (const c of chemins) c.setAttribute('d', d);
-    if (p < 1) requestAnimationFrame(image);
-    else noeud.remove();
-  }
-  requestAnimationFrame(image);
-}
-
-// La marque flotte entre l'horizon et l'étape : quand la nouvelle étape est plus haute ou plus basse, elle glisse à sa
-// place pendant le passage au lieu d'y sauter d'un coup.
-function glisser(marque, avant) {
-  if (!marque || avant == null || typeof marque.animate !== 'function') return;
-  const ecart = avant - marque.getBoundingClientRect().top;
-  if (Math.abs(ecart) < 1) return;
-  marque.animate([{ transform: `translateY(${ecart.toFixed(1)}px)` }, { transform: 'none' }],
-    { duration: DUREE_MS, easing: 'cubic-bezier(.65, 0, .35, 1)' });
 }
 
 export function afficherConnexion(zone, { message = '', apres, retourGoogle = null }) {
@@ -140,21 +68,22 @@ export function afficherConnexion(zone, { message = '', apres, retourGoogle = nu
     apres();
   }
 
-  // sens : 1 = on avance (la nouvelle étape arrive de la droite), -1 = « Retour »
+  // sens : 1 = on avance (le liquide coule de droite à gauche), -1 = « Retour » (vague.js)
   function aller(nom, options = {}, sens = 1) {
     clearInterval(minuteur);
-    const voile = courante ? figer(etape) : null;
-    const marque = voile ? zone.querySelector('.cx__marque') : null;
-    const avant = marque ? marque.getBoundingClientRect().top : null;
+    const premier = !courante;
     courante = nom;
     const { noeud, focus } = ETAPES[nom](options);
     // La nouvelle étape entre avant que l'ancienne parte : le focus passe d'un champ à l'autre sans fermer le clavier
-    const anciens = Array.from(etape.childNodes);
-    etape.append(noeud);
-    etape.parentNode.dataset.etape = nom;
-    if (focus) focus.focus({ preventScroll: nom === 'choix' });
-    for (const n of anciens) n.remove();
-    if (voile) { essuyer(etape, voile, sens); glisser(marque, avant); }
+    const changer = () => {
+      const anciens = Array.from(etape.childNodes);
+      etape.append(noeud);
+      etape.parentNode.dataset.etape = nom;
+      if (focus) focus.focus({ preventScroll: nom === 'choix' });
+      for (const n of anciens) n.remove();
+    };
+    if (premier) changer();
+    else passer(zone.querySelector('.cx__bas'), etape, changer, { sens, marque: zone.querySelector('.cx__marque'), ciel: zone.querySelector('.cx__haut') });
   }
 
   // Un bouton « ‹ Retour » en haut de chaque étape ; il remet le focus sur le bouton d'où l'on vient
