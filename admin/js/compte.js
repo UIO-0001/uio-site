@@ -221,7 +221,7 @@ function formulaireMotDePasse() {
         corps: { actuel: actuel.valeur(), nouveau: nouveau.valeur(), code: code.valeur() } });
       retenirSession(s);
       ui.formMdp = null;
-      toast('Mot de passe changé. Tes autres appareils sont déconnectés.');
+      toast('Mot de passe changé. Tes autres appareils sont déconnectés et tes clés Claude retirées.');
       chargerCompte(); chargerJournal();
     } catch (e) { liberer(); erreur.textContent = e.message; }
   });
@@ -252,10 +252,10 @@ function rendreAppareils() {
   const autresOuverts = liste.some(a => a.id !== moi.appareil && a.connecte);
   const blocs = [el('div', { class: 'rangees' }, lignes.length ? lignes : el('p', { class: 'vide' }, 'Aucun appareil pour l’instant.'))];
   if (autresOuverts) {
-    blocs.push(el('div', { class: 'carte__pied' }, action('partout', 'Déconnecter tous les autres appareils', 'Fermer toutes les autres sessions ?', async () => {
+    blocs.push(el('div', { class: 'carte__pied' }, action('partout', 'Déconnecter tous les autres appareils', 'Fermer les autres sessions ? Leurs clés d’accès et tes clés Claude seront aussi retirées.', async () => {
       const s = await api('/portal/admin/moi/deconnecter_partout', { methode: 'POST' });
       retenirSession(s);
-      toast('Tes autres appareils sont déconnectés.');
+      toast('Tes autres appareils sont déconnectés. Tes clés Claude sont retirées : crée une nouvelle clé si un Claude en a besoin.');
       chargerCompte(); chargerJournal();
     })));
   }
