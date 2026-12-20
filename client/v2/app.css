@@ -2406,7 +2406,7 @@ dialog.feuille::backdrop { -webkit-backdrop-filter: blur(6px) saturate(120%); ba
 .f-rel .relance-l .bt.q { margin-left: -10px; }
 
 /* Note interne : « Enregistrée » se voit, en vert, avec un crochet */
-.f-note .note-etat { display: flex; align-items: center; gap: 5px; }
+.f-note .note-etat { display: flex; flex-wrap: wrap; align-items: center; gap: 0 5px; }
 .f-note .note-etat svg.i { width: 15px; height: 15px; flex: none; }
 .f-note .note-etat.ok { color: var(--ok); font-weight: 600; }
 .f-note .note-etat.err { color: var(--urg); font-weight: 600; }
@@ -2704,3 +2704,67 @@ button.em-etiq { min-height: 24px; }
   .chiffres-l > div:nth-child(even) { border-left: 0; }
   .chiffres-l > div:nth-child(2) { border-top: 1px solid var(--trait); }
 }
+
+/* ═══ Navigation « comme une vraie app » (reels du 20 déc., navigation.js) ═══════════════════════════════
+   1. Rester appuyé sur un onglet : ses raccourcis sortent de l'onglet. L'écran se floute derrière, la barre
+      du bas reste nette et l'onglet touché reste marqué (comme dans le reel « Hold for shortcuts »).
+   2. La carte devient la page : la ligne touchée grandit jusqu'à la tête de la fiche (transition de vue). */
+#onglets a { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+.rac-voile {
+  position: fixed; inset: 0; z-index: 38;          /* sous la barre du bas (40) : elle reste nette */
+  background: color-mix(in srgb, var(--page) 38%, transparent);
+  -webkit-backdrop-filter: blur(10px) saturate(115%); backdrop-filter: blur(10px) saturate(115%);
+  animation: rac-voile .18s ease-out both;         /* seule l'opacité bouge : le flou ne s'anime pas */
+}
+@keyframes rac-voile { from { opacity: 0; } }
+.rac-menu {
+  position: fixed; z-index: 41; width: max-content; min-width: min(232px, 100vw - 20px); max-width: calc(100vw - 20px); padding: 6px;
+  background: var(--verre-fort); border: 1px solid var(--verre-bord); border-radius: 18px;
+  box-shadow: var(--palier-3), var(--verre-rebord);
+  -webkit-backdrop-filter: var(--verre-flou); backdrop-filter: var(--verre-flou);
+  animation: rac-grandit .3s cubic-bezier(.3, 1.25, .5, 1) both, rac-parait .12s linear both;
+}
+@keyframes rac-grandit { from { transform: translateY(10px) scale(.55); } }
+@keyframes rac-parait { from { opacity: 0; } }
+.rac-menu:focus { outline: none; }
+.rac-titre { margin: 0; padding: 6px 12px 4px; font-size: 13px; font-weight: 600; color: var(--t3); }
+.rac-l {
+  display: flex; align-items: center; gap: 12px; width: 100%; min-height: 48px; padding: 0 12px;
+  border: 0; border-radius: 12px; background: none; font: inherit; font-size: 16px; font-weight: 600; color: var(--encre);
+  text-align: left; text-decoration: none; cursor: pointer; -webkit-tap-highlight-color: transparent;
+  transition: background-color .12s var(--doux);
+}
+.rac-l svg.i { flex: none; width: 20px; height: 20px; color: var(--action); }
+.rac-l span { min-width: 0; overflow-wrap: break-word; }
+.rac-l:hover, .rac-l:active { background: color-mix(in srgb, var(--action) 10%, transparent); text-decoration: none; }
+.rac-l:focus { outline: none; }
+.rac-l:focus-visible { background: color-mix(in srgb, var(--action) 10%, transparent); outline: 2px solid var(--focus); outline-offset: -2px; }
+#onglets a.rac-source, #onglets.a-verre a.rac-source {
+  color: var(--lien); background: color-mix(in srgb, var(--action) 14%, transparent);
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--action) 40%, transparent);
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .rac-voile { background: color-mix(in srgb, var(--page) 80%, transparent); }
+  .rac-menu { background: var(--surf); }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .rac-voile { background: color-mix(in srgb, var(--page) 88%, transparent); -webkit-backdrop-filter: none; backdrop-filter: none; }
+  .rac-menu { background: var(--surf); -webkit-backdrop-filter: none; backdrop-filter: none; }
+}
+@media (prefers-reduced-motion: reduce) { .rac-voile, .rac-menu { animation: none; } }
+@media print { .rac-voile, .rac-menu { display: none !important; } }
+
+/* La carte devient la page : la ligne et la tête de la fiche partagent le nom « vt-carte » le temps du passage.
+   Le cadre grandit (ou rapetisse) et coupe ce qui dépasse. */
+::view-transition-group(vt-carte) { animation-duration: .34s; animation-timing-function: cubic-bezier(.2, .8, .2, 1); }
+::view-transition-image-pair(vt-carte) { overflow: clip; border-radius: 14px; }
+/* Le reste de l'écran passe « en fondu par le fond » : l'ancien s'efface vite, puis le nouveau arrive (pas de double image) */
+::view-transition-old(root) { animation-duration: .1s; }
+::view-transition-new(root) { animation-delay: .08s; animation-duration: .22s; }
+/* La barre du bas ne bouge pas pendant le passage (sinon elle pâlirait avec le reste) */
+#onglets { view-transition-name: vt-onglets; }
+::view-transition-group(vt-onglets), ::view-transition-new(vt-onglets) { animation: none; }
+::view-transition-old(vt-onglets) { display: none; }
+
+/* Premier chargement sans réseau (theme.js) : une phrase sous « Chargement… » après 15 s */
+.chargement-long { max-width: 32ch; margin: 0; padding: 0 24px; text-align: center; font-size: 15px; line-height: 1.45; color: var(--t2); }

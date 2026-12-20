@@ -23,4 +23,18 @@
     var suivre = function () { try { choix = localStorage.getItem('uio-theme') || ''; } catch (e) { choix = ''; } couleur(); };
     if (mq.addEventListener) mq.addEventListener('change', suivre); else if (mq.addListener) mq.addListener(suivre);
   }
+  // Première visite sans réseau : « Chargement… » ne reste pas seul à l'écran. Après 15 s, si ni la connexion
+  // ni l'app ne s'affichent, une phrase dit quoi faire (test des 19 gestes, 2026-12-20).
+  setTimeout(function () {
+    var c = document.getElementById('chargement');
+    var cx = document.getElementById('connexion');
+    var app = document.getElementById('app');
+    if (!c || (cx && !cx.hidden) || (app && !app.hidden)) return;
+    var p = document.createElement('p');
+    p.className = 'chargement-long';
+    p.textContent = navigator.onLine === false
+      ? 'Pas de connexion Internet. Reconnectez-vous, puis rechargez la page.'
+      : 'Le chargement est long. Vérifiez votre connexion, puis rechargez la page.';
+    c.appendChild(p);
+  }, 15000);
 })();

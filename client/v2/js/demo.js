@@ -1039,6 +1039,10 @@ function ecrire(methode, chemin, corps, q) {
       return deja(c.cle, () => { p.ev.push(statut(maintenantIso(), c.statut)); return { ok: true, client: clientComplet(p).client }; });
     case '/portal/espace/client/note':
       if (!p) return erreur(404, 'Introuvable.', 'introuvable');
+      // Comme le serveur : « avant » différent de la note gardée = modifiée ailleurs entre-temps (409 « conflit »)
+      if (typeof c.avant === 'string' && c.avant.trim() !== String(p.note || '').trim()) {
+        return { ...erreur(409, 'La note a été modifiée sur un autre appareil. Rechargez la fiche pour voir la dernière version.', 'conflit'), note: p.note || '' };
+      }
       p.note = String(c.note || '').trim().slice(0, 1000);
       p.ev.push({ sorte: 'note', quand: maintenantIso() });
       return { ok: true, note: p.note };
@@ -1070,7 +1074,11 @@ function ecrire(methode, chemin, corps, q) {
       if (v.__erreur) return v;
       const { num, courriel } = v;
       const existant = D.personnes.find(x => (num && x.numero === e164(num)) || (courriel && x.courriel.toLowerCase() === courriel.toLowerCase()));
-      if (existant) return { ok: true, id: existant.id, deja: true };
+      if (existant) {
+        // Comme le serveur : un dossier retiré de la liste puis ajouté de nouveau redevient visible (« remis »)
+        if (existant.retiree) { existant.retiree = false; return { ok: true, id: existant.id }; }
+        return { ok: true, id: existant.id, deja: true };
+      }
       const n = personne(nom, num, courriel, '', [demande(maintenantIso(), 'manuel', c.besoin ? [['Service', String(c.besoin).slice(0, 120)]] : [])]);
       n.id = nouvelId('pe_');
       D.personnes.push(n);

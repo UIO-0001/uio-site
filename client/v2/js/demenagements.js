@@ -12,7 +12,7 @@ import {
   maintenant, MOIS,
 } from './ui.js';
 import { lire, envoyer } from './api.js';
-import { plusJours, lundiDe, isoJour } from './demo-employes.js';
+import { plusJours, lundiDe, isoJour, jourQuebec } from './demo-employes.js';
 import { h, plage, jourCourt, selectHeure, feuilleEnvois, libelleOnglet, compterConges, aPrevenir, resumeAvises } from './employes.js';
 
 const NB = ' ';
@@ -21,7 +21,7 @@ const MOIS_C = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juill.', 'ao�
 const PAUSES = [0, 15, 30, 45, 60, 90];
 const PLACES_MAX = 10;
 const RANG = { libre: 0, dispos: 1, place: 2, conge: 3 };    // les employés libres d'abord
-const aujourdHui = () => isoJour(maintenant());
+const aujourdHui = () => jourQuebec(maintenant());
 
 const jourIdx = iso => { const [a, m, j] = iso.split('-').map(Number); return (new Date(Date.UTC(a, m - 1, j)).getUTCDay() + 6) % 7; };
 function titreJour(iso) {

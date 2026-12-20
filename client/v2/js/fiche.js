@@ -759,9 +759,19 @@ function carteAdresses(c, avecTrajet) {
     avecTrajet && (c.ramassage || c.depot) ? blocTrajet(c) : null);
 }
 
+// Brouillon de la note gardé sur l'appareil quand l'envoi échoue (réseau coupé) : remis à l'ouverture de la fiche
+// et renvoyé au retour du réseau. Effacé dès que le serveur a la note.
+const cleBrouillon = id => `uio-v2-${etat.demo ? 'demo-' : ''}brouillon-note-${id}`;
+function lireBrouillon(id) { try { return localStorage.getItem(cleBrouillon(id)); } catch (e) { return null; } }
+function garderBrouillon(id, v) { try { localStorage.setItem(cleBrouillon(id), v); } catch (e) { /* stockage refusé */ } }
+function oublierBrouillon(id) { try { localStorage.removeItem(cleBrouillon(id)); } catch (e) { /* rien */ } }
+
+const LIMITE_NOTE = 1000;
+
 function carteNote(c) {
   const t = el('textarea', {
-    class: 'entree', id: 'f-note', maxlength: '1000', rows: '3', placeholder: 'Ajouter une note pour l’équipe…',
+    class: 'entree', id: 'f-note', maxlength: String(LIMITE_NOTE), rows: '3', placeholder: 'Ajouter une note pour l’équipe…',
+    dir: 'auto',                                        // une note en arabe ou en hébreu s'écrit de droite à gauche
     'aria-labelledby': 'f-note-t', 'aria-describedby': 'f-note-etat', dataset: { garde: 'note' },
   });
   t.value = c.note || '';
@@ -774,24 +784,59 @@ function carteNote(c) {
   let derniere = c.note || '';
   const enregistrer = async () => {
     const v = t.value.trim();
-    if (v === derniere.trim()) return;
+    if (v === derniere.trim()) { oublierBrouillon(c.id); return; }
     montrer('', 'Enregistrement…');
     try {
-      const r = await envoyer('/portal/espace/client/note', { id: c.id, note: v });
+      // « avant » : la note telle qu'on l'a lue ; le serveur refuse (409) si un autre appareil l'a changée entre-temps
+      const r = await envoyer('/portal/espace/client/note', { id: c.id, note: v, avant: derniere });
       derniere = r.note !== undefined ? r.note : v;
       c.note = derniere;                                 // un nouveau dessin repart de la note enregistrée
       enregistre.set(t, derniere);
+      oublierBrouillon(c.id);
       if (t.value.trim() === derniere.trim()) montrer('ok', 'Enregistrée');
     } catch (e) {
+      if (e.code === 'conflit' && e.donnees && typeof e.donnees.note === 'string') {
+        // Un autre appareil a écrit la note : on montre la dernière version ; « Remettre ma version » renvoie la nôtre
+        oublierBrouillon(c.id);
+        derniere = e.donnees.note;
+        c.note = derniere;
+        t.value = derniere;
+        enregistre.set(t, derniere);
+        montrer('err', 'La note a été modifiée sur un autre appareil. Voici la dernière version.');
+        etatN.append(' ', el('button', {
+          type: 'button', class: 'lien', on: { click: () => { t.value = v; enregistrer(); } },
+        }, 'Remettre ma version'));
+        return;
+      }
+      if (!e.statut) {
+        garderBrouillon(c.id, v);                        // hors ligne : rien n'est perdu si on quitte la fiche
+        montrer('err', 'Pas de connexion. La note est gardée sur cet appareil et sera envoyée au retour du réseau.');
+        return;
+      }
       montrer('err', e.message);
     }
   };
   const plusTard = attendre(enregistrer, 1200);
   t.addEventListener('input', () => {
-    if (t.value.trim() !== derniere.trim() && etatN.classList.contains('ok')) montrer('', '');
+    if (t.value.length >= LIMITE_NOTE) {
+      montrer('err', 'La note est limitée à 1 000 caractères : le reste n’a pas été ajouté.');
+    } else if (t.value.trim() !== derniere.trim() && etatN.classList.contains('ok')) montrer('', '');
     plusTard();
   });
   t.addEventListener('blur', enregistrer);
   t.addEventListener('uio-enregistrer', enregistrer);
+  // Retour du réseau : renvoyer le brouillon (l'écouteur s'arrête quand la fiche n'est plus affichée)
+  const enLigne = () => { if (!t.isConnected) { window.removeEventListener('online', enLigne); return; } enregistrer(); };
+  window.addEventListener('online', enLigne);
+  // Un brouillon resté sur l'appareil (envoi raté avant de quitter la fiche) : on le remet et on le renvoie
+  const brouillon = lireBrouillon(c.id);
+  if (brouillon !== null) {
+    if (brouillon.trim() === derniere.trim()) oublierBrouillon(c.id);
+    else {
+      t.value = brouillon;
+      montrer('', 'Note non envoyée retrouvée sur cet appareil. Envoi…');
+      setTimeout(enregistrer, 0);
+    }
+  }
   return carte('Note interne', { id: 'f-note-t', classe: 'f-note' }, el('div', { class: 'bloc' }, t, etatN));
 }

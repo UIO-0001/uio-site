@@ -622,7 +622,7 @@ export function nouveauClient({ apres = null }) {
     titre: 'Nouveau dossier', fermer: 'Annuler',
     apres: () => { if (resultat && apres) apres(resultat); },
     construire(corps, f) {
-      const nom = el('input', { class: 'entree', id: 'nc-nom', maxlength: '120', autocomplete: 'off', required: true, autocapitalize: 'words' });
+      const nom = el('input', { class: 'entree', id: 'nc-nom', maxlength: '120', autocomplete: 'off', required: true, autocapitalize: 'words', dir: 'auto' });
       const tel = el('input', { class: 'entree', id: 'nc-tel', type: 'tel', maxlength: '40', autocomplete: 'off', inputmode: 'tel' });
       const courriel = el('input', { class: 'entree', id: 'nc-courriel', type: 'email', maxlength: '254', autocomplete: 'off', inputmode: 'email', autocapitalize: 'none', spellcheck: 'false' });
       const besoin = el('input', { class: 'entree', id: 'nc-besoin', maxlength: '120', autocomplete: 'off' });
