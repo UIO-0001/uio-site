@@ -10,7 +10,7 @@ import { clesPossibles, biometrieDispo, preparer, signer, creer, messageCle } fr
 import { qrSvg } from './qr.js';
 import { prenom } from './tableau.js';
 import { titre, phrase, erreurZone, champ, identifiantCache, champMotDePasse, champCode, occuper, progression, depliant } from './ui.js';
-import { passer } from './vague.js';
+import { passer, suivreClavier } from './vague.js';
 
 const CLE_ICI = 'uio-admin-cle-ici';           // une clé d'accès existe sur cet appareil : { identifiant, id }
 const PLUS_TARD = 'uio-admin-cle-plus-tard';   // « Plus tard » : Face ID n'est pas reproposé avant 7 jours
@@ -44,6 +44,8 @@ function afficher(...enfants) {
   arreterDefi();
   const ecran = $('#ecran');
   const carte = ecran.closest('.connexion__carte');
+  // Au doigt, le clavier ouvert replie le ciel : le champ et le bouton restent au-dessus (vague.js, app.css)
+  if (carte) suivreClavier(carte.closest('.connexion'), () => ({ sol: carte, marque: carte.querySelector('.connexion__logo'), ciel: $('.connexion__ciel') }));
   const changer = liquide => {
     vider(ecran, enfants);
     ecran.classList.remove('entre');

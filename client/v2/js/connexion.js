@@ -10,7 +10,7 @@ import { el, vider, icone } from './ui.js';
 import { etat } from './etat.js';
 import * as session from './session.js';
 import { demarrerAurore } from './aurore.js';
-import { passer } from './vague.js';
+import { passer, suivreClavier } from './vague.js';
 
 const COURRIEL_RE = /^[^\s@]{1,64}@[^\s@]+\.[^\s@]{2,}$/;
 const NOMS = { google: 'Continuer avec Google', courriel: 'Continuer avec mon courriel', nom: 'Avec mon mot de passe' };
@@ -58,6 +58,9 @@ export function afficherConnexion(zone, { message = '', apres, retourGoogle = nu
           el('a', { href: '../../#forfaits' }, 'Pas encore client\u00a0?'),
           el('a', { href: '../../confidentialite.html' }, 'Confidentialité'),
           el('a', { href: 'mailto:info@agenceuio.ca' }, 'Aide')))));
+  // Au doigt, le clavier ouvert replie le ciel : le champ et le bouton restent au-dessus (vague.js, app.css)
+  suivreClavier(zone, () => ({ sol: zone.querySelector('.cx__bas'), marque: zone.querySelector('.cx__marque'), ciel: zone.querySelector('.cx__haut') }));
+  zone.removeAttribute('data-clavier');
   zone.addEventListener('pointerdown', () => { interagi = true; }, { once: true });
   zone.addEventListener('keydown', () => { interagi = true; }, { once: true });
 

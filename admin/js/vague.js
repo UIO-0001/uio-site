@@ -11,6 +11,12 @@
 // peu plus sur un grand écran, une image par rafraîchissement. Le nouvel écran est déjà là, avec le focus (le clavier
 // du téléphone reste ouvert) ; la copie de l'ancien ne reçoit ni toucher ni lecteur d'écran. Rien de tout ça avec
 // « Réduire les animations ».
+// Le clavier du téléphone (Yacine, 20 déc. 2026 : « quand j'appuie, mon clavier cache tout et je suis obligé de
+// scroller ») : au doigt, un champ qui a le focus ouvre le clavier, qui cache le bas de l'écran. La racine de la
+// connexion reçoit alors data-clavier : le ciel se replie en une bande (l'horizon reste), la marque se retire (gardée
+// pour les lecteurs d'écran) et l'étape monte juste sous l'horizon, au-dessus du clavier (app.css). Le clavier se
+// ferme : tout revient. Pendant un passage, le ciel se replie avec le liquide, aussi vite que le clavier monte ;
+// sinon (un toucher dans le champ, « OK » sur le clavier), le ciel glisse seul (suivreClavier).
 const NS = 'http://www.w3.org/2000/svg';
 const RANGEES = 36;
 const TRAJET = 390;                // ms pour qu'un bord du liquide traverse le sol d'un téléphone (plus sur un grand écran)
@@ -28,6 +34,13 @@ const px = n => n.toFixed(1);
 const enHaut = n => n.getBoundingClientRect().top + (window.scrollY || 0);   // dans la page : un défilement ne compte pas
 const vue = n => { const r = n.getBoundingClientRect(); return r.width > 2 && r.height > 2; };   // pas cachée (1 px pour les lecteurs d'écran)
 let enCours = null;                // termine le passage en cours (un seul à la fois)
+const DUREE_CLAVIER = 380;         // ms : le ciel se replie ou revient à peu près au rythme du clavier
+const SAISIE = 'input:not([type=checkbox]):not([type=radio]):not([type=button]):not([type=submit]):not([type=reset])'
+  + ':not([type=file]):not([type=range]):not([type=color]):not([type=hidden]), textarea, select';
+const auDoigt = () => !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
+const suivies = new WeakMap();     // racine de la connexion → () => ({ sol, marque, ciel })
+let dansChanger = false;           // le changement d'un passage se fait : il décide lui-même du clavier
+let ajustement = null;             // termine le ciel qui glisse seul (clavier ouvert ou fermé hors d'un passage)
 
 function svg(nom, attributs = {}, ...enfants) {
   const n = document.createElementNS(NS, nom);
@@ -79,6 +92,97 @@ function glisser(marque, avant, apres, duree, saut) {
   return marque.animate([{ transform: `translateY(${px(ecart)}px)` }, { transform: 'none' }], { duration: duree, easing: COURBE });
 }
 
+// ─── Le clavier du téléphone ─────────────────────────────────────────────────
+function racineDe(n) {
+  for (let p = n; p; p = p.parentElement) if (suivies.has(p)) return p;
+  return null;
+}
+// true : au doigt, un champ à écrire de la connexion a le focus (le clavier s'ouvre) ; false : le focus est parti de
+// la connexion (« OK » sur le clavier, un toucher ailleurs) ; null : un bouton de la connexion a le focus (sur
+// Android, « Recevoir un code » le prend en fermant le clavier, que l'étape suivante rouvre aussitôt) : rien ne bouge
+function clavierVoulu(racine) {
+  const a = document.activeElement;
+  if (!auDoigt() || !a || a === document.body || !racine.contains(a)) return false;
+  return a.matches(SAISIE) && !a.disabled && !a.readOnly ? true : null;
+}
+function basculer(racine, oui) {
+  if (oui) racine.setAttribute('data-clavier', '');
+  else racine.removeAttribute('data-clavier');
+}
+
+// Hors d'un passage : le ciel glisse seul vers sa nouvelle hauteur ; la marque glisse, s'efface (une copie) ou revient
+function ajuster(racine, oui) {
+  if (racine.hasAttribute('data-clavier') === oui || enCours) return;   // un passage règle le clavier lui-même
+  const { sol = null, marque = null, ciel = null } = (suivies.get(racine) || (() => ({})))() || {};
+  const visible = !!(sol && ciel && racine.getClientRects().length && typeof ciel.animate === 'function');
+  if (!visible || calme()) {
+    if (ajustement) ajustement();
+    basculer(racine, oui);
+    return;
+  }
+  // Mesuré avant d'arrêter le glissement en cours : on repart d'où le ciel en est, sans saut
+  const avantCiel = ciel.getBoundingClientRect().height;
+  const rs = sol.getBoundingClientRect();
+  const avantMarque = marque ? enHaut(marque) : null, avantSol = enHaut(sol);
+  const marqueVue = marque ? vue(marque) : false;
+  const copieMarque = marqueVue ? figer(marque, rs) : null;
+  if (ajustement) ajustement();
+  basculer(racine, oui);
+  const marqueVue1 = marque ? vue(marque) : false;
+  const animCiel = adoucirCiel(ciel, avantCiel, DUREE_CLAVIER);
+  const animations = [animCiel];
+  if (marqueVue && marqueVue1) {
+    animations.push(glisser(marque, avantMarque, enHaut(marque), DUREE_CLAVIER, animCiel ? avantSol - enHaut(sol) : 0));
+  } else if (marqueVue) {
+    sol.append(copieMarque);
+    animations.push(copieMarque.animate([{ opacity: 1 }, { opacity: 0 }],
+      { duration: DUREE_CLAVIER * 0.6, easing: 'cubic-bezier(.4, 0, 1, 1)', fill: 'both' }));
+  } else if (marqueVue1) {
+    animations.push(marque.animate([{ opacity: 0 }, { opacity: 0, offset: 0.4 }, { opacity: 1 }],
+      { duration: DUREE_CLAVIER, easing: 'linear' }));
+  }
+  let fini = false;
+  function finir() {
+    if (fini) return;
+    fini = true;
+    if (ajustement === finir) ajustement = null;
+    for (const a of animations) if (a) a.cancel();
+    if (copieMarque) copieMarque.remove();
+    if (animCiel) for (const k of ['flex', 'min-height', 'max-height']) ciel.style.removeProperty(k);
+    if (ciel.getAttribute('style') === '') ciel.removeAttribute('style');
+  }
+  ajustement = finir;
+  const enMarche = animations.filter(Boolean);
+  if (enMarche.length) Promise.all(enMarche.map(a => a.finished)).then(finir, finir);
+  else finir();
+}
+
+/** Suit le clavier du téléphone dans un écran de connexion (une seule fois par racine ; les parties sont relues à
+ *  chaque fois, l'écran peut être redessiné) : racine reçoit data-clavier quand un champ a le focus, au doigt.
+ *  parties : () => ({ sol, marque, ciel }), les mêmes que pour passer(). */
+export function suivreClavier(racine, parties) {
+  if (!racine) return;
+  const deja = suivies.has(racine);
+  suivies.set(racine, parties);
+  if (deja) return;
+  let attente = 0;
+  // Quand le focus s'est posé (d'un champ à l'autre, le clavier reste ouvert : rien ne bouge) et jamais au milieu
+  // d'un toucher : le focus arrive avant le clic, qui doit encore trouver son bouton sous le doigt
+  const verifier = () => {
+    clearTimeout(attente);
+    if (enCours) { attente = setTimeout(verifier, 150); return; }
+    const voulu = clavierVoulu(racine);
+    if (voulu !== null) ajuster(racine, voulu);
+  };
+  const plusTard = ms => () => {
+    if (dansChanger) return;              // le passage décide lui-même
+    clearTimeout(attente);
+    attente = setTimeout(verifier, ms);
+  };
+  racine.addEventListener('focusin', plusTard(0));
+  racine.addEventListener('focusout', plusTard(120));
+}
+
 /** Change l'écran (changer(liquide) fait le changement, tout de suite ; liquide dit si le liquide passe) et fait
  *  couler le liquide par-dessus.
  *  sol : le bloc du sol (position relative, l'arc de la planète en ::before) ; ecran : ce qui change dedans ;
@@ -86,8 +190,19 @@ function glisser(marque, avant, apres, duree, saut) {
  *  ciel : le bloc au-dessus du sol, qui rapetisse ou grandit si le nouvel écran n'a pas la même hauteur. */
 export function passer(sol, ecran, changer, { sens = 1, marque = null, ciel = null } = {}) {
   if (enCours) enCours();
+  const racine = racineDe(sol);
+  // Le changement décide du clavier : le champ qu'il met en avant (focus) l'ouvre, sinon il se ferme
+  const faire = liquide => {
+    dansChanger = true;
+    try { changer(liquide); } finally { dansChanger = false; }
+    if (racine) basculer(racine, clavierVoulu(racine) === true);
+  };
   const visible = sol && ecran && ecran.isConnected && ecran.getClientRects().length && ecran.childElementCount;
-  if (!visible || calme() || typeof requestAnimationFrame !== 'function') { changer(false); return; }
+  if (!visible || calme() || typeof requestAnimationFrame !== 'function') {
+    if (ajustement) ajustement();
+    faire(false);
+    return;
+  }
   // Avant le changement : où sont le sol, l'écran, la marque, et la hauteur du ciel
   const rs = sol.getBoundingClientRect(), re = ecran.getBoundingClientRect();
   const copie = figer(ecran, rs);
@@ -95,7 +210,9 @@ export function passer(sol, ecran, changer, { sens = 1, marque = null, ciel = nu
   const marqueVue = marque ? vue(marque) : false;
   const copieMarque = marqueVue ? figer(marque, rs) : null;    // si elle se cache (petit écran), elle s'efface
   const avantCiel = ciel ? ciel.getBoundingClientRect().height : null;
-  changer(true);
+  const avantClavier = !!racine && racine.hasAttribute('data-clavier');
+  if (ajustement) ajustement();                       // le ciel qui glissait seul : on repart d'où il en était
+  faire(true);
   // Après : le sol à sa nouvelle place (saut > 0 : il monte, l'écran est plus haut), le nouvel écran dans le sol
   const rs1 = sol.getBoundingClientRect(), re1 = ecran.getBoundingClientRect();
   const apresMarque = marque ? enHaut(marque) : null, apresSol = enHaut(sol);
@@ -149,10 +266,12 @@ export function passer(sol, ecran, changer, { sens = 1, marque = null, ciel = nu
     { transform: 'translateX(0px)', opacity: 1, easing: 'cubic-bezier(.4, 0, 1, 1)' },
     { transform: `translateX(${-GLISSE * sens}px)`, opacity: 0, offset: 0.4 },
     { transform: `translateX(${-GLISSE * sens}px)`, opacity: 0 }]);
-  const glisseCiel = adoucirCiel(ciel, avantCiel, total);
+  // Le clavier s'ouvre ou se ferme avec ce passage : le ciel suit le clavier (plus vite que le liquide)
+  const dureeCiel = racine && racine.hasAttribute('data-clavier') !== avantClavier ? Math.min(total, DUREE_CLAVIER) : total;
+  const glisseCiel = adoucirCiel(ciel, avantCiel, dureeCiel);
   // La marque : elle glisse à sa nouvelle place ; si elle se cache, sa copie s'efface avec l'ancien écran ; si elle
   // revient, elle apparaît avec le nouveau
-  const glisseMarque = marqueVue && marqueVue1 ? glisser(marque, avantMarque, apresMarque, total, glisseCiel ? avantSol - apresSol : 0)
+  const glisseMarque = marqueVue && marqueVue1 ? glisser(marque, avantMarque, apresMarque, dureeCiel, glisseCiel ? avantSol - apresSol : 0)
     : marqueVue ? anime(copieMarque, [{ opacity: 1, easing: 'cubic-bezier(.4, 0, 1, 1)' }, { opacity: 0, offset: 0.4 }, { opacity: 0 }])
       : marqueVue1 ? anime(marque, [{ opacity: 0 }, { opacity: 0, offset: 0.38, easing: 'cubic-bezier(.2, 0, .2, 1)' }, { opacity: 1 }]) : null;
   const loin = 4 * W;
@@ -172,6 +291,11 @@ export function passer(sol, ecran, changer, { sens = 1, marque = null, ciel = nu
     for (const a of [glisseNouveau, glisseAncien, glisseMarque, glisseCiel]) if (a) a.cancel();
     if (glisseCiel) for (const k of ['flex', 'min-height', 'max-height']) ciel.style.removeProperty(k);
     for (const n of [ecran, ciel]) if (n && n.getAttribute('style') === '') n.removeAttribute('style');
+    // Le focus a bougé pendant le passage (le clavier fermé d'un toucher) : la mise en page le rattrape
+    const voulu = racine && racine.isConnected ? clavierVoulu(racine) : null;
+    if (voulu !== null && racine.hasAttribute('data-clavier') !== voulu) {
+      setTimeout(() => { const v = clavierVoulu(racine); if (v !== null) ajuster(racine, v); }, 0);
+    }
   }
   function image(t) {
     if (fini) return;

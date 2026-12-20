@@ -271,6 +271,21 @@ sup { font-size: .68em; line-height: 0; vertical-align: .5em; }
     position: absolute !important; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
   }
 }
+/* Le clavier du téléphone est ouvert (un champ a le focus, au doigt : vague.js) : il cache le bas de l'écran. Le ciel
+   se replie en une bande où l'horizon reste, la marque se retire (gardée pour les lecteurs d'écran) et l'étape monte
+   juste sous l'horizon : le champ, son aide et le bouton restent au-dessus du clavier, sans défiler. */
+#connexion[data-clavier] .cx__haut { flex: 0 0 auto; height: clamp(48px, calc(var(--cx-s) + 18px), 96px); min-height: 0; max-height: none; }
+#connexion[data-clavier] .cx__bas { flex: 1 0 auto; min-height: 0; padding-top: 20px; }
+#connexion[data-clavier] .cx__pied { margin-top: auto; }   /* les liens du bas restent en bas (sous le clavier) : rien ne saute */
+#connexion[data-clavier] .cx__marque:not(.vague-copie) {
+  position: absolute !important; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+}
+/* Petit téléphone (iPhone SE) : la bande du ciel et les espaces se resserrent pour garder aussi le bouton au-dessus */
+@media (max-height: 600px) {
+  #connexion[data-clavier] .cx__haut { height: 40px; }
+  #connexion[data-clavier] .cx__bas { padding-top: 12px; }
+  #connexion[data-clavier] .cx__form { gap: 12px; }
+}
 /* Le survol seulement avec une souris (au doigt, il resterait collé après le toucher) */
 @media (hover: hover) {
   .cx-bt--fort:hover { background: var(--cx-fort-survol); }
