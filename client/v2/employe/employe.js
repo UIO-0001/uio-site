@@ -15,7 +15,7 @@
 import { etat, ErreurApi } from '../js/etat.js';
 import { el, vider, icone, annoncer, ouvrirFeuille, initialiserFeuille, boutonOccupe, hex, itineraire, confirmer, pluriel, avatar } from '../js/ui.js';
 import { h, plage, heures, jourCourt, selectHeure } from '../js/employes.js';
-import { plusJours, isoJour, lundiDe } from '../js/demo-employes.js';
+import { plusJours, isoJour, lundiDe, jourQuebec } from '../js/demo-employes.js';
 import { preparer as preparerRetour, sonsActifs, reglerSons, vibrationsActives, reglerVibrations } from '../js/retour.js';
 
 const BACKEND = 'https://uio-backend.onrender.com';
@@ -28,11 +28,12 @@ const MOIS_C = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juill.', 'ao�
 const ONGLETS = [['horaire', 'Horaire', 'agenda'], ['dispos', 'Disponibilités', 'horloge'], ['conges', 'Congés', 'drapeau'], ['compte', 'Compte', 'moi']];
 const SANS_JETON = new Set(['/portal/employe/connexion', '/portal/employe/compte', '/portal/employe/invitation', '/portal/employe/oubli', '/portal/employe/oubli/code']);
 
+const CLE_INVITATION = 'uio-employe-invitation';     // sessionStorage : le lien d'invitation en cours
 let demo = null;
 let moi = null;
 let jeton = '';
 const maintenant = () => (etat.horloge ? etat.horloge() : new Date());
-const auj = () => isoJour(maintenant());
+const auj = () => jourQuebec(maintenant());
 const appareil = () => ({ id: hex(8), nom: /iPhone/.test(navigator.userAgent) ? 'iPhone' : /Android/.test(navigator.userAgent) ? 'Android' : 'Navigateur' });
 
 // ─── Service worker (Trusted Types : la seule adresse permise) ───────────
@@ -92,6 +93,7 @@ function garder(r, nouveauCompte = true) {
   if (nouveauCompte) moi = null;                     // un autre compte peut-être : on relit tout
   try {
     localStorage.setItem(CLE, r.jeton);
+    try { sessionStorage.removeItem(CLE_INVITATION); } catch (e) { /* rien */ }
     if (r.client) localStorage.setItem(CLE_COMMERCE, r.client);
   } catch (e) { /* stockage bloqué : jusqu'à la fermeture */ }
 }
@@ -222,6 +224,7 @@ async function invitation(code) {
   try {
     lu = await api('/portal/employe/invitation', { invitation: code });
   } catch (e) {
+    if (e.statut) { try { sessionStorage.removeItem(CLE_INVITATION); } catch (x) { /* rien */ } }   // lien refusé : on l'oublie
     return accueil(e.message);
   }
   const p = lu.profil || {};
@@ -1193,8 +1196,17 @@ async function demarrer() {
   // Un lien d'invitation ouvert pendant que l'app est déjà ouverte (même onglet) : l'écran du lien, même connecté
   const lienDe = () => {
     const m = /^#invitation=([A-Za-z0-9_.-]{20,2000})$/.exec(location.hash);
-    if (m) history.replaceState(null, '', location.pathname + location.search + '#horaire');   // le lien ne reste pas dans l'adresse
+    if (m) {
+      history.replaceState(null, '', location.pathname + location.search + '#horaire');   // le lien ne reste pas dans l'adresse
+      // Gardé pour cet onglet : iOS recharge souvent la page quand l'employé va chercher son code dans Mail
+      try { sessionStorage.setItem(CLE_INVITATION, m[1]); } catch (e) { /* stockage refusé */ }
+    }
     return m;
+  };
+  const invitationGardee = () => {
+    let code = '';
+    try { code = sessionStorage.getItem(CLE_INVITATION) || ''; } catch (e) { code = ''; }
+    return /^[A-Za-z0-9_.-]{20,2000}$/.test(code) ? [null, code] : null;
   };
   window.addEventListener('hashchange', () => {
     const m = lienDe();
@@ -1207,7 +1219,7 @@ async function demarrer() {
     const lien = ev.data && ev.data.type === 'uio-aller' ? String(ev.data.lien || '') : '';
     if (/^#(horaire|dispos|conges|compte)$/.test(lien)) location.hash = lien;
   });
-  const lien = lienDe();
+  const lien = lienDe() || invitationGardee();
   if (new URLSearchParams(location.search).get('demo') === '1') {
     demo = await import('../js/demo-employes.js');
     const base = Date.parse('2026-12-07T10:05:00-05:00'), t0 = Date.now();

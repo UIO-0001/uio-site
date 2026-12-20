@@ -490,6 +490,11 @@
   $('reessayer').addEventListener('click', lire);
   $('imprimer').addEventListener('click', function () { window.print(); });
   window.addEventListener('hashchange', function () { location.reload(); });
+  // Retour arrière depuis la page de paiement : le navigateur peut remontrer la page gardée en mémoire
+  // (« Payer le dépôt » encore visible après le paiement). On relit la soumission pour montrer son vrai état.
+  window.addEventListener('pageshow', function (e) {
+    if (e.persisted && !demo && jeton) lire();
+  });
 
   appliquerLangue();
   if (demo || jeton) lire();

@@ -16,6 +16,15 @@ let horloge = () => new Date(Date.parse('2026-12-07T10:05:00-05:00'));
 
 const pad = n => String(n).padStart(2, '0');
 export const isoJour = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+// Le jour au Québec (heure de l'Est), quel que soit le fuseau du téléphone : « aujourd'hui » de l'horaire, des
+// congés et des déménagements ne change pas pour un patron ou un employé en voyage (test des 19 gestes, 2026-12-20).
+const FORMAT_JOUR_QC = (() => { try { return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', year: 'numeric', month: '2-digit', day: '2-digit' }); } catch (e) { return null; } })();
+export const jourQuebec = d => {
+  if (!FORMAT_JOUR_QC) return isoJour(d);
+  const m = {};
+  for (const x of FORMAT_JOUR_QC.formatToParts(d)) m[x.type] = x.value;
+  return m.year && m.month && m.day ? `${m.year}-${m.month}-${m.day}` : isoJour(d);
+};
 export function plusJours(iso, n) {
   const [a, m, j] = iso.split('-').map(Number);
   const d = new Date(Date.UTC(a, m - 1, j + n));
