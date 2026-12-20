@@ -2570,7 +2570,7 @@ button.em-etiq { min-height: 24px; }
    milieu d'une syllabe. */
 @media (max-width: 319.98px) {
   body { -webkit-hyphens: auto; hyphens: auto; }
-  .att__nom a, .eq-l, .f-tete h1, .f-tete .coord span, .f-tete .coord a, .dl dd, .dm-nom, .dm-service, .dm-trajet, .dm-info dd,
+  .att__nom a, .eq-l, .f-tete h1, .dl dd, .dm-nom, .dm-service, .dm-trajet, .dm-info dd,
   .jour-l__eq span, .co-tete > div > b, .rv-choix-l b, .fo-c b, .menu-l b, .menu-l span { overflow-wrap: break-word; }
   .entete h1 { font-size: 24px; }
 
@@ -2613,6 +2613,11 @@ button.em-etiq { min-height: 24px; }
 /* Zoom 200 % (moins de 250 px) : les icônes décoratives des listes laissent la place aux mots */
 @media (max-width: 249.98px) {
   .menu-l span.ic-carre, .menu-l > svg.i:first-child { display: none; }
+  /* Fiche d'un client : le temps de route au-dessus du bouton Itinéraire ; l'heure d'un événement passe à la ligne */
+  .f-trajet-l { flex-wrap: wrap; gap: 8px 12px; }
+  .f-trajet-ic { display: none; }
+  .f-trajet-t { flex-basis: 100%; }
+  .ev__l1 time { white-space: normal; }
   .chiffres-l { grid-template-columns: minmax(0, 1fr); }
   .chiffres-l > div:nth-child(even) { border-left: 0; }
   .chiffres-l > div:nth-child(2) { border-top: 1px solid var(--trait); }
