@@ -36,7 +36,7 @@ export const rafraichir = afficher;
 function carteSortie() {
   const bt = el('button', { type: 'button', class: 'menu-l menu-sortir' }, 'Se déconnecter');
   bt.addEventListener('click', async () => {
-    const oui = await confirmer({ titre: 'Se déconnecter', texte: 'Pour revenir : votre nom d’utilisateur et votre mot de passe.', oui: 'Se déconnecter', danger: true });
+    const oui = await confirmer({ titre: 'Se déconnecter', texte: 'Pour revenir : un code envoyé à votre courriel, ou votre mot de passe.', oui: 'Se déconnecter', danger: true });
     if (!oui) return;
     boutonOccupe(bt, true);
     try {

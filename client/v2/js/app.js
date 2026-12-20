@@ -379,6 +379,7 @@ async function demarrer() {
   preparerRetour();                                 // « cling », crochet, vibration (retour.js)
   try { demarrerVerre(); } catch (e) { console.warn('[espace] verre', e); }   // la pastille de verre qui glisse (verre.js)
   serviceWorker();
+  const retourConnexion = session.retourDeGoogle(); // « Continuer avec Google » : Google ramène quelqu'un qui voulait entrer
   retourGoogle();                                   // fusion : Google ramène le patron (?code&state) après « Connecter mon agenda »
   const mode = new URLSearchParams(location.search).get('demo');
   if (mode === '1' || mode === 'agent') {
@@ -395,7 +396,7 @@ async function demarrer() {
   try { message = sessionStorage.getItem(MESSAGE_SORTIE) || ''; sessionStorage.removeItem(MESSAGE_SORTIE); } catch (e) { message = ''; }
   const s = session.lire();
   if (!s) {
-    afficherConnexion($('#connexion'), { message, apres: entrer });
+    afficherConnexion($('#connexion'), { message, apres: entrer, retourGoogle: retourConnexion });
     return;
   }
   etat.session = s;

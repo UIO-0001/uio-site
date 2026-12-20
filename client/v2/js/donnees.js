@@ -83,6 +83,9 @@ export async function demandes30Jours() {
   return (r.demandes || []).filter(d => Date.parse(d.quand) >= limite).length;
 }
 
+// Le numéro de la dernière écriture : une lecture faite avant (fiche lue d'avance) ne compte plus
+export const versionDonnees = () => version;
+
 // Une écriture a changé l'état du commerce : l'accueil sera relu au prochain écran
 export function invalider() {
   etat.accueil = null;

@@ -40,6 +40,16 @@ const MODELES = {
       { y: [0.92, 0.84], tel: [0.05, 0.21], arc: 0.04, ampleur: 0.055, taille: 0.95, force: 0.8, plancher: 0.05, graine: 9.4, clair: [CIEL, PECHE, BLEU], sombre: [CIEL, PECHE_VIF, NUIT] },
     ],
   },
+  // La page de connexion depuis le 20 déc. 2026 (reel « une vraie image en haut ») : le canevas ne couvre que le ciel,
+  // au-dessus de l'horizon ; le rideau orange se lève juste au-dessus de l'horizon, comme une aube, le bleu plus haut
+  horizon: {
+    alpha: { clair: 0.85, sombre: 1.05 }, vitesse: 0.85, rayons: 0.42, points: 50000, echelle: 3, ips: 30,
+    rideaux: [
+      { y: [0.5, 0.36], arc: 0.06, ampleur: 0.06, taille: 1.15, force: 1, plancher: 0.06, graine: 3.4, clair: [BLEU, CIEL, CIEL], sombre: [GLACE, AZUR, BLEU] },
+      { y: [0.8, 0.88], arc: 0.05, ampleur: 0.05, taille: 1.3, force: 0.95, plancher: 0.05, graine: 7.2, clair: [ORANGE, PECHE, PECHE], sombre: [PECHE_VIF, ABRICOT, CIEL] },
+      { y: [0.26, 0.2], arc: 0.03, ampleur: 0.05, taille: 0.9, force: 0.6, plancher: 0.04, graine: 11.6, clair: [CIEL, PECHE, BLEU], sombre: [AZUR, GLACE, NUIT] },
+    ],
+  },
 };
 
 const DEPART = 20;          // s : l'instant de la première image (et de l'image immobile)
@@ -222,6 +232,7 @@ export function demarrerAurore(canevas, nom = 'fond', options = {}) {
     if (dernier && ecart < 1000 / modele.ips - 4) return;
     if (pauseFeuille && compte++ % 10 === 0) feuille = !!document.querySelector('dialog[open]');
     if (feuille) { dernier = maintenant; return; }   // une feuille ouverte cache le fond : rien à dessiner
+    if (canevas.hasAttribute('data-pause')) { dernier = maintenant; return; }   // la connexion bouge (vague.js) : l'aurore attend
     temps += dernier ? Math.min(0.1, ecart / 1000) : 0;
     dernier = maintenant;
     if (!W && !mesurer()) return;
@@ -244,11 +255,18 @@ export function demarrerAurore(canevas, nom = 'fond', options = {}) {
     if (visible) { mesurer(); lireTheme(); }
     relancer();
   }) : null;
-  const ro = 'ResizeObserver' in window ? new ResizeObserver(() => { if (mesurer() && calme) relancer(); }) : null;
+  // Un canevas qui change de taille se vide : on le redessine tout de suite, sans attendre la prochaine image
+  function redimensionner() {
+    const avant = W * 100000 + H;
+    if (!mesurer()) return;
+    if (calme) relancer();
+    else if (W * 100000 + H !== avant && visible && !document.hidden && !arrete) dessiner(temps);
+  }
+  const ro = 'ResizeObserver' in window ? new ResizeObserver(redimensionner) : null;
   const mo = new MutationObserver(() => { lireTheme(); if (calme) relancer(); });
   const changerTheme = () => { lireTheme(); if (calme) relancer(); };
   const changerCalme = () => { calme = mqCalme.matches; relancer(); };
-  const surRedimension = () => { if (mesurer() && calme) relancer(); };
+  const surRedimension = redimensionner;
 
   function arreter() {
     if (arrete) return;

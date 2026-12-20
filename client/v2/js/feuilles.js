@@ -505,7 +505,7 @@ export function virementInterac({ ip, apres = null }) {
         associerBt.setAttribute('aria-expanded', String(ouvert));
         if (!ouvert || associer.dataset.charge) return;
         associer.dataset.charge = '1';
-        vider(associer, el('p', { class: 'aide-champ' }, 'Chargement…'));
+        vider(associer, el('p', { class: 'aide-champ', role: 'status' }, 'Recherche des demandes de paiement ouvertes…'));
         try {
           const r = await lire('/portal/espace/paiements?vue=a_recevoir');
           const ouvertes = (r.demandes || []).filter(x => ['demande', 'retard', 'a_confirmer', 'attente'].includes(x.etat));

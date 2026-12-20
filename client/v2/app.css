@@ -176,29 +176,135 @@ sup { font-size: .68em; line-height: 0; vertical-align: .5em; }
 @media (prefers-reduced-motion: reduce) { .chargement::before { animation: none; border-color: var(--action); } }
 
 /* ─── Connexion ────────────────────────────────────────────────────────── */
-#connexion { min-height: 100vh; min-height: 100dvh; display: flex; align-items: center; justify-content: center; padding: 32px 16px calc(32px + var(--bas)); }
-.connexion { width: 100%; max-width: 400px; }
-.connexion__marque { display: flex; align-items: center; gap: 12px; margin-bottom: 24px; }
-.connexion__marque img { width: 40px; height: 40px; border-radius: 50%; box-shadow: 0 0 0 1px rgba(31, 41, 55, .06); }
-.connexion__marque .logo-sombre { display: none; }
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="clair"]) .connexion__marque .logo-clair { display: none; }
-  :root:not([data-theme="clair"]) .connexion__marque .logo-sombre { display: block; box-shadow: 0 0 0 1px rgba(255, 255, 255, .08); }
+/* L'écran de connexion (20 déc. 2026, reel « la page de connexion que l'IA te donne ») : une vraie image en haut,
+   le ciel (l'aurore de js/aurore.js au-dessus d'un horizon de planète, la lueur d'un soleil qui se lève), puis le sol,
+   où tout se tient à portée du pouce : la marque, les boutons pleine largeur, les liens du bas. Pas de carte, pas
+   d'onglets, pas de phrase d'accueil. L'image (ciel, étoiles, horizon) est plus bas : « Connexion : l'image ». */
+#connexion {
+  --cx-sol: #FFFFFF; --cx-ciel-haut: #E9F0FA; --cx-ciel-bas: #C9DBF3;
+  --cx-fort: var(--action); --cx-fort-survol: var(--action-survol); --cx-sur-fort: #FFFFFF;
+  --cx-doux: rgba(27, 37, 54, .055); --cx-doux-survol: rgba(27, 37, 54, .09);
+  --cx-badge: #1B2536; --cx-sur-badge: #FFFFFF;
+  --cx-vague-a: #2F5A97; --cx-vague-b: #4A7BC4; --cx-vague-c: #8FB4E8; --cx-vague-reflet: rgba(255, 255, 255, .55);
+  position: relative; isolation: isolate; overflow: hidden;
+  min-height: 100vh; min-height: 100svh; display: flex; flex-direction: column;
+  background: linear-gradient(to bottom, var(--cx-ciel-haut) 50%, var(--cx-sol) 50%);   /* le bas : la couleur du sol, si l'horizon descend (passage liquide) */
 }
-:root[data-theme="sombre"] .connexion__marque .logo-clair { display: none; }
-:root[data-theme="sombre"] .connexion__marque .logo-sombre { display: block; box-shadow: 0 0 0 1px rgba(255, 255, 255, .08); }
-.connexion__marque b { display: block; font-size: 16px; font-weight: 700; }
-.connexion__marque span { display: block; font-size: 14px; color: var(--t2); }
-.connexion .carte { padding: 24px; }
-.connexion h1 { font-size: 24px; font-weight: 700; letter-spacing: -.01em; margin-bottom: 20px; }
-.connexion form { display: flex; flex-direction: column; gap: 16px; }
-.connexion__aide { margin-top: 16px; font-size: 14px; color: var(--t2); text-align: center; }
-.connexion__pas { display: block; width: 100%; min-height: 44px; margin-top: 12px; border: 0; border-radius: 10px; background: transparent; color: var(--lien); font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; }
-.connexion__pas:hover { background: var(--action-t); }
-.connexion__sans { margin-top: 8px; padding: 18px; border: 1px solid var(--trait, rgba(31, 41, 55, .1)); border-radius: 14px; background: var(--surf, #fff); font-size: 14px; color: var(--t2); text-wrap: pretty; }
-.connexion__sans[hidden] { display: none; }
-.connexion__choix { display: flex; gap: 8px; margin-top: 14px; }
-.connexion__choix .bt { flex: 1; }
+/* Le ciel prend le haut (42 % de l'écran au plus, moins si les champs ont besoin de place, 130 px au moins), le sol
+   tout le reste ; s'il n'y a pas assez de place pour les deux, la page défile */
+.cx__haut { position: relative; flex: 1 1 0; min-height: 130px; max-height: 42svh; }
+.cx__bas {
+  position: relative; flex: 0 0 auto; min-height: 58svh; display: flex; flex-direction: column; align-items: center;
+  padding: 28px 20px calc(8px + var(--bas)); background: var(--cx-sol);
+}
+.cx__col { position: relative; flex: 1 0 auto; width: 100%; max-width: 400px; display: flex; flex-direction: column; gap: 26px; }
+/* La marque flotte au milieu du sol libre, entre l'horizon et les boutons (comme dans le reel) */
+.cx__marque { position: relative; z-index: 3; display: flex; align-items: center; justify-content: center; gap: 12px; margin: auto 0; font-size: 26px; font-weight: 700; line-height: 1.2; letter-spacing: -.01em; }   /* au-dessus de la copie qui s'efface (passage liquide) */
+.cx__marque img { width: 44px; height: 44px; border-radius: 50%; flex: none; }
+.cx__marque .logo-sombre { display: none; }
+.cx__etape { position: relative; display: flex; flex-direction: column; }
+/* Le passage liquide (vague.js) : le liquide qui coule d'un bord du sol à l'autre, en dégradé, un reflet sur ses bords */
+#connexion .vague { position: absolute; left: 0; z-index: 4; pointer-events: none; overflow: visible; will-change: transform; }   /* sa propre couche : seul le liquide se redessine à chaque image */
+#connexion .vague-a { stop-color: var(--cx-vague-a); }
+#connexion .vague-b { stop-color: var(--cx-vague-b); }
+#connexion .vague-c { stop-color: var(--cx-vague-c); }
+#connexion .vague-reflet { fill: none; stroke: var(--cx-vague-reflet); stroke-width: 1.5; stroke-linecap: round; }
+.cx__groupe, .cx__boutons { display: flex; flex-direction: column; gap: 12px; }
+.cx__avis { font-size: 15px; color: var(--t2); text-align: center; text-wrap: pretty; }
+.cx__erreur { font-size: 15px; font-weight: 600; color: var(--urg); text-align: center; text-wrap: pretty; }
+/* Les boutons : des pilules pleine largeur, le texte sur une ligne */
+.cx-choix { position: relative; }
+.cx-bt {
+  position: relative; display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%;
+  min-height: 52px; padding: 8px 18px; border: 1px solid transparent; border-radius: 999px;
+  font-size: 16px; font-weight: 600; line-height: 1.2; text-align: center; text-wrap: balance;   /* texte agrandi 200 % : deux lignes plutôt que coupé */
+  transition: background-color .15s, border-color .15s, transform .12s;
+}
+.cx-bt:active:not([disabled]) { transform: scale(.985); }
+.cx-bt:focus-visible { border-radius: 999px; }
+.cx-bt--fort { background: var(--cx-fort); color: var(--cx-sur-fort); }
+.cx-bt--doux { background: var(--cx-doux); color: var(--encre); }
+/* « Continuer avec Google » : le bouton clair de Google (fond blanc, contour #747775, texte #1F1F1F, le G en couleurs) */
+.cx-bt--google { background: #FFFFFF; color: #1F1F1F; border-color: #747775; }
+.cx-bt svg.cx-g { flex: none; width: 20px; height: 20px; }
+.cx-bt[disabled] { cursor: default; }
+.cx-bt.occupe { color: transparent !important; }
+.cx-bt.occupe > * { visibility: hidden; }
+.cx-bt.occupe::after {
+  content: ""; position: absolute; left: 50%; top: 50%; width: 18px; height: 18px; margin: -9px 0 0 -9px; border-radius: 50%;
+  border: 2px solid var(--cx-sur-fort); border-right-color: transparent; animation: tourne .8s linear infinite;
+}
+.cx-bt--doux.occupe::after, .cx-bt--google.occupe::after { border-color: var(--t3); border-right-color: transparent; }
+/* « Dernière utilisée » : une étiquette posée sur le coin du bouton (la façon d'entrer de la dernière fois) */
+.cx-badge {
+  position: absolute; top: -9px; right: 16px; z-index: 1; padding: 2px 9px; border-radius: 999px; pointer-events: none;
+  font-size: 12px; font-weight: 600; line-height: 16px; background: var(--cx-badge); color: var(--cx-sur-badge);
+  box-shadow: 0 0 0 2px var(--cx-sol);
+}
+/* Les étapes du courriel, du code et du mot de passe */
+.cx__form { display: flex; flex-direction: column; gap: 16px; }
+.cx__retour {
+  align-self: flex-start; display: inline-flex; align-items: center; gap: 2px; min-height: 44px; margin: -10px 0 -6px -10px;
+  padding: 0 12px 0 4px; border: 0; border-radius: 10px; background: transparent; color: var(--lien); font-size: 15px; font-weight: 600;
+}
+.cx__retour svg.i { width: 20px; height: 20px; }
+.cx__texte { font-size: 15px; color: var(--t2); text-wrap: pretty; }
+.cx__texte b { color: var(--encre); font-weight: 600; overflow-wrap: anywhere; }
+.cx-entree { min-height: 52px; border-radius: 14px; padding: 12px 16px; font-size: 17px; }
+.cx-code { font-size: 24px; font-weight: 700; letter-spacing: .32em; text-indent: .32em; text-align: center; font-variant-numeric: tabular-nums; }
+.cx-code::placeholder { letter-spacing: normal; }
+.cx__liens { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 16px; margin-top: -4px; }
+.cx__lien {
+  display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 8px; border: 0; border-radius: 10px;
+  background: transparent; color: var(--lien); font-size: 15px; font-weight: 600; text-align: center; text-wrap: balance;
+}
+.cx__lien[disabled] { color: var(--t3); cursor: default; }
+.cx__attente { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 120px; font-weight: 600; color: var(--t2); }
+.cx__roue { width: 18px; height: 18px; border-radius: 50%; border: 2px solid currentColor; border-right-color: transparent; animation: tourne .9s linear infinite; flex: none; }
+/* Les liens du bas : « Pas encore client ? », la confidentialité, l'aide */
+.cx__pied { display: flex; flex-wrap: wrap; justify-content: center; column-gap: 20px; margin-top: -6px; }
+.cx__pied a { display: inline-flex; align-items: center; min-height: 44px; font-size: 13px; color: var(--t3); }
+/* Écran bas (petit téléphone, clavier ouvert) : dans les étapes à champs, la marque laisse sa place (gardée pour les
+   lecteurs d'écran, c'est le titre de la page) */
+@media (max-height: 720px) {
+  .cx__col:not([data-etape="choix"]) .cx__marque {
+    position: absolute !important; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+  }
+}
+/* Le clavier du téléphone est ouvert (un champ a le focus, au doigt : vague.js) : il cache le bas de l'écran. Le ciel
+   se replie en une bande où l'horizon reste, la marque se retire (gardée pour les lecteurs d'écran) et l'étape monte
+   juste sous l'horizon : le champ, son aide et le bouton restent au-dessus du clavier, sans défiler. */
+#connexion[data-clavier] .cx__haut { flex: 0 0 auto; height: clamp(48px, calc(var(--cx-s) + 18px), 96px); min-height: 0; max-height: none; }
+#connexion[data-clavier] .cx__bas { flex: 1 0 auto; min-height: 0; padding-top: 20px; }
+#connexion[data-clavier] .cx__pied { margin-top: auto; }   /* les liens du bas restent en bas (sous le clavier) : rien ne saute */
+#connexion[data-clavier] .cx__marque:not(.vague-copie) {
+  position: absolute !important; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+}
+/* Petit téléphone (iPhone SE) : la bande du ciel et les espaces se resserrent pour garder aussi le bouton au-dessus */
+@media (max-height: 600px) {
+  #connexion[data-clavier] .cx__haut { height: 40px; }
+  #connexion[data-clavier] .cx__bas { padding-top: 12px; }
+  #connexion[data-clavier] .cx__form { gap: 12px; }
+}
+/* Le survol seulement avec une souris (au doigt, il resterait collé après le toucher) */
+@media (hover: hover) {
+  .cx-bt--fort:hover { background: var(--cx-fort-survol); }
+  .cx-bt--doux:hover { background: var(--cx-doux-survol); }
+  .cx-bt--google:hover { background: #F6F8FA; }
+  .cx__retour:hover { background: var(--action-t); }
+  .cx__lien:hover:not([disabled]) { background: var(--action-t); }
+  .cx__pied a:hover { color: var(--encre); }
+}
+@media (min-width: 1024px) {
+  .cx__haut { max-height: 46svh; }
+  .cx__bas { min-height: 54svh; }
+  .cx__bas { padding-top: 40px; padding-bottom: 16px; }
+  .cx__col { max-width: 380px; }
+}
+@media (min-width: 1024px) and (pointer: fine) {
+  .cx-bt, .cx-entree { min-height: 48px; }
+  .cx-entree { font-size: 16px; }
+}
 .mdp { position: relative; }
 .mdp input { padding-right: 96px; }
 .mdp button { position: absolute; right: 4px; top: 50%; transform: translateY(-50%); }
@@ -431,10 +537,13 @@ button.compte:hover, button.compte[aria-expanded="true"] { background: var(--sur
 .erreur-ecran p { color: var(--t2); max-width: 46ch; }
 
 /* Squelettes de chargement */
-.squelette { display: flex; flex-direction: column; gap: 12px; padding: 18px; }
+/* Le squelette garde la place, mais ne se montre qu'après 0,15 s : une lecture rapide ne fait plus clignoter de
+   barres grises (reel « 9 astuces pour qu'une app paraisse rapide », 20 déc. 2026) */
+.squelette { display: flex; flex-direction: column; gap: 12px; padding: 18px; animation: squelette-voir .2s ease .15s backwards; }
 .squelette i { display: block; height: 14px; border-radius: 6px; background: var(--gris-t); animation: pulse 1.4s ease-in-out infinite; }
 .squelette i:nth-child(2) { width: 70%; } .squelette i:nth-child(3) { width: 45%; }
 @keyframes pulse { 50% { opacity: .5; } }
+@keyframes squelette-voir { from { opacity: 0; } }
 
 /* ─── Tableau de bord ──────────────────────────────────────────────────── */
 .tdb { display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr); align-items: start; }
@@ -2072,90 +2181,90 @@ dialog.feuille::backdrop { -webkit-backdrop-filter: blur(6px) saturate(120%); ba
 }
 @media print { .verre-pastille { display: none; } }
 
-/* ═══ Connexion : une aurore boréale aux couleurs du logo, vue à travers une vitre dépolie (Yacine, 11 déc.) ═══
-   Des voiles de lumière orange, pêche et bleus ondulent sans rien de régulier sur tout l'écran (js/aurore.js, dans
-   un canevas) ; le grain et le reflet du verre les adoucissent. La carte de connexion est une vitre claire qui
-   flotte devant, et « Se connecter » prend le bleu vif du logo. Avec « Réduire les animations », l'aurore est
-   immobile ; carte pleine avec « Réduire la transparence ». */
-#connexion { position: relative; isolation: isolate; }
-.aurore-cx {
-  --cx-b: 58, 134, 255; --aurore-force: 1;
-  position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none;
-  background:
-    radial-gradient(70vmax 70vmax at -8% -10%, rgba(255, 138, 61, .14), rgba(255, 138, 61, 0) 70%),
-    radial-gradient(80vmax 80vmax at 108% 110%, rgba(58, 134, 255, .14), rgba(58, 134, 255, 0) 70%),
-    radial-gradient(130% 85% at 50% 0%, #FFFFFF 0%, #F4F5F8 62%, #EEF1F7 100%);
+/* ═══ Connexion : l'image (20 déc. 2026) ═══
+   Le ciel : un dégradé vers l'horizon et l'aurore aux couleurs du logo (canevas, js/aurore.js, modèle « horizon »),
+   des étoiles la nuit. L'horizon : le bord d'une très grande planète (un cercle de rayon 1,5 × la largeur de
+   l'écran, dessiné par un dégradé), un liseré de lumière et une brume bleue puis pêche au-dessus, et la lueur d'un
+   soleil qui se lève à droite. Le sol de la planète est le fond où se tiennent les boutons. Avec « Réduire les
+   animations », l'aurore est immobile. */
+/* L'image du ciel (dégradé, étoiles, aurore) a toujours la hauteur du plus grand ciel, collée en haut : quand l'étape a
+   besoin de place ou que le clavier s'ouvre, le ciel rapetisse d'un coup et le sol monte par-dessus en glissant
+   (vague.js), sans que l'image change ni qu'on la redessine. */
+#connexion { --cx-ciel-max: max(130px, 42vh); }
+@supports (height: 1svh) { #connexion { --cx-ciel-max: max(130px, 42svh); } }
+@media (min-width: 1024px) {
+  #connexion { --cx-ciel-max: max(130px, 46vh); }
+  @supports (height: 1svh) { #connexion { --cx-ciel-max: max(130px, 46svh); } }
 }
-/* Le canevas de l'aurore (page de connexion seulement) : il apparaît en douceur à la première image */
-.aurore-cx canvas {
-  position: absolute; inset: 0; width: 100%; height: 100%; display: block;
+.cx__haut::after {
+  content: ""; position: absolute; left: 0; right: 0; top: 0; z-index: -1; height: calc(var(--cx-ciel-max) + 40px); pointer-events: none;
+  background: linear-gradient(to bottom, var(--cx-ciel-haut) 0%, color-mix(in srgb, var(--cx-ciel-haut) 60%, var(--cx-ciel-bas)) 55%, var(--cx-ciel-bas) 100%) top / 100% var(--cx-ciel-max) no-repeat, var(--cx-ciel-bas);
+}
+.cx__haut canvas {
+  position: absolute; left: 0; top: 0; width: 100%; height: calc(var(--cx-ciel-max) + 40px); display: block;
   opacity: 0; transition: opacity 1.4s cubic-bezier(.2, .8, .2, 1);
 }
-.aurore-cx canvas.pret { opacity: 1; }
-/* La vitre : un reflet en biais et le grain du verre dépoli */
-.aurore-cx::after {
-  content: ""; position: absolute; inset: 0;
+.cx__haut canvas.pret { opacity: 1; }
+#connexion {
+  --cx-R: 150vw; --cx-s: 9vw;          /* rayon de la planète ; hauteur de l'arc au-dessus du sol plat (≥ 8,6 % de la largeur) */
+  --cx-bord: rgba(58, 134, 255, .5); --cx-brume: rgba(58, 134, 255, .14); --cx-brume-2: rgba(255, 150, 90, .12);
+  --cx-soleil: rgba(255, 168, 108, .55); --cx-soleil-2: rgba(255, 138, 61, .14); --cx-soleil-coeur: #FFF6EC; --cx-soleil-trait: rgba(255, 190, 140, .8);
+}
+/* De haut en bas : la planète et son liseré (elle cache la moitié du soleil), le soleil (un point blanc, un trait de
+   lumière couché sur l'horizon, une lueur chaude), puis la brume bleue et pêche au-dessus de l'horizon. Le soleil se
+   lève à 70 % de la largeur, où le bord est 1,33 % de la largeur sous le sommet de l'arc (95 px du haut de la boîte). */
+.cx__bas::before {
+  --cx-c: 50% calc(100% + var(--cx-R) - var(--cx-s) - 1px);
+  --cx-sun: 70% calc(95px + 1.33vw);
+  content: ""; position: absolute; left: 0; right: 0; bottom: calc(100% - 1px); height: calc(var(--cx-s) + 96px); pointer-events: none;
   background:
-    linear-gradient(118deg, rgba(255, 255, 255, .34) 0%, rgba(255, 255, 255, 0) 30%, rgba(255, 255, 255, 0) 64%, rgba(255, 255, 255, .18) 100%),
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .9 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E");
-  background-size: 100% 100%, 180px 180px; opacity: .55; mix-blend-mode: soft-light;
+    radial-gradient(circle at var(--cx-c), var(--cx-sol) calc(var(--cx-R) - 1px), var(--cx-bord) var(--cx-R), rgba(190, 216, 255, 0) calc(var(--cx-R) + 2.5px)),
+    radial-gradient(30px 7px at var(--cx-sun), var(--cx-soleil-coeur), rgba(255, 255, 255, 0)),
+    radial-gradient(84px 7px at var(--cx-sun), var(--cx-soleil-trait), rgba(255, 236, 214, 0)),
+    radial-gradient(220px 58px at var(--cx-sun), var(--cx-soleil), var(--cx-soleil-2) 50%, rgba(255, 138, 61, 0)),
+    radial-gradient(circle at var(--cx-c), var(--cx-brume) var(--cx-R), var(--cx-brume) calc(var(--cx-R) + 4px),
+      var(--cx-brume-2) calc(var(--cx-R) + 30px), rgba(255, 150, 90, 0) calc(var(--cx-R) + 96px));
 }
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme="clair"]) .aurore-cx { background: radial-gradient(130% 90% at 50% 0%, #17223B 0%, #0E1420 58%, #0A0E17 100%); }
-  :root:not([data-theme="clair"]) .aurore-cx::after { opacity: .4; }
+  :root:not([data-theme="clair"]) #connexion {
+    --cx-sol: #0A0D13; --cx-ciel-haut: #0E1013; --cx-ciel-bas: #142542;
+    --cx-vague-a: #FFFFFF; --cx-vague-b: #E4ECF8; --cx-vague-c: #B9CEEE; --cx-vague-reflet: rgba(58, 134, 255, .6);
+    --cx-fort: #FFFFFF; --cx-fort-survol: #E8ECF2; --cx-sur-fort: #0B0E14;
+    --cx-doux: rgba(255, 255, 255, .09); --cx-doux-survol: rgba(255, 255, 255, .14);
+    --cx-badge: #2E343E; --cx-sur-badge: #EEF0F3;
+    --cx-bord: rgba(190, 216, 255, .95); --cx-brume: rgba(58, 134, 255, .5); --cx-brume-2: rgba(255, 138, 61, .16);
+    --cx-soleil: rgba(255, 214, 178, .5); --cx-soleil-2: rgba(255, 138, 61, .2); --cx-soleil-coeur: #FFFFFF; --cx-soleil-trait: rgba(255, 240, 225, .9);
+  }
+  :root:not([data-theme="clair"]) .cx__marque .logo-clair { display: none; }
+  :root:not([data-theme="clair"]) .cx__marque .logo-sombre { display: block; }
+  :root:not([data-theme="clair"]) .cx__haut::before { content: ""; }
 }
-:root[data-theme="sombre"] .aurore-cx { background: radial-gradient(130% 90% at 50% 0%, #17223B 0%, #0E1420 58%, #0A0E17 100%); }
-:root[data-theme="sombre"] .aurore-cx::after { opacity: .4; }
-
-/* La carte : une vitre claire qui flotte devant l'aurore, un liseré de lumière sur le bord */
-.connexion { position: relative; }
-.connexion .carte {
-  position: relative; border-radius: 22px; padding: 28px 24px 24px;
-  background: color-mix(in srgb, var(--surf) 70%, transparent);
-  border: 1px solid rgba(255, 255, 255, .7);
-  box-shadow: 0 1px 2px rgba(16, 24, 40, .06), 0 14px 30px -12px rgba(16, 24, 40, .22), 0 40px 80px -30px rgba(40, 60, 120, .35), inset 0 1px 0 rgba(255, 255, 255, .85);
-  -webkit-backdrop-filter: blur(26px) saturate(180%); backdrop-filter: blur(26px) saturate(180%);
+:root[data-theme="sombre"] #connexion {
+  --cx-sol: #0A0D13; --cx-ciel-haut: #0E1013; --cx-ciel-bas: #142542;
+  --cx-vague-a: #FFFFFF; --cx-vague-b: #E4ECF8; --cx-vague-c: #B9CEEE; --cx-vague-reflet: rgba(58, 134, 255, .6);
+  --cx-fort: #FFFFFF; --cx-fort-survol: #E8ECF2; --cx-sur-fort: #0B0E14;
+  --cx-doux: rgba(255, 255, 255, .09); --cx-doux-survol: rgba(255, 255, 255, .14);
+  --cx-badge: #2E343E; --cx-sur-badge: #EEF0F3;
+  --cx-bord: rgba(190, 216, 255, .95); --cx-brume: rgba(58, 134, 255, .5); --cx-brume-2: rgba(255, 138, 61, .16);
+  --cx-soleil: rgba(255, 214, 178, .5); --cx-soleil-2: rgba(255, 138, 61, .2); --cx-soleil-coeur: #FFFFFF; --cx-soleil-trait: rgba(255, 240, 225, .9);
 }
-.connexion .carte::before {
-  content: ""; position: absolute; inset: -1px; border-radius: inherit; padding: 1.5px; pointer-events: none;
-  background: linear-gradient(140deg, rgba(255, 255, 255, 1), rgba(255, 255, 255, .25) 28%, rgba(var(--cx-b, 58, 134, 255), .25) 62%, rgba(255, 183, 125, .55) 100%);
-  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude;
+:root[data-theme="sombre"] .cx__marque .logo-clair { display: none; }
+:root[data-theme="sombre"] .cx__marque .logo-sombre { display: block; }
+:root[data-theme="sombre"] .cx__haut::before { content: ""; }
+/* Les étoiles (la nuit seulement) : deux trames de tailles différentes, qui s'effacent vers l'horizon */
+.cx__haut::before {
+  position: absolute; left: 0; right: 0; top: 0; height: var(--cx-ciel-max); pointer-events: none;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='640' height='420'%3E%3Cg fill='white'%3E%3Ccircle cx='76.2' cy='211.1' r='0.9' fill-opacity='0.67'/%3E%3Ccircle cx='609.9' cy='371.3' r='0.9' fill-opacity='0.65'/%3E%3Ccircle cx='269.2' cy='240.5' r='1.1' fill-opacity='0.75'/%3E%3Ccircle cx='314.2' cy='324.7' r='0.8' fill-opacity='0.41'/%3E%3Ccircle cx='393.1' cy='46.5' r='0.5' fill-opacity='0.54'/%3E%3Ccircle cx='521.4' cy='287.8' r='1.1' fill-opacity='0.45'/%3E%3Ccircle cx='254.2' cy='146.0' r='0.7' fill-opacity='0.77'/%3E%3Ccircle cx='639.8' cy='215.7' r='0.5' fill-opacity='0.72'/%3E%3Ccircle cx='57.4' cy='226.0' r='0.7' fill-opacity='0.55'/%3E%3Ccircle cx='560.9' cy='295.7' r='0.9' fill-opacity='0.45'/%3E%3Ccircle cx='542.6' cy='154.9' r='0.8' fill-opacity='0.52'/%3E%3Ccircle cx='255.2' cy='246.0' r='0.8' fill-opacity='0.81'/%3E%3Ccircle cx='272.3' cy='337.1' r='0.9' fill-opacity='0.82'/%3E%3Ccircle cx='254.8' cy='220.4' r='0.8' fill-opacity='0.62'/%3E%3Ccircle cx='628.6' cy='215.4' r='0.5' fill-opacity='0.62'/%3E%3Ccircle cx='490.1' cy='343.6' r='1.1' fill-opacity='0.59'/%3E%3Ccircle cx='429.1' cy='301.3' r='0.8' fill-opacity='0.56'/%3E%3Ccircle cx='308.6' cy='96.1' r='0.5' fill-opacity='0.66'/%3E%3Ccircle cx='292.3' cy='197.2' r='0.9' fill-opacity='0.41'/%3E%3Ccircle cx='257.3' cy='419.3' r='0.9' fill-opacity='0.77'/%3E%3Ccircle cx='321.2' cy='201.1' r='0.8' fill-opacity='0.53'/%3E%3Ccircle cx='188.4' cy='113.0' r='0.5' fill-opacity='0.35'/%3E%3Ccircle cx='564.5' cy='403.5' r='0.9' fill-opacity='0.85'/%3E%3Ccircle cx='230.4' cy='83.9' r='1.1' fill-opacity='0.57'/%3E%3Ccircle cx='327.2' cy='347.0' r='0.8' fill-opacity='0.61'/%3E%3Ccircle cx='580.7' cy='349.2' r='0.7' fill-opacity='0.55'/%3E%3Ccircle cx='519.6' cy='184.1' r='1.1' fill-opacity='0.76'/%3E%3Ccircle cx='329.7' cy='190.2' r='0.6' fill-opacity='0.88'/%3E%3Ccircle cx='539.2' cy='201.2' r='0.5' fill-opacity='0.67'/%3E%3Ccircle cx='578.1' cy='155.5' r='0.6' fill-opacity='0.74'/%3E%3Ccircle cx='263.2' cy='188.7' r='0.5' fill-opacity='0.31'/%3E%3Ccircle cx='288.8' cy='229.6' r='0.5' fill-opacity='0.65'/%3E%3Ccircle cx='127.2' cy='50.7' r='0.5' fill-opacity='0.74'/%3E%3Ccircle cx='612.1' cy='280.8' r='1.1' fill-opacity='0.48'/%3E%3Ccircle cx='3.3' cy='279.1' r='0.9' fill-opacity='0.75'/%3E%3Ccircle cx='608.0' cy='206.6' r='1.1' fill-opacity='0.86'/%3E%3Ccircle cx='349.3' cy='198.7' r='0.6' fill-opacity='0.87'/%3E%3Ccircle cx='560.6' cy='212.0' r='0.5' fill-opacity='0.52'/%3E%3C/g%3E%3C/svg%3E") 0 0 / 640px 420px,
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='410' height='290'%3E%3Cg fill='white'%3E%3Ccircle cx='110.1' cy='184.8' r='0.5' fill-opacity='0.45'/%3E%3Ccircle cx='275.0' cy='75.2' r='0.8' fill-opacity='0.49'/%3E%3Ccircle cx='238.4' cy='231.8' r='0.9' fill-opacity='0.78'/%3E%3Ccircle cx='380.3' cy='79.3' r='0.9' fill-opacity='0.47'/%3E%3Ccircle cx='123.5' cy='140.3' r='0.6' fill-opacity='0.69'/%3E%3Ccircle cx='163.6' cy='62.2' r='0.6' fill-opacity='0.33'/%3E%3Ccircle cx='40.6' cy='278.4' r='0.5' fill-opacity='0.89'/%3E%3Ccircle cx='175.8' cy='25.4' r='0.8' fill-opacity='0.74'/%3E%3Ccircle cx='395.0' cy='258.1' r='0.6' fill-opacity='0.36'/%3E%3Ccircle cx='328.9' cy='65.2' r='0.6' fill-opacity='0.64'/%3E%3Ccircle cx='122.7' cy='7.7' r='0.5' fill-opacity='0.58'/%3E%3Ccircle cx='361.9' cy='82.0' r='1.1' fill-opacity='0.28'/%3E%3Ccircle cx='140.8' cy='82.4' r='0.7' fill-opacity='0.42'/%3E%3Ccircle cx='88.4' cy='203.8' r='0.7' fill-opacity='0.48'/%3E%3Ccircle cx='306.4' cy='41.7' r='0.5' fill-opacity='0.26'/%3E%3Ccircle cx='11.9' cy='128.7' r='0.6' fill-opacity='0.8'/%3E%3Ccircle cx='87.4' cy='259.9' r='0.9' fill-opacity='0.62'/%3E%3Ccircle cx='36.5' cy='71.3' r='1.1' fill-opacity='0.61'/%3E%3C/g%3E%3C/svg%3E") 210px 130px / 410px 290px;
+  -webkit-mask-image: linear-gradient(to bottom, #000 20%, rgba(0, 0, 0, .35) 65%, transparent 92%);
+  mask-image: linear-gradient(to bottom, #000 20%, rgba(0, 0, 0, .35) 65%, transparent 92%);
 }
-.connexion__marque img { width: 44px; height: 44px; box-shadow: 0 6px 18px -6px rgba(58, 134, 255, .55), 0 0 0 1px rgba(255, 255, 255, .6); }
-.connexion__marque b { font-size: 17px; }
-/* « Se connecter » : le même bouton principal que dans l'app, un peu plus haut */
-.connexion form .bt.p { min-height: 48px; font-size: 16px; }
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="clair"]) .connexion .carte { background: color-mix(in srgb, var(--surf) 58%, transparent); border-color: rgba(255, 255, 255, .1); box-shadow: 0 24px 60px -20px rgba(0, 0, 0, .8), inset 0 1px 0 rgba(255, 255, 255, .08); }
-  :root:not([data-theme="clair"]) .connexion .carte::before { background: linear-gradient(140deg, rgba(255, 255, 255, .35), rgba(255, 255, 255, .05) 30%, rgba(58, 134, 255, .3) 64%, rgba(255, 138, 61, .35) 100%); }
-  :root:not([data-theme="clair"]) .connexion__marque img { box-shadow: 0 6px 22px -6px rgba(58, 134, 255, .6), 0 0 0 1px rgba(255, 255, 255, .12); }
-}
-:root[data-theme="sombre"] .connexion .carte { background: color-mix(in srgb, var(--surf) 58%, transparent); border-color: rgba(255, 255, 255, .1); box-shadow: 0 24px 60px -20px rgba(0, 0, 0, .8), inset 0 1px 0 rgba(255, 255, 255, .08); }
-:root[data-theme="sombre"] .connexion .carte::before { background: linear-gradient(140deg, rgba(255, 255, 255, .35), rgba(255, 255, 255, .05) 30%, rgba(58, 134, 255, .3) 64%, rgba(255, 138, 61, .35) 100%); }
-:root[data-theme="sombre"] .connexion__marque img { box-shadow: 0 6px 22px -6px rgba(58, 134, 255, .6), 0 0 0 1px rgba(255, 255, 255, .12); }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="clair"]) .connexion__marque div { text-shadow: 0 1px 10px rgba(5, 8, 15, .7); } :root:not([data-theme="clair"]) .connexion__marque span { color: #C9CFD8; } }
-:root[data-theme="sombre"] .connexion__marque div { text-shadow: 0 1px 10px rgba(5, 8, 15, .7); }
-:root[data-theme="sombre"] .connexion__marque span { color: #C9CFD8; }
-/* Les textes posés sur l'aurore (marque, « Accès perdu », « Je n'ai pas de compte ») : un halo de la couleur du ciel
-   derrière les lettres, pour qu'ils restent nets quand un rideau de lumière passe derrière */
-#connexion { --halo-cx: 0 0 1px rgb(250, 251, 253), 0 0 4px rgba(250, 251, 253, .95), 0 0 10px rgba(250, 251, 253, .9), 0 0 20px rgba(250, 251, 253, .6); }
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="clair"]) #connexion { --halo-cx: 0 0 2px rgb(11, 16, 28), 0 0 6px rgba(11, 16, 28, .95), 0 0 14px rgba(11, 16, 28, .85), 0 0 24px rgba(11, 16, 28, .6); }
-}
-:root[data-theme="sombre"] #connexion { --halo-cx: 0 0 2px rgb(11, 16, 28), 0 0 6px rgba(11, 16, 28, .95), 0 0 14px rgba(11, 16, 28, .85), 0 0 24px rgba(11, 16, 28, .6); }
-#connexion :is(.connexion__marque div, .connexion__aide, .connexion__pas) { text-shadow: var(--halo-cx); }
-#connexion .connexion__aide { color: color-mix(in srgb, var(--t2) 75%, var(--encre)); }   /* sous l'ombre de la carte : un gris plus franc */
-/* Le bloc « Je n'ai pas de compte » : la même vitre */
-.connexion__sans { background: color-mix(in srgb, var(--surf) 72%, transparent); border-color: rgba(255, 255, 255, .6); -webkit-backdrop-filter: blur(20px) saturate(170%); backdrop-filter: blur(20px) saturate(170%); }
 @media (prefers-reduced-motion: reduce) {
-  .aurore-cx canvas { transition: none; }
+  .cx__haut canvas { transition: none; }
+  .cx-bt { transition: none; }
 }
-@media (prefers-reduced-transparency: reduce) {
-  .connexion .carte, .connexion__sans { background: var(--surf); -webkit-backdrop-filter: none; backdrop-filter: none; }
-}
-@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  .connexion .carte, .connexion__sans { background: var(--surf); }
-}
+@media print { .cx__haut, .cx__bas::before { display: none; } }
 
 /* ═══ Passe pro A : tableau de bord, paiements, rapport ═══ */
 /* Un seul geste en évidence par ligne, le reste en icônes discrètes ; des tailles de 12, 13, 15, 17, 20 et 28 px ;

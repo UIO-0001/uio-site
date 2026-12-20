@@ -433,7 +433,7 @@ async function inscription() {
 }
 
 function carteNotifications(vivant) {
-  const corps = el('div', { class: 'reg-l' }, el('p', { class: 'aide-champ' }, 'Chargement…'));
+  const corps = el('div', { class: 'reg-l' }, el('p', { class: 'aide-champ', role: 'status' }, 'Lecture des appareils qui reçoivent les notifications…'));
   const c = carte('Notifications', { id: 'pr-notifs' }, corps);
   const possible = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
   const montrer = async () => {
@@ -594,7 +594,7 @@ function carteSession() {
   });
   const partout = el('button', { type: 'button', class: 'bt q danger' }, 'Se déconnecter de tous les appareils');
   partout.addEventListener('click', async () => {
-    const oui = await confirmer({ titre: 'Se déconnecter de tous les appareils', texte: 'Chaque appareil devra se reconnecter avec le mot de passe.', oui: 'Se déconnecter de tous les appareils', danger: true });
+    const oui = await confirmer({ titre: 'Se déconnecter de tous les appareils', texte: 'Chaque appareil devra se reconnecter (code par courriel ou mot de passe).', oui: 'Se déconnecter de tous les appareils', danger: true });
     if (!oui) return;
     boutonOccupe(partout, true);
     try { await etat.seDeconnecter(true); } catch (e) { annoncer(e.message, { erreur: true }); boutonOccupe(partout, false); }
