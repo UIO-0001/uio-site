@@ -269,3 +269,83 @@ export function badgeModeTest(cible) {
     if (etat.stripeTest && document.contains(cible)) cible.append(el('span', { class: 'st so' }, 'Mode test'));
   }, () => { /* sans réponse : rien à montrer */ });
 }
+
+// ─── Choisir un forfait dans une autre feuille (Demande de paiement) ───────
+// Les mêmes arrondis que le serveur : TPS 5 %, TVQ 9,975 %, au cent.
+const arrondi = (n, d) => Math.floor((2 * n + d) / (2 * d));
+export function montantAvecTaxes(cents, taxes) {
+  if (taxes !== 'en_sus') return { sous_total_cents: cents, tps_cents: 0, tvq_cents: 0, total_cents: cents };
+  const tps = arrondi(cents * 5, 100), tvq = arrondi(cents * 9975, 100000);
+  return { sous_total_cents: cents, tps_cents: tps, tvq_cents: tvq, total_cents: cents + tps + tvq };
+}
+
+// Le bouton « Forfait » qui déploie la liste (même allure que la nouvelle soumission), et le pas − / +
+// des heures supplémentaires. surChoix({ forfait, heures }) à chaque changement ; forfait null = montant libre.
+export function selecteurForfait({ forfaits, surChoix, libreTexte = 'Montant libre' }) {
+  const groupes = parCategorie(forfaits);
+  if (!groupes.length) return null;
+  let choisi = null, heures = 0;
+  const valeur = el('span', { class: 'so-fo-val' }, 'Choisir');
+  const bouton = el('button', { type: 'button', class: 'so-fo-bouton', 'aria-haspopup': 'listbox', 'aria-expanded': 'false' },
+    el('span', { class: 'so-fo-lb' }, 'Forfait'), valeur, icone('haut-bas'));
+  const avertir = () => surChoix({ forfait: choisi, heures: choisi && choisi.heure_sup_cents ? heures : 0 });
+  const pasValeur = el('output', { class: 'so-pas-v num', 'aria-live': 'polite' }, '0');
+  const pasPrix = el('small', { class: 'num' });
+  const regler = n => {
+    heures = Math.max(0, Math.min(24, n));
+    pasValeur.textContent = String(heures);
+    moins.disabled = heures <= 0;
+    avertir();
+  };
+  const moins = el('button', { type: 'button', class: 'so-pas-b', 'aria-label': 'Une heure de moins', disabled: true, on: { click: () => regler(heures - 1) } }, '−');
+  const plusUn = el('button', { type: 'button', class: 'so-pas-b', 'aria-label': 'Une heure de plus', on: { click: () => regler(heures + 1) } }, '+');
+  const blocPas = el('div', { class: 'so-pas', hidden: true },
+    el('span', { class: 'so-pas-lb' }, 'Heures supplémentaires', pasPrix), el('div', { class: 'so-pas-c' }, moins, pasValeur, plusUn));
+  const opts = [];
+  const choisir = f => {
+    choisi = f;
+    for (const [b, x] of opts) b.setAttribute('aria-selected', String(x === f));
+    valeur.textContent = f ? `${f.nom} · ${argent(f.prix_cents)}` : 'Choisir';
+    valeur.classList.toggle('choisi', !!f);
+    blocPas.hidden = !(f && f.heure_sup_cents);
+    if (f && f.heure_sup_cents) pasPrix.textContent = `${argent(f.heure_sup_cents)} l’heure`;
+    regler(0);
+  };
+  const option = (f, contenu) => {
+    const b = el('button', { type: 'button', class: 'so-menu-o' + (f ? '' : ' so-menu-libre'), role: 'option', 'aria-selected': 'false', on: { click: () => { choisir(f); fermer(true); } } }, contenu);
+    opts.push([b, f]);
+    return b;
+  };
+  const menu = el('div', { class: 'so-menu', role: 'listbox', 'aria-label': 'Forfaits', hidden: true },
+    groupes.map(([cat, fs]) => el('div', { class: 'so-menu-g', role: 'group', 'aria-label': cat },
+      el('div', { class: 'so-menu-cat', 'aria-hidden': 'true' }, cat),
+      fs.map(f => option(f, [el('span', { class: 'so-menu-coche' }, icone('check')), el('span', { class: 'so-menu-nom' }, f.nom),
+        el('span', { class: 'so-menu-prix num' }, argent(f.prix_cents))])))),
+    el('div', { class: 'so-menu-g' }, option(null, [el('span', { class: 'so-menu-coche' }, icone('check')), el('span', { class: 'so-menu-nom' }, libreTexte)])));
+  const options = () => [...menu.querySelectorAll('.so-menu-o')];
+  const dehors = e => { if (!menu.contains(e.target) && !bouton.contains(e.target)) fermer(false); };
+  function ouvrir() {
+    menu.hidden = false;
+    bouton.setAttribute('aria-expanded', 'true');
+    requestAnimationFrame(() => menu.classList.add('ouvert'));
+    const o = options().find(x => x.getAttribute('aria-selected') === 'true') || options()[0];
+    if (o) o.focus({ preventScroll: true });
+    document.addEventListener('pointerdown', dehors, true);
+  }
+  function fermer(rendreFocus) {
+    if (menu.hidden) return;
+    menu.classList.remove('ouvert');
+    menu.hidden = true;
+    bouton.setAttribute('aria-expanded', 'false');
+    document.removeEventListener('pointerdown', dehors, true);
+    if (rendreFocus) bouton.focus({ preventScroll: true });
+  }
+  bouton.addEventListener('click', () => (menu.hidden ? ouvrir() : fermer(true)));
+  menu.addEventListener('keydown', e => {
+    const os = options(), i = os.indexOf(document.activeElement);
+    if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); fermer(true); }
+    else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); const n = os[(i + (e.key === 'ArrowDown' ? 1 : -1) + os.length) % os.length]; if (n) n.focus(); }
+    else if (e.key === 'Tab') fermer(false);
+  });
+  return { noeud: el('div', { class: 'champ so-forfait' }, el('div', { class: 'so-fo-ancre' }, bouton, menu), blocPas), bouton };
+}
