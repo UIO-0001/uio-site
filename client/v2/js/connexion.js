@@ -3,9 +3,9 @@
 // aurore.js) et tout le reste en bas, à portée du pouce. Les façons d'entrer sont des boutons :
 // « Continuer avec Google » (si le serveur l'offre, et jamais dans l'app installée sur iPhone, où Google s'ouvrirait
 // dans Safari sans revenir), « Continuer avec mon courriel » (un code à 6 chiffres envoyé au courriel du dossier) et
-// « Nom d'utilisateur et mot de passe » (comme avant). « Dernière utilisée » marque celle de la dernière fois sur cet
-// appareil ; « Pas encore client ? », la confidentialité et l'aide sont en bas. Les trois ouvrent la même session de
-// 30 jours (session.js) ; le mot de passe et le code ne sont jamais gardés.
+// « Avec mon nom d’utilisateur » (nom d'utilisateur et mot de passe, comme avant). « Dernière utilisée » marque celle
+// de la dernière fois sur cet appareil ; « Pas encore client ? », la confidentialité et l'aide sont en bas. Les trois
+// ouvrent la même session de 30 jours (session.js) ; le mot de passe et le code ne sont jamais gardés.
 import { el, vider, icone } from './ui.js';
 import { etat } from './etat.js';
 import * as session from './session.js';
@@ -13,7 +13,7 @@ import { demarrerAurore } from './aurore.js';
 import { passer, suivreClavier } from './vague.js';
 
 const COURRIEL_RE = /^[^\s@]{1,64}@[^\s@]+\.[^\s@]{2,}$/;
-const NOMS = { google: 'Continuer avec Google', courriel: 'Continuer avec mon courriel', nom: 'Avec mon mot de passe' };
+const NOMS = { google: 'Continuer avec Google', courriel: 'Continuer avec mon courriel', nom: 'Avec mon nom d’utilisateur' };
 
 let minuteur = 0;                    // le compte à rebours de « Renvoyer le code »
 
@@ -59,7 +59,10 @@ export function afficherConnexion(zone, { message = '', apres, retourGoogle = nu
           el('a', { href: '../../confidentialite.html' }, 'Confidentialité'),
           el('a', { href: 'mailto:info@agenceuio.ca' }, 'Aide')))));
   // Au doigt, le clavier ouvert replie le ciel : le champ et le bouton restent au-dessus (vague.js, app.css)
-  suivreClavier(zone, () => ({ sol: zone.querySelector('.cx__bas'), marque: zone.querySelector('.cx__marque'), ciel: zone.querySelector('.cx__haut') }));
+  suivreClavier(zone, () => ({
+    sol: zone.querySelector('.cx__bas'), marque: zone.querySelector('.cx__marque'), ciel: zone.querySelector('.cx__haut'),
+    etape: zone.querySelector('.cx__etape'), pied: zone.querySelector('.cx__pied'),
+  }));
   zone.removeAttribute('data-clavier');
   zone.addEventListener('pointerdown', () => { interagi = true; }, { once: true });
   zone.addEventListener('keydown', () => { interagi = true; }, { once: true });

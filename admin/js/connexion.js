@@ -45,7 +45,7 @@ function afficher(...enfants) {
   const ecran = $('#ecran');
   const carte = ecran.closest('.connexion__carte');
   // Au doigt, le clavier ouvert replie le ciel : le champ et le bouton restent au-dessus (vague.js, app.css)
-  if (carte) suivreClavier(carte.closest('.connexion'), () => ({ sol: carte, marque: carte.querySelector('.connexion__logo'), ciel: $('.connexion__ciel') }));
+  if (carte) suivreClavier(carte.closest('.connexion'), () => ({ sol: carte, marque: carte.querySelector('.connexion__logo'), ciel: $('.connexion__ciel'), etape: $('#ecran') }));
   const changer = liquide => {
     vider(ecran, enfants);
     ecran.classList.remove('entre');

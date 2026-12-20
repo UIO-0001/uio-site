@@ -232,6 +232,7 @@ export function demarrerAurore(canevas, nom = 'fond', options = {}) {
     if (dernier && ecart < 1000 / modele.ips - 4) return;
     if (pauseFeuille && compte++ % 10 === 0) feuille = !!document.querySelector('dialog[open]');
     if (feuille) { dernier = maintenant; return; }   // une feuille ouverte cache le fond : rien à dessiner
+    if (canevas.hasAttribute('data-pause')) { dernier = maintenant; return; }   // la connexion bouge (vague.js) : l'aurore attend
     temps += dernier ? Math.min(0.1, ecart / 1000) : 0;
     dernier = maintenant;
     if (!W && !mesurer()) return;
@@ -254,11 +255,18 @@ export function demarrerAurore(canevas, nom = 'fond', options = {}) {
     if (visible) { mesurer(); lireTheme(); }
     relancer();
   }) : null;
-  const ro = 'ResizeObserver' in window ? new ResizeObserver(() => { if (mesurer() && calme) relancer(); }) : null;
+  // Un canevas qui change de taille se vide : on le redessine tout de suite, sans attendre la prochaine image
+  function redimensionner() {
+    const avant = W * 100000 + H;
+    if (!mesurer()) return;
+    if (calme) relancer();
+    else if (W * 100000 + H !== avant && visible && !document.hidden && !arrete) dessiner(temps);
+  }
+  const ro = 'ResizeObserver' in window ? new ResizeObserver(redimensionner) : null;
   const mo = new MutationObserver(() => { lireTheme(); if (calme) relancer(); });
   const changerTheme = () => { lireTheme(); if (calme) relancer(); };
   const changerCalme = () => { calme = mqCalme.matches; relancer(); };
-  const surRedimension = () => { if (mesurer() && calme) relancer(); };
+  const surRedimension = redimensionner;
 
   function arreter() {
     if (arrete) return;
