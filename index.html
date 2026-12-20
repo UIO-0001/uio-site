@@ -461,9 +461,9 @@ h3 { font-size: 1.3125rem; line-height: 1.25; font-weight: 650; letter-spacing: 
   .js .forfait--vedette { border-radius: var(--r-tuile); }
 }
 @media (min-width: 960px) {
-  /* Les rangées (nom, phrase, prix, départ, bouton, liste) s'alignent d'une colonne à l'autre */
-  .forfaits { grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: repeat(6, auto); }
-  .forfait { grid-row: span 6; grid-template-rows: subgrid; }
+  /* Les rangées (couches, nom, phrase, prix, départ, bouton, liste) s'alignent d'une colonne à l'autre */
+  .forfaits { grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: repeat(7, auto); }
+  .forfait { grid-row: span 7; grid-template-rows: subgrid; }
   .forfait + .forfait { border-top: 0; border-left: 1px solid var(--trait); }
   /* La carte vedette est foncée : pas de filet de chaque côté */
   .forfait.forfait--vedette, .forfait--vedette + .forfait { border-left: 0; }
@@ -1166,6 +1166,52 @@ html[data-theme="sombre"] .produit--vitrine .produit__ecrans { background: radia
 .aurore__voile { position: absolute; inset: 0; display: block; width: 100%; height: 100%; opacity: 0; transition: opacity 2.4s var(--sortie); }
 .aurore__voile.pret { opacity: 1; }
 /* <<< v21 */
+/* >>> v22 : les couches de verre des forfaits (Yacine, 19 déc. 2026, 20 h 00, d'après un reel de grilles de prix).
+   Chaque forfait montre ses outils en plaques de verre empilées : l'agent répondeur en bas, puis le CRM, puis le site web,
+   aux couleurs des pastilles. Les trois piles, alignées par le bas, font un escalier d'un forfait à l'autre.
+   Une plaque = un carré arrondi couché (rotateX puis rotateZ, sans perspective) ; translateZ la monte dans la pile.
+   Son épaisseur = des ombres pleines décalées en (t, t), qui tombent tout droit à l'écran ; le verre = un dégradé blanc
+   sur la couleur de l'outil, un peu transparent, qui floute la plaque du dessous.
+   Mouvement, une seule fois : la pile arrive serrée et ses plaques s'écartent quand la section entre à l'écran ; au survol
+   d'un forfait, ses plaques s'écartent un peu plus. Sans JS ou avec le mouvement réduit : déjà en place, sans animation. */
+.couches { --k: 0; position: relative; height: 118px; pointer-events: none; }
+.forfait:nth-child(2) .couches { --k: 1; }
+.forfait:nth-child(3) .couches { --k: 2; }
+.couches::after { content: ""; position: absolute; left: -6px; bottom: 0; width: 108px; height: 32px; border-radius: 50%; background: radial-gradient(closest-side, rgba(31, 41, 55, .2), rgba(31, 41, 55, 0)); transition: transform .6s var(--sortie), opacity .6s var(--sortie); }
+.couches i { --n: 0; --z: calc(var(--n) * 30px); --plaque: rotateX(58deg) rotateZ(45deg);
+  --b1: color-mix(in srgb, var(--c) 70%, #FFFFFF); --b2: var(--c); --b3: color-mix(in srgb, var(--c) 78%, #1F2937);
+  position: absolute; left: 9px; top: 42px; width: 68px; height: 68px; border-radius: 13px;
+  transform: var(--plaque) translateZ(var(--z));
+  background: linear-gradient(135deg, rgba(255, 255, 255, .78), rgba(255, 255, 255, .26) 30%, rgba(255, 255, 255, 0) 54%, rgba(255, 255, 255, .2)), color-mix(in srgb, var(--c) 38%, transparent);
+  -webkit-backdrop-filter: blur(4px) saturate(160%); backdrop-filter: blur(4px) saturate(160%);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .75), inset 1.5px 1.5px 0 rgba(255, 255, 255, .95), inset 0 0 12px 1px color-mix(in srgb, var(--c) 50%, transparent),
+    1px 1px 0 var(--b1), 2px 2px 0 var(--b1), 3px 3px 0 var(--b1), 4px 4px 0 var(--b2), 5px 5px 0 var(--b2), 6px 6px 0 var(--b2), 7px 7px 0 var(--b2), 8px 8px 0 var(--b3), 9px 9px 0 var(--b3), 10px 10px 0 var(--b3),
+    18px 18px 26px -6px color-mix(in srgb, var(--c) 45%, transparent);
+  transition: transform .6s var(--sortie); }
+.couches i:nth-child(2) { --n: 1; }
+.couches i:nth-child(3) { --n: 2; }
+/* La pile se pose : en attente (en pause) jusqu'à ce que le script voie la section ; au téléphone, aussi à chaque forfait choisi */
+.js .couches i { animation: couche-monte 1.1s var(--sortie) backwards; animation-delay: calc(var(--k) * 170ms + var(--n) * 110ms + 100ms); }
+.js .forfaits:not(.pose) .couches i { animation-play-state: paused; }
+.js .forfaits .forfait.entre .couches i { animation-name: couche-monte-bis; animation-duration: .9s; animation-delay: calc(var(--n) * 90ms + 120ms); animation-play-state: running; }
+@keyframes couche-monte { from { transform: var(--plaque) translateZ(calc(var(--n) * 9px)); } }
+@keyframes couche-monte-bis { from { transform: var(--plaque) translateZ(calc(var(--n) * 9px)); } }
+@media (hover: hover) {
+  .forfait:hover .couches i { --z: calc(var(--n) * 40px + 8px); }
+  .forfait:hover .couches::after { transform: scale(.9); opacity: .7; }
+}
+.forfait:focus-within .couches i { --z: calc(var(--n) * 40px + 8px); }
+/* La carte vedette est foncée, et le thème sombre aussi : une ombre au sol plus noire, un verre moins laiteux */
+.forfait--vedette .couches::after { background: radial-gradient(closest-side, rgba(0, 0, 0, .42), rgba(0, 0, 0, 0)); }
+.forfait--vedette .couches i, html[data-theme="sombre"] .couches i { --b3: color-mix(in srgb, var(--c) 70%, #000);
+  background: linear-gradient(135deg, rgba(255, 255, 255, .6), rgba(255, 255, 255, .16) 30%, rgba(255, 255, 255, 0) 54%, rgba(255, 255, 255, .14)), color-mix(in srgb, var(--c) 72%, transparent); }
+html[data-theme="sombre"] .couches::after { background: radial-gradient(closest-side, rgba(0, 0, 0, .5), rgba(0, 0, 0, 0)); }
+/* « Pour commencer » sur la carte vedette en thème sombre : du blanc (le marine des étiquettes orange n'y était pas lisible) */
+html[data-theme="sombre"] .forfait--vedette .etiquette { color: #FFFFFF; }
+@media (prefers-reduced-motion: reduce) {
+  .couches i, .couches::after { animation: none !important; transition: none !important; }
+}
+/* <<< v22 */
 </style>
 <noscript><style>.photo-metier { background-image: var(--photo); }</style></noscript>
   <script defer src="https://uio-backend.onrender.com/visites.js" data-client="uio"></script>
@@ -1330,6 +1376,7 @@ html[data-theme="sombre"] .produit--vitrine .produit__ecrans { background: radia
       </div>
       <div class="forfaits" id="liste-forfaits">
         <div class="forfait forfait--vedette" data-nom="Répondeur">
+          <div class="couches" aria-hidden="true"><i data-m="voix"></i></div>
           <div class="forfait__nom"><h3>Répondeur</h3><span class="etiquette">Pour commencer</span></div>
           <p class="forfait__pour outils"><span data-m="voix">Agent répondeur</span></p>
           <p class="forfait__prix"><b>199 $</b><span>par mois</span></p>
@@ -1346,6 +1393,7 @@ html[data-theme="sombre"] .produit--vitrine .produit__ecrans { background: radia
           </ul>
         </div>
         <div class="forfait" data-nom="Croissance">
+          <div class="couches" aria-hidden="true"><i data-m="voix"></i><i data-m="centre"></i></div>
           <div class="forfait__nom"><h3>Croissance</h3></div>
           <p class="forfait__pour outils"><span data-m="voix">Agent répondeur</span><span data-m="centre">CRM</span></p>
           <p class="forfait__prix"><b>299 $</b><span>par mois</span></p>
@@ -1361,6 +1409,7 @@ html[data-theme="sombre"] .produit--vitrine .produit__ecrans { background: radia
           </ul>
         </div>
         <div class="forfait" data-nom="Complet">
+          <div class="couches" aria-hidden="true"><i data-m="voix"></i><i data-m="centre"></i><i data-m="site"></i></div>
           <div class="forfait__nom"><h3>Complet</h3></div>
           <p class="forfait__pour outils"><span data-m="voix">Agent répondeur</span><span data-m="centre">CRM</span><span data-m="site">Site web</span></p>
           <p class="forfait__prix"><b>399 $</b><span>par mois</span></p>
@@ -1562,6 +1611,15 @@ html[data-theme="sombre"] .produit--vitrine .produit__ecrans { background: radia
   }
   choix.addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) montrerPlan(b.dataset.plan, true); });
   montrerPlan('Répondeur', false);
+
+  // Couches de verre des forfaits (CSS v22) : les piles se posent une fois, quand le haut des forfaits est à l'écran
+  var pile = document.getElementById('liste-forfaits');
+  if (avecIO) {
+    var ioC = new IntersectionObserver(function (es) {
+      if (es[0].isIntersecting) { pile.classList.add('pose'); ioC.disconnect(); }
+    }, { threshold: .2 });
+    ioC.observe(pile);
+  } else pile.classList.add('pose');
 
   // « Minutes et options » et les détails du formulaire restent repliés : moins à lire, on les ouvre au besoin.
   var plus = document.getElementById('plus');
