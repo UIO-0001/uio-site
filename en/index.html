@@ -462,9 +462,9 @@ h3 { font-size: 1.3125rem; line-height: 1.25; font-weight: 650; letter-spacing: 
   .js .forfait--vedette { border-radius: var(--r-tuile); }
 }
 @media (min-width: 960px) {
-  /* Les rangées (couches, nom, phrase, prix, départ, bouton, liste) s'alignent d'une colonne à l'autre */
-  .forfaits { grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: repeat(7, auto); }
-  .forfait { grid-row: span 7; grid-template-rows: subgrid; }
+  /* Les rangées (nom, phrase, prix, départ, bouton, liste) s'alignent d'une colonne à l'autre */
+  .forfaits { grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: repeat(6, auto); }
+  .forfait { grid-row: span 6; grid-template-rows: subgrid; }
   .forfait + .forfait { border-top: 0; border-left: 1px solid var(--trait); }
   /* La carte vedette est foncée : pas de filet de chaque côté */
   .forfait.forfait--vedette, .forfait--vedette + .forfait { border-left: 0; }
@@ -966,25 +966,18 @@ html[data-theme="sombre"] .tuile.seul { background: #172133; }
 .produit-icone--crm { background: linear-gradient(160deg, #5B93F7, #2F6FEB); }
 .produit-icone--site { background: linear-gradient(160deg, #FFC53D, #E9A000); }
 .produit-icone--repondeur { background: linear-gradient(160deg, #FF935F, #FF6A2B); }
-/* Un téléphone rendu en 3D : une image au fond transparent, son ombre posée dessous */
-.tel3d { display: block; max-width: none; height: auto; filter: drop-shadow(0 26px 28px rgba(15, 30, 60, .2)) drop-shadow(0 6px 10px rgba(15, 30, 60, .12)); }
-html[data-theme="sombre"] .tel3d { filter: drop-shadow(0 26px 32px rgba(0, 0, 0, .55)) drop-shadow(0 6px 10px rgba(0, 0, 0, .35)); }
-/* Premier écran : le texte à gauche ; à droite, le cellulaire du patron et ses trois notifications (une par outil) */
+/* Premier écran : le texte à gauche ; à droite, trois notifications en verre, une par outil (v24) */
 .hero--trois { overflow-x: clip; padding-block: clamp(28px, 4.5vw, 64px) clamp(28px, 4vw, 56px); }
-.hero--trois .aurore { -webkit-mask-image: linear-gradient(#000 55%, transparent 92%); mask-image: linear-gradient(#000 55%, transparent 92%); }
+.hero--trois .aurore { -webkit-mask-image: linear-gradient(#000 55%, rgba(0, 0, 0, .94) 60.3%, rgba(0, 0, 0, .78) 65.6%, rgba(0, 0, 0, .57) 71%, rgba(0, 0, 0, .35) 76.3%, rgba(0, 0, 0, .16) 81.6%, rgba(0, 0, 0, .04) 86.9%, transparent 92%); mask-image: linear-gradient(#000 55%, rgba(0, 0, 0, .94) 60.3%, rgba(0, 0, 0, .78) 65.6%, rgba(0, 0, 0, .57) 71%, rgba(0, 0, 0, .35) 76.3%, rgba(0, 0, 0, .16) 81.6%, rgba(0, 0, 0, .04) 86.9%, transparent 92%); }
 .produits.section { padding-top: clamp(40px, 5vw, 72px); }
 .hero__deux { display: grid; gap: clamp(28px, 6vw, 44px); }
 .hero__mots { display: grid; gap: 18px; justify-items: start; align-content: center; }
 .hero--trois h1 { max-width: 15em; font-size: clamp(2.35rem, min(5vw, 9vh), 4.1rem); }
 .hero__mots .lead { max-width: 30em; }
 .hero--trois .hero__actions { gap: 12px; }
-.hero__tel { position: relative; isolation: isolate; display: grid; justify-items: center; gap: 14px; margin: 0; }
-.hero__tel::before { content: ""; position: absolute; z-index: -1; left: 50%; top: 44%; width: min(620px, 150%); aspect-ratio: 1; transform: translate(-50%, -50%); border-radius: 50%;
-  background: radial-gradient(closest-side, rgba(255, 138, 61, .2), rgba(47, 111, 235, .1) 58%, rgba(47, 111, 235, 0)); }
-.hero__tel .tel3d { width: min(232px, 64vw); }
+.hero__flux { position: relative; isolation: isolate; display: grid; justify-items: center; gap: 14px; margin: 0; }
 @media (min-width: 960px) {
   .hero__deux { grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: clamp(40px, 6vw, 96px); }
-  .hero__tel .tel3d { width: clamp(220px, min(21vw, calc((100vh - 200px) * .479)), 300px); }
 }
 /* Les trois outils : une tuile blanche chacun, la même forme, la couleur de son module */
 .produits__liste { display: grid; gap: clamp(16px, 2vw, 24px); }
@@ -1005,7 +998,6 @@ html[data-theme="sombre"] .tel3d { filter: drop-shadow(0 26px 32px rgba(0, 0, 0,
 /* La scène : un fond clair teinté de la couleur de l'outil, sans photo */
 .produit__ecrans { position: relative; overflow: hidden; isolation: isolate; display: grid; place-items: center; min-height: clamp(420px, 40vw, 540px); padding: clamp(28px, 3.4vw, 44px) 20px; border-radius: var(--r-carte);
   background: radial-gradient(75% 65% at 88% 4%, color-mix(in srgb, var(--c) 20%, transparent), transparent 72%), radial-gradient(60% 55% at 6% 100%, color-mix(in srgb, var(--c) 10%, transparent), transparent 70%), var(--ct); }
-.produit__tel { position: relative; z-index: 2; width: clamp(196px, 16vw, 236px); }
 /* Le CRM et le site web : un écran d'ordinateur (une fenêtre de navigateur), pas un cellulaire */
 /* La fenêtre sort du cadre à droite seulement, avec la même marge en haut, à gauche et en bas */
 .produit__ecrans--fenetre { display: block; place-items: normal; min-height: 0; padding: clamp(20px, 3.4vw, 48px) 0 clamp(20px, 3.4vw, 48px) clamp(20px, 3.4vw, 48px); }
@@ -1028,52 +1020,20 @@ html[data-theme="sombre"] .fenetre__barre span { background: #172133; color: #A9
 }
 html[data-theme="sombre"] .produit { background: #172133; }
 html[data-theme="sombre"] .produit__ecrans { background: radial-gradient(75% 65% at 88% 4%, color-mix(in srgb, var(--c) 17%, transparent), transparent 72%), radial-gradient(60% 55% at 6% 100%, color-mix(in srgb, var(--c) 6%, transparent), transparent 70%), #1C2739; }
-/* Forfaits : les outils compris, en pastilles */
-.outils { display: flex; flex-wrap: wrap; align-content: flex-start; align-items: flex-start; gap: 5px; }
-.outils span { display: inline-flex; align-items: center; gap: 6px; min-height: 26px; padding: 0 9px; border-radius: 999px; background: var(--gris); color: var(--encre); font-size: .8125rem; font-weight: 600; }
-.outils span::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--c); }
 #a-la-carte summary h3 { font-size: clamp(1.25rem, 2vw, 1.5rem); }
 .tuile#a-la-carte { padding: clamp(20px, 3vw, 32px); }
-.forfait--vedette .outils span { background: rgba(255, 255, 255, .1); color: #FFFFFF; }
-.forfait--vedette .etiquette { background: rgba(255, 255, 255, .14); color: #FFFFFF; }
 /* <<< v18 */
 /* >>> v20 : toute la largeur de l'écran, et du mouvement qui montre les outils (2026-12-13). Après l'avis de Yacine à 1920 px
    (« les côtés sont vraiment trop vides… le site a l'air encore trop vide… pas d'animation… rends-le plus interactif ») :
    les trois outils ne sont plus des cartes dans du gris, leurs scènes vont jusqu'au bord de l'écran, et chaque outil se montre
    en action (notifications, textos, écrans du CRM, site de Mobilo qui défile). Jamais un fondu à l'apparition de chaque section. */
 :root { --largeur: clamp(1180px, 86vw, 1680px); --saillie: calc(max(0px, (100vw - var(--largeur)) / 2) + var(--m)); }
-/* Un téléphone en couches : l'écran sans rien, puis une image transparente par notification ou par texto, posée exactement dessus */
-.tel-anime { position: relative; }
-.tel-anime > img { width: 100%; }
-.tel-calque { position: absolute; inset: 0; height: auto; pointer-events: none; }
-.tel-calque--n3 { transform-origin: 49% 80%; }
-.tel-calque--n2 { transform-origin: 49% 70%; }
-.tel-calque--n1 { transform-origin: 49% 60%; }
-.tel-calque--m1 { transform-origin: 8% 65%; }
-.tel-calque--m2 { transform-origin: 8% 89%; }
-.js .tel-anime.attente .tel-calque { opacity: 0; }
-.tel-anime.joue .tel-calque { animation: v20-arrive .8s var(--sortie) both; }
-.tel-anime.joue .tel-calque--n3 { animation-delay: .35s; }
-.tel-anime.joue .tel-calque--n2 { animation-delay: 1.3s; }
-.tel-anime.joue .tel-calque--n1 { animation-delay: 2.25s; }
-.tel-anime.joue .tel-calque--m1 { animation-name: v20-bulle; animation-duration: .65s; animation-delay: .25s; }
-.tel-anime.joue .tel-calque--m2 { animation-name: v20-bulle; animation-duration: .65s; animation-delay: 1.45s; }
-@keyframes v20-arrive { from { opacity: 0; transform: translate3d(0, 22px, 0) scale(.93); filter: blur(3px); } 55% { filter: none; } to { opacity: 1; transform: none; filter: none; } }
-@keyframes v20-bulle { from { opacity: 0; transform: translate3d(0, 12px, 0) scale(.84); } to { opacity: 1; transform: none; } }
 @keyframes v20-doux { from { opacity: 0; } to { opacity: 1; } }
-/* Premier écran : plus grand sur un grand écran ; le téléphone flotte un peu et suit la souris (script) */
-.hero__tel .tel-anime { width: min(232px, 64vw); }
-.hero__tel .tel-anime > .tel3d { width: 100%; }
-@media (min-width: 960px) { .hero__tel .tel-anime { width: clamp(220px, min(21vw, calc((100vh - 200px) * .479)), 300px); } }
+/* Premier écran : plus grand sur un grand écran */
 @media (min-width: 1600px) {
   .hero--trois h1 { font-size: clamp(4.1rem, min(4.4vw, 8.6vh), 5rem); }
   .hero--trois .lead { font-size: 1.4375rem; }
-  .hero__tel .tel-anime { width: clamp(260px, min(19vw, calc((100vh - 210px) * .479)), 344px); }
 }
-@media (prefers-reduced-motion: no-preference) {
-  .hero__tel .tel-anime { animation: v20-flotte 7s ease-in-out infinite alternate; }
-}
-@keyframes v20-flotte { from { translate: 0 -6px; } to { translate: 0 6px; } }
 /* Les trois outils : sur le blanc de la page, sans carte ; un grand espace entre eux */
 .produits.gris { background: var(--blanc); }
 .produits.section { overflow-x: clip; padding-block: clamp(24px, 4vw, 64px) clamp(80px, 10vw, 152px); }
@@ -1086,7 +1046,6 @@ html[data-theme="sombre"] .produit__ecrans { background: radial-gradient(75% 65%
   .produit__ecrans { margin-inline: calc(-1 * var(--m)); border-radius: 0; }
   .produit__scene .exemple-note { padding-inline: 0; }
 }
-.produit__tel { width: clamp(212px, 19vw, 340px); }
 /* CRM : trois vrais écrans dans la même fenêtre ; chaque point montre le sien */
 .fenetre__vues { position: relative; aspect-ratio: 1440 / 900; overflow: hidden; background: #F4F6F9; }
 .fenetre__vues .vue { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; transition: opacity .35s ease; pointer-events: none; }
@@ -1156,7 +1115,6 @@ html[data-theme="sombre"] .produit--vitrine .produit__ecrans { background: radia
   .questions details[open]::details-content, #a-la-carte[open]::details-content { block-size: auto; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .tel-anime.joue .tel-calque { animation-name: v20-doux !important; }
   .fenetre__vues .vue.entre { animation-name: v20-doux; }
   .fenetre__page.defile img { animation: none; }
   .questions details::details-content, #a-la-carte::details-content { transition: none; }
@@ -1167,52 +1125,6 @@ html[data-theme="sombre"] .produit--vitrine .produit__ecrans { background: radia
 .aurore__voile { position: absolute; inset: 0; display: block; width: 100%; height: 100%; opacity: 0; transition: opacity 2.4s var(--sortie); }
 .aurore__voile.pret { opacity: 1; }
 /* <<< v21 */
-/* >>> v22 : les couches de verre des forfaits (Yacine, 19 déc. 2026, 20 h 00, d'après un reel de grilles de prix).
-   Chaque forfait montre ses outils en plaques de verre empilées : l'agent répondeur en bas, puis le CRM, puis le site web,
-   aux couleurs des pastilles. Les trois piles, alignées par le bas, font un escalier d'un forfait à l'autre.
-   Une plaque = un carré arrondi couché (rotateX puis rotateZ, sans perspective) ; translateZ la monte dans la pile.
-   Son épaisseur = des ombres pleines décalées en (t, t), qui tombent tout droit à l'écran ; le verre = un dégradé blanc
-   sur la couleur de l'outil, un peu transparent, qui floute la plaque du dessous.
-   Mouvement, une seule fois : la pile arrive serrée et ses plaques s'écartent quand la section entre à l'écran ; au survol
-   d'un forfait, ses plaques s'écartent un peu plus. Sans JS ou avec le mouvement réduit : déjà en place, sans animation. */
-.couches { --k: 0; position: relative; height: 118px; pointer-events: none; }
-.forfait:nth-child(2) .couches { --k: 1; }
-.forfait:nth-child(3) .couches { --k: 2; }
-.couches::after { content: ""; position: absolute; left: -6px; bottom: 0; width: 108px; height: 32px; border-radius: 50%; background: radial-gradient(closest-side, rgba(31, 41, 55, .2), rgba(31, 41, 55, 0)); transition: transform .6s var(--sortie), opacity .6s var(--sortie); }
-.couches i { --n: 0; --z: calc(var(--n) * 30px); --plaque: rotateX(58deg) rotateZ(45deg);
-  --b1: color-mix(in srgb, var(--c) 70%, #FFFFFF); --b2: var(--c); --b3: color-mix(in srgb, var(--c) 78%, #1F2937);
-  position: absolute; left: 9px; top: 42px; width: 68px; height: 68px; border-radius: 13px;
-  transform: var(--plaque) translateZ(var(--z));
-  background: linear-gradient(135deg, rgba(255, 255, 255, .78), rgba(255, 255, 255, .26) 30%, rgba(255, 255, 255, 0) 54%, rgba(255, 255, 255, .2)), color-mix(in srgb, var(--c) 38%, transparent);
-  -webkit-backdrop-filter: blur(4px) saturate(160%); backdrop-filter: blur(4px) saturate(160%);
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .75), inset 1.5px 1.5px 0 rgba(255, 255, 255, .95), inset 0 0 12px 1px color-mix(in srgb, var(--c) 50%, transparent),
-    1px 1px 0 var(--b1), 2px 2px 0 var(--b1), 3px 3px 0 var(--b1), 4px 4px 0 var(--b2), 5px 5px 0 var(--b2), 6px 6px 0 var(--b2), 7px 7px 0 var(--b2), 8px 8px 0 var(--b3), 9px 9px 0 var(--b3), 10px 10px 0 var(--b3),
-    18px 18px 26px -6px color-mix(in srgb, var(--c) 45%, transparent);
-  transition: transform .6s var(--sortie); }
-.couches i:nth-child(2) { --n: 1; }
-.couches i:nth-child(3) { --n: 2; }
-/* La pile se pose : en attente (en pause) jusqu'à ce que le script voie la section ; au téléphone, aussi à chaque forfait choisi */
-.js .couches i { animation: couche-monte 1.1s var(--sortie) backwards; animation-delay: calc(var(--k) * 170ms + var(--n) * 110ms + 100ms); }
-.js .forfaits:not(.pose) .couches i { animation-play-state: paused; }
-.js .forfaits .forfait.entre .couches i { animation-name: couche-monte-bis; animation-duration: .9s; animation-delay: calc(var(--n) * 90ms + 120ms); animation-play-state: running; }
-@keyframes couche-monte { from { transform: var(--plaque) translateZ(calc(var(--n) * 9px)); } }
-@keyframes couche-monte-bis { from { transform: var(--plaque) translateZ(calc(var(--n) * 9px)); } }
-@media (hover: hover) {
-  .forfait:hover .couches i { --z: calc(var(--n) * 40px + 8px); }
-  .forfait:hover .couches::after { transform: scale(.9); opacity: .7; }
-}
-.forfait:focus-within .couches i { --z: calc(var(--n) * 40px + 8px); }
-/* La carte vedette est foncée, et le thème sombre aussi : une ombre au sol plus noire, un verre moins laiteux */
-.forfait--vedette .couches::after { background: radial-gradient(closest-side, rgba(0, 0, 0, .42), rgba(0, 0, 0, 0)); }
-.forfait--vedette .couches i, html[data-theme="sombre"] .couches i { --b3: color-mix(in srgb, var(--c) 70%, #000);
-  background: linear-gradient(135deg, rgba(255, 255, 255, .6), rgba(255, 255, 255, .16) 30%, rgba(255, 255, 255, 0) 54%, rgba(255, 255, 255, .14)), color-mix(in srgb, var(--c) 72%, transparent); }
-html[data-theme="sombre"] .couches::after { background: radial-gradient(closest-side, rgba(0, 0, 0, .5), rgba(0, 0, 0, 0)); }
-/* « Pour commencer » sur la carte vedette en thème sombre : du blanc (le marine des étiquettes orange n'y était pas lisible) */
-html[data-theme="sombre"] .forfait--vedette .etiquette { color: #FFFFFF; }
-@media (prefers-reduced-motion: reduce) {
-  .couches i, .couches::after { animation: none !important; transition: none !important; }
-}
-/* <<< v22 */
 /* >>> v23 : des animations soignées partout (Yacine, 19 déc. 2026, 20 h 16 : « mets tes meilleures animations partout dans
    le site, les boutons, etc. Améliore toutes les animations et la qualité »). Règles suivies (Emil Kowalski, review-animations) :
    l'appui répond tout de suite (scale .97) ; ce qui suit la souris seulement avec une souris ; des courbes qui ralentissent
@@ -1227,15 +1139,12 @@ html[data-theme="sombre"] .forfait--vedette .etiquette { color: #FFFFFF; }
 @keyframes v23-net { from { opacity: 0; filter: blur(12px); transform: translate3d(0, .24em, 0); } }
 @keyframes v23-net-doux { from { opacity: 0; filter: blur(6px); transform: translate3d(0, 10px, 0); } }
 @keyframes v23-monte { from { opacity: 0; transform: translate3d(0, 16px, 0); } }
-@keyframes v23-tel { from { opacity: 0; transform: translate3d(0, 64px, 0) scale(.94); } }
 @keyframes v23-barre { from { opacity: 0; transform: translate3d(0, -14px, 0) scale(.985); } }
-@keyframes v23-vibre { 0%, 100% { rotate: 0deg; } 12% { rotate: 1.3deg; } 26% { rotate: -1.3deg; } 40% { rotate: 1deg; } 54% { rotate: -.8deg; } 68% { rotate: .45deg; } 82% { rotate: -.2deg; } }
 @keyframes v23-lien { from { opacity: 0; transform: translate3d(22px, 0, 0); } }
 @keyframes v23-lustre { from { transform: translateX(-120%); } to { transform: translateX(120%); } }
 @keyframes v23-pose { from { transform: perspective(1800px) rotateX(16deg) translate3d(0, 44px, 0) scale(.94); } }
-@keyframes v23-reflet-plaque { from { background-position: 130% 0; } to { background-position: -30% 0; } }
 
-/* 1. L'arrivée : la barre glisse, le titre se met au point mot à mot, puis la phrase, les boutons et le téléphone.
+/* 1. L'arrivée : la barre glisse, le titre se met au point mot à mot, puis la phrase et les boutons (les notifications : v24).
       html.entree est mis dans le <head> (jamais en mouvement réduit) ; le script après le premier écran coupe le titre
       en mots (span.mot), puis remet le texte tel quel. Sans ce script, le titre arrive d'un bloc. */
 @media (prefers-reduced-motion: no-preference) {
@@ -1244,15 +1153,6 @@ html[data-theme="sombre"] .forfait--vedette .etiquette { color: #FFFFFF; }
   html.entree #titre .mot { display: inline-block; animation: v23-net .85s var(--sortie) backwards; animation-delay: calc(var(--i, 0) * 42ms + 80ms); }
   html.entree .hero__mots .lead { animation: v23-net-doux .85s var(--sortie) .36s backwards; }
   html.entree .hero__actions { animation: v23-monte .8s var(--sortie) .52s backwards; }
-  html.entree .hero__tel { animation: v23-tel 1.05s var(--sortie) .18s backwards; }
-  /* Les notifications attendent que le téléphone soit arrivé */
-  html.entree .hero__tel { --plus: .6s; }
-  .hero__tel .tel-anime.joue .tel-calque--n3 { animation-delay: calc(.35s + var(--plus, 0s)); }
-  .hero__tel .tel-anime.joue .tel-calque--n2 { animation-delay: calc(1.3s + var(--plus, 0s)); }
-  .hero__tel .tel-anime.joue .tel-calque--n1 { animation-delay: calc(2.25s + var(--plus, 0s)); }
-  /* Le téléphone vibre un peu à chaque notification ou texto (rotate : ne touche ni au flottement ni à l'inclinaison vers la souris) */
-  .hero__tel .tel-anime.joue { animation: v20-flotte 7s ease-in-out infinite alternate, v23-vibre .5s linear calc(.4s + var(--plus, 0s)), v23-vibre .5s linear calc(1.35s + var(--plus, 0s)), v23-vibre .5s linear calc(2.3s + var(--plus, 0s)); }
-  .produit--repondeur .tel-anime.joue { animation: v23-vibre .5s linear .3s, v23-vibre .5s linear 1.5s; }
   /* Le bandeau des témoins arrive après le titre */
   #bandeau-temoins { animation: v23-monte .7s var(--sortie) .7s backwards; }
 }
@@ -1315,25 +1215,17 @@ html.vt-theme::view-transition-new(root) { animation: v23-cercle .75s cubic-bezi
 /* 6. Les fenêtres du CRM et du site se redressent pendant qu'elles montent dans l'écran (liées au défilement, sans fondu :
       elles restent visibles) ; avec une souris, un reflet suit le pointeur sur l'écran */
 @supports (animation-timeline: view()) {
+  /* La scène coupe ce qui dépasse sans devenir une zone qui défile (sinon la fenêtre suivrait la scène, pas la page) */
+  .produit__ecrans { overflow: clip; }
   @media (prefers-reduced-motion: no-preference) {
-    .produit__ecrans--fenetre .fenetre { transform-origin: 50% 100%; animation: v23-pose 1ms cubic-bezier(.3, .75, .25, 1) both; animation-timeline: view(); animation-range: entry 0% cover 45%; }
+    .produit__ecrans--fenetre .fenetre { transform-origin: 50% 100%; animation: v23-pose 1ms cubic-bezier(.33, .6, .4, 1) both; animation-timeline: view(); animation-range: entry 0% cover 50%; }
   }
 }
 .fenetre.luit::after { content: ""; position: absolute; z-index: 3; inset: 0; border-radius: inherit; pointer-events: none; opacity: 0; transition: opacity .5s var(--sortie);
   background: radial-gradient(560px circle at var(--mx, 50%) var(--my, 0%), rgba(255, 255, 255, .16), rgba(255, 255, 255, 0) 62%); }
 .fenetre.luit:hover::after { opacity: 1; }
 
-/* 7. Les forfaits : les plaques suivent un peu la souris (plus haute = plus de mouvement), l'ombre au sol à l'opposé ;
-      un éclat de lumière traverse chaque plaque quand la pile est posée ; au cellulaire, le prix arrive avec le forfait choisi */
-.couches i { translate: calc(var(--gx, 0) * (var(--n) + 1) * 5px) calc(var(--gy, 0) * (var(--n) + 1) * 3px); transition: transform .6s var(--sortie), translate .8s var(--ressort); }
-.couches::after { translate: calc(var(--gx, 0) * -6px) 0; transition: transform .6s var(--sortie), opacity .6s var(--sortie), translate .8s var(--ressort); }
-.couches i::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
-  background: linear-gradient(115deg, rgba(255, 255, 255, 0) 38%, rgba(255, 255, 255, .7) 50%, rgba(255, 255, 255, 0) 62%) 130% 0 / 260% 100% no-repeat; transition: background-position 0s; }
-.js .forfaits.pose .couches i::after { animation: v23-reflet-plaque 1.1s var(--sortie) backwards; animation-delay: calc(var(--k) * 170ms + var(--n) * 110ms + 900ms); }
-/* Au survol d'un forfait, l'éclat repasse (il revient sans bruit : hors de la plaque aux deux bouts) */
-@media (hover: hover) {
-  .forfait:hover .couches i::after { background-position: -30% 0; transition: background-position 1s var(--sortie) calc(var(--n) * 70ms); }
-}
+/* 7. Les forfaits : au cellulaire, le prix arrive avec le forfait choisi (les plaques de verre ont été retirées en v24) */
 @media (max-width: 959px) {
   .forfait.entre .forfait__prix b { animation: v23-net-doux .6s var(--sortie) .08s backwards; }
 }
@@ -1364,10 +1256,147 @@ html.vt-theme::view-transition-new(root) { animation: v23-cercle .75s cubic-bezi
 .lien:hover { text-underline-offset: 6px; }
 @media (prefers-reduced-motion: reduce) {
   .btn.aimant { translate: none; }
-  .couches i, .couches::after { translate: none; }
   .js .nuit.ouvre .form, .js .nuit.ouvre .contact__texte { transform: none; }
 }
 /* <<< v23 */
+/* >>> v24 : plus de téléphones, et les outils bougent pendant qu'on descend (Yacine, 19 déc. 2026, 22 h 56 : « j'aime
+   vraiment pas les téléphones… je veux que ça soit dynamique… pendant que tu scrolles, ça fait apparaître des trucs »),
+   sans les signes d'un site fait par l'IA (son reel « 20 signes que ton site a été fait par l'IA », 23 h 21) : pas de texte
+   qui apparaît en fondu au défilement, pas de halo flou, pas de pastilles, pas de phrases de deux mots, pas de lueur qui suit
+   la souris. Ce qui bouge pendant qu'on descend, ce sont les outils eux-mêmes : les notifications du premier écran
+   s'écartent, chaque scène s'ouvre jusqu'au bord de l'écran, et le site de Mobilo défile avec la page.
+   Sans script : tout est en place. « Réduire les animations » : rien ne bouge (règle générale plus haut). */
+
+/* 1. Premier écran : trois notifications en verre, une par outil, pour la même cliente */
+.flux { position: relative; display: grid; gap: clamp(10px, 1vw, 14px); width: min(100%, 460px); margin: 0; padding: 0; list-style: none; }
+.flux__ligne { position: relative; }
+.flux__carte { display: grid; grid-template-columns: 40px minmax(0, 1fr); column-gap: 14px; row-gap: 2px; align-items: start; padding: 14px 18px 15px 14px; border-radius: 22px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, .84), rgba(255, 255, 255, .68)); -webkit-backdrop-filter: blur(24px) saturate(180%); backdrop-filter: blur(24px) saturate(180%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .9), 0 0 0 1px rgba(31, 41, 55, .06), 0 1px 3px rgba(31, 41, 55, .06), 0 16px 36px -20px rgba(31, 52, 92, .34); }
+.flux__carte .produit-icone { grid-row: 1 / 3; width: 40px; height: 40px; border-radius: 11px; }
+.flux__carte .produit-icone svg { width: 22px; height: 22px; }
+.flux__tete { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; font-size: .9375rem; line-height: 1.3; }
+.flux__tete b { font-weight: 650; }
+.flux__tete time { flex: none; color: var(--texte-2); font-size: .8125rem; font-variant-numeric: tabular-nums; }
+.flux__texte { font-size: 1rem; line-height: 1.42; }
+.flux__texte b { font-weight: 650; white-space: nowrap; }
+.hero__flux .exemple-note { justify-self: center; }
+@media (min-width: 1600px) { .flux { width: 500px; } .flux__texte { font-size: 1.0625rem; } }
+html[data-theme="sombre"] .flux__carte { background: linear-gradient(180deg, rgba(34, 46, 68, .8), rgba(23, 33, 52, .72));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .08), 0 0 0 1px rgba(255, 255, 255, .07), 0 16px 36px -20px rgba(0, 0, 0, .75); }
+@media (prefers-reduced-motion: no-preference) {
+  /* Elles arrivent après le titre, l'une sous l'autre, comme des notifications */
+  html.entree .flux__carte { animation: v24-notif .9s var(--ressort) backwards; }
+  html.entree .flux__ligne--site .flux__carte { animation-delay: .5s; }
+  html.entree .flux__ligne--repondeur .flux__carte { animation-delay: .78s; }
+  html.entree .flux__ligne--crm .flux__carte { animation-delay: 1.06s; }
+  html.entree .hero__flux .exemple-note { animation: v20-doux .6s ease 1.5s backwards; }
+}
+@keyframes v24-notif { from { opacity: 0; translate: 0 -16px; scale: .96; } }
+/* Pendant qu'on descend, elles s'écartent : la première monte plus vite, la dernière reste au-dessus de sa note */
+@supports (animation-timeline: scroll()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .flux__ligne { animation: v24-ecarte linear both; animation-timeline: scroll(root block); animation-range: 0 80vh; }
+    .flux__ligne--site { --ecart-x: -12px; --ecart-y: -58px; }
+    .flux__ligne--repondeur { --ecart-x: 8px; --ecart-y: -26px; }
+  }
+}
+@keyframes v24-ecarte { to { translate: var(--ecart-x, 0) var(--ecart-y, 0); } }
+
+/* 2. L'agent répondeur : l'appel manqué, l'agent qui répond (l'onde bouge), puis le texto qui arrive. Pas de cartes : un fil. */
+.produit__ecrans--appel { place-items: center; }
+.appel-fil { --point: 46px; --ecart: clamp(30px, 3.2vw, 46px); position: relative; display: grid; gap: var(--ecart); width: min(100%, 470px); margin: 0; padding: 0; list-style: none; }
+.appel-fil__etape { position: relative; display: grid; grid-template-columns: var(--point) minmax(0, 1fr); column-gap: 18px; align-items: start; }
+.appel-fil__etape:not(:last-child)::before { content: ""; position: absolute; left: calc(var(--point) / 2 - 1px); top: calc(var(--point) + 8px); width: 2px; height: calc(100% - var(--point) + var(--ecart) - 16px);
+  border-radius: 2px; background: color-mix(in srgb, var(--lampe) 38%, transparent); }
+.appel-fil__point { display: grid; place-items: center; width: var(--point); height: var(--point); border-radius: 50%; background: linear-gradient(160deg, #FF935F, #FF6A2B); color: #FFFFFF;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .35), 0 8px 18px -8px rgba(178, 70, 12, .75); }
+.appel-fil__point svg { width: 22px; height: 22px; }
+.appel-fil__carte { display: grid; gap: 5px; min-width: 0; padding-top: 3px; }
+.appel-fil__tete { display: flex; align-items: baseline; justify-content: space-between; gap: 14px; font-size: 1.125rem; line-height: 1.3; }
+.appel-fil__tete b { font-weight: 650; letter-spacing: -.01em; }
+.appel-fil__tete time { flex: none; color: var(--texte-2); font-size: .875rem; font-variant-numeric: tabular-nums; }
+.appel-fil__texte { color: var(--texte-2); line-height: 1.45; }
+/* L'onde de la voix : seize barres qui bougent tant que la scène est à l'écran */
+.onde { display: flex; align-items: center; gap: 4px; height: 30px; margin-top: 8px; }
+.onde i { flex: none; width: 3px; height: 100%; border-radius: 2px; background: var(--lampe); transform: scaleY(var(--h, .5)); }
+.onde i:nth-child(3n+1) { --h: .45; --d: .15s; }
+.onde i:nth-child(3n+2) { --h: .85; --d: .5s; }
+.onde i:nth-child(3n) { --h: .62; --d: .82s; }
+.onde i:nth-child(4n) { --h: 1; }
+.onde i:nth-child(5n) { --h: .32; }
+.onde i:nth-child(7n) { --h: .74; }
+@media (prefers-reduced-motion: no-preference) {
+  .onde i { animation: v24-onde 1.05s ease-in-out infinite alternate; animation-delay: calc(var(--d, 0s) * -1); }
+  .onde i:nth-child(2n) { animation-duration: .86s; }
+  .onde i:nth-child(5n+1) { animation-duration: 1.3s; }
+}
+@keyframes v24-onde { from { transform: scaleY(.16); } to { transform: scaleY(var(--h, .5)); } }
+/* Le texto : une bulle reçue */
+.appel-fil .bulle { justify-self: start; max-width: 100%; margin-top: 8px; padding: 12px 16px 13px; border-radius: 20px 20px 20px 6px; background: #FFFFFF; color: var(--encre); font-size: 1.0625rem; line-height: 1.42;
+  box-shadow: 0 1px 2px rgba(120, 50, 10, .08), 0 12px 28px -16px rgba(150, 60, 10, .5); transform-origin: 0 100%; }
+html[data-theme="sombre"] .appel-fil .bulle { background: #2A3548; color: #EEF2F7; box-shadow: 0 12px 28px -16px rgba(0, 0, 0, .8); }
+html[data-theme="sombre"] .appel-fil__point { box-shadow: inset 0 1px 0 rgba(255, 255, 255, .3), 0 8px 18px -8px rgba(0, 0, 0, .8); }
+/* Le script met .attend quand il guette la scène ; elle arrive une fois, un peu après que la scène est à l'écran */
+@media (prefers-reduced-motion: no-preference) {
+  .appel-fil.attend .bulle { opacity: 0; translate: 0 12px; scale: .9; }
+  .appel-fil .bulle { transition: opacity .3s var(--sortie) .9s, translate .8s var(--ressort) .9s, scale .8s var(--ressort) .9s; }
+}
+@media (min-width: 1600px) { .appel-fil { --point: 50px; width: 520px; } .appel-fil__tete { font-size: 1.1875rem; } .appel-fil__texte { font-size: 1.0625rem; } }
+@media (max-width: 639px) { .appel-fil { --point: 42px; } .appel-fil__etape { column-gap: 14px; } .appel-fil__tete { font-size: 1.0625rem; } .appel-fil .bulle { font-size: 1rem; } }
+
+/* 3. Chaque scène s'ouvre pendant qu'elle monte : un peu en retrait au début, puis jusqu'au bord de l'écran (lié au défilement,
+      sans fondu : elle reste visible). La fenêtre du CRM et du site se redresse en même temps (v23). */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .produit__ecrans { animation: v24-scene linear both; animation-timeline: view(); animation-range: entry 0% cover 38%; }
+    .produit--crm .produit__ecrans { transform-origin: 0% 50%; }
+    .produit--repondeur .produit__ecrans { transform-origin: 100% 50%; }
+    .produit--vitrine .produit__ecrans { transform-origin: 50% 0%; }
+  }
+}
+@keyframes v24-scene { from { scale: .9; } }
+
+/* 4. Le site de Mobilo défile avec la page : l'accueil quand la fenêtre arrive, les services au milieu, le calcul du prix
+      quand elle s'en va. Les navigateurs sans défilement lié gardent la boucle de 17 s (v20). */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .produit--vitrine .fenetre { view-timeline: --mobilo block; }
+    .produit--vitrine .fenetre__page img { animation: v24-mobilo linear both; animation-timeline: --mobilo; animation-range: cover 12% cover 88%; }
+    .produit--vitrine .fenetre__page:hover img { animation-play-state: running; }
+  }
+}
+@keyframes v24-mobilo { 0%, 10% { transform: translateY(0); } 40%, 50% { transform: translateY(-31.7%); } 82%, 100% { transform: translateY(-66%); } }
+
+/* 5. CRM : l'écran qui part reste net dessous pendant que le nouveau arrive (pas deux fondus l'un sur l'autre) */
+.fenetre__vues .vue { transition: none; }
+.fenetre__vues .vue.sous { opacity: 1; z-index: 1; }
+.fenetre__vues .vue.est-active { z-index: 2; }
+
+/* 6. Forfaits : les outils compris en une ligne de texte (plus de pastilles) */
+.forfait__pour { font-weight: 550; }
+.forfait__debut { color: var(--nuit-texte); font-size: .9375rem; font-weight: 600; }
+
+/* 7. Finitions (reel « 17 Design Polish Tips », 19 déc.) */
+/* Les icônes : une ombre de leur couleur, pas du gris */
+.produit-icone--crm { box-shadow: inset 0 1px 0 rgba(255, 255, 255, .35), 0 6px 14px -8px rgba(31, 91, 196, .8); }
+.produit-icone--site { box-shadow: inset 0 1px 0 rgba(255, 255, 255, .4), 0 6px 14px -8px rgba(150, 98, 0, .75); }
+.produit-icone--repondeur { box-shadow: inset 0 1px 0 rgba(255, 255, 255, .35), 0 6px 14px -8px rgba(178, 70, 12, .75); }
+/* Un mot trop long (une adresse, un courriel) passe à la ligne au lieu de faire défiler la page de côté */
+p, li, dd, figcaption, summary, label { overflow-wrap: break-word; }
+/* Un bouton tient sur une ligne */
+.btn { white-space: nowrap; }
+@media (max-width: 379px) { .btn { white-space: normal; } }
+/* Sur un cellulaire, la hauteur visible ne change pas quand la barre du navigateur se cache */
+@supports (height: 1svh) {
+  .fenetre__page { height: min(74svh, 820px, 56vw); }
+  @supports (height: 1cqw) { .fenetre__page { height: min(62.5cqw, 74svh, 820px); } }
+  @media (max-width: 639px) {
+    html #uio-box { height: min(72svh, 560px); }
+    html.avec-barre #uio-box { height: min(64svh, 520px); max-height: calc(100svh - 160px - env(safe-area-inset-bottom, 0px)); }
+  }
+}
+/* <<< v24 */
 </style>
 <noscript><style>.photo-metier { background-image: var(--photo); }</style></noscript>
   <script defer src="https://uio-backend.onrender.com/visites.js" data-client="uio"></script>
@@ -1429,13 +1458,30 @@ html.vt-theme::view-transition-new(root) { animation: v23-cercle .75s cubic-bezi
           <a class="btn" href="#contact">Book a free audit</a> <a class="btn btn--contour" href="../client/v2/?demo=1">Try the CRM demo</a>
         </div>
       </div>
-      <figure class="hero__tel">
-        <div class="tel-anime" data-sequence>
-          <img class="tel3d" src="../assets/produits/tel-verrou-en-base-300.webp" srcset="../assets/produits/tel-verrou-en-base-300.webp 300w, ../assets/produits/tel-verrou-en-base-600.webp 600w" sizes="(min-width: 1600px) 344px, (min-width: 960px) 300px, 232px" width="600" height="1253" alt="Fictional example: the owner's phone lock screen. CRM, now: Julie Roy accepted your $4,850 quote. Answering agent, 1 hour ago: answered Julie Roy, she's expecting you Thursday to take measurements. Website, yesterday: new request from Julie Roy, custom kitchen cabinets." decoding="async" fetchpriority="high">
-          <img class="tel-calque tel-calque--n3" src="../assets/produits/tel-verrou-en-n3-300.webp" srcset="../assets/produits/tel-verrou-en-n3-300.webp 300w, ../assets/produits/tel-verrou-en-n3-600.webp 600w" sizes="(min-width: 1600px) 344px, (min-width: 960px) 300px, 232px" width="600" height="1253" alt="" decoding="async">
-          <img class="tel-calque tel-calque--n2" src="../assets/produits/tel-verrou-en-n2-300.webp" srcset="../assets/produits/tel-verrou-en-n2-300.webp 300w, ../assets/produits/tel-verrou-en-n2-600.webp 600w" sizes="(min-width: 1600px) 344px, (min-width: 960px) 300px, 232px" width="600" height="1253" alt="" decoding="async">
-          <img class="tel-calque tel-calque--n1" src="../assets/produits/tel-verrou-en-n1-300.webp" srcset="../assets/produits/tel-verrou-en-n1-300.webp 300w, ../assets/produits/tel-verrou-en-n1-600.webp 600w" sizes="(min-width: 1600px) 344px, (min-width: 960px) 300px, 232px" width="600" height="1253" alt="" decoding="async">
-        </div>
+      <figure class="hero__flux">
+        <ol class="flux" aria-label="Fictional example: a customer's path, from her request to her accepted quote">
+          <li class="flux__ligne flux__ligne--site">
+            <div class="flux__carte">
+              <span class="produit-icone produit-icone--site" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.4" fill="none" stroke="#fff" stroke-width="1.9"/><path d="M3.6 12h16.8M12 3.6c2.3 2.3 3.5 5.1 3.5 8.4s-1.2 6.1-3.5 8.4c-2.3-2.3-3.5-5.1-3.5-8.4S9.7 5.9 12 3.6z" fill="none" stroke="#fff" stroke-width="1.9" stroke-linejoin="round"/></svg></span>
+              <p class="flux__tete"><b>Website</b><time>yesterday</time></p>
+              <p class="flux__texte">New request from Julie Roy: custom kitchen cabinets.</p>
+            </div>
+          </li>
+          <li class="flux__ligne flux__ligne--repondeur">
+            <div class="flux__carte">
+              <span class="produit-icone produit-icone--repondeur" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M20 15.4c-1.2 0-2.4-.2-3.5-.6a1 1 0 0 0-1 .3l-1.6 2c-2.8-1.4-5.5-3.9-6.9-6.8l2-1.7c.3-.3.3-.7.2-1-.4-1.1-.6-2.3-.6-3.5a1 1 0 0 0-1-1H4.2C3.6 3 3 3.2 3 4c0 9.3 7.7 17 17 17 .7 0 1-.6 1-1.2v-3.4a1 1 0 0 0-1-1z" fill="#fff"/></svg></span>
+              <p class="flux__tete"><b>Answering agent</b><time>9:12 AM</time></p>
+              <p class="flux__texte">Answered Julie Roy: she's expecting you Thursday to take measurements.</p>
+            </div>
+          </li>
+          <li class="flux__ligne flux__ligne--crm">
+            <div class="flux__carte">
+              <span class="produit-icone produit-icone--crm" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3.6 7.6a2.2 2.2 0 0 1 2.2-2.2h3.9l2 2.1h6.5a2.2 2.2 0 0 1 2.2 2.2v7.9a2.2 2.2 0 0 1-2.2 2.2H5.8a2.2 2.2 0 0 1-2.2-2.2z" fill="none" stroke="#fff" stroke-width="1.9" stroke-linejoin="round"/><path d="M3.6 10.6h16.8" fill="none" stroke="#fff" stroke-width="1.9"/></svg></span>
+              <p class="flux__tete"><b>CRM</b><time>now</time></p>
+              <p class="flux__texte">Julie Roy accepted your <b>$4,850</b> quote.</p>
+            </div>
+          </li>
+        </ol>
         <figcaption class="exemple-note">Fictional example.</figcaption>
       </figure>
     </div>
@@ -1465,6 +1511,7 @@ html.vt-theme::view-transition-new(root) { animation: v23-cercle .75s cubic-bezi
   } catch (e) { if (avant) h.innerHTML = avant; h.classList.remove('mots-prets'); }
 })();
 </script>
+
 
   <section class="section gris produits" aria-label="Our three tools">
     <div class="wrap produits__liste">
@@ -1519,12 +1566,31 @@ html.vt-theme::view-transition-new(root) { animation: v23-cercle .75s cubic-bezi
           <p class="produit__action"><a class="btn btn--contour" href="#forfaits">See the plans</a></p>
         </div>
         <figure class="produit__scene">
-          <div class="produit__ecrans">
-            <div class="tel-anime produit__tel" data-sequence>
-              <img class="tel3d" src="../assets/produits/tel-messages-en-base-300.webp" srcset="../assets/produits/tel-messages-en-base-300.webp 300w, ../assets/produits/tel-messages-en-base-600.webp 600w" sizes="(min-width: 1600px) 340px, (min-width: 960px) 280px, 236px" width="600" height="1253" alt="Fictional example: the answering agent's texts on the owner's phone. Yesterday, Sophie: leaking kitchen faucet, booked Thursday, January 15 at 9 a.m. Today, Marc: water heater leaking in the basement, 12 Laval Street, call back before noon." decoding="async" loading="lazy">
-              <img class="tel-calque tel-calque--m1" src="../assets/produits/tel-messages-en-m1-300.webp" srcset="../assets/produits/tel-messages-en-m1-300.webp 300w, ../assets/produits/tel-messages-en-m1-600.webp 600w" sizes="(min-width: 1600px) 340px, (min-width: 960px) 280px, 236px" width="600" height="1253" alt="" decoding="async">
-              <img class="tel-calque tel-calque--m2" src="../assets/produits/tel-messages-en-m2-300.webp" srcset="../assets/produits/tel-messages-en-m2-300.webp 300w, ../assets/produits/tel-messages-en-m2-600.webp 600w" sizes="(min-width: 1600px) 340px, (min-width: 960px) 280px, 236px" width="600" height="1253" alt="" decoding="async">
-            </div>
+          <div class="produit__ecrans produit__ecrans--appel">
+            <ol class="appel-fil" aria-label="Fictional example: a missed call, from the call to the text">
+              <li class="appel-fil__etape">
+                <span class="appel-fil__point" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M20 15.4c-1.2 0-2.4-.2-3.5-.6a1 1 0 0 0-1 .3l-1.6 2c-2.8-1.4-5.5-3.9-6.9-6.8l2-1.7c.3-.3.3-.7.2-1-.4-1.1-.6-2.3-.6-3.5a1 1 0 0 0-1-1H4.2C3.6 3 3 3.2 3 4c0 9.3 7.7 17 17 17 .7 0 1-.6 1-1.2v-3.4a1 1 0 0 0-1-1z" fill="currentColor"/></svg></span>
+                <div class="appel-fil__carte">
+                  <p class="appel-fil__tete"><b>Missed call</b><time>7:52 AM</time></p>
+                  <p class="appel-fil__texte">Marc, 819-555-0142. You're on a job site.</p>
+                </div>
+              </li>
+              <li class="appel-fil__etape">
+                <span class="appel-fil__point" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 10v4M8 7v10M12 4v16M16 7.5v9M20 10.5v3" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></span>
+                <div class="appel-fil__carte">
+                  <p class="appel-fil__tete"><b>The answering agent picks up</b><time>7:52 AM</time></p>
+                  <p class="appel-fil__texte">In your name, it notes what they need, the address and when to call back.</p>
+                  <span class="onde" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
+                </div>
+              </li>
+              <li class="appel-fil__etape">
+                <span class="appel-fil__point" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 6.6A2.6 2.6 0 0 1 6.6 4h10.8A2.6 2.6 0 0 1 20 6.6v7.2a2.6 2.6 0 0 1-2.6 2.6H10.3L6 19.8v-3.4A2.6 2.6 0 0 1 4 13.8z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg></span>
+                <div class="appel-fil__carte">
+                  <p class="appel-fil__tete"><b>The summary, by text</b><time>7:55 AM</time></p>
+                  <p class="bulle">Marc: water heater leaking in the basement, 12 Laval Street. Call back before noon.</p>
+                </div>
+              </li>
+            </ol>
           </div>
           <figcaption class="exemple-note">Fictional example: made-up names and numbers.</figcaption>
         </figure>
@@ -1536,7 +1602,7 @@ html.vt-theme::view-transition-new(root) { animation: v23-cercle .75s cubic-bezi
   <section class="section gris" id="forfaits" aria-labelledby="t-forfaits">
     <div class="wrap">
       <div class="tete tete--centre">
-        <h2 id="t-forfaits">Three plans. No contract.</h2>
+        <h2 id="t-forfaits">Three plans, no contract.</h2>
         <p class="lead">All three plans include the answering agent. Prices per month, in Canadian dollars, no tax added.</p>
       </div>
 
@@ -1547,9 +1613,8 @@ html.vt-theme::view-transition-new(root) { animation: v23-cercle .75s cubic-bezi
       </div>
       <div class="forfaits" id="liste-forfaits">
         <div class="forfait forfait--vedette" data-nom="Répondeur">
-          <div class="couches" aria-hidden="true"><i data-m="voix"></i></div>
-          <div class="forfait__nom"><h3>Answering</h3><span class="etiquette">Start here</span></div>
-          <p class="forfait__pour outils"><span data-m="voix">Answering agent</span></p>
+          <div class="forfait__nom"><h3>Answering</h3><span class="forfait__debut">Start here</span></div>
+          <p class="forfait__pour">The answering agent</p>
           <p class="forfait__prix"><b>$199</b><span>a month</span></p>
           <p class="forfait__depart">Setup fee: $299, credited from the 4th invoice <span class="forfait__valeur">First-month money-back guarantee, setup fee included</span></p>
           <a class="btn" href="#contact" data-forfait="Answering" data-interet="3">Choose the Answering plan</a>
@@ -1564,9 +1629,8 @@ html.vt-theme::view-transition-new(root) { animation: v23-cercle .75s cubic-bezi
           </ul>
         </div>
         <div class="forfait" data-nom="Croissance">
-          <div class="couches" aria-hidden="true"><i data-m="voix"></i><i data-m="centre"></i></div>
           <div class="forfait__nom"><h3>Growth</h3></div>
-          <p class="forfait__pour outils"><span data-m="voix">Answering agent</span><span data-m="centre">CRM</span></p>
+          <p class="forfait__pour">The answering agent and the CRM</p>
           <p class="forfait__prix"><b>$299</b><span>a month</span></p>
           <p class="forfait__depart">Setup fee: $399, credited from the 4th invoice <span class="forfait__valeur">First-month money-back guarantee, setup fee included</span></p>
           <a class="btn btn--contour" href="#contact" data-forfait="Growth" data-interet="4">Choose the Growth plan</a>
@@ -1580,9 +1644,8 @@ html.vt-theme::view-transition-new(root) { animation: v23-cercle .75s cubic-bezi
           </ul>
         </div>
         <div class="forfait" data-nom="Complet">
-          <div class="couches" aria-hidden="true"><i data-m="voix"></i><i data-m="centre"></i><i data-m="site"></i></div>
           <div class="forfait__nom"><h3>Complete</h3></div>
-          <p class="forfait__pour outils"><span data-m="voix">Answering agent</span><span data-m="centre">CRM</span><span data-m="site">Website</span></p>
+          <p class="forfait__pour">The answering agent, the CRM and a website</p>
           <p class="forfait__prix"><b>$399</b><span>a month</span></p>
           <p class="forfait__depart">Setup fee: $799, website included <span class="forfait__valeur">First-month money-back guarantee, setup fee included</span></p>
           <a class="btn btn--contour" href="#contact" data-forfait="Complete" data-interet="4">Choose the Complete plan</a>
@@ -1630,7 +1693,7 @@ html.vt-theme::view-transition-new(root) { animation: v23-cercle .75s cubic-bezi
       <div class="questions">
         <details><summary>What do I have to do?<svg aria-hidden="true"><use href="#i-plus"/></svg></summary><p>Almost nothing. A 15-minute call for the audit, a few answers for the setup, then an hour together to show the tool to you and your team. We install and test everything before turning it on.</p></details>
         <details><summary>Do my employees need an app?<svg aria-hidden="true"><use href="#i-plus"/></svg></summary><p>They get a link to create their account in My schedule, which opens on any phone. They see their shifts, confirm them and ask for time off. Nothing to download from an app store.</p></details>
-        <details><summary>Does the agent understand local accents, in French and English?<svg aria-hidden="true"><use href="#i-plus"/></svg></summary><p>It speaks French and English. Before going live, we test your script with real calls: accents, job-site noise, callers in a hurry. We only turn it on once the tests pass.</p></details>
+        <details><summary>Does the agent understand local accents, in French and English?<svg aria-hidden="true"><use href="#i-plus"/></svg></summary><p>It speaks French and English. Before going live, we test your script over the phone, the way your customers will call it: accents, job-site noise, callers in a hurry. We only turn it on once the tests pass.</p></details>
         <details><summary>Does the agent say it's virtual?<svg aria-hidden="true"><use href="#i-plus"/></svg></summary><p>Yes, if asked: it never pretends to be a person. A short message also says the call is recorded.</p></details>
         <details><summary>Do I keep my number?<svg aria-hidden="true"><use href="#i-plus"/></svg></summary><p>Yes. The calls you don’t take are forwarded to the answering agent; we set up the forwarding with you at your phone provider. It can also answer all your calls; we quote that separately.</p></details>
         <details><summary>Am I tied to a contract?<svg aria-hidden="true"><use href="#i-plus"/></svg></summary><p>No. It’s month to month, and you can stop whenever you want. The setup fee pays for installing and testing your script. With Answering and Growth, it comes back to you as a credit on your 4th invoice; anything above that invoice ($100 with the plan alone) carries over to the 5th. This credit is never paid out in cash: if you stop before the 5th invoice, the rest isn’t refunded. The first month is money-back guaranteed, setup fee included.</p></details>
@@ -1783,15 +1846,6 @@ html.vt-theme::view-transition-new(root) { animation: v23-cercle .75s cubic-bezi
   choix.addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) montrerPlan(b.dataset.plan, true); });
   montrerPlan('Répondeur', false);
 
-  // Couches de verre des forfaits (CSS v22) : les piles se posent une fois, quand le haut des forfaits est à l'écran
-  var pile = document.getElementById('liste-forfaits');
-  if (avecIO) {
-    var ioC = new IntersectionObserver(function (es) {
-      if (es[0].isIntersecting) { pile.classList.add('pose'); ioC.disconnect(); }
-    }, { threshold: .2 });
-    ioC.observe(pile);
-  } else pile.classList.add('pose');
-
   // « Minutes et options » et les détails du formulaire restent repliés : moins à lire, on les ouvre au besoin.
   var plus = document.getElementById('plus');
 
@@ -1913,7 +1967,7 @@ html.vt-theme::view-transition-new(root) { animation: v23-cercle .75s cubic-bezi
 
   // Le reflet : seulement avec une souris
   if (matchMedia('(hover: hover) and (pointer: fine)').matches) {
-    document.querySelectorAll('.appel, .resume__carte, .fil, .forfait--vedette').forEach(function (c) {
+    document.querySelectorAll('.appel, .resume__carte, .fil').forEach(function (c) {
       c.classList.add('reflet');
       c.addEventListener('pointermove', function (e) {
         var r = c.getBoundingClientRect();
@@ -2014,28 +2068,12 @@ html.vt-theme::view-transition-new(root) { animation: v23-cercle .75s cubic-bezi
 </script>
 <script>
 /* v20 : chaque outil se montre en action (2026-12-13). Rien n'est caché sans script : sans lui, on voit l'état final.
-   Moins d'animations demandées (prefers-reduced-motion) : pas de défilement automatique ni lié à la page, des fondus seulement. */
+   Moins d'animations demandées (prefers-reduced-motion) : pas de défilement automatique ni lié à la page, des fondus seulement.
+   v24 (19 déc.) : plus de téléphones ; les notifications du premier écran et l'appel de l'agent répondeur sont en HTML (CSS v24). */
 (function () {
   var calme = matchMedia('(prefers-reduced-motion: reduce)'), avecIO = 'IntersectionObserver' in window;
-  // 1. Les notifications du premier écran et les textos de l'agent répondeur arrivent un par un quand le téléphone se montre
-  //    (rejoué à chaque retour). Les couches attendent d'être prêtes pour ne pas arriver à moitié chargées.
-  if (avecIO) document.querySelectorAll('.tel-anime[data-sequence]').forEach(function (t) {
-    var couches = [].slice.call(t.querySelectorAll('.tel-calque'));
-    if (!couches.length) return;
-    t.classList.add('attente');
-    var pretes = Promise.all(couches.map(function (i) { return i.decode ? i.decode().catch(function () {}) : Promise.resolve(); }));
-    var vu = false;
-    new IntersectionObserver(function (es) {
-      es.forEach(function (e) {
-        if (e.isIntersecting && e.intersectionRatio >= .5) {
-          if (vu) return; vu = true;
-          pretes.then(function () { if (!vu) return; t.classList.remove('joue'); void t.offsetWidth; t.classList.remove('attente'); t.classList.add('joue'); });
-        } else if (!e.isIntersecting) { vu = false; t.classList.remove('joue'); t.classList.add('attente'); }
-      });
-    }, { threshold: [0, .5] }).observe(t);
-  });
-  // 2. Le téléphone du premier écran se tourne un peu vers la souris (ordinateur seulement)
-  var hero = document.querySelector('.hero--trois'), tel = hero && hero.querySelector('.tel-anime');
+  // 2. Les notifications du premier écran se tournent un peu vers la souris (ordinateur seulement)
+  var hero = document.querySelector('.hero--trois'), tel = hero && hero.querySelector('.flux');
   if (tel && matchMedia('(hover: hover) and (pointer: fine)').matches) {
     var cx = 0, cy = 0, x = 0, y = 0, raf = 0;
     var pas = function () {
@@ -2059,9 +2097,11 @@ html.vt-theme::view-transition-new(root) { animation: v23-cercle .75s cubic-bezi
   var vues = fen ? [].slice.call(fen.querySelectorAll('.vue')) : [], items = liste ? [].slice.call(liste.children) : [];
   if (vues.length > 1 && vues.length === items.length) {
     var adresse = fen.querySelector('.fenetre__barre span'), actif = 0, auto = !calme.matches;
+    // v24 : l'écran qui part reste net dessous jusqu'à ce que le nouveau soit arrivé (deux fondus croisés laissaient voir le fond)
     var montrer = function (i) {
       if (i === actif) return;
-      vues[actif].classList.remove('est-active', 'entre'); items[actif].classList.remove('est-actif'); boutons[actif].setAttribute('aria-pressed', 'false');
+      vues.forEach(function (v) { v.classList.remove('sous'); });
+      vues[actif].classList.remove('est-active', 'entre'); vues[actif].classList.add('sous'); items[actif].classList.remove('est-actif'); boutons[actif].setAttribute('aria-pressed', 'false');
       actif = i;
       vues[i].classList.add('est-active', 'entre'); items[i].classList.add('est-actif'); boutons[i].setAttribute('aria-pressed', 'true');
       if (adresse && vues[i].getAttribute('data-adresse')) adresse.textContent = vues[i].getAttribute('data-adresse');
@@ -2075,6 +2115,7 @@ html.vt-theme::view-transition-new(root) { animation: v23-cercle .75s cubic-bezi
       t.addEventListener('animationend', function () { if (auto && i === actif) montrer((actif + 1) % vues.length); });
       return b;
     });
+    vues.forEach(function (v) { v.addEventListener('animationend', function () { if (v.classList.contains('est-active')) vues.forEach(function (w) { if (w !== v) w.classList.remove('sous'); }); }); });
     liste.classList.add('inclus--vues'); items[0].classList.add('est-actif');
     if (avecIO) new IntersectionObserver(function (es) { liste.classList.toggle('auto', auto && es[0].isIntersecting); }, { threshold: .45 }).observe(fen);
   }
@@ -2085,8 +2126,8 @@ html.vt-theme::view-transition-new(root) { animation: v23-cercle .75s cubic-bezi
 </script>
 <script>
 /* v23 : les animations soignées (19 déc. 2026). La lentille de la barre suit la section où l'on est ; avec une souris,
-   les boutons la suivent un peu, le contour se remplit depuis là où elle entre, les plaques de verre des forfaits et le
-   reflet des fenêtres bougent avec elle. Rien ne suit la souris quand « Réduire les animations » est choisi. */
+   les boutons la suivent un peu, le contour se remplit depuis là où elle entre, et le reflet des fenêtres bouge avec elle.
+   Rien ne suit la souris quand « Réduire les animations » est choisi. */
 (function () {
   var calme = matchMedia('(prefers-reduced-motion: reduce)');
   var souris = matchMedia('(hover: hover) and (pointer: fine)').matches;
@@ -2162,15 +2203,6 @@ html.vt-theme::view-transition-new(root) { animation: v23-cercle .75s cubic-bezi
   document.querySelectorAll('.btn--contour').forEach(function (b) {
     var point = function (e) { var r = b.getBoundingClientRect(); b.style.setProperty('--px', (e.clientX - r.left) + 'px'); b.style.setProperty('--py', (e.clientY - r.top) + 'px'); };
     b.addEventListener('pointerenter', point); b.addEventListener('pointerleave', point);
-  });
-
-  // 4. Les plaques de verre suivent la souris sur leur forfait
-  document.querySelectorAll('.forfait').forEach(function (f) {
-    suivre(f, function (e) {
-      var r = f.getBoundingClientRect();
-      f.style.setProperty('--gx', ((e.clientX - r.left) / r.width * 2 - 1).toFixed(3));
-      f.style.setProperty('--gy', Math.max(-1, Math.min(1, (e.clientY - r.top) / 480 * 2 - 1)).toFixed(3));
-    }, function () { f.style.removeProperty('--gx'); f.style.removeProperty('--gy'); });
   });
 
   // 5. Un reflet suit la souris sur l'écran du CRM et sur le site de Mobilo
@@ -2442,6 +2474,23 @@ function demarrerAurore(canevas, nom = 'accueil', options = {}) {
 
 var voile = document.querySelector('.hero--trois .aurore__voile');
 if (voile) demarrerAurore(voile, 'accueil');
+})();
+</script>
+<script>
+/* v24 (19 déc. 2026) : le texto de l'agent répondeur arrive une fois, quand la scène est à l'écran. Le script cache la bulle
+   (classe attend) seulement s'il peut la faire revenir ; sans lui, ou avec « Réduire les animations », elle est déjà là. */
+(function () {
+  var fil = document.querySelector('.appel-fil');
+  if (!fil || !('IntersectionObserver' in window) || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  var r = fil.getBoundingClientRect();
+  if (r.top < innerHeight * .8 && r.bottom > 0) return;
+  fil.classList.add('attend');
+  var io = new IntersectionObserver(function (es) {
+    if (!es[0].isIntersecting) return;
+    fil.classList.remove('attend');
+    io.disconnect();
+  }, { threshold: .55 });
+  io.observe(fil);
 })();
 </script>
 </body>
