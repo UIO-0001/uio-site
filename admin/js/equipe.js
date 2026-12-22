@@ -16,6 +16,7 @@ import { fr, el, Invalide, nouvelleCle, dureeHM, badge, rangee, confirmations, c
 import { suivreDocuments } from './fiche.js';
 import { chargerEnCours, rendreEnCours, viderEnCours } from './encours.js';
 import { rendreCarteMots, ouvrirEcrireMot } from './mots.js';
+import { etapesClaude } from './brancher.js';
 
 const ui = { construit: false, charge: null, confirmer: '', filtre: 'moi', plusTaches: false, recapsMontres: 6,
   emoji: '', note: '', chrono: false, brouillons: new Map(), clesNotes: new Map(), trouve: '', trouveJusqua: 0 };
@@ -151,7 +152,7 @@ function construire() {
   const lien = (texte, onclick) => el('button', { class: 'lien', type: 'button', onclick }, texte);
   vider($('#vue-equipe'),
     el('div', { class: 'equipe__tete' },
-      el('div', { class: 'equipe__titre' }, el('h1', null, 'Équipe'), el('p', { id: 'equipe-phrase' }, 'Lecture de l’équipe…')),
+      el('div', { class: 'equipe__titre' }, el('h1', null, 'Tâches, heures et documents'), el('p', { id: 'equipe-phrase' }, 'Lecture de l’équipe…')),
       el('div', { class: 'equipe__actions' },
         el('button', { class: 'btn btn--petit btn--sombre chrono', type: 'button', id: 'chrono', onclick: basculerChrono }, icone('i-lecture'), 'Je commence'),
         el('button', { class: 'btn btn--contour btn--petit', type: 'button', onclick: () => ouvrirTache() }, icone('i-plus'), 'Tâche'))),
@@ -208,7 +209,7 @@ function rendreTete() {
   } else morceaux.push('Rien à faire pour toi en ce moment. ');
   const h = q.heures.personnes;
   if (h.length) {
-    morceaux.push('Cette semaine : ');
+    morceaux.push('Cette semaine\u00a0: ');
     h.forEach((x, i) => { if (i) morceaux.push(i === h.length - 1 ? ' et ' : ', '); morceaux.push(b(dureeHM(x.semaine)), ` pour ${quiEst(x.identifiant, x.nom)}`); });
     morceaux.push('.');
   }
@@ -776,34 +777,37 @@ export function rendreClaude() {
   const q = E.equipe;
   const miennes = q.cles.filter(k => k.qui === moi()).length;
   const code = t => el('code', null, t);
+  const branche = q.cles.some(k => k.qui === moi() && k.origine);
   vider(boite,
-    el('p', { class: 'claude__intro' }, 'Ton Claude lit tes tâches, en donne aux autres, réserve son travail dans « En cours » et écrit le récap de ta session. Si tu ouvres le CRM à sa clé, il peut aussi lire et changer les clients, l’argent et les prospects, comme l’assistant. Jamais les comptes, les mots de passe ni les clés.'),
-    el('ol', { class: 'etapes-installer' },
-      el('li', null, el('span', null, el('b', null, 'Crée une clé'), ' pour ton Claude (une par Claude).')),
-      el('li', null, el('span', null, 'Mets-la dans la variable ', code('UIO_CLE_CLAUDE'), ' de son environnement : jamais dans un message, un fichier ni sa mémoire.')),
-      el('li', null, el('span', null, el('b', null, 'Copie le mode d’emploi'), ' et colle-le dans les instructions de ton Claude.'))),
-    el('div', { class: 'carte__pied' },
-      el('button', { class: 'btn btn--petit', type: 'button', disabled: miennes >= q.regles.cles_max, onclick: () => ouvrirCle() }, icone('i-cle'), 'Créer une clé'),
-      el('button', { class: 'btn btn--contour btn--petit', type: 'button', onclick: copierModeEmploi }, icone('i-copier'), 'Copier le mode d’emploi')),
-    miennes >= q.regles.cles_max ? el('p', { class: 'note' }, `Tu as déjà ${q.regles.cles_max} clés : retire celle d’un Claude que tu n’utilises plus.`) : null,
-    depliant('Lire le mode d’emploi', el('pre', { class: 'mode-emploi' }, modeEmploi())),
-    el('div', { class: 'rangee rangee--secours' },
-      el('span', { class: 'rangee__icone', 'aria-hidden': 'true' }, icone('i-coller')),
-      el('span', { class: 'rangee__texte' }, el('span', { class: 'rangee__titre' }, 'Sans clé ni réseau'),
-        el('span', { class: 'rangee__meta' }, 'Ton Claude écrit un bloc « RÉCAP UIO » ou « TÂCHE UIO » : colle-le ici.')),
-      el('span', { class: 'rangee__action' }, el('button', { class: 'btn btn--contour btn--petit', type: 'button', onclick: () => ouvrirCollage() }, 'Coller un bloc'))),
+    el('p', { class: 'claude__intro' }, 'Ton Claude lit l’accueil avant de commencer, dit ce qu’il fait, pose les décisions et prépare les montants à confirmer. Jamais les comptes, les mots de passe ni les clés.'),
+    branche ? depliant('Le brancher ailleurs', el('div', { class: 'ac-plus' }, etapesClaude())) : el('div', { class: 'ac-plus' }, etapesClaude()),
+    depliant('Avec une clé, pour un environnement sans connecteur', el('div', { class: 'ac-plus' },
+      el('ol', { class: 'etapes-installer' },
+        el('li', null, el('span', null, el('b', null, 'Crée une clé'), ' pour ton Claude (une par Claude).')),
+        el('li', null, el('span', null, 'Mets-la dans la variable ', code('UIO_CLE_CLAUDE'), ' de son environnement : jamais dans un message, un fichier ni sa mémoire.')),
+        el('li', null, el('span', null, el('b', null, 'Copie le mode d’emploi'), ' et colle-le dans les instructions de ton Claude.'))),
+      el('div', { class: 'carte__pied' },
+        el('button', { class: 'btn btn--contour btn--petit', type: 'button', disabled: miennes >= q.regles.cles_max, onclick: () => ouvrirCle() }, icone('i-cle'), 'Créer une clé'),
+        el('button', { class: 'btn btn--contour btn--petit', type: 'button', onclick: copierModeEmploi }, icone('i-copier'), 'Copier le mode d’emploi')),
+      miennes >= q.regles.cles_max ? el('p', { class: 'note' }, `Tu as déjà ${q.regles.cles_max} clés : retire celle d’un Claude que tu n’utilises plus.`) : null,
+      depliant('Lire le mode d’emploi', el('pre', { class: 'mode-emploi' }, modeEmploi())),
+      el('div', { class: 'rangee rangee--secours' },
+        el('span', { class: 'rangee__icone', 'aria-hidden': 'true' }, icone('i-coller')),
+        el('span', { class: 'rangee__texte' }, el('span', { class: 'rangee__titre' }, 'Sans clé ni réseau'),
+          el('span', { class: 'rangee__meta' }, 'Ton Claude écrit un bloc « RÉCAP UIO » ou « TÂCHE UIO » : colle-le ici.')),
+        el('span', { class: 'rangee__action' }, el('button', { class: 'btn btn--contour btn--petit', type: 'button', onclick: () => ouvrirCollage() }, 'Coller un bloc'))))),
     q.cles.length ? el('div', { class: 'rangees cles-claude' }, q.cles.map(k => rangee({
       icon: 'i-cle', titre: k.nom,
       badges: [k.qui === moi() ? badge('À toi') : badge(`À ${prenom(k.nom_personne) || k.qui}`, 'neutre'),
-        k.portee === 'crm' ? badge('Ouvre le CRM', 'bleu') : badge('Tâches et récaps', 'neutre')],
-      meta: [`${k.apercu} · créée ${quand(date(k.cree_le))}`, k.utilisee_le ? `Utilisée ${quand(date(k.utilisee_le))}` : 'Pas encore utilisée'],
-      action: el('span', { class: 'cle__actions' }, k.qui === moi() ? confirmer(`portee-${k.id}`, k.portee === 'crm' ? 'Fermer le CRM' : 'Ouvrir le CRM',
+        k.origine ? badge('Connecteur', 'bleu') : k.portee === 'crm' ? badge('Ouvre le CRM', 'bleu') : badge('Tâches et récaps', 'neutre')],
+      meta: [k.origine ? `Branché ${quand(date(k.cree_le))}` : `${k.apercu} · créée ${quand(date(k.cree_le))}`, k.utilisee_le ? `Utilisée ${quand(date(k.utilisee_le))}` : 'Pas encore utilisée'],
+      action: el('span', { class: 'cle__actions' }, k.qui === moi() && !k.origine ? confirmer(`portee-${k.id}`, k.portee === 'crm' ? 'Fermer le CRM' : 'Ouvrir le CRM',
         k.portee === 'crm' ? 'Ce Claude ne touchera plus au CRM ?' : 'Ce Claude pourra lire et changer les clients, l’argent et les prospects. Ouvrir ?', async () => {
           await ecrire('cle/portee', { id: k.id, portee: k.portee === 'crm' ? '' : 'crm' });
           toast(k.portee === 'crm' ? 'Ce Claude ne touche plus au CRM.' : 'CRM ouvert à ce Claude. Un courriel prévient la boîte de l’agence.');
-        }, { danger: false }) : null, confirmer(`cle-${k.id}`, 'Retirer', k.qui === moi() ? 'Retirer cette clé ?' : `Retirer la clé de ${prenom(k.nom_personne) || k.qui} ?`, async () => {
+        }, { danger: false }) : null, confirmer(`cle-${k.id}`, 'Retirer', k.qui !== moi() ? `Retirer l’accès du Claude de ${prenom(k.nom_personne) || k.qui} ?` : k.origine ? 'Débrancher ce Claude ?' : 'Retirer cette clé ?', async () => {
         await ecrire('cle/retirer', { id: k.id });
-        toast('Clé retirée : ce Claude n’a plus accès.');
+        toast(k.origine ? 'Débranché : ce Claude n’a plus accès.' : 'Clé retirée : ce Claude n’a plus accès.');
       }))
     }))) : null);
 }

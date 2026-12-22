@@ -33,7 +33,8 @@ export async function renouvelerSession() {
   if (!session) return;
   try {
     const r = await api('/portal/admin/session/renouveler', { methode: 'POST', delai: 60000 });
-    if (r && r.session && r.admin && session) retenirSession({ ...session, session: r.session, expire: r.expire, admin: r.admin });
+    // le même objet : une lecture partie avant le renouvellement reste bonne
+    if (r && r.session && r.admin && session) retenirSession(Object.assign(session, { session: r.session, expire: r.expire, admin: r.admin }));
   } catch (e) { /* 401 : quandSessionPerdue s'en charge ; réseau : on réessaiera */ }
 }
 // Un autre onglet a renouvelé la session : on prend la plus récente au lieu de se déconnecter

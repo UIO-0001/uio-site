@@ -4,18 +4,17 @@
 // reste sous les yeux : le courriel publié par l'entreprise, la preuve, « ne plus contacter ».
 // Le serveur garde tout dans la feuille du portail ; l'app montre et envoie. Chaque ajout porte
 // une clé tirée au hasard : envoyé deux fois, il n'est ajouté qu'une fois.
-import { $, icone, vider, pluriel, majuscule, date, relatif, ymd, toast, lienTel, lienCourriel, urlSure, normal, lire, ecrire as garder, copier } from './outils.js';
+import { $, icone, vider, pluriel, majuscule, date, relatif, ymd, toast, lienTel, lienCourriel, urlSure, normal, copier } from './outils.js';
 import { E } from './etat.js';
 import { api, sessionActuelle } from './api.js';
 import { fermerPanneau } from './panneau.js';
 import { prenom, rendreBonjour } from './tableau.js';
-import { montrer } from './navigation.js';
+import { montrer, brancherListes } from './navigation.js';
 import { ouvrirNouveau } from './clients.js';
 import { el, Invalide, nouvelleCle, badge, confirmations, champTexte, champDate, pilules, bascule,
   panneauFormulaire as panneauBase } from './formes.js';
 
 const ui = { filtre: 'actifs', charge: null, confirmer: '' };
-const CLE_SOUS_VUE = 'uio-admin-sous-vue';
 const ETAPES = { a_contacter: 'À contacter', contacte: 'Contacté', rendez_vous: 'Rendez-vous', signe: 'Signé', perdu: 'Pas pour nous' };
 const OUVERTES = ['a_contacter', 'contacte', 'rendez_vous'];
 const SORTES = { appel: 'Appel', courriel: 'Courriel', texto: 'Texto', visite: 'Visite', note: 'Note' };
@@ -93,15 +92,11 @@ function pret() {
   return false;
 }
 
-// ─── Clients ou prospects (dans l'onglet Clients) ──────────────────────────
+// ─── Clients ou prospects : deux onglets, le même écran (titre, recherche et bouton « Nouveau ») ──
 export function sousVue() { return E.sousClients === 'prospects' ? 'prospects' : 'clients'; }
-export function choisirSousVue(vue, { garder: retenir = true } = {}) {
-  E.sousClients = vue === 'prospects' ? 'prospects' : 'clients';
-  if (retenir) garder('sessionStorage', CLE_SOUS_VUE, E.sousClients);
-  const p = E.sousClients === 'prospects';
-  if (!$('#prospects')) return;                    // une page d'une version plus ancienne
-  $('#voir-clients').setAttribute('aria-pressed', String(!p));
-  $('#voir-prospects').setAttribute('aria-pressed', String(p));
+brancherListes(liste => {
+  E.sousClients = liste;
+  const p = liste === 'prospects';
   $('#clients-liste').hidden = p;
   $('#prospects').hidden = !p;
   $('#clients-titre').textContent = p ? 'Prospects' : 'Clients';
@@ -110,29 +105,22 @@ export function choisirSousVue(vue, { garder: retenir = true } = {}) {
   $('label[for="recherche"]').textContent = p ? 'Chercher un prospect' : 'Chercher un client';
   $('#recherche').value = (p ? E.rechercheProspects : E.recherche) || '';
   majCompte();
-  if (p && (!E.prospects || Date.now() - (E.prospectsLu || 0) > 30e3)) chargerProspects();
   rendreProspects();
-}
-export function reprendreSousVue() { choisirSousVue(lire('sessionStorage', CLE_SOUS_VUE) || 'clients', { garder: false }); }
+});
 
 function majCompte() {
-  const nP = E.prospects ? String(E.prospects.prospects.length) : '';
-  const nC = E.clientsLus ? String(E.clients.length) : '';
-  const n = $('#n-prospects'); if (n) n.textContent = nP;
-  const c = $('#n-clients'); if (c) c.textContent = nC;
-  const t = $('#clients-compte'); if (t) t.textContent = sousVue() === 'prospects' ? nP : nC;
+  const t = $('#clients-compte');
+  if (t) t.textContent = sousVue() === 'prospects' ? (E.prospects ? E.prospects.prospects.length : '') : (E.clientsLus ? E.clients.length : '');
 }
 
-// Depuis « À faire aujourd'hui » (les relances) ou la recherche
+// Depuis « À régler » (les relances) ou la recherche
 export function voirProspects({ filtre = '', id = '' } = {}) {
-  montrer('clients');
-  choisirSousVue('prospects');
+  montrer('prospects');
   if (filtre) { ui.filtre = filtre; rendreProspects(); }
   if (id) ouvrirProspect(id);
 }
 document.addEventListener('uio:prospect-depuis-demande', e => {
-  montrer('clients');
-  choisirSousVue('prospects');
+  montrer('prospects');
   const d = e.detail || {};
   const lancer = () => ouvrirNouveauProspect({
     entreprise: d.entreprise || d.nom || '', telephone: d.telephone || '', courriel: d.courriel || '',

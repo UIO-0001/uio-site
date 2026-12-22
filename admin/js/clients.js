@@ -150,7 +150,6 @@ export function rendreClients() {
   if (!boite) return;
   const n = E.clientsLus ? String(E.clients.length) : '';
   if (E.sousClients !== 'prospects') $('#clients-compte').textContent = n;   // sinon : le nombre de prospects
-  if ($('#n-clients')) $('#n-clients').textContent = n;
   if (!E.clientsLus) return vider(boite, el('p', { class: 'vide' }, E.clientsErreur || 'Lecture en cours…'));
   if (!E.clients.length && !(E.retires || []).length) {
     return vider(boite, el('p', { class: 'vide' }, 'Aucun client pour l’instant. ', el('b', null, 'Nouveau client'), ' crée son accès à l’espace client et sa fiche.'));

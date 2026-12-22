@@ -1,4 +1,5 @@
-// Le panneau qui glisse de la droite (un client, un nouveau client).
+// Le panneau qui glisse de la droite (un client, un nouveau client). etat.feuille : sur téléphone, il monte du bas
+// et prend la hauteur de son contenu (répondre à une décision, noter un virement).
 import { $, el, vider } from './outils.js';
 import { E } from './etat.js';
 
@@ -15,6 +16,7 @@ export function ouvrirPanneau(etat, titre, sousTitre, corps, pied) {
   delete $('#panneau-pied').dataset.abandon;
   vider($('#panneau-pied'), pied);
   const p = $('#panneau'), v = $('#voile');
+  p.classList.toggle('panneau--feuille', !!etat.feuille);
   p.hidden = false; v.hidden = false;
   $('#appli').inert = true;
   document.body.classList.add('avec-panneau');

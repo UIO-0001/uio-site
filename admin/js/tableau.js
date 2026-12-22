@@ -1,23 +1,17 @@
 // Tableau de bord : appels de l'agent répondeur, demandes, audits, serveur, site, offre.
 import { $, $$, el, sv, icone, vider, nombre, pluriel, insecable, heure, jourLong, majuscule, date, relatif,
-  duree, compteARebours, lienTel, lienCourriel, urlSure, toast, lire, ecrire, heureLocale, signal, FUSEAU } from './outils.js';
+  duree, compteARebours, lienTel, lienCourriel, urlSure, toast, lire, ecrire, signal, FUSEAU } from './outils.js';
 import { E, BACKEND, DEPOT, SITE, TITRE } from './etat.js';
 import { dureeHM, confirmations } from './formes.js';
 import { api, sessionActuelle } from './api.js';
 import { htmlInerte } from './confiance.js';
 
-// Le prénom seul (« Alex » dans « Alex Tremblay »), pour dire bonjour
+// Le prénom seul (« Alex » dans « Alex Tremblay »)
 export const prenom = nom => String(nom || '').trim().split(/\s+/)[0] || '';
-export function salutation(m = new Date()) {
-  const h = heureLocale(m);
-  const mot = h < 5 ? 'Encore debout' : h < 12 ? 'Bonjour' : h < 18 ? 'Bon après-midi' : 'Bonsoir';
-  return (nom = '') => `${mot}${nom ? `, ${nom}` : ''}${h < 5 ? ' ?' : '.'}`;
-}
 
 export const gros = (n, libelle, ...phrase) => el('div', { class: 'gros' },
   el('p', { class: 'gros__ligne' }, el('b', null, nombre(n)), el('span', null, libelle)),
   phrase.length ? el('p', null, phrase.map(m => Array.isArray(m) ? el('b', null, m[0]) : m)) : null);
-
 
 export async function chargerTableau(frais = false) {
   E.lecture = true; rendreDirect();
@@ -207,8 +201,8 @@ function indisponible(nom, quoi) {
   return null;
 }
 
-// Le titre, la date et une phrase de faits. Ce qui demande une action (alertes, tâches, factures,
-// rappels, relances) est dans « À faire aujourd'hui » (afaire.js), redessiné en même temps.
+// Une phrase de faits, en haut de « Demandes et activité ». Ce qui demande une action (alertes, tâches,
+// factures, rappels, relances) est dans « À régler », sur l'accueil (afaire.js), redessiné en même temps.
 let aFaire = null;
 export const brancherAFaire = fn => { aFaire = fn; };
 
@@ -216,8 +210,6 @@ export function rendreBonjour() {
   const s = sessionActuelle();
   if (!s) return;
   const m = new Date();
-  $('#bonjour-titre').textContent = salutation(m)(prenom(s.admin.nom));
-  $('#bonjour-date').textContent = `${majuscule(jourLong(m))} · ${heure(m)}`;
 
   const b = t => el('b', null, t);
   const morceaux = [];
@@ -249,7 +241,7 @@ export function rendreDirect() {
   d.dataset.etat = E.lecture ? 'attente' : etat;
   if (E.lecture) t.textContent = 'Lecture…';
   else if (etat === 'panne') t.textContent = 'Serveur injoignable';
-  else if (E.majTableau) t.textContent = `En direct · ${relatif(new Date(E.majTableau)).replace('à l’instant', 'à jour')}`;
+  else if (E.majTableau) t.textContent = `En direct, ${relatif(new Date(E.majTableau)).replace('à l’instant', 'à jour')}`;
   else t.textContent = etat === 'attente' ? 'Lecture…' : 'En direct';
   d.setAttribute('aria-label', `${t.textContent}. Toucher pour tout relire (R)`);   // sur un téléphone, seul le point se voit
 }

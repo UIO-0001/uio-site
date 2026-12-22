@@ -1,7 +1,7 @@
 // « Un mot pour … » : un message d'un associé à l'autre (titre, texte, lien, pièce jointe).
-// Il s'ouvre par-dessus le CRM dès que la personne visée entre, à chaque entrée, jusqu'à
-// « C'est lu ». « Plus tard » le cache jusqu'à la prochaine connexion (cet onglet seulement).
-// L'auteur l'écrit dans l'onglet Équipe et voit s'il a été lu, et quand.
+// La personne visée le lit en haut de l'accueil, jusqu'à « C'est lu ». Un mot long ou avec une pièce
+// jointe s'ouvre dans cette fenêtre. L'auteur l'écrit depuis l'accueil ou l'écran Tâches, et voit
+// s'il a été lu, et quand.
 // Tout texte venu du serveur est inséré avec textContent (el), jamais comme du HTML.
 import { $, icone, vider, toast, urlSure, date, relatif, heure, jourLong, lire, ecrire, majuscule, nombre } from './outils.js';
 import { E, BACKEND } from './etat.js';
@@ -24,7 +24,7 @@ const taille = o => (o >= 1048576 ? `${nombre(o / 1048576, 1)} Mo` : `${Math.max
 const extension = n => (String(n || '').split('.').pop() || '').toUpperCase().slice(0, 4);
 
 // ─── Lire ──────────────────────────────────────────────────────────────────
-export function chargerMots({ montrer = true, forcer = false } = {}) {
+export function chargerMots({ montrer = false, forcer = false } = {}) {
   if (ui.charge) return ui.charge;
   const s = sessionActuelle();
   ui.charge = api('/portal/admin/mots', { delai: 60000 })
@@ -32,7 +32,7 @@ export function chargerMots({ montrer = true, forcer = false } = {}) {
       if (sessionActuelle() !== s) return;
       E.mots = d; E.motsErreur = '';
       rendreCarteMots();
-      if (montrer) ouvrirMots({ forcer });
+      if (montrer || forcer) ouvrirMots({ forcer });
     })
     .catch(e => { if (e.statut !== 401 && sessionActuelle() === s) { E.motsErreur = e.statut === 404 ? 'pas-encore' : e.message; rendreCarteMots(); } })
     .finally(() => { ui.charge = null; });
@@ -100,7 +100,7 @@ function dessiner() {
     paragraphes.length ? el('div', { class: 'mot__texte' }, paragraphes.map(p => el('p', null, p))) : null,
     pieces.length ? el('div', { class: 'mot__pieces' }, pieces) : null,
     el('div', { class: 'mot__bas' },
-      el('p', { class: 'mot__note' }, '« Plus tard » le remontre à ta prochaine connexion.'),
+      el('p', { class: 'mot__note' }, '« Plus tard » le garde dans ton accueil.'),
       el('button', { class: 'btn btn--contour', type: 'button', onclick: plusTard }, 'Plus tard'),
       lu));
   if (!d.open) { try { d.showModal(); } catch (e) { d.setAttribute('open', ''); } }
@@ -125,7 +125,7 @@ function suivant() {
 function plusTard() {
   for (const m of ui.file.slice(ui.index)) remettre(m.id);
   fermer();
-  toast('D’accord, il reviendra à ta prochaine connexion.');
+  toast('Il reste dans ton accueil.');
 }
 
 async function marquerLu(m, bouton) {
@@ -134,6 +134,7 @@ async function marquerLu(m, bouton) {
     const r = await api('/portal/admin/mot/lu', { methode: 'POST', corps: { id: m.id } });
     if (r.mots) E.mots = r.mots;
     rendreCarteMots();
+    document.dispatchEvent(new CustomEvent('uio:mots'));
     suivant();
   } catch (e) {
     liberer();
@@ -192,7 +193,7 @@ export function rendreCarteMots() {
     a_lire.length ? el('p', { class: 'mots__recus' }, el('button', { class: 'lien', type: 'button', onclick: () => ouvrirMots({ forcer: true }) },
       a_lire.length > 1 ? `${a_lire.length} mots pour toi à lire` : 'Un mot pour toi à lire')) : null,
     lignes.length ? el('ul', { class: 'mots__liste' }, lignes)
-      : el('p', { class: 'vide' }, 'Écris un mot à ton associé : il s’ouvrira dès qu’il entrera dans le CRM, jusqu’à ce qu’il le marque comme lu.'));
+      : el('p', { class: 'vide' }, 'Écris un mot à ton associé : il apparaît en haut de son accueil, jusqu’à « C’est lu ».'));
 }
 
 async function retirer(id) {
@@ -226,7 +227,7 @@ export function ouvrirEcrireMot() {
     `PDF, image, texte, Word, Excel ou PowerPoint, ${taille(max)} au plus.`, 'facultatif');
   const nom = gens.length === 1 ? (prenom(gens[0].nom) || gens[0].nom) : 'ton associé';
   panneauBase({
-    titre: `Un mot pour ${nom}`, sousTitre: 'Il s’ouvre dès sa connexion, jusqu’à ce qu’il le marque comme lu.',
+    titre: `Un mot pour ${nom}`, sousTitre: 'En haut de son accueil, jusqu’à « C’est lu ».',
     corps: [pour && pour.boite, titre.boite, message.boite, lien.boite, marque.boite, fichier.boite],
     bouton: `Envoyer à ${nom}`, chemin: 'mot',
     focus: () => titre.input,
@@ -248,6 +249,6 @@ export function ouvrirEcrireMot() {
       rendreCarteMots();
       return r;
     },
-    reussite: () => `Envoyé. ${nom} le verra dès sa connexion.`
+    reussite: () => `Envoyé. ${nom} le verra dans son accueil.`
   });
 }

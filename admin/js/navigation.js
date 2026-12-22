@@ -1,26 +1,29 @@
-// Les vues du CRM : cinq onglets (Tableau, Appels, Clients, Argent, Équipe) et les Réglages, ouverts par
-// la roue de la barre, avec leurs pages (sécurité, notifications, Claude, historique, système, affichage).
+// Les vues du CRM : quatre onglets (Accueil, Clients, Prospects, Argent) et les Réglages, ouverts par la
+// roue de la barre, avec leurs pages. Les écrans qu'on ouvre rarement (l'ancien tableau de bord, les appels
+// et l'équipe) n'ont plus d'onglet : Réglages → Autres écrans, « À régler » et la recherche y mènent.
 import { $, $$ } from './outils.js';
 import { E } from './etat.js';
 
-export const ONGLETS = ['tableau', 'clients', 'argent', 'equipe', 'appels'];
-export const VUES = [...ONGLETS, 'reglages'];
-export const PAGES = ['securite', 'notifications', 'claude', 'historique', 'systeme', 'affichage'];
+export const ONGLETS = ['accueil', 'clients', 'prospects', 'argent'];
+const ECRANS = ['accueil', 'clients', 'argent', 'tableau', 'appels', 'equipe', 'reglages'];   // Clients et Prospects partagent un écran
+export const PAGES = ['securite', 'notifications', 'claude', 'historique', 'systeme', 'affichage', 'ecrans'];
 const crochets = {}, crochetsPage = {};
 export const quandVue = (vue, fn) => { (crochets[vue] = crochets[vue] || []).push(fn); };
 export const quandPage = (page, fn) => { (crochetsPage[page] = crochetsPage[page] || []).push(fn); };
+let choisirListe = () => {};
+export const brancherListes = fn => { choisirListe = fn; };   // prospects.js : « clients » ou « prospects »
 
-// Le lien de la page (#argent, #historique…). #compte : l'ancien onglet Compte (la notification
-// d'essai d'un serveur plus ancien y mène encore), donc ses notifications.
+// Le lien de la page (#argent, #historique…). #tableau et #mots viennent des notifications d'avant :
+// l'accueil les remplace. #compte : l'ancien onglet Compte, donc ses notifications.
 export function lireLien(h = location.hash.slice(1)) {
-  if (h === 'prospects') return { vue: 'clients' };
-  if (ONGLETS.includes(h)) return { vue: h };
+  if (ONGLETS.includes(h) || h === 'appels' || h === 'equipe') return { vue: h };
+  if (h === 'demandes') return { vue: 'tableau' };
   if (h === 'reglages') return { vue: 'reglages', page: E.page || 'securite' };
   if (h === 'compte') return { vue: 'reglages', page: 'notifications' };
   if (PAGES.includes(h)) return { vue: 'reglages', page: h };
-  return { vue: 'tableau' };
+  return { vue: 'accueil' };
 }
-export const vueDuLien = () => lireLien().vue;
+const lienDe = nom => (nom === 'accueil' ? location.pathname + location.search : `#${nom === 'tableau' ? 'demandes' : nom}`);
 export const allerAuLien = () => { const l = lireLien(); montrer(l.vue, { page: l.page }); };
 
 export function placerLentille() {
@@ -47,25 +50,29 @@ export function montrerPage(page, focus = false) {
   if (focus) { const t = $(`#reglages-${page} h2`); if (t) { t.tabIndex = -1; t.focus({ preventScroll: true }); } }
 }
 
-// montrer('argent') ; montrer('reglages', { page: 'historique' }) ; focus : l'onglet (flèches du clavier)
+// montrer('argent') ; montrer('prospects') ; montrer('reglages', { page: 'historique' }) ; focus : l'onglet (flèches du clavier)
 export function montrer(vue, options = {}) {
   const { focus = false, page = null } = typeof options === 'boolean' ? { focus: options } : options;
-  if (!VUES.includes(vue) || !$('#vue-' + vue)) vue = 'tableau';
-  const avant = E.vue;
-  E.vue = vue;
-  if (ONGLETS.includes(vue)) E.onglet = vue;
-  const garde = ONGLETS.includes(vue) ? vue : (E.onglet || 'tableau');   // l'onglet qui reçoit Tab dans la barre
+  const liste = vue === 'prospects' || vue === 'clients' ? vue : '';
+  let ecran = liste ? 'clients' : vue;
+  if (!ECRANS.includes(ecran) || !$('#vue-' + ecran)) ecran = 'accueil';
+  const nom = liste || ecran, avant = E.nom;
+  E.vue = ecran;
+  E.nom = nom;
+  if (ONGLETS.includes(nom)) E.onglet = nom;
+  const garde = ONGLETS.includes(nom) ? nom : (E.onglet || 'accueil');   // l'onglet qui reçoit Tab dans la barre
   $$('.onglets [role=tab]').forEach(b => {
-    b.setAttribute('aria-selected', String(b.dataset.vue === vue));
+    b.setAttribute('aria-selected', String(b.dataset.vue === nom));
     b.tabIndex = b.dataset.vue === garde ? 0 : -1;
   });
   const roue = $('#reglages-ouvrir');
-  if (roue) { if (vue === 'reglages') roue.setAttribute('aria-current', 'page'); else roue.removeAttribute('aria-current'); }
-  VUES.forEach(v => { const s = $('#vue-' + v); if (s) s.hidden = v !== vue; });
+  if (roue) { if (ecran === 'reglages') roue.setAttribute('aria-current', 'page'); else roue.removeAttribute('aria-current'); }
+  if (liste) { choisirListe(liste); $('#vue-clients').setAttribute('aria-labelledby', `onglet-${liste}`); }
+  ECRANS.forEach(v => { const s = $('#vue-' + v); if (s) s.hidden = v !== ecran; });
   placerLentille();
-  if (vue === 'reglages') montrerPage(page || E.page || 'securite');            // elle écrit aussi le lien (#historique…)
-  else if (history.replaceState) history.replaceState(null, '', vue === 'tableau' ? location.pathname + location.search : '#' + vue);
-  (crochets[vue] || []).forEach(fn => fn());
-  if (focus && $(`#onglet-${vue}`)) $(`#onglet-${vue}`).focus();
-  if (vue !== avant || vue !== 'reglages') window.scrollTo({ top: 0 });
+  if (ecran === 'reglages') montrerPage(page || E.page || 'securite');          // elle écrit aussi le lien (#historique…)
+  else if (history.replaceState) history.replaceState(null, '', lienDe(nom));
+  (crochets[ecran] || []).forEach(fn => fn());
+  if (focus && $(`#onglet-${nom}`)) $(`#onglet-${nom}`).focus();
+  if (nom !== avant || nom !== 'reglages') window.scrollTo({ top: 0 });
 }
