@@ -127,7 +127,7 @@ function montrer(zone, m, rap, vivant, ent) {
     ligneChiffre(nombre(m.acceptees || 0), 'Travaux acceptés', m.refusees ? pluriel(m.refusees, 'soumission refusée', 'soumissions refusées') : null),
     ligneChiffre(argent(pay.total_cents), 'Paiements reçus', pluriel(pay.nombre, 'paiement', 'paiements'), true),
     m.a_recevoir_fin_cents !== undefined && m.a_recevoir_fin_cents !== null
-      ? ligneChiffre(argent(m.a_recevoir_fin_cents), enCours ? 'À recevoir aujourd’hui' : 'À recevoir à la fin du mois', null, true) : null));
+      ? ligneChiffre(argent(m.a_recevoir_fin_cents), 'Comptes à recevoir', enCours ? 'En date d’aujourd’hui' : 'À la fin du mois', true) : null));
 
   const sources = m.demandes_par_source || m.par_source || {};
   const cles = ['formulaire', 'chatbot', 'manuel', 'appel', 'texto'].filter(k => sources[k]);

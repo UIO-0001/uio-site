@@ -49,7 +49,7 @@ function carteSortie() {
 }
 
 const AIDE = [
-  ['Comment traiter une demande ?', 'Touchez « Traité » (le crochet). Au téléphone, glissez aussi la demande vers la gauche. Une réponse, un rendez-vous ou une demande de paiement la traitent aussi.'],
+  ['Comment traiter une demande ?', 'Touchez « Traité » (le crochet) ou, sur un téléphone, glissez la demande vers la gauche. Une réponse, un rendez-vous ou une demande de paiement la traitent aussi.'],
   ['Comment changer le statut d’un client ?', 'Il suit vos gestes tout seul. Pour le corriger : « Modifier le statut », dans le dossier.'],
   ['Comment demander un paiement ?', 'Dans le dossier : « Envoyer une demande de paiement », puis le montant. Réglez d’abord vos moyens de paiement dans Paramètres.'],
   ['Le client a payé comptant ou par chèque ?', 'Dans le dossier : « Marquer comme payé », ou « Noter un paiement reçu » s’il n’y avait pas de demande.'],

@@ -2398,10 +2398,13 @@ dialog.feuille::backdrop { -webkit-backdrop-filter: blur(6px) saturate(120%); ba
    se coupent, la date reste entière */
 .tab-dossiers a.nm { text-decoration: none; }
 .tab-dossiers a.nm:hover { text-decoration: underline; text-decoration-color: currentColor; }
+.liste-clients .nm { flex-wrap: wrap; row-gap: 3px; }
+.liste-clients .nm > span { max-width: 100%; }
 .liste-clients .mt2 { display: flex; min-width: 0; font-size: 13px; }
 .liste-clients .mt2-t { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .liste-clients .mt2-d { flex: none; }
-.liste-clients .mt2-t + .mt2-d::before { content: ","; margin-right: .3em; }
+.liste-clients .mt2-t:not(:last-child)::after { content: ","; }
+.liste-clients .mt2-t + .mt2-d { margin-left: .3em; }
 
 /* Fiche : un seul geste principal (Appeler), Texto, « ⋯ » ; les coordonnées en liens discrets */
 .f-tete h1 { font-size: 28px; }

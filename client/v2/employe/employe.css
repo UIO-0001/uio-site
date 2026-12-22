@@ -1,10 +1,10 @@
 /* « Mon horaire » (app des employés) : les jetons et composants de ../app.css, plus ce qui suit.
    Téléphone : un écran à la fois, barre d'onglets en bas. Ordinateur (1024 px et plus) : barre du haut avec la
-   navigation, contenu sur 1040 px au plus, quarts et congés en tableau. Encre et gris : la couleur ne sert
+   navigation, contenu sur 1180 px au plus, quarts et congés en tableau. Encre et gris : la couleur ne sert
    qu'aux états (confirmé, en attente). */
 .emp-ecran { padding-top: var(--haut); display: flex; flex-direction: column; gap: 16px; }
 @media (min-width: 1024px) {
-  .emp-ecran { max-width: 1040px; margin: 0 auto; padding: 0 32px 56px; }
+  .emp-ecran { max-width: 1180px; margin: 0 auto; padding: 0 32px 56px; }
 }
 
 /* ─── Barre du haut (ordinateur) ──────────────────────────────────────── */
@@ -17,7 +17,7 @@
 @media (min-width: 1024px) {
   .emp-barre { display: block; position: sticky; top: 0; z-index: 30; background: var(--surf); border-bottom: 1px solid var(--trait); }
   .emp-barre[hidden] { display: none; }
-  .emp-barre-in { max-width: 1040px; height: 60px; margin: 0 auto; padding: 0 32px; display: flex; align-items: stretch; gap: 36px; }
+  .emp-barre-in { max-width: 1180px; height: 60px; margin: 0 auto; padding: 0 32px; display: flex; align-items: stretch; gap: 36px; }
   .emp-id { display: flex; align-items: center; gap: 10px; min-width: 0; }
   .emp-id b { display: block; font-size: 15px; font-weight: 700; line-height: 1.2; white-space: nowrap; }
   .emp-id span:not(.emp-logo) { display: block; font-size: 13px; color: var(--t2); line-height: 1.2; }
@@ -70,6 +70,7 @@
 .emp-l .tx .sb { font-size: 13px; color: var(--t3); }
 .emp-jour-b { background: none; border: 0; padding: 0; font: inherit; font-weight: 600; color: var(--encre); cursor: pointer; text-align: left; min-height: 28px; }
 .emp-jour-b:hover { text-decoration: underline; text-underline-offset: 2px; }
+@media (min-width: 1160px) { .emp-jour-b { white-space: nowrap; } }
 .tab td > .bt { min-height: 36px; padding: 0 14px; font-size: 14px; }
 .tab td a { color: var(--encre); }
 .emp-passes summary { cursor: pointer; list-style: none; }
@@ -198,7 +199,15 @@ body.emp-seul .emp-ecran { padding-bottom: 32px; }
 .emp-tab td:nth-child(3) { min-width: 140px; }
 .emp-tab td:nth-child(4), .emp-tab td:nth-child(5) { min-width: 120px; }
 .emp-tab td:nth-child(7) { min-width: 100px; }
-@media (min-width: 1240px) { .emp-ecran, .emp-barre-in { max-width: 1180px; } }
+.emp-tab td:nth-child(6) { min-width: 92px; }
+/* La zone à toucher dépasse du texte : la marge la compense, toute la rangée reste sur la même ligne */
+.emp-tab .emp-itin { margin: -6px 0; }
+.emp-tab .emp-jour-b { margin: -3px 0; }
+/* Huit colonnes ne tiennent pas sous 1 000 px (iPad à l'horizontale) : les cartes prennent leur place */
+@container (max-width: 999.98px) {
+  .cl-tableau:has(> .emp-tab) { display: none; }
+  .cl-tableau:has(> .emp-tab) + .cl-liste { display: block; }
+}
 .emp-avis-b { flex: 1; min-width: 150px; min-height: 44px; text-align: left; font: inherit; font-weight: 600; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
 .emp-avis-b:hover { text-decoration: underline; }
 .emp-notifs { align-items: flex-start; flex-wrap: wrap; }

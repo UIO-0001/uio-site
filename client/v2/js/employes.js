@@ -241,7 +241,7 @@ function dessinerHoraire(zone, s, charger) {
       jours.map(j => el('div', { class: 'em-cc', role: 'cell' },
         el('button', {
           type: 'button', class: 'em-cap' + (j.libres.length ? '' : ' peu'),
-          'aria-label': `${j.titre}, ${pluriel(j.libres.length, 'employé disponible', 'employés disponibles')}, voir la journée`,
+          'aria-label': `${j.titre}, ${j.libres.length ? pluriel(j.libres.length, 'employé disponible', 'employés disponibles') : 'aucun employé disponible'}, voir la journée`,
           on: { click: () => ouvrirJour(j.date) },
         }, el('b', { class: 'num' }, j.libres.length ? nombre(j.libres.length) : 'Aucun'))))));
   const legende = el('div', { class: 'em-legende', 'aria-hidden': 'true' },

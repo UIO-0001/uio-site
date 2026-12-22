@@ -750,7 +750,7 @@ function sectionSemaine(s) {
       el('td', null, q.travail || '—'),
       el('td', null, q.adresse ? lienAdresse(q.adresse) : '—'),
       el('td', null, q.arrivee ? lienAdresse(q.arrivee) : '—'),
-      el('td', { class: 'nw' }, q.camion || '—'),
+      el('td', null, q.camion || '—'),
       el('td', null, equipeDe(q) || '—'),
       el('td', { class: 'nw' }, statut(q))))));
   // Téléphone : une carte par quart, pleine largeur
