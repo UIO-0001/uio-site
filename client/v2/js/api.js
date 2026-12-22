@@ -1,4 +1,4 @@
-// Le seul chemin vers le serveur : jeton « Bearer », délai de 60 s, « Le serveur se réveille… »
+// Le seul chemin vers le serveur : jeton « Bearer », délai de 60 s, « Connexion lente, un instant… »
 // après 4 s (le serveur gratuit dort après 15 min sans visite), erreurs lisibles, 401 → connexion.
 // En démonstration, demo.js répond avec les mêmes formes JSON (sa seule requête : l'adresse de la carte Google).
 import { etat, ErreurApi } from './etat.js';

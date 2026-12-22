@@ -53,7 +53,7 @@ const AIDE = [
   ['Comment changer le statut d’un client ?', 'Il suit vos gestes tout seul. Pour le corriger : « Modifier le statut », dans le dossier.'],
   ['Comment demander un paiement ?', 'Dans le dossier : « Envoyer une demande de paiement », puis le montant. Réglez d’abord vos moyens de paiement dans Paramètres.'],
   ['Le client a payé comptant ou par chèque ?', 'Dans le dossier : « Marquer comme payé », ou « Noter un paiement reçu » s’il n’y avait pas de demande.'],
-  ['Comment confirmer un virement Interac ?', 'Paiements, puis « À confirmer » : touchez « Confirmer ». Rien n’est marqué payé sans vous.'],
+  ['Comment confirmer un virement Interac ?', 'Paiements, puis « À confirmer » : touchez « Vérifier », puis confirmez le dépôt. Rien n’est marqué payé sans vous.'],
   ['Comment assigner une équipe ?', 'Dans le dossier, sous la demande : « Assigner l’équipe ». Toute la semaine est dans Employés.'],
   ['Comment envoyer l’horaire aux employés ?', 'Employés, puis Horaire : « Publier l’horaire ». Chacun le voit dans l’app « Mon horaire ».'],
   ['Comment installer l’app sur mon téléphone ?', 'Plus, puis « Installer l’app ». Sur iPhone, les notifications passent par l’app installée.'],

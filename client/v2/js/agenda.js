@@ -84,7 +84,7 @@ function montrer(zone, r, entete, relie, recharger, offre = null, statut = null)
   const tete = entete();
   if (total) {
     const sous = tete.querySelector('p, .sous, span');
-    if (sous) sous.textContent = `${nombre(total)} rendez-vous · ${JOURS} prochains jours`;
+    if (sous) sous.textContent = `${nombre(total)} rendez-vous dans les ${JOURS} prochains jours`;
   }
   vider(zone, retourPlus('agenda'), tete, offre, ...corps, statut);
 }

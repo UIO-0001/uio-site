@@ -4,7 +4,7 @@
 // Le patron change tout lui-même : les valeurs de départ viennent de la fiche du commerce (source « fiche »).
 import { el, vider, icone, carte, ouvrirFeuille, annoncer, argent, lireMontant, hex, confirmer, boutonOccupe, jourMois, champ } from './ui.js';
 import { lire, envoyer, lireFichier } from './api.js';
-import { etat } from './etat.js';
+import { etat, demenageur } from './etat.js';
 
 export const FORFAITS_MAX = 40;
 export const CONTRAT_MAX = 3 * 1024 * 1024;
@@ -103,7 +103,7 @@ function dessiner(corps, r) {
     liste.append(el('div', { class: 'fo-cat' }, el('h3', { class: 'lb' }, cat),
       el('ul', { class: 'fo-ul' }, fs.map(f => el('li', { class: 'fo-l' },
         el('div', { class: 'fo-c' }, el('b', null, f.nom),
-          el('small', null, [f.inclus, `durée ${dureeTexte(f.duree_min)}`, f.heure_sup_cents ? `${argent(f.heure_sup_cents)} l’heure en plus` : ''].filter(Boolean).join(' · '))),
+          el('small', null, [f.inclus, `durée ${dureeTexte(f.duree_min)}`, f.heure_sup_cents ? `${argent(f.heure_sup_cents)} l’heure en plus` : ''].filter(Boolean).join(', '))),
         el('span', { class: 'fo-prix num' }, argent(f.prix_cents)),
         el('button', { type: 'button', class: 'bt q', 'aria-label': `Modifier le forfait ${f.nom}`, on: { click: () => editer(r, f, refaire) } }, 'Modifier'))))));
   }
@@ -138,12 +138,13 @@ function dessiner(corps, r) {
 function editer(r0, f, refaire) {
   const r = (cache && cache.r) || r0;
   const categories = [...new Set((r.forfaits || []).map(x => x.categorie).filter(Boolean))];
+  const metier = demenageur() ? ['Déménagement', '2 déménageurs'] : ['Entretien', 'Entretien annuel'];
   ouvrirFeuille({
     titre: f ? 'Modifier le forfait' : 'Nouveau forfait', fermer: 'Annuler',
     construire(corps, feuille) {
       const liste = el('datalist', { id: 'fo-cats' }, categories.map(c => el('option', { value: c })));
-      const cat = el('input', { class: 'entree', id: 'fo-cat', maxlength: '40', autocomplete: 'off', list: 'fo-cats', value: f ? f.categorie : (categories[0] || ''), placeholder: 'Ex. : Déménagement' });
-      const nom = el('input', { class: 'entree', id: 'fo-nom', maxlength: '60', autocomplete: 'off', value: f ? f.nom : '', placeholder: 'Ex. : 2 déménageurs' });
+      const cat = el('input', { class: 'entree', id: 'fo-cat', maxlength: '40', autocomplete: 'off', list: 'fo-cats', value: f ? f.categorie : (categories[0] || ''), placeholder: `Ex. : ${metier[0]}` });
+      const nom = el('input', { class: 'entree', id: 'fo-nom', maxlength: '60', autocomplete: 'off', value: f ? f.nom : '', placeholder: `Ex. : ${metier[1]}` });
       const inclus = el('input', { class: 'entree', id: 'fo-inclus', maxlength: '80', autocomplete: 'off', value: (f && f.inclus) || '', placeholder: 'Ex. : 3 h incluses' });
       const prix = el('input', { class: 'entree', id: 'fo-prix', inputmode: 'decimal', autocomplete: 'off', placeholder: '0,00', value: f ? argent(f.prix_cents).replace(/\s\$$/, '') : '' });
       const sup = el('input', { class: 'entree', id: 'fo-sup', inputmode: 'decimal', autocomplete: 'off', placeholder: 'Aucune', value: f && f.heure_sup_cents ? argent(f.heure_sup_cents).replace(/\s\$$/, '') : '' });
@@ -167,7 +168,7 @@ function editer(r0, f, refaire) {
         err.hidden = true;
         const p = lireMontant(prix.value);
         const s = sup.value.trim() ? lireMontant(sup.value) : 0;
-        const probleme = !cat.value.trim() ? 'Écrivez la catégorie (ex. : Déménagement).'
+        const probleme = !cat.value.trim() ? `Écrivez la catégorie (ex. : ${metier[0]}).`
           : !nom.value.trim() ? 'Écrivez le nom du forfait.'
             : p === null || p < 100 || p > 100000000 ? 'Le prix doit être entre 1,00 $ et 1 000 000,00 $.'
               : s === null || s < 0 || s > 100000000 ? 'Le prix de l’heure supplémentaire n’est pas valide.' : '';
@@ -251,7 +252,7 @@ function blocContrat(r, refaire) {
   return el('div', { class: 'reg-l' },
     el('span', { class: 'lb' }, 'Contrat (PDF)'),
     c ? el('div', { class: 'fo-contrat' }, el('div', { class: 'fo-c' }, el('b', { class: 'fo-nom-f' }, c.nom || 'contrat.pdf'),
-      el('small', null, [c.taille ? tailleTexte(c.taille) : '', c.quand ? `ajouté le ${jourMois(c.quand)}` : ''].filter(Boolean).join(' · '))))
+      el('small', null, [c.taille ? tailleTexte(c.taille) : '', c.quand ? `ajouté le ${jourMois(c.quand)}` : ''].filter(Boolean).join(', '))))
       : el('p', { class: 'aide-champ' }, 'Aucun contrat. Il est joint au lien de la soumission : le client doit le lire et l’accepter avant d’accepter la soumission. 3 Mo au plus.'),
     el('div', { class: 'fo-bts' },
       c ? el('button', { type: 'button', class: 'bt', on: { click: ouvrirContrat } }, icone('formulaire'), 'Voir') : null,
@@ -304,7 +305,7 @@ export function selecteurForfait({ forfaits, surChoix, libreTexte = 'Montant lib
   const choisir = f => {
     choisi = f;
     for (const [b, x] of opts) b.setAttribute('aria-selected', String(x === f));
-    valeur.textContent = f ? `${f.nom} · ${argent(f.prix_cents)}` : 'Choisir';
+    valeur.textContent = f ? `${f.nom}, ${argent(f.prix_cents)}` : 'Choisir';
     valeur.classList.toggle('choisi', !!f);
     blocPas.hidden = !(f && f.heure_sup_cents);
     if (f && f.heure_sup_cents) pasPrix.textContent = `${argent(f.heure_sup_cents)} l’heure`;

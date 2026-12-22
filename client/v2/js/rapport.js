@@ -166,7 +166,7 @@ function montrer(zone, m, rap, vivant, ent) {
           class: 'jauge' + (part >= 100 ? ' plein' : ''), role: 'meter', 'aria-valuemin': '0', 'aria-valuemax': String(f.incluses),
           'aria-valuenow': String(Math.round(f.minutes || 0)), 'aria-label': 'Minutes utilisées',
         }, el('i', { style: { '--part': `${part}%` } })),
-        el('div', { class: 'l2' }, `${nombre(Math.round(f.minutes || 0))} min sur ${nombre(f.incluses)} · renouvellement le ${jourMois(renouvellement)}`)));
+        el('div', { class: 'l2' }, `${nombre(Math.round(f.minutes || 0))} min sur ${nombre(f.incluses)}, renouvellement le ${jourMois(renouvellement)}`)));
     }
     droite.append(carte('L’agent répondeur', { id: 'ra-agent' }, morceaux));
   }

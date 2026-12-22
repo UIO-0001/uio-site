@@ -57,15 +57,16 @@ const moyen = d => { const m = MOYENS[d.moyen] || 'autre'; return m.charAt(0).to
 // Relance : par texto du commerce quand le serveur en envoie, sinon le message prêt pour Messages ou le courriel
 async function relancer(d, charger) {
   if (etat.drapeaux && etat.drapeaux.textos && d.numero) {
-    const oui = await confirmer({ titre: 'Relancer par texto', texte: `${argent(d.montant_cents)} · ${d.nom}`, oui: 'Envoyer la relance' });
+    const oui = await confirmer({ titre: 'Relancer par texto', texte: `${d.nom}, ${argent(d.montant_cents)}`, oui: 'Envoyer la relance' });
     if (!oui) return;
+    annoncer('Envoi de la relance…', { neutre: true });
     try { await envoyer('/portal/espace/paiement/relancer', { id: d.id, cle: hex(8) }); invalider(); annoncer('Relance envoyée.'); charger(); } catch (x) { annoncer(x.message, { erreur: true }); }
     return;
   }
   relanceManuelle({ dp: d, client: { id: d.personne, nom: d.nom, numero: d.numero, courriel: d.courriel, langue: d.langue } });
 }
 
-// Le menu « ⋯ » d'une ligne : Relancer, Copier le lien, Ouvrir la fiche
+// Le menu « ⋯ » d'une ligne : Relancer, Copier le lien, Ouvrir le dossier
 function menuLigne(d, charger) {
   ouvrirFeuille({
     titre: d.nom, sous: argent(d.montant_cents),
@@ -77,7 +78,7 @@ function menuLigne(d, charger) {
       if (d.lien && etat.drapeaux && etat.drapeaux.carte) {
         boutons.push(el('button', { type: 'button', class: 'bt plein', on: { click: async () => { annoncerCopie(await copier(d.lien), 'Lien copié.'); f.fermer(); } } }, 'Copier le lien'));
       }
-      boutons.push(el('a', { class: 'bt plein', href: '#client/' + d.personne, on: { click: () => f.fermer() } }, 'Ouvrir la fiche'));
+      boutons.push(el('a', { class: 'bt plein', href: '#client/' + d.personne, on: { click: () => f.fermer() } }, 'Ouvrir le dossier'));
       corps.append(el('div', { class: 'rangee-bt' }, boutons));
     },
   });
@@ -119,13 +120,13 @@ function montrerListe(zone, vue, r, charger) {
       virements.length ? virements.map(v => el('div', { class: 'vir-l' },
         el('div', null,
           el('div', { class: 'l1' }, el('b', { class: 'num' }, argent(v.montant_cents)), el('span', null, v.de ? `de ${v.de}` : 'Expéditeur inconnu')),
-          el('div', { class: 'l2' }, [`Reçu ${quandPhrase(v.quand)}`, v.reference_interac ? `référence Interac ${v.reference_interac}` : ''].filter(Boolean).join(' · ')),
+          el('div', { class: 'l2' }, [`Reçu ${quandPhrase(v.quand)}`, v.reference_interac ? `référence Interac ${v.reference_interac}` : ''].filter(Boolean).join(', ')),
           v.message ? el('p', { class: 'msg' }, v.message) : null,
-          el('div', { class: 'l2' }, v.demande ? `Demande du ${jourMois(v.demande.quand)} · ${v.demande.nom} · ${argent(v.demande.montant_cents)}` : 'Aucune demande correspondante')),
+          el('div', { class: 'l2' }, v.demande ? `Demande du ${jourMois(v.demande.quand)} : ${v.demande.nom}, ${argent(v.demande.montant_cents)}` : 'Aucune demande correspondante')),
         el('div', { class: 'bts' }, el('button', {
-          type: 'button', class: 'bt', 'aria-label': `Confirmer le virement de ${argent(v.montant_cents)}`,
+          type: 'button', class: 'bt', 'aria-label': `Vérifier le virement de ${argent(v.montant_cents)}`,
           on: { click: () => virementInterac({ ip: v, apres: charger }) },
-        }, 'Confirmer'))))
+        }, 'Vérifier'))))
         : el('p', { class: 'vide' }, 'Aucun virement à confirmer.')));
     return;
   }

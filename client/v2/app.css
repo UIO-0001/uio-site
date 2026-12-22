@@ -251,6 +251,8 @@ sup { font-size: .68em; line-height: 0; vertical-align: .5em; }
 .cx__texte { font-size: 15px; color: var(--t2); text-wrap: pretty; }
 .cx__texte b { color: var(--encre); font-weight: 600; overflow-wrap: anywhere; }
 .cx-entree { min-height: 52px; border-radius: 14px; padding: 12px 16px; font-size: 17px; }
+.cx-non { animation: cx-non .4s ease-in-out; }
+@keyframes cx-non { 15%, 45%, 75% { transform: translateX(-6px); } 30%, 60% { transform: translateX(6px); } 90% { transform: translateX(2px); } }
 .cx-code { font-size: 24px; font-weight: 700; letter-spacing: .32em; text-indent: .32em; text-align: center; font-variant-numeric: tabular-nums; }
 .cx-code::placeholder { letter-spacing: normal; }
 .cx__liens { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 16px; margin-top: -4px; }
@@ -507,6 +509,7 @@ button.compte:hover, button.compte[aria-expanded="true"] { background: var(--sur
 .entete h1 { font-size: 28px; font-weight: 700; letter-spacing: -.01em; line-height: 1.15; }
 .entete .sous { color: var(--t2); font-size: 15px; width: 100%; order: 3; }
 .entete .actions { margin: -6px 0 -6px auto; display: flex; gap: 10px; flex-wrap: wrap; }   /* un bouton ne descend pas le titre */
+.entete:has(> .actions):has(> .sous) { row-gap: 10px; }
 @media (min-width: 1024px) {
   .entete { align-items: center; padding: 26px 0 20px; flex-wrap: nowrap; }
   .entete h1 { font-size: 24px; }
@@ -1567,6 +1570,10 @@ span.av.g { width: 54px; height: 54px; font-size: 20px; }
 .tab tfoot td { font-weight: 700; background: var(--surf-2); border-top: 1px solid var(--trait2); border-bottom: 0; }
 .tab tfoot td:first-child { border-bottom-left-radius: 12px; }
 .tab tfoot td:last-child { border-bottom-right-radius: 12px; }
+/* Paie : la période d'avant reste visible, pâlie, le temps de lire l'autre ; au téléphone, les quatre périodes d'un coup d'œil */
+.em-paie > .cl-zone { transition: opacity .15s; }
+.em-paie[aria-busy="true"] > .cl-zone { opacity: .5; }
+@media (max-width: 599.98px) { .puces.em-periodes { display: grid; grid-template-columns: 1fr 1fr; } .puces.em-periodes button { justify-content: center; } }
 .em-total-l { display: flex; justify-content: space-between; gap: 12px; padding: 12px 16px; border-top: 1px solid var(--trait2); background: var(--surf-2); font-weight: 700; border-radius: 0 0 12px 12px; }
 .em-eq-note { margin: 0; padding: 10px 16px; font-size: 14px; color: var(--t2); border-bottom: 1px solid var(--trait); }
 .em-vide-eq { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; padding: 22px 18px 20px; }
@@ -1888,12 +1895,11 @@ dialog.feuille::backdrop { -webkit-backdrop-filter: blur(6px) saturate(120%); ba
 
 /* Horaire : de la couleur qui dit quelque chose */
 .em-q:not(.brouillon):not(.combler) {
-  background: color-mix(in srgb, var(--action) 7%, var(--surf));
-  border-color: color-mix(in srgb, var(--action) 26%, var(--surf));
-  box-shadow: inset 3px 0 0 var(--action), var(--palier-1);
+  background: color-mix(in srgb, var(--action) 11%, var(--surf));
+  border-color: color-mix(in srgb, var(--action) 30%, var(--surf));
 }
 @media (hover: hover) {
-  .em-q:not(.brouillon):not(.combler):hover { box-shadow: inset 3px 0 0 var(--action), var(--palier-2); border-color: color-mix(in srgb, var(--action) 45%, var(--surf)); }
+  .em-q:not(.brouillon):not(.combler):hover { border-color: color-mix(in srgb, var(--action) 50%, var(--surf)); }
 }
 .em-q.combler { background: color-mix(in srgb, var(--att) 7%, var(--surf)); }
 .em-case.auj, .em-jour.auj { background-color: color-mix(in srgb, var(--action) 5%, transparent); }
@@ -1913,8 +1919,7 @@ dialog.feuille::backdrop { -webkit-backdrop-filter: blur(6px) saturate(120%); ba
 #cote .nav-principale a.pose { transition: transform .22s var(--doux); }
 .glisse-menu, .glisse-menu * { cursor: grabbing !important; }
 .em-legende i:not([class]) {
-  background: color-mix(in srgb, var(--action) 7%, var(--surf)); border-color: color-mix(in srgb, var(--action) 26%, var(--surf));
-  box-shadow: inset 2px 0 0 var(--action);
+  background: color-mix(in srgb, var(--action) 11%, var(--surf)); border-color: color-mix(in srgb, var(--action) 30%, var(--surf));
 }
 
 /* ─── Employés : quart modifié, avertissements, fériés, Donner à…, client lié ─── */
@@ -2326,6 +2331,7 @@ dialog.feuille::backdrop { -webkit-backdrop-filter: blur(6px) saturate(120%); ba
 /* Le mot de l'équipe : une ligne qu'on masque */
 .mot-bandeau { display: flex; align-items: flex-start; gap: 8px; padding: 4px 4px 4px 16px; border: 1px solid var(--trait); border-radius: 12px; background: var(--surf); }
 .mot-bandeau .mot-x { flex: 1; min-width: 0; max-width: 72ch; margin: 0; padding: 11px 0; font-size: 15px; line-height: 1.45; color: var(--encre); white-space: pre-wrap; overflow-wrap: anywhere; }
+.mot-bandeau .bt.ic { margin-left: auto; }
 .mot-bandeau .bt.ic, .pbd .th .bt.ic, .inst-bandeau .bt.ic { color: var(--t3); }
 .mot-bandeau .bt.ic:hover, .pbd .th .bt.ic:hover, .inst-bandeau .bt.ic:hover { color: var(--encre); background: var(--surf-3); }
 

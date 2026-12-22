@@ -11,7 +11,7 @@
   }
 
   var API = 'https://uio-backend.onrender.com';
-  var DELAI_MS = 60000;                        // serveur gratuit endormi : jusqu'à une minute
+  var DELAI_MS = 60000;                        // réseau très lent
   var REVEIL_MS = 6000;
   var NBSP = ' ';
   var DEPOT_RE = /^https:\/\/agenceuio\.ca\/payer\/#[A-Za-z0-9_-]{26}$/;
@@ -19,7 +19,7 @@
   var TEXTES = {
     fr: {
       titre: 'Soumission', soumission: 'Soumission', chargement: 'Chargement…',
-      reveil: 'Le serveur se réveille. Cela peut prendre jusqu’à une minute.', reessayer: 'Réessayer',
+      reveil: 'La connexion est lente. Un instant, s’il vous plaît.', reessayer: 'Réessayer',
       detail: 'Détail de la soumission', description: 'Description', quantite: 'Quantité', prix: 'Prix', montant: 'Montant',
       sousTotal: 'Sous-total', total: 'Total', note: 'Note', accepter: 'Accepter la soumission', refuser: 'Refuser',
       nom: 'Nom complet', confirmer: 'Confirmer l’acceptation', retour: 'Retour', raison: 'Raison (facultatif)',
@@ -48,7 +48,7 @@
     },
     en: {
       titre: 'Quote', soumission: 'Quote', chargement: 'Loading…',
-      reveil: 'The server is waking up. This can take up to a minute.', reessayer: 'Try again',
+      reveil: 'The connection is slow. One moment, please.', reessayer: 'Try again',
       detail: 'Quote details', description: 'Description', quantite: 'Quantity', prix: 'Price', montant: 'Amount',
       sousTotal: 'Subtotal', total: 'Total', note: 'Note', accepter: 'Accept the quote', refuser: 'Decline',
       nom: 'Full name', confirmer: 'Confirm acceptance', retour: 'Back', raison: 'Reason (optional)',
@@ -210,7 +210,7 @@
     if (d.client) meta.push(modele(x.preparee, { client: d.client }));
     if (d.date) meta.push(modele(x.date, { date: date(d.date) }));
     var m = $('meta');
-    m.textContent = meta.join(' ') + (d.validite ? (meta.length ? ' · ' : '') + modele(x.valide, { date: date(d.validite, true) }) : '');
+    m.textContent = meta.join(' ') + (d.validite ? (meta.length ? '. ' : '') + modele(x.valide, { date: date(d.validite, true) }) : '');
     m.hidden = !m.textContent;
 
     var tr0 = d.travail;
@@ -287,7 +287,7 @@
     if (d.no_tps) num.push(modele(x.numTps, { n: d.no_tps }));
     if (d.no_tvq) num.push(modele(x.numTvq, { n: d.no_tvq }));
     if (d.taxes === 'incluses') num.push(x.taxesIncluses);
-    $('numeros').textContent = num.join(' · ');
+    $('numeros').textContent = num.join(', ');
     $('numeros').hidden = !num.length;
 
     var s = $('statut');

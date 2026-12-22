@@ -288,7 +288,7 @@ function chercheurAvis(champLien) {
               el('a', { href: x.lien, target: '_blank', rel: 'noopener' }, 'Voir ce que vos clients verront')));
           } else b.disabled = false;
         } } },
-        el('b', null, x.nom), el('span', null, [x.adresse, x.note ? `${String(x.note).replace('.', ',')} ★ (${x.avis || 0} avis)` : ''].filter(Boolean).join(' · ')))));
+        el('b', null, x.nom), el('span', null, [x.adresse, x.note ? `${String(x.note).replace('.', ',')} ★ (${x.avis || 0} avis)` : ''].filter(Boolean).join(', ')))));
     } catch (e) {
       vider(liste, el('p', { class: 'aide-avis' }, e.message));
     }
@@ -384,7 +384,7 @@ function carteInterac(p) {
   const conf = ix.confirmation_gmail;
   if (conf && conf.code) {
     bloc.append(el('div', { class: 'encart' },
-      el('div', { class: 'lb' }, `Code de confirmation Gmail · reçu ${quand(conf.quand).toLowerCase()}`),
+      el('div', { class: 'lb' }, `Code de confirmation Gmail, reçu ${quand(conf.quand).toLowerCase()}`),
       el('div', { class: 'copie' }, el('code', null, conf.code),
         el('button', { type: 'button', class: 'bt', on: { click: async () => annoncerCopie(await copier(conf.code), 'Code copié.') } }, icone('copier'), 'Copier')),
       conf.lien && /^https:\/\/(mail-settings|mail)\.google\.com\//.test(conf.lien)
@@ -460,7 +460,7 @@ function carteNotifications(vivant) {
     if (!vivant()) return;
     try { if (ici) localStorage.setItem(NOTIFS_ICI, '1'); else localStorage.removeItem(NOTIFS_ICI); } catch (x) { /* rien */ }
     const n = appareils.length;
-    const resume = el('small', null, 'Nouvelles demandes et paiements' + (n ? ` · ${n} appareil${n > 1 ? 's' : ''} sur ${e.max || 5}` : ''));
+    const resume = el('small', null, 'Nouvelles demandes et paiements' + (n ? `, sur ${n} appareil${n > 1 ? 's' : ''} (${e.max || 5} au plus)` : ''));
     if (!possible && !etat.demo) {
       const iphone = surIos() && !dansLApp();          // iPhone, iPad : les notifications passent par l’app installée
       vider(corps, el('div', { class: 'ligne' }, el('div', null, el('b', null, 'Cet appareil'),

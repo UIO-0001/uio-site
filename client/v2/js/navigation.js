@@ -8,7 +8,7 @@
 //    la fiche du dossier ; « Retour » refait le chemin, la fiche rapetisse dans sa ligne. API des transitions de
 //    vue du navigateur ; sans elle, ou avec « Réduire les animations », rien ne change.
 import { el, icone, estOrdi } from './ui.js';
-import { etat } from './etat.js';
+import { etat, demenageur } from './etat.js';
 import { vibrer } from './retour.js';
 
 const APPUI_LONG = 450;            // ms
@@ -44,7 +44,7 @@ function raccourcis(nom) {
       { titre: 'Dossiers acceptés', icone: 'dossiers', href: '#clients/acceptees' },
     ],
     employes: [
-      { titre: 'Déménagements', icone: 'camion', href: '#employes/demenagements' },
+      { titre: demenageur() ? 'Déménagements' : 'Travaux', icone: 'camion', href: '#employes/demenagements' },
       { titre: 'Horaire', icone: 'agenda', href: '#employes/horaire' },
       { titre: 'Équipe', icone: 'employes', href: '#employes/equipe' },
       { titre: 'Congés', icone: 'drapeau', href: '#employes/conges' },

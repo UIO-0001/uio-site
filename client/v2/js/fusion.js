@@ -282,26 +282,21 @@ export function carteDemarrer(p, apres = null) {
 }
 
 // ─── Demande de paiement impossible : dire pourquoi, et où régler ─────────
+// Le serveur la refuse sans numéro ni courriel, ou sans moyen de paiement (courriel Interac ou carte)
 export function boutonPaiementBloque(c) {
-  // Le serveur ne permet la demande que si : un moyen de paiement (carte ou courriel Interac), un numéro ou
-  // un courriel, et aucune demande ouverte (ce cas n'arrive pas ici). Avec un contact, c'est donc le moyen.
-  const sansContact = !(c.numero || c.courriel);
-  const sansMoyen = !sansContact;
   return el('button', {
     type: 'button', class: 'bt p', on: {
       click: async () => {
-        if (sansContact) {
+        if (!c.numero && !c.courriel) {
           annoncer('Ce client n’a ni numéro ni courriel : ajoutez-en un pour lui envoyer une demande de paiement.', { erreur: true, duree: 7000 });
           return;
         }
         const oui = await confirmer({
           titre: 'Choisissez d’abord comment être payé',
-          texte: sansMoyen
-            ? 'Inscrivez votre courriel Interac dans Paramètres › Paiements (le client paiera par virement avec la référence du message). Le paiement par carte s’ajoute quand Stripe est relié.'
-            : 'Une demande est déjà ouverte pour ce client, ou ce service n’est pas encore activé. Écrivez-nous au besoin.',
-          oui: sansMoyen ? 'Aller aux Paramètres' : 'Compris', non: 'Retour',
+          texte: 'Inscrivez votre courriel Interac dans Paramètres › Paiements (le client paiera par virement avec la référence du message). Le paiement par carte s’ajoute quand Stripe est relié.',
+          oui: 'Aller aux Paramètres',
         });
-        if (oui && sansMoyen) location.hash = '#parametres/paiements';
+        if (oui) location.hash = '#parametres/paiements';
       },
     },
   }, icone('argent'), 'Envoyer une demande de paiement');
@@ -350,7 +345,7 @@ function choixClient(surChoix) {
   const prendre = c => {
     surChoix(c);
     fermer();
-    vider(choisi, el('div', null, el('b', null, c.nom), el('small', null, [c.tel, c.courriel].filter(Boolean).join(' · '))),
+    vider(choisi, el('div', null, el('b', null, c.nom), el('small', null, [c.tel, c.courriel].filter(Boolean).join(', '))),
       el('button', { type: 'button', class: 'bt q', on: { click: () => { surChoix(null); choisi.hidden = true; nom.hidden = false; aide.hidden = false; nom.value = ''; nom.focus(); } } }, 'Changer'));
     choisi.hidden = false;
     nom.hidden = true;
@@ -438,7 +433,7 @@ export function planifier({ personne = null, apres = null } = {}) {
         const pid = (client && client.id) || rv.id || '';
         const travail = { date: r.date || jour.value, heure: rv.heure || hh.value, duree: Number(duree.value), evenement: rv.evenement || '' };
         vider(corps,
-          el('div', { class: 'fait', role: 'status' }, icone('check'), el('div', null, el('b', null, 'Rendez-vous ajouté à votre agenda.'), el('span', null, [qui, quandTxt].filter(Boolean).join(' · ')))),
+          el('div', { class: 'fait', role: 'status' }, icone('check'), el('div', null, el('b', null, 'Rendez-vous ajouté à votre agenda.'), el('span', null, [qui, quandTxt].filter(Boolean).join(', ')))),
           el('div', { class: 'rangee-bt' },
             pid ? el('button', { type: 'button', class: 'bt p plein', on: { click: () => {
               if (apres) apres(resultat);          // la feuille de soumission remplace celle-ci : l'écran se relit maintenant

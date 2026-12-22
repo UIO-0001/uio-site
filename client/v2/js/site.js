@@ -2,7 +2,7 @@
 // sans témoins) : visites par jour, visiteurs, nouveaux, temps moyen, engagement, actions des visiteurs,
 // provenance, appareils, pages les plus vues, villes. Données : GET /portal/centre (clé visites).
 import { etat } from './etat.js';
-import { el, vider, carte, enteteEcran, squelette, erreurEcran, nombre, duree } from './ui.js';
+import { el, vider, carte, enteteEcran, squelette, erreurEcran, nombre, duree, pluriel } from './ui.js';
 import { chargerCentre } from './donnees.js';
 
 const EVENEMENTS = { clic_appel: 'Clics sur « Appeler »', clic_courriel: 'Clics sur le courriel', generate_lead: 'Formulaires envoyés' };
@@ -47,13 +47,13 @@ function carteRecherches(r) {
     return carte('Ce que les gens cherchent sur Google', {}, el('p', { class: 'vide-p' }, 'Pas lisible pour le moment. Réessayez plus tard.'));
   }
   const liste = (r.recherches || []).filter(x => x.texte);
-  const resume = `28 derniers jours · ${nombre(r.affichages || 0)} affichages · ${nombre(r.clics || 0)} clics`;
+  const resume = `${pluriel(r.affichages || 0, 'affichage', 'affichages')} et ${pluriel(r.clics || 0, 'clic', 'clics')} ces 28 derniers jours`;
   return carte('Ce que les gens cherchent sur Google', {}, el('div', { class: 'site-bloc' },
     el('p', { class: 'sc-sous' }, resume),
     liste.length
       ? el('ul', { class: 'pages-l sc-l' }, liste.map(x => el('li', null,
         el('span', { class: 'sc-t' }, el('span', { title: x.texte }, x.texte),
-          el('small', null, `${nombre(x.affichages)} affichage${x.affichages > 1 ? 's' : ''}${x.position ? ` · position ${String(x.position).replace('.', ',')}` : ''}`)),
+          el('small', null, `${nombre(x.affichages)} affichage${x.affichages > 1 ? 's' : ''}${x.position ? `, position ${String(x.position).replace('.', ',')}` : ''}`)),
         el('b', { class: 'num' }, `${nombre(x.clics)} clic${x.clics > 1 ? 's' : ''}`))))
       : el('p', { class: 'vide-p' }, 'Pas encore assez de recherches.'),
     r.clics_caches ? el('p', { class: 'sc-note' }, `+ ${nombre(r.clics_caches)} clic${r.clics_caches > 1 ? 's' : ''} de recherches trop rares pour être montrées`) : null));

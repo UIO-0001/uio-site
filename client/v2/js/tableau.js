@@ -12,6 +12,7 @@ import { virementInterac } from './feuilles.js';
 import { bandeauInstallation } from './installer.js';
 import { carteMot, agendaRelie, carteDemarrer } from './fusion.js';
 import { lire } from './api.js';
+import { minutes, dureeQuart, hhmm } from './horaires.js';
 import { liensEquipe } from './demenagements.js';
 
 // « Lundi 7 décembre » : la date du jour, sans l'année
@@ -161,7 +162,7 @@ function ligneAttente(zone, p) {
         p.urgence ? pastilleUrgence() : null),
       p.apercu && p.apercu !== p.raison ? el('p', { class: 'att__apercu' }, p.apercu) : null,
       el('div', { class: 'att__meta' },
-        el('span', null, [p.urgence ? '' : p.raison, quandCourt(p.quand)].filter(Boolean).join(' · ')),
+        el('span', null, [p.urgence ? '' : p.raison, quandCourt(p.quand)].filter(Boolean).join(', ')),
         appele)));
   ligne.append(actionsAttente(zone, ligne, p, appele));
   return ligne;
@@ -275,9 +276,6 @@ function depuisGoogle(g) {
 }
 
 // « 08:30 » ↔ minutes depuis minuit ; la fin d'un quart de nuit passe au lendemain (22 h – 6 h)
-const minutes = h => { const [x, y] = String(h || '').split(':').map(Number); return (x || 0) * 60 + (y || 0); };
-const versHeure = m => `${String(Math.floor(m / 60) % 24).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
-
 // L'équipe du jour (quarts publiés) : une ligne par client (`client` = son id pe_…, comme `id` d'une demande
 // datée), avec le début le plus tôt, la fin la plus tard, les prénoms et les camions ; les quarts sans client,
 // une ligne par travail (mêmes heures, même travail, même camion).
@@ -289,7 +287,7 @@ function equipesDuJour(eq) {
   for (const q of quarts) {
     const k = q.client ? 'pe:' + q.client : ['t', q.debut, q.fin, q.travail || '', q.camion || ''].join('|');
     const a = minutes(q.debut);
-    const b = minutes(q.fin) + (minutes(q.fin) <= a ? 1440 : 0);
+    const b = a + dureeQuart(q.debut, q.fin);
     if (!groupes.has(k)) groupes.set(k, { client: q.client || '', travail: q.travail || '', adresse: q.adresse || '', arrivee: q.arrivee || '', a, b, noms: [], camions: [] });
     const g = groupes.get(k);
     g.a = Math.min(g.a, a);
@@ -309,15 +307,15 @@ function journee(j, eq) {
     if (g) groupes.delete('pe:' + e.id);
     const heuresEquipe = !!g && e.source !== 'agenda';
     return {
-      debut: heuresEquipe ? versHeure(g.a) : e.heure || null, fin: heuresEquipe ? versHeure(g.b) : null, journee: !!e.journee,
+      debut: heuresEquipe ? hhmm(g.a) : e.heure || null, fin: heuresEquipe ? hhmm(g.b) : null, journee: !!e.journee,
       id: e.id || null, nom: e.nom, quoi: e.quoi || '', adresse: e.adresse || '', itineraire: e.itineraire || null,
       demande: e.source === 'demande' && !!e.id, equipe: g,
     };
   });
   for (const g of groupes.values()) {
     lignes.push({
-      debut: versHeure(g.a), fin: versHeure(g.b), journee: false, id: g.client || null, nom: g.travail || 'Quart',
-      quoi: [g.adresse, g.arrivee].filter(Boolean).join(' → '), adresse: g.adresse, itineraire: g.adresse ? itineraire(g.adresse) : null,
+      debut: hhmm(g.a), fin: hhmm(g.b), journee: false, id: g.client || null, nom: g.travail || 'Quart',
+      quoi: g.arrivee ? [g.adresse, g.arrivee].filter(Boolean).join(' → ') : '', adresse: g.adresse, itineraire: g.adresse ? itineraire(g.adresse) : null,
       demande: false, equipe: g,
     });
   }
@@ -338,7 +336,7 @@ function ligneJour(x) {
       x.id ? el('a', { class: 'jour-l__nom', href: '#client/' + x.id }, x.nom) : el('span', { class: 'jour-l__nom' }, x.nom),
       x.quoi ? el('div', { class: 'jour-l__quoi' }, x.quoi) : null,
       x.adresse && !trajet ? el('div', { class: 'jour-l__adr' }, x.adresse) : null,
-      eq && eq.noms.length ? el('div', { class: 'jour-l__eq' }, icone('equipe'), el('span', null, [eq.noms.join(', '), ...eq.camions].join(' · '))) : null),
+      eq && eq.noms.length ? el('div', { class: 'jour-l__eq' }, icone('equipe'), el('span', null, eq.noms.join(', ') + (eq.camions.length ? ` (${eq.camions.join(', ')})` : ''))) : null),
     x.itineraire ? el('div', { class: 'jour-l__droite' },
       el('a', {
         class: 'bt q ic', href: x.itineraire, target: '_blank', rel: 'noopener noreferrer',
@@ -384,7 +382,7 @@ function blocComptes(zone, a) {
   const parts = [];
   if (rt.nombre) parts.push(el('span', { class: 'cr-retard' }, `${nombre(rt.nombre)} en retard`));
   if (attendues.size) parts.push(el('span', { class: 'cr-confirmer' }, `${nombre(attendues.size)} à confirmer`));
-  const resume = parts.length ? parts.flatMap((x, i) => (i ? [' · ', x] : [x])) : [pluriel(ar.nombre, 'demande', 'demandes')];
+  const resume = parts.length ? parts.flatMap((x, i) => (i ? [', ', x] : [x])) : [pluriel(ar.nombre, 'demande', 'demandes')];
   const morceaux = [];
   if (ar.nombre) {
     morceaux.push(el('div', { class: 'cr-tete' },
@@ -395,7 +393,7 @@ function blocComptes(zone, a) {
   return carte('Comptes à recevoir', { id: 'tdb-comptes', droite: el('a', { href: '#paiements' }, 'Paiements') }, morceaux);
 }
 
-// « Karine Lefebvre » / « 2 150,00 $ par Interac · 7 h 56 », puis Confirmer
+// « Karine Lefebvre » / « 2 150,00 $ par Interac, 7 h 56 », puis Vérifier
 function ligneVirement(zone, v) {
   const nom = (v.demande && v.demande.nom) || v.de || 'Expéditeur inconnu';
   const de = v.de && v.de !== nom ? ` de ${v.de}` : '';
@@ -403,7 +401,7 @@ function ligneVirement(zone, v) {
     el('div', { class: 'cr-vir__t' },
       el('div', { class: 'cr-vir__l1' }, nom),
       el('div', { class: 'cr-vir__l2' }, el('b', { class: 'num' }, argent(v.montant_cents)),
-        ` par Interac${de} · ${v.demande ? quandCourt(v.quand) : 'sans demande correspondante'}`)),
+        ` par Interac${de}, ${v.demande ? quandCourt(v.quand) : 'sans demande correspondante'}`)),
     el('button', {
       type: 'button', class: 'bt', dataset: { garde: 'v-' + v.id }, 'aria-label': `Vérifier le virement Interac de ${v.de || nom}`,
       on: { click: () => virementInterac({ ip: v, apres: () => relire(zone) }) },

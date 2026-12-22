@@ -107,7 +107,7 @@ export function dernierCourriel() {
 }
 
 // Les façons d'entrer offertes ({ courriel, google }) : celles de la dernière fois tout de suite (rien ne bouge
-// sous le doigt), puis la réponse du serveur, sans le bandeau « Le serveur se réveille » (api.js).
+// sous le doigt), puis la réponse du serveur, sans le bandeau « Connexion lente » (api.js).
 export function methodesConnues() {
   try {
     const m = JSON.parse(lireLocal(CLE_METHODES) || 'null');

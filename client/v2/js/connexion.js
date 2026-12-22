@@ -34,6 +34,16 @@ function erreurSur(zone, champ, texte) {
   }
 }
 
+// Refusé par le serveur (code faux, mot de passe faux) : le champ secoue la tête, comme le code d'un iPhone. Jamais pour
+// une panne du réseau, ni ailleurs dans l'app.
+function refuser(champ, erreur) {
+  if (!erreur.statut || erreur.statut >= 500) return;
+  champ.classList.remove('cx-non');
+  void champ.offsetWidth;                            // deux refus de suite : l'animation repart
+  champ.classList.add('cx-non');
+  champ.addEventListener('animationend', () => champ.classList.remove('cx-non'), { once: true });
+}
+
 export function afficherConnexion(zone, { message = '', apres, retourGoogle = null }) {
   clearInterval(minuteur);
   zone.hidden = false;
@@ -69,6 +79,7 @@ export function afficherConnexion(zone, { message = '', apres, retourGoogle = nu
 
   function fini() {
     clearInterval(minuteur);
+    window.removeEventListener('pageshow', surRetour);
     window.removeEventListener('storage', surStockage);
     document.removeEventListener('visibilitychange', dejaEntre);
     apres();
@@ -252,6 +263,7 @@ export function afficherConnexion(zone, { message = '', apres, retourGoogle = nu
       } catch (x) {
         occupe(bouton, false);
         erreurSur(err, champ, x.message || 'Connexion impossible. Réessayez.');
+        refuser(champ, x);
         if (x.code === 'code_expire' && !renvoyer.disabled) renvoyer.focus();
         else champ.select();
       } finally {
@@ -313,7 +325,7 @@ export function afficherConnexion(zone, { message = '', apres, retourGoogle = nu
       } catch (x) {
         occupe(bouton, false);
         erreurSur(err, null, x.message || 'Connexion impossible.');
-        if (x.code === 'identifiants') { mdp.setAttribute('aria-invalid', 'true'); mdp.select(); }
+        if (x.code === 'identifiants') { mdp.setAttribute('aria-invalid', 'true'); refuser(mdp, x); mdp.select(); }
       }
     });
     return { noeud: form, focus: champNom };
@@ -330,7 +342,8 @@ export function afficherConnexion(zone, { message = '', apres, retourGoogle = nu
   const ETAPES = { choix, courriel, code, nom, google };
 
   // Revenu de chez Google avec le bouton Précédent (page gardée en mémoire) : les boutons ne tournent plus
-  window.addEventListener('pageshow', e => { if (e.persisted && zone.isConnected && !zone.hidden && courante === 'choix') aller('choix'); });
+  const surRetour = e => { if (e.persisted && courante === 'choix') aller('choix'); };
+  window.addEventListener('pageshow', surRetour);
   // Entré dans un autre onglet ou fenêtre (ex. : l'app installée sur Android finit Google dans Chrome) : on entre ici aussi
   function dejaEntre() {
     if (!zone.isConnected || zone.hidden || document.hidden) return;

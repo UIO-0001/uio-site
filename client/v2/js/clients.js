@@ -191,7 +191,7 @@ async function exporter(bouton) {
     }
     const texte = '\uFEFF' + lignes.map(l => l.map(cellule).join(';')).join('\r\n') + '\r\n';
     const url = URL.createObjectURL(new Blob([texte], { type: 'text/csv;charset=utf-8' }));
-    const nomFichier = `clients-${cleJour(maintenant())}.csv`;
+    const nomFichier = `dossiers-${cleJour(maintenant())}.csv`;
     const a = el('a', { href: url, download: nomFichier, hidden: true });
     document.body.append(a);
     a.click();

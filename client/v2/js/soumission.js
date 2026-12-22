@@ -84,15 +84,15 @@ export function evenementSoumission(e) {
   let ic = 'formulaire', ton = '', titre = '', detail = null;
   switch (e.sorte) {
     case 'soumission_envoyee':
-      ton = 'so'; titre = `Soumission envoyée · ${argent(e.montant_cents)}`; detail = ENVOIS[e.envoi] || null; break;
+      ton = 'so'; titre = `Soumission envoyée : ${argent(e.montant_cents)}`; detail = ENVOIS[e.envoi] || null; break;
     case 'soumission_vue':
       ic = 'check'; titre = 'Soumission vue par le client'; break;
     case 'soumission_acceptee':
-      ic = 'check'; ton = 'ok'; titre = `Soumission acceptée · ${argent(e.montant_cents)}`;
-      detail = [e.nom ? `Acceptée par ${e.nom}` : '', e.depot_cents ? `dépôt de ${argent(e.depot_cents)}` : ''].filter(Boolean).join(' · ') || null;
+      ic = 'check'; ton = 'ok'; titre = `Soumission acceptée : ${argent(e.montant_cents)}`;
+      detail = [e.nom ? `Acceptée par ${e.nom}` : '', e.depot_cents ? `dépôt de ${argent(e.depot_cents)}` : ''].filter(Boolean).join(', ') || null;
       break;
     case 'soumission_refusee':
-      ic = 'annuler'; titre = `Soumission refusée · ${argent(e.montant_cents)}`; detail = e.raison || null; break;
+      ic = 'annuler'; titre = `Soumission refusée : ${argent(e.montant_cents)}`; detail = e.raison || null; break;
     case 'soumission_annulee':
       ic = 'annuler'; titre = 'Soumission annulée'; break;
     default:
@@ -146,19 +146,19 @@ export function carteSoumissions(r, recharger) {
 function ligneSoumission(s, c, d, recharger) {
   const t = jourMois(s.quand);
   const lignes = [
-    el('p', { class: 'paie-d' }, `Envoyée le ${t} · ${ENVOIS[s.envoi] || ''} · valide jusqu’au ${jourMois(s.validite + 'T12:00:00-05:00')}`),
+    el('p', { class: 'paie-d' }, `${s.envoi === 'lien' ? 'Lien copié' : ['Envoyée', ENVOIS[s.envoi]].filter(Boolean).join(' ')} le ${t}, valide jusqu’au ${jourMois(s.validite + 'T12:00:00-05:00')}`),
   ];
   if (s.vue_le && s.etat !== 'envoyee') lignes.push(el('p', { class: 'paie-d' }, `Vue le ${jourMois(s.vue_le)}`));
   if (s.etat === 'acceptee') lignes.push(el('p', { class: 'paie-d' }, `Acceptée le ${jourMois(s.decide_le)} par `, el('b', null, s.accepte_nom)));
-  if (s.etat === 'refusee') lignes.push(el('p', { class: 'paie-d' }, `Refusée le ${jourMois(s.decide_le)}` + (s.raison ? ` · ${s.raison}` : '')));
+  if (s.etat === 'refusee') lignes.push(el('p', { class: 'paie-d' }, `Refusée le ${jourMois(s.decide_le)}` + (s.raison ? ` : ${s.raison}` : '')));
   if (s.travail && s.travail.date) lignes.push(el('p', { class: 'paie-d' }, 'Travail' + NBSP + ': ', el('b', null, travailTexte(s.travail))));
   if (s.depot_cents) {
     const dp = s.depot;
-    lignes.push(el('p', { class: 'paie-d' }, dp && dp.etat === 'paye' ? `Dépôt reçu · ${argent(s.depot_cents)}`
-      : dp ? `Dépôt demandé · ${argent(s.depot_cents)}`
-        : s.etat === 'acceptee' ? `Dépôt à demander · ${argent(s.depot_cents)}` : `Dépôt à l’acceptation · ${argent(s.depot_cents)}`));
+    lignes.push(el('p', { class: 'paie-d' }, dp && dp.etat === 'paye' ? `Dépôt reçu : ${argent(s.depot_cents)}`
+      : dp ? `Dépôt demandé : ${argent(s.depot_cents)}`
+        : s.etat === 'acceptee' ? `Dépôt à demander : ${argent(s.depot_cents)}` : `Dépôt à l’acceptation : ${argent(s.depot_cents)}`));
   }
-  if (s.contrat && s.contrat.nom) lignes.push(el('p', { class: 'paie-d' }, `Contrat joint · ${s.contrat.nom}`));
+  if (s.contrat && s.contrat.nom) lignes.push(el('p', { class: 'paie-d' }, `Contrat joint : ${s.contrat.nom}`));
   if ((s.relances || []).length) lignes.push(el('p', { class: 'paie-d' }, `Relancée le ${s.relances.map(x => jourMois(x)).join(' et le ')}`));
   const boutons = el('div', { class: 'boutons' });
   const occupe = async (b, fn) => {
@@ -194,12 +194,12 @@ function ligneSoumission(s, c, d, recharger) {
 // « ⋯ » d'une soumission : Copier le lien, Annuler la soumission
 function menuSoumission(s, c, recharger) {
   const annuler = async () => {
-    const oui = await confirmer({ titre: 'Annuler la soumission', texte: `${argent(s.total_cents)} · ${c.nom}. Le lien ne fonctionnera plus.`, oui: 'Annuler la soumission', non: 'Garder la soumission', danger: true });
+    const oui = await confirmer({ titre: 'Annuler la soumission', texte: `${c.nom}, ${argent(s.total_cents)}. Le lien ne fonctionnera plus.`, oui: 'Annuler la soumission', non: 'Garder la soumission', danger: true });
     if (!oui) return;
     try { await envoyer('/portal/espace/soumission/annuler', { id: s.id, cle: hex(8) }); invalider(); annoncer('Soumission annulée.'); recharger(); } catch (x) { annoncer(x.message, { erreur: true }); }
   };
   ouvrirFeuille({
-    titre: 'Soumission', sous: `${argent(s.total_cents)} · ${c.nom}`, focusChamp: false,
+    titre: 'Soumission', sous: `${c.nom}, ${argent(s.total_cents)}`, focusChamp: false,
     construire(corps, f) {
       corps.append(el('div', { class: 'rangee-bt' },
         el('button', { type: 'button', class: 'bt plein', on: { click: async () => { annoncerCopie(await copier(s.lien), 'Lien copié.'); f.fermer(); } } }, 'Copier le lien'),
@@ -217,7 +217,7 @@ function menuSoumission(s, c, recharger) {
 function demanderDepot({ soumission, personne, apres }) {
   let fait = false;
   ouvrirFeuille({
-    titre: 'Demander le dépôt', sous: `${argent(soumission.depot_cents)} · ${personne.nom}`, focusChamp: false, fermer: 'Annuler',
+    titre: 'Demander le dépôt', sous: `${personne.nom}, ${argent(soumission.depot_cents)}`, focusChamp: false, fermer: 'Annuler',
     apres: () => { if (fait && apres) apres(); },
     construire(corps, f) {
       const err = erreurBloc();
@@ -245,7 +245,7 @@ function demanderDepot({ soumission, personne, apres }) {
           }
           if (r.sms_url) suite.push(el('a', { class: 'bt plein', href: r.sms_url }, icone('sms'), 'Ouvrir dans Messages'));
           suite.push(el('button', { type: 'button', class: 'bt plein', on: { click: async () => annoncerCopie(await copier(r.lien), 'Lien copié.') } }, icone('lien'), 'Copier le lien'));
-          vider(corps, el('div', { class: 'fait', role: 'status' }, icone('check'), el('div', null, el('b', null, 'Demande de dépôt créée.'), el('span', null, `${argent(r.demande.montant_cents)} · aucun message n’est parti.`))),
+          vider(corps, el('div', { class: 'fait', role: 'status' }, icone('check'), el('div', null, el('b', null, 'Demande de dépôt créée.'), el('span', null, `${argent(r.demande.montant_cents)}. Aucun message n’est parti.`))),
             err, el('div', { class: 'rangee-bt' }, ...suite));
         } catch (x) { montrerErreur(err, x.message); } finally { boutonOccupe(b, false); }
       } } }, icone('argent'), 'Créer la demande de dépôt');
@@ -284,7 +284,7 @@ async function nouvelleSoumission({ personne, donnees, apres, travail = null }) 
   const taxesDefaut = fo && fo.source && fo.source !== 'aucun' && fo.taxes ? fo.taxes : (reg.taxes || 'aucune');
   // Le client, sous le titre : le numéro ne se coupe jamais
   const qui = [personne.nom, personne.tel || personne.courriel].filter(Boolean)
-    .flatMap((x, i) => (i ? [' · ', el('span', { class: 'nw' }, x)] : [x]));
+    .flatMap((x, i) => (i ? [', ', el('span', { class: 'nw' }, x)] : [x]));
   ouvrirFeuille({
     titre: 'Nouvelle soumission', sous: qui, fermer: 'Annuler', focusChamp: false,
     apres: () => { if (fait && apres) apres(); },
@@ -335,7 +335,7 @@ async function nouvelleSoumission({ personne, donnees, apres, travail = null }) 
       const contrat = fo && fo.contrat;
       const joindre = contrat ? el('input', { type: 'checkbox', role: 'switch', id: 'so-contrat', checked: true }) : null;
       const blocContrat = contrat ? el('label', { class: 'inter', for: 'so-contrat' },
-        el('span', null, el('b', null, 'Joindre le contrat'), el('small', null, `${contrat.nom} · le client doit l’accepter avant d’accepter la soumission`)), joindre) : null;
+        el('span', null, el('b', null, 'Joindre le contrat'), el('small', null, `${contrat.nom}. Le client l’accepte avant d’accepter la soumission.`)), joindre) : null;
       // Des taxes sans numéros de TPS et de TVQ : le seul rappel de la feuille
       const aideNumeros = !reg.no_tps || !reg.no_tvq
         ? el('p', { class: 'aide-champ', hidden: true }, 'Ajoutez vos numéros de TPS et de TVQ dans ', el('a', { href: '#parametres/taxes', on: { click: () => { sessionStorage.setItem('fusion.cible', 'pa-no-tps'); f.fermer(); } } }, 'Paramètres'), '.')
@@ -512,7 +512,7 @@ async function nouvelleSoumission({ personne, donnees, apres, travail = null }) 
         }
         if (f.duree_min) optionsDuree(Number(f.duree_min));
         for (const [b, x] of boutonsForfaits) b.setAttribute('aria-selected', String(x === f));
-        valeurForfait.textContent = `${f.nom} · ${argent(f.prix_cents)}`;
+        valeurForfait.textContent = `${f.nom}, ${argent(f.prix_cents)}`;
         valeurForfait.classList.add('choisi');
         blocPas.hidden = !f.heure_sup_cents;
         if (f.heure_sup_cents) { pasPrix.textContent = `${argent(f.heure_sup_cents)} l’heure`; pasValeur.textContent = String(valeurSup()); moins.disabled = valeurSup() <= 0; }
@@ -590,7 +590,7 @@ async function nouvelleSoumission({ personne, donnees, apres, travail = null }) 
         const message = mode === 'courriel' ? `Soumission envoyée par courriel à ${r.courriel}.`
           : mode === 'messages' ? 'Soumission prête dans Messages.' : 'Soumission créée. Le lien est prêt à copier.';
         const av = (r.avertissements || []).filter(Boolean);
-        vider(corps, el('div', { class: 'fait', role: 'status' }, icone('check'), el('div', null, el('b', null, message), el('span', null, `${argent(r.soumission.total_cents)} · ${personne.nom}`))),
+        vider(corps, el('div', { class: 'fait', role: 'status' }, icone('check'), el('div', null, el('b', null, message), el('span', null, `${personne.nom}, ${argent(r.soumission.total_cents)}`))),
           av.length ? el('div', { class: 'so-avert' }, av.map(a => el('p', null, typeof a === 'string' ? a : conflitsTexte(a.conflits || [a])))) : null,
           r.texte ? el('div', { class: 'apercu-sms' }, r.texte) : null,
           el('div', { class: 'rangee-bt' }, ...suite));
@@ -635,7 +635,7 @@ async function nouvelleSoumission({ personne, donnees, apres, travail = null }) 
           champDuree,
           choixTaxes, aideNumeros,
           champ('so-depot', pct ? `Dépôt (${pct}${NBSP}%)` : 'Dépôt à l’acceptation', el('div', { class: 'montant-entree' }, depot, el('span', { 'aria-hidden': 'true' }, '$')),
-            donnees.peut && donnees.peut.depot ? null : el('p', { class: 'aide-champ', id: 'so-depot-aide' }, 'Sans paiement en ligne : demandez le dépôt ensuite, depuis la fiche.')),
+            donnees.peut && donnees.peut.depot ? null : el('p', { class: 'aide-champ', id: 'so-depot-aide' }, 'Sans paiement en ligne : demandez le dépôt ensuite, depuis le dossier.')),
           blocContrat,
           champ('so-validite', 'Valide jusqu’au', validite),
           champ('so-note', 'Note', note),

@@ -15,7 +15,7 @@
 // les mêmes formes (?demo=1#invitation=demo-invitation-employe-c3 : création du compte).
 import { etat, ErreurApi } from '../js/etat.js';
 import { el, vider, icone, annoncer, ouvrirFeuille, initialiserFeuille, boutonOccupe, hex, itineraire, confirmer, pluriel, avatar, squelette, maintenant, cleJour, heure, MOIS_C, champ, erreurBloc, montrerErreur } from '../js/ui.js';
-import { JOURS, aujourdHui as auj, plusJours, lundiDe, jourCourt, titreJour, plage, heures, selectHeure } from '../js/horaires.js';
+import { JOURS, aujourdHui as auj, plusJours, lundiDe, jourCourt, titreJour, minutes, dureeQuart, plage, heures, selectHeure } from '../js/horaires.js';
 import { preparer as preparerRetour, sonsActifs, reglerSons, vibrationsActives, reglerVibrations } from '../js/retour.js';
 
 const BACKEND = 'https://uio-backend.onrender.com';
@@ -680,11 +680,9 @@ const relatif = iso => (iso === auj() ? 'Aujourd’hui' : iso === plusJours(auj(
 function bornes(q) {
   if (Number.isFinite(q.debut_ms) && Number.isFinite(q.fin_ms)) return [q.debut_ms, q.fin_ms];
   const [a, m, j] = q.date.split('-').map(Number);
-  const deb = Number(q.debut.slice(0, 2)) * 60 + Number(q.debut.slice(3));
-  let fin = Number(q.fin.slice(0, 2)) * 60 + Number(q.fin.slice(3));
-  if (fin <= deb) fin += 1440;
-  const instant = minutes => new Date(a, m - 1, j, 0, minutes).getTime();
-  return [instant(deb), instant(fin)];
+  const deb = minutes(q.debut);
+  const instant = min => new Date(a, m - 1, j, 0, min).getTime();
+  return [instant(deb), instant(deb + dureeQuart(q.debut, q.fin))];
 }
 const equipeDe = q => (q.avec && q.avec.length ? (q.avec.length > 1 ? q.avec.slice(0, -1).join(', ') + ' et ' + q.avec[q.avec.length - 1] : q.avec[0]) : '');
 const pauseTexte = q => (q.pause ? `${q.pause} min, ${q.pause_payee ? 'payée' : 'non payée'}` : 'Sans pause');

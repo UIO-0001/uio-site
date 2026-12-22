@@ -265,7 +265,7 @@ export const PAIEMENTS = {
   attente: { long: 'En attente de confirmation', cls: 'at' },
   a_confirmer: { long: 'À confirmer', cls: 'cf' },
   paye: { long: 'Payé', cls: 'pa' },
-  annule: { long: 'Annulée', cls: 're' },
+  annule: { long: 'Annulé', cls: 're' },
 };
 export const SOURCES = {
   formulaire: 'Formulaire du site', chatbot: 'Assistant du site', manuel: 'Ajout manuel', appel: 'Appel', texto: 'Texto',

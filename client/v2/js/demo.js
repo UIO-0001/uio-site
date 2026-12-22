@@ -351,14 +351,14 @@ function plombier() {
 // ─── Initialisation ────────────────────────────────────────────────────────
 export function initialiser(mode) {
   T0 = Date.now();
-  employesDemo.initialiser(horloge, nom => idDe('pe_', nom));
   employesDemo.fournirPersonnes(() => D.personnes);
   const agent = mode === 'agent';
+  employesDemo.initialiser(horloge, nom => idDe('pe_', nom), agent);
   D = {
     agent, commerce: agent ? 'Plomberie Exemple' : 'Déménagements Exemple',
     personnes: [], dp: [], ip: [], cles: new Map(), appareils: [],
     drapeaux: {
-      agent, agenda: agent, textos: agent, demandes: true, visites: false, ga4: !agent,
+      agent, demenagement: !agent, agenda: agent, textos: agent, demandes: true, visites: false, ga4: !agent,
       carte: true, debit: false, interac: true, resume: true, avis: true, notifications: true,
     },
     parametres: {
@@ -634,7 +634,7 @@ function accueil() {
       nouveaux_clients: analyses.filter(([, a]) => a.premiere && ms(a.premiere) >= t7).length,
       paiements: somme(payes7),
     },
-    equipe: D.agent ? null : employesDemo.equipeDuJour(),
+    equipe: employesDemo.equipeDuJour(),
     attente: attente.length,
   };
 }
@@ -1343,7 +1343,7 @@ export function repondre(methode, adresse, corps) {
     case '/portal/espace/fusion': return {
       agenda: GOOGLE_DEMO || !!D.drapeaux.agenda, conversations: !!D.drapeaux.agent,
       google: { disponible: true, relie: GOOGLE_DEMO, courriel: GOOGLE_DEMO ? 'patron.demo@gmail.com' : '', agenda_agence: !!D.drapeaux.agenda },
-      mot: 'Nouveau : envoyez vos soumissions en ligne depuis la fiche d’un client. Votre client l’accepte d’un clic.',
+      mot: 'Nouveau : envoyez vos soumissions en ligne depuis le dossier d’un client. Votre client l’accepte d’un clic.',
     };
     case '/portal/espace/fusion/agenda': return agendaFusion(q);
     case '/portal/espace/fusion/libre': {

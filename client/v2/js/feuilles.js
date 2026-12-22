@@ -45,7 +45,7 @@ export async function demandePaiement({ personne, apres = null }) {
 
   // Le client, sous le titre : le numéro ne se coupe jamais
   const qui = [personne.nom, personne.tel || telephone(personne.numero) || personne.courriel].filter(Boolean)
-    .flatMap((x, i) => (i ? [' · ', el('span', { class: 'nw' }, x)] : [x]));
+    .flatMap((x, i) => (i ? [', ', el('span', { class: 'nw' }, x)] : [x]));
   ouvrirFeuille({
     titre: 'Demande de paiement', sous: qui, fermer: 'Annuler',
     apres: () => { if (fait && apres) apres(fait); },
@@ -198,7 +198,7 @@ export async function demandePaiement({ personne, apres = null }) {
         const gestes = suite.filter(Boolean);
         vider(corps,
           el('div', { class: 'fait', role: 'status' }, icone('check'),
-            el('div', null, el('b', null, message), el('span', null, [argent(r.demande.montant_cents), personne.nom, referenceMontree(r) ? `référence ${r.demande.reference}` : ''].filter(Boolean).join(' · ')))),
+            el('div', null, el('b', null, message), el('span', null, [argent(r.demande.montant_cents), personne.nom, referenceMontree(r) ? `référence ${r.demande.reference}` : ''].filter(Boolean).join(', ')))),
           r.texte ? el('div', { class: 'apercu-sms' }, r.texte) : null,
           gestes.length ? el('div', { class: 'rangee-bt' }, gestes) : null);
       };
@@ -295,10 +295,10 @@ export async function demandePaiement({ personne, apres = null }) {
         const cents = depot ? arrondiDepot(t.total_cents, pctDepot) : t.total_cents;
         const quoi = [f.categorie, f.nom].filter(Boolean).join(', ') + (choix.heures ? ` + ${choix.heures} h` : '');
         montant.value = argent(cents).replace(/\s*\$$/, '');
-        description.value = (depot ? `Dépôt ${pctDepot} % · ${quoi}` : quoi).slice(0, 80);
+        description.value = (depot ? `Dépôt de ${pctDepot} % : ${quoi}` : quoi).slice(0, 80);
         detailForfait.textContent = (taxesFo === 'en_sus'
           ? `${argent(base)} + TPS ${argent(t.tps_cents)} + TVQ ${argent(t.tvq_cents)} = ${argent(t.total_cents)}`
-          : `Total ${argent(t.total_cents)}`) + (depot ? ` · dépôt ${pctDepot} % : ${argent(cents)}` : '');
+          : `Total ${argent(t.total_cents)}`) + (depot ? `, dépôt de ${pctDepot} % : ${argent(cents)}` : '');
         nouvelleDemande();
         majApercu();
       };
@@ -335,7 +335,7 @@ export function marquerPaye({ dp, nom = '', apres = null }) {
   let resultat = null;
   ouvrirFeuille({
     titre: 'Marquer comme payé', fermer: 'Annuler',
-    sous: `${argent(dp.montant_cents)} · ${nom || dp.nom || ''}`.replace(/ · $/, ''),
+    sous: [nom || dp.nom, argent(dp.montant_cents)].filter(Boolean).join(', '),
     apres: () => { if (resultat && apres) apres(resultat); },
     construire(corps, f) {
       const err = erreurBloc();
@@ -351,7 +351,7 @@ export function marquerPaye({ dp, nom = '', apres = null }) {
                 resultat = r;
                 invalider();
                 const avis = { envoye: ' Demande d’avis Google envoyée.', prevu: ' Demande d’avis Google prévue demain, 10 h.' }[r.avis] || '';
-                annoncer(`Paiement noté : ${argent(dp.montant_cents)} · ${MOYEN_TEXTE[moyen]}.${avis}`, avisApres(r));
+                annoncer(`Paiement noté : ${argent(dp.montant_cents)} (${MOYEN_TEXTE[moyen]}).${avis}`, avisApres(r));
                 f.fermer();
               } catch (x) {
                 montrerErreur(err, x.message);
@@ -412,7 +412,7 @@ export function noterPaiement({ personne, apres = null }) {
                 resultat = r;
                 invalider();
                 const avis = { envoye: ' Demande d’avis Google envoyée.', prevu: ' Demande d’avis Google prévue demain, 10 h.' }[r.avis] || '';
-                annoncer(`Paiement noté : ${argent(cents)} · ${MOYEN_TEXTE[moyen]}.${avis}`, avisApres(r));
+                annoncer(`Paiement noté : ${argent(cents)} (${MOYEN_TEXTE[moyen]}).${avis}`, avisApres(r));
                 f.fermer();
               } catch (x) {
                 montrerErreur(err, x.message);
@@ -433,6 +433,7 @@ export function noterPaiement({ personne, apres = null }) {
 }
 
 // ─── Virement Interac reçu ─────────────────────────────────────────────────
+const demandeTexte = d => `${d.nom}, ${argent(d.montant_cents)}, demandée le ${jourMois(d.quand)}`;
 export function virementInterac({ ip, apres = null }) {
   const cle = hex(8);
   let change = false;
@@ -449,7 +450,7 @@ export function virementInterac({ ip, apres = null }) {
         ip.message ? el('div', null, el('span', null, 'Message'), el('b', null, ip.message)) : null,
         ip.reference_interac ? el('div', null, el('span', null, 'Référence Interac'), el('b', null, ip.reference_interac)) : null,
         el('div', null, el('span', null, 'Demande'), el('b', { id: 'ip-demande' },
-          ip.demande ? `${ip.demande.nom} · ${argent(ip.demande.montant_cents)} · ${jourMois(ip.demande.quand)}` : 'Aucune demande correspondante')));
+          ip.demande ? demandeTexte(ip.demande) : 'Aucune demande correspondante')));
       const confirmerBt = el('button', { type: 'button', class: 'bt p plein', disabled: !choisie }, icone('check'), 'Confirmer le dépôt au compte');
       const associer = el('div', { class: 'associer', hidden: true });
       const associerBt = el('button', { type: 'button', class: 'bt q plein', 'aria-expanded': 'false' }, 'Associer à une autre demande');
@@ -462,7 +463,7 @@ export function virementInterac({ ip, apres = null }) {
           await envoyer('/portal/espace/interac/confirmer', { id: ip.id, demande: choisie, cle });
           change = true;
           invalider();
-          annoncer(`Virement confirmé : ${argent(ip.montant_cents)} · ${ip.de}.`);
+          annoncer(`Virement confirmé : ${argent(ip.montant_cents)}${ip.de ? ` de ${ip.de}` : ''}.`);
           f.fermer();
         } catch (e) {
           montrerErreur(err, e.message);
@@ -485,9 +486,9 @@ export function virementInterac({ ip, apres = null }) {
             el('div', { class: 'choix-liste radios' }, ouvertes.map(x => el('label', null,
               el('input', {
                 type: 'radio', name: 'ip-dp', value: x.id, checked: x.id === choisie,
-                on: { change: () => { choisie = x.id; confirmerBt.disabled = false; document.getElementById('ip-demande').textContent = `${x.nom} · ${argent(x.montant_cents)} · ${jourMois(x.quand)}`; } },
+                on: { change: () => { choisie = x.id; confirmerBt.disabled = false; document.getElementById('ip-demande').textContent = demandeTexte(x); } },
               }),
-              el('span', null, x.nom), el('small', { class: 'num' }, `${argent(x.montant_cents)} · ${jourMois(x.quand)}`))))));
+              el('span', null, x.nom), el('small', { class: 'num' }, `${argent(x.montant_cents)}, ${jourMois(x.quand)}`))))));
         } catch (e) {
           delete associer.dataset.charge;
           vider(associer, el('p', { class: 'erreur-champ' }, e.message));
@@ -670,7 +671,7 @@ export async function relanceManuelle({ dp, client }) {
     reference: dp.reference || '', nom: client.nom || dp.nom || '', langue: dp.langue || client.langue || 'fr',
   });
   feuilleMessage({
-    titre: 'Relancer', sous: `${argent(dp.montant_cents)} · ${client.nom}`, texte,
+    titre: 'Relancer', sous: `${client.nom}, ${argent(dp.montant_cents)}`, texte,
     numero: client.numero, courriel: client.courriel, sujet: `Rappel de paiement - ${commerce()}`,
     id: client.id || dp.personne || '', sorte: 'relance',
   });

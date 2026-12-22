@@ -42,7 +42,7 @@ try {
 const ECRANS = {
   tableau: { titre: 'Tableau de bord', module: tableau },
   clients: { titre: 'Dossiers', module: clients },          // « Clients » avant le 11 déc. : un client et ses travaux
-  client: { titre: 'Client', module: fiche },
+  client: { titre: 'Dossier', module: fiche },
   paiements: { titre: 'Paiements', module: paiements },
   employes: { titre: 'Employés', module: employes },
   agenda: { titre: 'Agenda', module: agenda, si: avecAgenda },

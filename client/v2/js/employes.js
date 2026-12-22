@@ -9,23 +9,20 @@ import {
   annoncerCopie,
   el, vider, carte, enteteEcran, squelette, erreurEcran, ouvrirFeuille, confirmer, annoncer, boutonOccupe, hex,
   copier, ouvrirLien, argent, nombre, pluriel, maintenant, icone, prenom, avatar, enCarre, jourLong, quandPhrase, telephone,
-  lienRetour, retourPlus, MOIS, cleJour, estOrdi, champ, erreurBloc, montrerErreur,
+  lienRetour, retourPlus, MOIS, cleJour, estOrdi, champ, erreurBloc, montrerErreur, attendre,
 } from './ui.js';
+import { demenageur } from './etat.js';
 import { lire, envoyer } from './api.js';
-import { JOURS, JOURS_C, PAUSES, aujourdHui, plusJours, lundiDe, jourCourt, semaineTitre, h, plage, heures, selectHeure } from './horaires.js';
+import {
+  JOURS, JOURS_C, PAUSES, aujourdHui, plusJours, lundiDe, jourOuvert, jourCourt, semaineTitre, minutes, dureeQuart, pauseAuto, h, plage, heures, selectHeure,
+} from './horaires.js';
 import { onglet as ongletDemenagements } from './demenagements.js';
 
-// « Déménagements » (ou « Travaux » : le serveur dit lequel) est le premier onglet : on assigne une équipe à un déménagement.
-const VUES = [['demenagements', 'Déménagements'], ['horaire', 'Horaire'], ['equipe', 'Équipe'], ['conges', 'Congés'], ['paie', 'Paie']];
-let libelleDemenagements = 'Déménagements';
-export function libelleOnglet(l) {
-  if (!l) return;
-  libelleDemenagements = l;
-  const b = document.querySelector('.vues button[data-k="demenagements"]');
-  if (b) b.textContent = l;
-}
+// Le premier onglet : une équipe par déménagement (« Travaux » pour un autre métier)
+const VUES = [['demenagements', ''], ['horaire', 'Horaire'], ['equipe', 'Équipe'], ['conges', 'Congés'], ['paie', 'Paie']];
 const moisDe = iso => MOIS[Number(iso.slice(5, 7)) - 1];
-const POSTES = ['Déménageur', 'Chauffeur', 'Chef d’équipe', 'Aide'];
+const postes = id => el('datalist', { id }, (demenageur() ? ['Déménageur', 'Chauffeur', 'Chef d’équipe', 'Aide'] : ['Technicien', 'Apprenti', 'Chef d’équipe', 'Aide'])
+  .map(p => el('option', { value: p })));
 
 // ─── Petits formats ────────────────────────────────────────────────────────
 const jourNum = iso => Number(iso.slice(8, 10));
@@ -35,7 +32,7 @@ export function resumeDispos(d) {
   if (!d) return 'Disponibilités non indiquées';
   const jours = Object.keys(d).map(Number).sort();
   if (!jours.length) return 'Aucune disponibilité';
-  // Jours qui se suivent avec les mêmes heures : « lun. au ven., 7 h à 18 h · sam., 8 h à 16 h »
+  // Jours qui se suivent avec les mêmes heures : « lun. au ven., 7 h à 18 h; sam., 8 h à 16 h »
   const groupes = [];
   for (const j of jours) {
     const p = d[j].join();
@@ -45,18 +42,17 @@ export function resumeDispos(d) {
   return groupes.map(g => {
     const noms = g.debut === g.fin ? JOURS_C[g.debut] : g.fin === g.debut + 1 ? `${JOURS_C[g.debut]} et ${JOURS_C[g.fin]}` : `${JOURS_C[g.debut]} au ${JOURS_C[g.fin]}`;
     return `${noms}, ${d[g.debut].map(x => `${h(x.slice(0, 5))} à ${h(x.slice(6))}`).join(', ')}`;
-  }).join(' · ');
+  }).join('; ');
 }
 
 const pastille = (texte, sorte) => el('span', { class: 'pst ' + sorte }, el('i', { 'aria-hidden': 'true' }), texte);
-const MODIFIE = 'Modifié · non publié';
+const MODIFIE = 'Modifié, non publié';
 function etatQuart(q) {
   if (q.etat === 'brouillon') return pastille(q.modifie ? MODIFIE : 'Non publié', 'att');
   if (q.confirme_le) return pastille('Confirmé', 'ok');
   return pastille('Publié', 'gris');
 }
 const etatTexte = q => (q.etat === 'brouillon' ? (q.modifie ? 'modifié, non publié' : 'non publié') : q.confirme_le ? 'confirmé par l’employé' : 'publié');
-
 
 // Le nombre de demandes de congé à traiter, sur la puce « Congés » (dès qu'une vue a lu les congés ;
 // gardé pour les vues qui ne les lisent pas, comme la paie)
@@ -80,9 +76,16 @@ function nombreVue(b, n, sorte, classe = '') {
 let etatTextos = false;           // le commerce a des textos (numéro Twilio) : les liens partent du serveur
 
 // ─── Écran ─────────────────────────────────────────────────────────────────
-export async function afficher(zone, args, vivant) {
+let jourChoisi = '';              // téléphone : le jour ouvert dans l'horaire, gardé quand l'horaire se relit
+
+export function afficher(zone, args, vivant) {
+  jourChoisi = /^\d{4}-\d{2}-\d{2}$/.test(args[1] || '') ? args[1] : aujourdHui();
+  return rafraichir(zone, args, vivant);
+}
+
+export async function rafraichir(zone, args, vivant) {
   const vue = VUES.some(([k]) => k === args[0]) ? args[0] : 'demenagements';
-  const semaine = /^\d{4}-\d{2}-\d{2}$/.test(args[1] || '') ? lundiDe(args[1]) : lundiDe(aujourdHui());
+  const semaine = lundiDe(jourChoisi);
   // Téléphone : trois onglets sur une ligne ; « Congés » et « Paie » s'ouvrent depuis « Équipe »
   const sousEquipe = vue === 'conges' || vue === 'paie';
   const vues = el('div', { class: 'puces vues', role: 'group', 'aria-label': 'Vue' },
@@ -90,7 +93,7 @@ export async function afficher(zone, args, vivant) {
       type: 'button', 'aria-pressed': String(k === vue), dataset: { k },
       class: k === 'conges' || k === 'paie' ? 'tel-cache' : k === 'equipe' && sousEquipe ? 'parent' : null,
       on: { click: () => { location.hash = '#employes/' + k + ((k === 'horaire' || k === 'demenagements') && args[1] ? '/' + args[1] : ''); } },
-    }, k === 'demenagements' ? libelleDemenagements : t)));
+    }, t || (demenageur() ? 'Déménagements' : 'Travaux'))));
   const contenu = el('div', { class: 'em-zone' }, squelette(5));
   // En haut à gauche : « ‹ Équipe » dans Congés et Paie au téléphone (des sous-écrans d'Équipe) ; sinon « ‹ Plus »
   // quand Employés s'ouvre depuis Plus
@@ -99,8 +102,6 @@ export async function afficher(zone, args, vivant) {
   if (congesATraiter) compterConges(congesATraiter);
   await ({ demenagements: ongletDemenagements, horaire, equipe, conges, paie })[vue](contenu, semaine, vivant);
 }
-
-export const rafraichir = afficher;
 
 // ─── Horaire ───────────────────────────────────────────────────────────────
 async function horaire(zone, L, vivant) {
@@ -116,7 +117,7 @@ async function horaire(zone, L, vivant) {
 
 function barreSemaine(s, charger, jourPourAjout) {
   const L = s.semaine;
-  const aller = iso => { location.hash = '#employes/horaire/' + iso; };
+  const aller = lundi => { location.hash = '#employes/horaire/' + jourOuvert(lundi); };
   const n = s.a_publier;
   return el('div', { class: 'em-barre' },
     el('div', { class: 'em-sem' },
@@ -152,7 +153,7 @@ function blocQuart(q, emp, s, charger) {
   const alertes = q.alertes || [];
   const principal = el('button', {
     type: 'button', class: 'em-q' + (q.etat === 'brouillon' ? ' brouillon' : '') + (q.modifie ? ' modifie' : '') + (e ? '' : ' combler'),
-    title: [q.travail, q.adresse, q.modifie ? MODIFIE : '', ...alertes.map(a => a.texte)].filter(Boolean).join(' · ') || null,
+    title: [q.travail, q.adresse, q.modifie ? MODIFIE : '', ...alertes.map(a => a.texte)].filter(Boolean).join('\n') || null,
     on: { click: ev => { ev.stopPropagation(); feuilleQuart({ s, quart: q, apres: charger }); } },
   },
   // Le nom lu est ce qui est affiché (WCAG 2.5.3), avec avant qui et quel jour, et après l'état et les avertissements
@@ -186,7 +187,7 @@ function dessinerHoraire(zone, s, charger) {
   const congeDe = (eid, iso, etatC) => conges.find(c => c.employe === eid && c.etat === etatC && c.du <= iso && iso <= c.au);
   const nonDispo = (eid, j) => j.indisponibles.some(x => x.id === eid && x.raison === 'dispos');
   const ouvrirJour = iso => feuilleJour(s, iso, charger);
-  let choisi = isos.includes(auj) ? auj : isos[0];
+  let choisi = isos.includes(jourChoisi) ? jourChoisi : isos[0];
   const jourPourAjout = () => (estOrdi() ? (isos.includes(auj) ? auj : s.semaine) : choisi);
 
   if (!s.employes.length && !s.quarts.length) {
@@ -234,7 +235,7 @@ function dessinerHoraire(zone, s, charger) {
         j.ferie ? [' ', el('small', { class: 'em-ferie', title: j.ferie }, 'Férié'), el('span', { class: 'sr' }, ` (${j.ferie})`)] : null,
         el('span', { class: 'sr' }, ', voir la journée'))))),
     nCombler ? ligne('', 'À combler', pluriel(nCombler, 'quart sans employé', 'quarts sans employé'), ' combler') : null,
-    s.employes.map(e => ligne(e.id, e.nom, `${e.poste || 'Employé'} · ${heures(e.minutes_semaine)}`)),
+    s.employes.map(e => ligne(e.id, e.nom, `${e.poste || 'Employé'}, ${heures(e.minutes_semaine)}`)),
     el('div', { class: 'em-ligne em-pied', role: 'row' },
       el('div', { class: 'em-nom', role: 'rowheader' }, el('small', null, 'Disponibles')),
       jours.map(j => el('div', { class: 'em-cc', role: 'cell' },
@@ -273,7 +274,7 @@ function dessinerHoraire(zone, s, charger) {
         return el('div', { class: 'em-qlw' },
           el('button', { type: 'button', class: 'em-ql', on: { click: () => feuilleQuart({ s, quart: q, apres: charger }) } },
             el('div', { class: 'tx' }, el('b', { class: e ? null : 'combler' }, e ? e.nom : 'À combler'),
-              el('span', { class: 'num' }, plage(q) + (q.travail ? ' · ' + q.travail : '')),
+              el('span', { class: 'num' }, plage(q) + (q.travail ? ', ' + q.travail : '')),
               alertes.length ? el('span', { class: 'em-al-t' }, el('i', { class: 'em-al', 'aria-hidden': 'true' }), alertes[0].texte + (alertes.length > 1 ? ` (+${alertes.length - 1})` : '')) : null),
             etatQuart(q)),
           e ? null : el('button', { type: 'button', class: 'bt q em-donner-l', on: { click: () => feuilleDonner({ s, quart: q, apres: charger }) } }, 'Donner à…'));
@@ -286,7 +287,7 @@ function dessinerHoraire(zone, s, charger) {
     // Le nom lu suit ce qui est affiché : « lun. 7 décembre, 3 quarts » (WCAG 2.5.3)
     bande.append(el('button', {
       type: 'button', dataset: { date: j.date }, class: j.date === auj ? 'auj' : null,
-      on: { click: () => { choisi = j.date; dessinerJour(); } },
+      on: { click: () => { choisi = jourChoisi = j.date; dessinerJour(); } },
     }, el('span', null, JOURS_C[i]), ' ', el('b', { class: 'num' }, String(jourNum(j.date))), el('span', { class: 'sr' }, ` ${moisDe(j.date)},`), ' ',
     n ? [el('small', { class: 'num' }, String(n)), el('span', { class: 'sr' }, n > 1 ? ' quarts' : ' quart')]
       : [el('small', { class: 'num', 'aria-hidden': 'true' }, '–'), el('span', { class: 'sr' }, 'aucun quart')]));
@@ -402,7 +403,7 @@ export function feuilleEnvois(envois, { titre = 'Prévenir les employés', sous 
         const fait = el('span', { class: 'em-fait', hidden: true }, icone('check'), 'Ouvert');
         return el('div', { class: 'em-envoi' },
           el('div', { class: 'em-envoi-qui' }, avatar({ id: x.employe, nom: x.nom, couleur: x.couleur, photo: x.photo }, 'p'),
-            el('div', null, el('b', null, x.nom), el('small', null, (x.texte || '').split('\n').slice(1, -1).join(' · ') || x.texte))),
+            el('div', null, el('b', null, x.nom), el('small', null, (x.texte || '').split('\n').slice(1, -1).join(', ') || x.texte))),
           el('div', { class: 'bts' },
             x.sms_url ? el('a', { class: 'bt p', href: x.sms_url, on: { click: () => { fait.hidden = false; } } }, icone('sms'), 'Ouvrir Messages') : null,
             el('button', {
@@ -488,6 +489,35 @@ function feuilleJour(s, iso, charger) {
   });
 }
 
+// Le client d'un quart ou d'un travail : une recherche dans les dossiers, puis le client retenu (surChoix(null) : retiré)
+export function choixClient({ id, nom = '', changer, surChoix }) {
+  const chercher = el('input', { class: 'entree', id, type: 'search', autocomplete: 'off', maxlength: '60', placeholder: 'Rechercher un client' });
+  const resultats = el('div', { class: 'em-clients', role: 'listbox', 'aria-label': 'Clients', hidden: true });
+  const choisi = el('div', { class: 'em-client-choisi', hidden: true });
+  const retenir = texte => {
+    vider(choisi, el('span', null, texte), el('button', { type: 'button', class: 'bt q', on: { click: () => {
+      surChoix(null);
+      choisi.hidden = true; chercher.hidden = false;
+      chercher.value = ''; chercher.focus();
+    } } }, changer));
+    choisi.hidden = false; chercher.hidden = true; resultats.hidden = true;
+  };
+  chercher.addEventListener('input', attendre(async () => {
+    const t = chercher.value.trim();
+    if (t.length < 2) { resultats.hidden = true; return; }
+    try {
+      const r = await lire('/portal/espace/employes/clients?q=' + encodeURIComponent(t));
+      if (chercher.value.trim() !== t) return;
+      vider(resultats, r.clients.length ? r.clients.map(cl => el('button', {
+        type: 'button', role: 'option', class: 'em-client-o', on: { click: () => { surChoix(cl); retenir(cl.nom); } },
+      }, el('b', null, cl.nom), el('small', null, [cl.service, cl.depart].filter(Boolean).join(', ')))) : el('p', { class: 'vide' }, 'Aucun client trouvé.'));
+      resultats.hidden = false;
+    } catch (e) { resultats.hidden = true; }
+  }, 250));
+  if (nom) retenir(nom);
+  return { chercher, noeud: el('div', null, choisi, resultats) };
+}
+
 // ─── Feuille d'un quart ────────────────────────────────────────────────────
 const SANS_PAUSE = 'Plus de 5 h sans pause repas de 30 min.';
 
@@ -496,13 +526,13 @@ function feuilleQuart({ s, quart = null, date = '', employe = '', apres }) {
   ouvrirFeuille({
     titre: quart ? 'Modifier le quart' : 'Nouveau quart',
     focusChamp: false,
-    sous: quart ? `${jourCourt(quart.date)} · ${etatTexte(quart)}` : '',
+    sous: quart ? `${jourCourt(quart.date)}, ${etatTexte(quart)}` : '',
     apres: () => { if (change) apres(); },
     construire(corps, f) {
       const q = quart || { employe, date, debut: '08:00', fin: '16:00', pause: 30, pause_payee: false, travail: '', adresse: '', arrivee: '', camion: '', client: '', note: '' };
       const choixEmp = el('select', { class: 'entree', id: 'qu-emp' },
         el('option', { value: '' }, 'À combler (sans employé)'),
-        s.employes.map(e => el('option', { value: e.id }, `${e.nom}${e.poste ? ' · ' + e.poste : ''}`)),
+        s.employes.map(e => el('option', { value: e.id }, `${e.nom}${e.poste ? ` (${e.poste})` : ''}`)),
         q.employe && !s.employes.some(e => e.id === q.employe) ? el('option', { value: q.employe }, 'Employé retiré') : null);
       choixEmp.value = q.employe || '';
       const jour = el('input', { class: 'entree', id: 'qu-date', type: 'date', value: q.date, required: true });
@@ -510,15 +540,9 @@ function feuilleQuart({ s, quart = null, date = '', employe = '', apres }) {
       const fin = selectHeure('qu-fin', q.fin);
       const pause = el('select', { class: 'entree', id: 'qu-pause' }, PAUSES.map(m => el('option', { value: String(m) }, m ? `${m} min` : 'Aucune')));
       const payee = el('input', { type: 'checkbox', id: 'qu-payee', checked: !!q.pause_payee });
-      const dur = () => {
-        const a = Number(debut.value.slice(0, 2)) * 60 + Number(debut.value.slice(3));
-        let b = Number(fin.value.slice(0, 2)) * 60 + Number(fin.value.slice(3));
-        if (b <= a) b += 1440;
-        return b - a;
-      };
       // Pause proposée : aucune pour 5 h ou moins, 30 min au-delà ; elle suit les heures tant que la personne n'a pas choisi elle-même
       let choisie = !!quart;
-      const proposee = () => (dur() <= 300 ? 0 : 30);
+      const proposee = () => pauseAuto(debut.value, fin.value);
       pause.value = String(PAUSES.includes(Number(q.pause)) ? Number(q.pause) : proposee());
       pause.addEventListener('change', () => { choisie = true; });
       const travail = el('input', { class: 'entree', id: 'qu-travail', maxlength: '80', value: q.travail, autocomplete: 'off' });
@@ -532,9 +556,9 @@ function feuilleQuart({ s, quart = null, date = '', employe = '', apres }) {
       const duree = el('p', { class: 'aide-champ num', 'aria-live': 'polite' });
       const alertes = el('ul', { class: 'em-alertes', 'aria-live': 'polite' });
       const majDuree = () => {
-        const brut = dur();
+        const brut = dureeQuart(debut.value, fin.value);
         const retranche = payee.checked ? 0 : Number(pause.value);
-        const nuit = Number(debut.value.slice(0, 2)) * 60 + Number(debut.value.slice(3)) + brut > 1440;
+        const nuit = minutes(debut.value) + brut > 1440;
         duree.textContent = `${heures(Math.max(0, brut - retranche))} payées${nuit ? ', finit le lendemain' : ''}`;
         const liste = [];
         if (brut > 300 && Number(pause.value) < 30) liste.push(SANS_PAUSE);
@@ -551,34 +575,14 @@ function feuilleQuart({ s, quart = null, date = '', employe = '', apres }) {
 
       // Client : la liste Dossiers de l'app ; le choix remplit travail et adresses
       let clientId = q.client || '';
-      const chercher = el('input', { class: 'entree', id: 'qu-client', type: 'search', autocomplete: 'off', maxlength: '60', placeholder: 'Rechercher un client' });
-      const resultats = el('div', { class: 'em-clients', role: 'listbox', 'aria-label': 'Clients', hidden: true });
-      const choisi = el('div', { class: 'em-client-choisi', hidden: !clientId },
-        el('span', null, quart && quart.client_nom ? quart.client_nom : 'Client relié'),
-        el('button', { type: 'button', class: 'bt q', on: { click: () => { clientId = ''; choisi.hidden = true; chercher.hidden = false; chercher.value = ''; chercher.focus(); } } }, 'Retirer le lien'));
-      chercher.hidden = !!clientId;
-      let minuteur = 0;
-      const lister = async () => {
-        const t = chercher.value.trim();
-        if (t.length < 2) { resultats.hidden = true; return; }
-        try {
-          const r = await lire('/portal/espace/employes/clients?q=' + encodeURIComponent(t));
-          if (chercher.value.trim() !== t) return;
-          vider(resultats, r.clients.length ? r.clients.map(cl => el('button', {
-            type: 'button', role: 'option', class: 'em-client-o', on: { click: () => {
-              clientId = cl.id;
-              travail.value = [cl.service, cl.nom].filter(Boolean).join(' ').slice(0, 80);
-              if (cl.depart) adresse.value = cl.depart;
-              if (cl.arrivee) arrivee.value = cl.arrivee;
-              majLib();
-              vider(choisi, el('span', null, cl.nom), el('button', { type: 'button', class: 'bt q', on: { click: () => { clientId = ''; choisi.hidden = true; chercher.hidden = false; chercher.focus(); } } }, 'Retirer le lien'));
-              choisi.hidden = false; chercher.hidden = true; resultats.hidden = true;
-            } },
-          }, el('b', null, cl.nom), el('small', null, [cl.service, cl.depart].filter(Boolean).join(' · ')))) : el('p', { class: 'vide' }, 'Aucun client trouvé.'));
-          resultats.hidden = false;
-        } catch (e) { resultats.hidden = true; }
-      };
-      chercher.addEventListener('input', () => { clearTimeout(minuteur); minuteur = setTimeout(lister, 250); });
+      const client = choixClient({ id: 'qu-client', nom: clientId ? q.client_nom || 'Client relié' : '', changer: 'Retirer le lien', surChoix: cl => {
+        clientId = cl ? cl.id : '';
+        if (!cl) return;
+        travail.value = [cl.service, cl.nom].filter(Boolean).join(' ').slice(0, 80);
+        if (cl.depart) adresse.value = cl.depart;
+        if (cl.arrivee) arrivee.value = cl.arrivee;
+        majLib();
+      } });
 
       const err = erreurBloc();
       const bouton = el('button', { type: 'submit', class: 'bt p plein' }, 'Enregistrer');
@@ -590,9 +594,10 @@ function feuilleQuart({ s, quart = null, date = '', employe = '', apres }) {
           el('label', { class: 'inter em-payee', for: 'qu-payee' }, el('span', null, 'Pause payée'), payee),
           duree),
         alertes,
-        champ('qu-client', 'Client (facultatif)', chercher, el('div', null, choisi, resultats)),
+        champ('qu-client', 'Client (facultatif)', client.chercher, client.noeud),
         el('div', { class: 'em-2l' }, champ('qu-travail', 'Travail (facultatif)', travail), el('div', { class: 'champ' }, libAdresse, adresse)),
-        el('div', { class: 'em-2l' }, champ('qu-arrivee', 'Adresse d’arrivée (facultatif)', arrivee), champ('qu-camion', 'Camion (facultatif)', camion)),
+        el('div', { class: 'em-2l' }, demenageur() || q.arrivee ? champ('qu-arrivee', 'Adresse d’arrivée (facultatif)', arrivee) : null,
+          champ('qu-camion', 'Camion (facultatif)', camion)),
         champ('qu-note', 'Note pour l’employé (facultatif)', note),
         err, bouton,
         quart && !quart.employe ? el('button', { type: 'button', class: 'bt plein', on: { click: () => { f.fermer(); feuilleDonner({ s, quart, apres }); } } }, 'Donner à…') : null,
@@ -654,7 +659,7 @@ function feuilleDonner({ s, quart, apres }) {
   let fait = false;
   ouvrirFeuille({
     titre: 'Donner ce quart',
-    sous: `${jourCourt(quart.date)} · ${plage(quart)}${quart.travail ? ' · ' + quart.travail : ''}`,
+    sous: `${jourCourt(quart.date)}, ${plage(quart)}${quart.travail ? ', ' + quart.travail : ''}`,
     focusChamp: false,
     apres: () => { if (fait) apres(); },
     construire(corps, f) {
@@ -737,7 +742,7 @@ function dessinerEquipe(zone, s, charger) {
   const liste = el('div', null, s.employes.map(e => el('button', { type: 'button', class: 'em-el eq', on: { click: () => ouvrir(e) } },
     avatar(e),
     el('div', { class: 'tx' }, el('b', null, e.nom),
-      el('span', null, [e.poste || 'Employé', taux(e)].filter(Boolean).join(' · ')),
+      el('span', null, [e.poste || 'Employé', taux(e)].filter(Boolean).join(', ')),
       el('span', { class: 'sb' }, resumeDispos(e.dispos))),
     pastilleCompte(e))));
   vider(zone, raccourcis(), el('div', { class: 'cl-zone' }, carte('Équipe', { compte: s.employes.length, id: 'eq-l', droite: inviter() },
@@ -757,7 +762,6 @@ function feuilleInviter(charger) {
       const nom = el('input', { class: 'entree', id: 'in-nom', maxlength: '60', autocapitalize: 'words', autocomplete: 'off', required: true });
       const tel = el('input', { class: 'entree', id: 'in-tel', type: 'tel', inputmode: 'tel', maxlength: '40', autocomplete: 'off', placeholder: '819 555-0123' });
       const poste = el('input', { class: 'entree', id: 'in-poste', maxlength: '40', list: 'in-postes', autocomplete: 'off' });
-      const postes = el('datalist', { id: 'in-postes' }, POSTES.map(p => el('option', { value: p })));
       const tx = el('input', { class: 'entree num', id: 'in-taux', inputmode: 'decimal', maxlength: '8', placeholder: '22,00', autocomplete: 'off' });
       const err = erreurBloc();
       const b = el('button', { type: 'submit', class: 'bt p plein' }, 'Créer l’invitation');
@@ -765,7 +769,7 @@ function feuilleInviter(charger) {
       const form = el('form', { class: 'pile', novalidate: true },
         champ('in-nom', 'Nom', nom),
         champ('in-tel', 'Cellulaire', tel),
-        el('div', { class: 'em-2' }, champ('in-poste', 'Poste', poste, postes), champ('in-taux', 'Taux horaire ($)', tx)),
+        el('div', { class: 'em-2' }, champ('in-poste', 'Poste', poste, postes('in-postes')), champ('in-taux', 'Taux horaire ($)', tx)),
         err, b);
       form.addEventListener('submit', async ev => {
         ev.preventDefault();
@@ -826,7 +830,7 @@ function feuilleEmploye({ employe, apres }) {
   ouvrirFeuille({
     titre: employe.nom,
     focusChamp: false,
-    sous: [employe.poste, taux(employe)].filter(Boolean).join(' · '),
+    sous: [employe.poste, taux(employe)].filter(Boolean).join(', '),
     apres: () => { if (change) apres(); },
     construire(corps, f) {
       const x = employe;
@@ -877,7 +881,6 @@ function feuilleEmploye({ employe, apres }) {
       const tel = el('input', { class: 'entree', id: 'ep-tel', type: 'tel', inputmode: 'tel', maxlength: '40', value: x.telephone ? x.telephone.replace(/^\+1(\d{3})(\d{3})(\d{4})$/, '$1 $2-$3') : '', autocomplete: 'off' });
       const courriel = el('input', { class: 'entree', id: 'ep-courriel', type: 'email', inputmode: 'email', maxlength: '254', value: x.courriel, autocapitalize: 'none', autocomplete: 'off' });
       const poste = el('input', { class: 'entree', id: 'ep-poste', maxlength: '40', value: x.poste, list: 'ep-postes', autocomplete: 'off' });
-      const postes = el('datalist', { id: 'ep-postes' }, POSTES.map(p => el('option', { value: p })));
       const tx = el('input', { class: 'entree num', id: 'ep-taux', inputmode: 'decimal', maxlength: '8', value: x.taux_cents ? (x.taux_cents / 100).toFixed(2).replace('.', ',') : '', placeholder: '22,00', autocomplete: 'off' });
       // Disponibilités : une ligne par jour (case + de / à)
       const d = x.dispos || {};
@@ -896,7 +899,7 @@ function feuilleEmploye({ employe, apres }) {
       const form = el('form', { class: 'pile', novalidate: true },
         champ('ep-nom', 'Nom', nom),
         el('div', { class: 'em-2' }, champ('ep-tel', 'Cellulaire', tel), champ('ep-courriel', 'Courriel', courriel)),
-        el('div', { class: 'em-2' }, champ('ep-poste', 'Poste', poste, postes), champ('ep-taux', 'Taux horaire ($)', tx)),
+        el('div', { class: 'em-2' }, champ('ep-poste', 'Poste', poste, postes('ep-postes')), champ('ep-taux', 'Taux horaire ($)', tx)),
         el('fieldset', { class: 'champ' }, el('legend', { class: 'lb' }, 'Disponibilités habituelles'),
           el('div', { class: 'em-dispos' }, lignes.map(l => l.n))),
         err, bouton);
@@ -990,11 +993,11 @@ function dessinerConges(zone, s, liste, charger, quarts = []) {
     if (!t.length) return null;
     const accepte = c.etat === 'accepte';
     const texte = t.length === 1
-      ? `${accepte ? 'Quart à réassigner' : 'Quart prévu'} : ${jourCourt(t[0].date)}, ${plage(t[0])}${t[0].travail ? ' · ' + t[0].travail : ''}`
+      ? `${accepte ? 'Quart à réassigner' : 'Quart prévu'} : ${jourCourt(t[0].date)}, ${plage(t[0])}${t[0].travail ? ', ' + t[0].travail : ''}`
       : `${t.length} ${accepte ? 'quarts à réassigner' : 'quarts prévus pendant ce congé'}`;
     // Dans la rangée, du texte seulement (toute la rangée ouvre les détails) ; les liens vers la semaine
     // sont dans la feuille des détails
-    return el('span', { class: 'sb num em-co-q' + (accepte ? ' a-revoir' : '') }, texte + (incomplet ? ' · Horaire partiel' : ''));
+    return el('span', { class: 'sb num em-co-q' + (accepte ? ' a-revoir' : '') }, texte + (incomplet ? ' (horaire partiel)' : ''));
   };
   // retour : rouvre les détails quand le patron revient sur sa décision (« Retour » de la confirmation)
   const annuler = async (c, retour = null) => {
@@ -1018,13 +1021,13 @@ function dessinerConges(zone, s, liste, charger, quarts = []) {
     const t = pendant(c);
     const n = joursEntre(c.du, c.au) + 1;
     const dans = joursEntre(auj, c.du);
-    const quandDebut = c.du <= auj && auj <= c.au ? 'En cours' : dans === 1 ? 'Commence demain' : dans > 1 ? `Commence dans ${dans} jours` : 'Passé';
+    const quandDebut = c.du <= auj && auj <= c.au ? 'en cours' : dans === 1 ? 'commence demain' : dans > 1 ? `commence dans ${dans} jours` : 'passé';
     const majuscule = x => x.charAt(0).toUpperCase() + x.slice(1);
     ouvrirFeuille({
       titre: demande ? 'Demande de congé' : 'Congé accepté',
       focusChamp: false,
       construire(corps, f) {
-        const contact = [e.poste, e.telephone ? telephone(e.telephone) : ''].filter(Boolean).join(' · ');
+        const contact = [e.poste, e.telephone ? telephone(e.telephone) : ''].filter(Boolean).join(', ');
         corps.append(
           el('div', { class: 'co-tete' }, avatar(e, 'g'),
             el('div', null, el('b', null, nomDe(c)), contact ? el('span', null, contact) : null)),
@@ -1032,13 +1035,13 @@ function dessinerConges(zone, s, liste, charger, quarts = []) {
             c.du === c.au
               ? el('b', null, majuscule(jourLong(c.du)))
               : [el('b', null, `Du ${jourLong(c.du)}`), el('b', null, `au ${jourLong(c.au)}`)],
-            el('span', null, `${n} ${n > 1 ? 'jours' : 'jour'} · ${quandDebut}`)),
+            el('span', null, `${n} ${n > 1 ? 'jours' : 'jour'}, ${quandDebut}`)),
           el('section', { class: 'co-bloc' }, el('h3', null, 'Motif'),
             c.motif ? el('p', { class: 'co-motif' }, c.motif) : el('p', { class: 'co-vide' }, 'Aucun motif écrit.')),
           el('section', { class: 'co-bloc' }, el('h3', null, !t.length ? 'Quarts' : demande ? 'Quarts prévus ces jours-là' : 'Quarts à réassigner'),
             t.length
               ? el('div', { class: 'co-quarts' }, t.map(q => el('a', { class: 'co-q', href: '#employes/horaire/' + q.date },
-                el('div', null, el('b', { class: 'num' }, `${jourCourt(q.date)} · ${plage(q)}`), q.travail ? el('span', null, q.travail) : null),
+                el('div', null, el('b', { class: 'num' }, `${jourCourt(q.date)}, ${plage(q)}`), q.travail ? el('span', null, q.travail) : null),
                 icone('chev', 'ch'))))
               : el('p', { class: 'co-vide' }, 'Aucun quart prévu ces jours-là.')),
           c.quand ? el('p', { class: 'co-quand' }, `${demande ? 'Demandé' : 'Accepté'} ${quandPhrase(c.quand)}`) : null,
@@ -1061,7 +1064,7 @@ function dessinerConges(zone, s, liste, charger, quarts = []) {
   };
   const tx = c => el('button', { type: 'button', class: 'tx em-co-ouvrir', 'aria-haspopup': 'dialog', on: { click: () => ouvrirConge(c) } },
     el('b', null, nomDe(c), icone('chev', 'em-co-ch')),
-    el('span', { class: 'num' }, dates(c) + (c.motif ? ` · ${c.motif}` : '')),
+    el('span', { class: 'num' }, dates(c) + (c.motif ? ` (${c.motif})` : '')),
     ligneQuarts(c),
     c.etat === 'demande' && c.quand ? el('span', { class: 'sb' }, `Demandé le ${dateCourte(c.quand)}`) : null);
   vider(zone,
@@ -1071,11 +1074,10 @@ function dessinerConges(zone, s, liste, charger, quarts = []) {
           el('button', { type: 'button', class: 'bt', 'aria-label': `Refuser le congé de ${nomDe(c)}, ${dates(c)}`, on: { click: e => decider(c, 'refuse', e.currentTarget) } }, 'Refuser'),
           el('button', { type: 'button', class: 'bt p', 'aria-label': `Accepter le congé de ${nomDe(c)}, ${dates(c)}`, on: { click: e => decider(c, 'accepte', e.currentTarget) } }, 'Accepter'))))
         : el('p', { class: 'vide' }, 'Aucune demande à traiter.')),
-    carte('Congés acceptés', { compte: acceptes.length, id: 'co-a', droite: el('button', { type: 'button', class: 'bt', on: { click: () => feuilleAjoutConge({ s, apres: charger }) } }, icone('ajout'), 'Ajouter un congé') },
+    carte('Congés acceptés', { compte: acceptes.length, id: 'co-a', droite: el('button', { type: 'button', class: 'bt', 'aria-label': 'Ajouter un congé', on: { click: () => feuilleAjoutConge({ s, apres: charger }) } },
+      icone('ajout'), el('span', null, 'Ajouter', el('span', { class: 'tel-cache' }, ' un congé'))) },
       acceptes.length ? acceptes.map(c => el('div', { class: 'em-co' }, tx(c),
-        el('div', { class: 'bts' }, pastille('Accepté', 'ok'),
-          el('button', { type: 'button', class: 'bt', on: { click: () => annuler(c) } }, 'Annuler le congé'))))
-
+        el('div', { class: 'bts' }, el('button', { type: 'button', class: 'bt', on: { click: () => annuler(c) } }, 'Annuler le congé'))))
         : el('p', { class: 'vide' }, 'Aucun congé accepté pour les 4 prochaines semaines.')));
 }
 
@@ -1084,7 +1086,7 @@ function feuilleARevoir({ s, conge, quarts, nom, apres }) {
   let change = false;
   ouvrirFeuille({
     titre: 'Quarts pendant le congé',
-    sous: `${nom} · ${dates(conge)}`,
+    sous: `${nom}, ${dates(conge)}`,
     focusChamp: false,
     apres: () => { if (change) apres(); },
     construire(corps, f) {
@@ -1108,7 +1110,7 @@ function feuilleARevoir({ s, conge, quarts, nom, apres }) {
         vider(zone,
           el('p', { class: 'em-aide' }, 'Ces quarts tombent pendant le congé. Mis à combler, ils reviennent en brouillon, sans employé, et l’employé est prévenu à la publication.'),
           liste.map(q => el('div', { class: 'em-don' },
-            el('div', { class: 'tx' }, el('b', null, jourCourt(q.date)), el('span', null, `${plage(q)}${q.travail ? ' · ' + q.travail : ''}`)),
+            el('div', { class: 'tx' }, el('b', null, jourCourt(q.date)), el('span', null, `${plage(q)}${q.travail ? ', ' + q.travail : ''}`)),
             el('button', { type: 'button', class: 'bt', on: { click: ev => mettre([q.id], [ev.currentTarget]) } }, 'Mettre à combler'))),
           liste.length > 1 ? tous : null,
           el('button', { type: 'button', class: 'bt plein q', on: { click: () => f.fermer() } }, 'Laisser tel quel'));
@@ -1177,15 +1179,18 @@ function periodes() {
 async function paie(zone, L, vivant) {
   const P = periodes();
   let choix = P[0];
-  const puces = el('div', { class: 'puces', role: 'group', 'aria-label': 'Période' });
-  const corps = el('div', null, squelette(4));
+  const puces = el('div', { class: 'puces em-periodes', role: 'group', 'aria-label': 'Période' });
+  const corps = el('div', { class: 'em-paie' }, squelette(4));
+  let no = 0;
   const charger = async () => {
+    const moi = ++no;                                 // deux périodes touchées de suite : seule la dernière s'affiche
     for (const b of puces.children) b.setAttribute('aria-pressed', String(b.dataset.k === choix[0]));
+    corps.setAttribute('aria-busy', 'true');
     try {
       const r = await lire(`/portal/espace/employes/paie?du=${choix[2]}&au=${choix[3]}`);
-      if (!vivant()) return;
-      dessinerPaie(corps, r);
-    } catch (e) { if (vivant()) erreurEcran(corps, e, charger); }
+      if (vivant() && moi === no) dessinerPaie(corps, r);
+    } catch (e) { if (vivant() && moi === no) erreurEcran(corps, e, charger); }
+    if (moi === no) corps.removeAttribute('aria-busy');
   };
   for (const p of P) puces.append(el('button', { type: 'button', dataset: { k: p[0] }, on: { click: () => { choix = p; charger(); } } }, p[1]));
   vider(zone, puces, corps);
@@ -1233,9 +1238,9 @@ function dessinerPaie(zone, r) {
   const liste = el('div', null,
     lignes.map(l => el('div', { class: 'liste-l' },
       el('div', { class: 'tx' }, el('div', { class: 'nm' }, el('span', null, l.nom)),
-        el('div', { class: 'mt2' }, `${heures(l.minutes)}${l.minutes_sup ? `, dont ${heures(l.minutes_sup)} sup.` : ''} · ${l.taux_cents ? argent(l.taux_cents) + ' / h' : 'taux non indiqué'}`)),
+        el('div', { class: 'mt2' }, `${heures(l.minutes)}${l.minutes_sup ? ` (dont ${heures(l.minutes_sup)} sup.)` : ''}${l.taux_cents ? ` à ${argent(l.taux_cents)} / h` : ', taux non indiqué'}`)),
       el('div', { class: 'dr' }, el('b', { class: 'num' }, argent(l.brut_cents))))),
-    el('div', { class: 'em-total-l' }, el('span', null, `Total · ${heures(t.minutes)}`), el('b', { class: 'num' }, argent(t.brut_cents))));
+    el('div', { class: 'em-total-l' }, el('span', null, `Total (${heures(t.minutes)})`), el('b', { class: 'num' }, argent(t.brut_cents))));
   vider(zone, el('div', { class: 'cl-zone' }, carte(titre, { id: 'pa-t', classe: 'cl-carte' },
     el('div', { class: 'cl-tableau' }, tableau),
     el('div', { class: 'cl-liste' }, liste),

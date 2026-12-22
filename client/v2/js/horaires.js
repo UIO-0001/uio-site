@@ -17,6 +17,7 @@ export function plusJours(iso, n) {
   return d.toISOString().slice(0, 10);
 }
 export const lundiDe = iso => plusJours(iso, -jourIdx(iso));
+export const jourOuvert = L => (L === lundiDe(aujourdHui()) ? aujourdHui() : L);   // en ouvrant une semaine : aujourd'hui, sinon lundi
 
 export const jourCourt = iso => { const [, m, j] = iso.split('-').map(Number); return `${JOURS_C[jourIdx(iso)]} ${j} ${MOIS_C[m - 1]}`; };
 export function titreJour(iso) {
@@ -30,6 +31,8 @@ export function semaineTitre(L) {
 }
 
 export const minutes = t => Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5));
+export const dureeQuart = (d, f) => (minutes(f) - minutes(d) + 1440) % 1440 || 1440;   // passé minuit : jusqu'au lendemain
+export const pauseAuto = (d, f) => (dureeQuart(d, f) > 300 ? 30 : 0);                   // 30 min au-delà de 5 h
 export const hhmm = m => `${deux(Math.floor(m / 60) % 24)}:${deux(m % 60)}`;
 const NB = '\u00A0';                                           // « 18 h 30 » ne se coupe jamais en fin de ligne
 export const h = t => `${Number(t.slice(0, 2))}${NB}h${t.slice(3, 5) === '00' ? '' : NB + t.slice(3, 5)}`;
@@ -38,6 +41,8 @@ export function heures(min) {                                  // une durée : �
   const m = Math.round(min || 0);
   return `${Math.floor(m / 60)}${NB}h${m % 60 ? NB + deux(m % 60) : ''}`;
 }
+export const dureeRoute = m => (m < 60 ? `${m}${NB}min` : heures(m));        // un trajet en voiture : « 25 min » et « 18 km »
+export const kmRoute = km => `${km >= 10 ? Math.round(km) : String(km).replace('.', ',')}${NB}km`;
 
 // Une heure : une liste « 7 h 30 » (pas de 15 min par défaut) plutôt qu'un champ d'heure, qui s'affiche en
 // « 07:30 AM » dans un navigateur réglé en anglais. Une valeur hors de la grille est gardée telle quelle.
