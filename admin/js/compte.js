@@ -349,7 +349,7 @@ function blocLien(l) {
 function rendreAppli() {
   const boite = $('#compte-appli');
   if (!boite) return;
-  vider(boite, blocInstaller(), el('p', { class: 'note' }, 'Elle se met à jour toute seule et reste connectée : 30 jours, prolongés à chaque ouverture. « Se déconnecter » la ferme.'));
+  vider(boite, blocInstaller(), el('p', { class: 'note' }, 'Elle se met à jour toute seule et reste connectée tant que tu l’ouvres au moins une fois en six mois. « Se déconnecter » la ferme.'));
 }
 
 // ─── Journal ───────────────────────────────────────────────────────────────
