@@ -30,7 +30,7 @@ export function etapesClaude() {
       el('li', null, el('div', null, el('p', null, 'Ouvre les connecteurs de Claude, touche « Ajouter », puis « Ajouter un connecteur personnalisé » (Add custom connector).'),
         el('a', { class: 'btn btn--contour btn--petit', href: CONNECTEURS, target: '_blank', rel: 'noopener noreferrer' }, 'Ouvrir les connecteurs'))),
       el('li', null, el('div', null, el('p', null, 'Colle cette adresse, puis continue sans rien changer d’autre.'), aCopier(ADRESSE, 'Adresse'))),
-      el('li', null, el('div', null, el('p', null, 'Touche « Se connecter » dans Claude. Cette page s’ouvre : touche « Autoriser ».')))),
+      el('li', null, el('div', null, el('p', null, 'Touche « Se connecter » dans Claude. Le CRM s’ouvre : entre avec Face ID ou ton mot de passe, puis touche « Autoriser ».')))),
     el('p', { class: 'feuille__texte' }, 'Pour vérifier, demande à ton Claude : « Quoi de neuf à l’agence ? »'),
     depliant('Avec Claude Code, sur un ordinateur', el('div', { class: 'ac-plus' },
       el('p', null, 'Un connecteur ajouté dans Claude suit déjà ton compte. Sinon, colle cette commande dans le Terminal, puis écris /mcp dans Claude Code pour te connecter.'),
@@ -97,7 +97,7 @@ function demander(demande, d) {
   const autoriser = el('button', { class: 'btn', type: 'button' }, d.recente ? 'Autoriser' : 'Me reconnecter');
   autoriser.addEventListener('click', d.recente ? repondre(true) : reconnecter);
   ouvrirPanneau(etat, 'Autoriser Claude', `${d.nom}, au nom de ${d.pour}`, [
-    el('p', { class: 'feuille__texte' }, 'Ce Claude pourra lire le CRM de l’agence et y écrire pour toi. Tout ce qu’il fait va dans l’historique.'),
+    el('p', { class: 'feuille__texte' }, 'Ce Claude pourra lire le CRM de l’agence et y écrire pour toi. Si tu ne viens pas de le demander dans Claude, touche « Refuser ».'),
     el('div', { class: 'ac-droits' },
       el('div', null, el('h3', null, 'Il pourra'), el('ul', { class: 'ac-puces' },
         ['Lire l’accueil, les clients, les prospects et l’argent', 'Dire ce qu’il fait, poser une décision ou y répondre pour toi', 'Préparer une dépense ou un virement, que tu confirmes ici'].map(t => el('li', null, t)))),
