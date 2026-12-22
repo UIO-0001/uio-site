@@ -8,6 +8,7 @@ on:
 
 permissions:
   contents: read
+  pull-requests: read
   id-token: write
 
 jobs:
@@ -24,7 +25,8 @@ jobs:
           PRINCIPALE: ${{ github.event.repository.default_branch }}
         run: |
           if [ -z "${AVANT//0/}" ]; then AVANT="$PRINCIPALE"; fi
-          fichiers=$(gh api "repos/$GITHUB_REPOSITORY/compare/$AVANT...$GITHUB_SHA" --jq '[.files[].filename][:300]' || echo '[]')
-          jq -c --argjson fichiers "$fichiers" '{principale: .repository.default_branch, fichiers: $fichiers, commits: [.commits[] | {message: .message[:400], auteur: .author.name}]}' "$GITHUB_EVENT_PATH" > envoi.json
+          fichiers=$(gh api "repos/$GITHUB_REPOSITORY/compare/$AVANT...$GITHUB_SHA" --jq '[.files[].filename][:300]') || fichiers='[]'
+          fusionnee=$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/pulls" --jq 'map(select(.merged_at))[0].head.ref // ""') || fusionnee=''
+          jq -c --argjson fichiers "$fichiers" --arg fusionnee "$fusionnee" '{principale: .repository.default_branch, fusionnee: $fusionnee, fichiers: $fichiers, commits: [.commits[] | {message: .message[:400], auteur: .author.name}]}' "$GITHUB_EVENT_PATH" > envoi.json
           jeton=$(curl -sSf -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=uio-backend" | jq -r .value)
           curl -sS --max-time 60 --retry 3 --retry-all-errors --retry-delay 15 -w '\n%{http_code}\n' -H "Authorization: Bearer $jeton" -H "Content-Type: application/json" --data-binary @envoi.json https://uio-backend.onrender.com/portal/github
