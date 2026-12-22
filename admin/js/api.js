@@ -11,7 +11,7 @@ let session = null;                       // { session, expire (secondes), admin
 let surPerte = () => {};
 
 export const sessionActuelle = () => session;
-// Rester connecté : la session (30 jours, prolongée chaque jour d'usage) est gardée sur
+// Rester connecté : la session (six mois, prolongée chaque jour d'usage) est gardée sur
 // l'appareil (localStorage), donc l'app rouverte ou un nouvel onglet n'en redemande pas.
 // Se déconnecter, « déconnecter partout » ou retirer l'appareil la ferme sur le serveur.
 export function retenirSession(s) { session = s; ecrire('localStorage', CLE_SESSION, JSON.stringify(s)); ecrire('sessionStorage', CLE_SESSION, null); }
@@ -27,8 +27,8 @@ export function relireSession() {
 }
 export const quandSessionPerdue = fn => { surPerte = fn; };
 
-// Au démarrage (et une fois par jour) : un jeton de plus d'un jour est remplacé par un neuf
-// de 30 jours. Serveur endormi ou hors ligne : on garde le même, rien ne se ferme.
+// Au démarrage (et une fois par jour) : la session de plus d'un jour est prolongée de six mois.
+// Réponse perdue, serveur endormi ou hors ligne : le jeton gardé ici reste bon, rien ne se ferme.
 export async function renouvelerSession() {
   if (!session) return;
   try {
@@ -45,7 +45,7 @@ function sessionPlusRecente() {
   return false;
 }
 
-// Ferme la session sur le serveur (Se déconnecter, ou la fin des 30 jours sans usage).
+// Ferme la session sur le serveur (Se déconnecter, ou la fin des six mois sans usage).
 // La page l'a déjà oubliée : même sans réseau, plus rien ne s'ouvre sans Face ID ou le code.
 export function fermerSession(s, raison = '') {
   if (!s || !s.session) return Promise.resolve();

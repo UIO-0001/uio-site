@@ -74,7 +74,7 @@ function verrouiller(message = '', { serveur = true, raison = '' } = {}) {
   document.title = TITRE;
   demarrerConnexion({ message: perdu ? `${message} Les changements en cours n’étaient pas enregistrés.`.trim() : message });
 }
-// Rester connecté : le jeton se renouvelle à l'entrée, puis au plus une fois par jour d'usage
+// Rester connecté : la session se prolonge à l'entrée, puis au plus une fois par jour d'usage
 function renouveler() { renouveleLe = Date.now(); renouvelerSession(); }
 
 function remettreAZero() {
@@ -93,7 +93,7 @@ function remettreAZero() {
 
 function verifierExpiration() {
   const s = sessionActuelle();
-  if (s && s.expire * 1000 - Date.now() < 30e3) verrouiller('Ce CRM n’a pas été ouvert depuis 30 jours sur cet appareil. Reconnecte-toi.', { raison: 'verrou' });
+  if (s && s.expire * 1000 - Date.now() < 30e3) verrouiller('Ce CRM n’a pas été ouvert depuis six mois sur cet appareil. Reconnecte-toi.', { raison: 'verrou' });
   else if (s && Date.now() - renouveleLe > 6 * 3600e3) renouveler();
 }
 
