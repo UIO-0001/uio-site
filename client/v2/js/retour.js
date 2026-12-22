@@ -111,7 +111,7 @@ function note(c, t, freq, volume, duree) {
 
 // « cling » : deux petites cloches (mi puis si, une quinte plus haut), chacune avec un partiel inharmonique
 // très bas, comme un verre touché par une cuillère. « tic » : un clic sourd de 30 ms.
-export function son(sorte = 'cling') {
+function son(sorte = 'cling') {
   if (!sonsActifs() || document.hidden) return;
   const c = contexte();
   if (!c || c.state !== 'running') return;          // jamais en retard : un son décalé serait pire
@@ -170,9 +170,9 @@ export function echec() {
 }
 
 // Le crochet des annonces réussies (classe « crochet » dans app.css).
-export function crochet(classe = '') {
+export function crochet() {
   const rond = document.createElement('span');
-  rond.className = 'crochet' + (classe ? ' ' + classe : '');
+  rond.className = 'crochet';
   rond.setAttribute('aria-hidden', 'true');
   const s = document.createElementNS(NS, 'svg');
   s.setAttribute('viewBox', '0 0 24 24');
@@ -183,28 +183,4 @@ export function crochet(classe = '') {
   s.append(p);
   rond.append(s);
   return rond;
-}
-
-// Un bouton qui a réussi : « ✓ libellé » pendant un instant, puis son texte revient (sans couleur ni rebond).
-// Rend une promesse résolue tout de suite après (pour fermer une feuille juste après).
-export function reussir(bouton, libelle = '', { duree = 1400, son: avecSon = true } = {}) {
-  succes({ silencieux: !avecSon });
-  if (!bouton || !bouton.isConnected) return Promise.resolve();
-  const avant = Array.from(bouton.childNodes);
-  const largeur = bouton.getBoundingClientRect().width;
-  if (largeur) bouton.style.setProperty('min-width', Math.round(largeur) + 'px');
-  bouton.classList.add('reussi');
-  bouton.replaceChildren(crochet('petit'), document.createTextNode(libelle || 'Fait'));
-  setTimeout(() => {
-    if (!bouton.isConnected) return;
-    bouton.classList.remove('reussi');
-    bouton.style.removeProperty('min-width');
-    bouton.replaceChildren(...avant);
-  }, duree);
-  return new Promise(resolve => setTimeout(resolve, 300));
-}
-
-// Un champ ou un bloc refusé : une vibration brève (le message dit ce qui ne va pas ; rien ne bouge).
-export function secouer() {
-  echec();
 }

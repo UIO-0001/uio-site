@@ -2,9 +2,10 @@
 // Écrans : #tableau, #clients[/filtre], #client/pe_…[/repondre], #paiements[/vue], #agenda,
 // #rapport[/AAAA-MM], #parametres[/section], #plus, #aide.
 import { etat, NOMS_ECRANS } from './etat.js';
-import { $, el, vider, icone, initiales, initialiserFeuille, annoncer } from './ui.js';
+import { $, el, vider, icone, initiales, initialiserFeuille, annoncer, enteteEcran, retourPlus, squelette, titreOnglet } from './ui.js';
 import * as session from './session.js';
-import { chargerAccueil } from './donnees.js';
+import { requetesEnCours } from './api.js';
+import { chargerAccueil, accueilConnu, lireCopie } from './donnees.js';
 import { afficherConnexion } from './connexion.js';
 import * as tableau from './tableau.js';
 import * as clients from './clients.js';
@@ -16,11 +17,14 @@ import * as parametres from './parametres.js';
 import * as plus from './plus.js';
 import * as employes from './employes.js';
 import { preparer as preparerRetour } from './retour.js';
-import { chargerFusion, agendaRelie, googleOffert, retourGoogle, finirGoogle } from './fusion.js';
+import { chargerFusion, reprendreFusion, agendaRelie, googleOffert, retourGoogle, finirGoogle } from './fusion.js';
 import { ordonner, rendreGlissable } from './menu.js';
 import { carteCompte, fermerMenuCompte } from './compte.js';
 import { demarrerVerre } from './verre.js';
 import { preparerRaccourcis, fermerRaccourcis, transitionCarte } from './navigation.js';
+import { tenirAJour } from './version.js';
+
+document.documentElement.dataset.pret = '';            // les modules sont là : theme.js n'a pas à réparer
 
 const avecAgenda = () => !!(etat.drapeaux.agenda || agendaRelie() || googleOffert());   // fusion : agenda de l'agent, agenda Google relié, ou à connecter
 const agendaReel = () => !!(etat.drapeaux.agenda || agendaRelie());                     // un agenda existe vraiment (barre du bas du téléphone)
@@ -39,15 +43,16 @@ try {
   }
 } catch (e) { /* navigateur sans Trusted Types */ }
 
+// drapeaux : l'écran suit ce que le commerce a (textos, site, chatbot…) et les mots de son métier
 const ECRANS = {
   tableau: { titre: 'Tableau de bord', module: tableau },
-  clients: { titre: 'Dossiers', module: clients },          // « Clients » avant le 11 déc. : un client et ses travaux
-  client: { titre: 'Client', module: fiche },
+  clients: { titre: 'Dossiers', module: clients },          // « Clients » avant le 11 déc. : un client et ses travaux
+  client: { titre: 'Dossier', module: fiche, drapeaux: true },
   paiements: { titre: 'Paiements', module: paiements },
-  employes: { titre: 'Employés', module: employes },
+  employes: { titre: 'Employés', module: employes, drapeaux: true },
   agenda: { titre: 'Agenda', module: agenda, si: avecAgenda },
-  rapport: { titre: 'Rapport', module: rapport },
-  parametres: { titre: 'Paramètres', module: parametres },
+  rapport: { titre: 'Rapport', module: rapport, drapeaux: true },
+  parametres: { titre: 'Paramètres', module: parametres, drapeaux: true },
   plus: { titre: 'Plus', module: plus },
   aide: { titre: 'Aide', module: { afficher: plus.afficherAide } },
 };
@@ -124,7 +129,8 @@ function coquille() {
 }
 
 function pastilles() {
-  const n = etat.accueil ? Number(etat.accueil.attente) || 0 : 0;
+  const connu = accueilConnu();
+  const n = connu ? Number(connu.a.attente) || 0 : 0;
   for (const p of document.querySelectorAll('.pastille-attente')) {
     p.hidden = n <= 0;
     vider(p, n > 99 ? '99+' : String(n), el('span', { class: 'sr' }, ' à traiter'));
@@ -185,47 +191,54 @@ async function router() {
   if (!entre) return;
   const route = lireRoute();
   const def = ECRANS[route.nom];
-  if (!etat.fusion) await chargerFusion();          // fusion : agenda et bouton « Rendez-vous » de la fiche
-  if (def.si && !def.si()) {
-    if (!etat.accueil) { try { await chargerAccueil(); } catch (e) { /* l'écran dira l'erreur */ } }
-    await chargerFusion();
-    if (def.si && !def.si()) { history.replaceState(null, '', location.pathname + location.search + '#tableau'); route.nom = 'tableau'; route.args = []; }
-  }
   const avant = etat.route;
-  if (avant && avant.nom !== 'client' && NOMS_ECRANS[avant.nom] && route.nom === 'client') {
-    etat.precedente = { nom: avant.nom, hash: '#' + [avant.nom, ...avant.args].join('/') };
-  } else if (route.nom !== 'client' && NOMS_ECRANS[route.nom]) {
-    etat.precedente = null;
-  }
   etat.route = route;
-  const d = $('#feuille');
-  if (d.open) d.close();
   const jeton = ++rendu;
   const vivant = () => jeton === rendu;
   const zone = $('#ecran');
+  const d = $('#feuille');
+  if (d.open) d.close();
+  // 1re ouverture sur cet appareil, par un lien vers cet écran : son titre et un squelette le temps d'apprendre ce que ce
+  // commerce a. Sans agenda, l'Agenda mène au Tableau de bord.
+  const absent = () => def.si && !def.si();
+  if (absent() || (def.drapeaux && !Object.keys(etat.drapeaux).length)) {
+    vider(zone, retourPlus(route.nom), enteteEcran(def.titre), el('div', { class: 'pile' }, squelette(3), squelette(2)));
+    const lectures = [chargerAccueil().catch(() => { /* l'écran dira l'erreur */ })];
+    if (def.si) lectures.push(chargerFusion());
+    await Promise.race(lectures);
+    if (absent()) await Promise.all(lectures);
+    if (!vivant()) return;
+    if (absent()) { history.replaceState(null, '', location.pathname + location.search + '#tableau'); route.nom = 'tableau'; route.args = []; }
+  }
+  // D'une liste à une fiche, puis « ‹ Dossiers » : la liste se retrouve à la même hauteur, la ligne sous le doigt
+  const adresse = r => '#' + [r.nom, ...r.args].join('/');
+  const p = etat.precedente;
+  const hauteur = avant && avant.nom === 'client' && p && p.hash === adresse(route) ? p.y : 0;
+  if (avant && avant.nom !== 'client' && NOMS_ECRANS[avant.nom] && route.nom === 'client') {
+    etat.precedente = { nom: avant.nom, hash: adresse(avant), y: window.scrollY };
+  } else if (route.nom !== 'client' && NOMS_ECRANS[route.nom]) {
+    etat.precedente = null;
+  }
   // L'onglet du navigateur : le nom de l'entreprise, précédé de l'écran (le tableau de bord : le nom seul)
-  document.title = route.nom === 'tableau' ? entreprise() : `${(ECRANS[route.nom] || ECRANS.tableau).titre} · ${entreprise()}`;
+  titreOnglet(route.nom === 'tableau' ? '' : ECRANS[route.nom].titre);
   marquerCourant();
   const surPlace = avant && avant.nom === route.nom && avant.args[0] === route.args[0] && route.nom !== 'tableau';
-  // Une ligne de liste qui devient la fiche (et le retour) : transition de vue, sans le fondu habituel
+  // Une ligne de liste qui devient la fiche (et le retour) : transition de vue
   const carte = surPlace ? null : transitionCarte(avant, route);
-  if (!surPlace && !carte) {
-    window.scrollTo(0, 0);
-    // v2 : le nouvel écran arrive en fondu, bloc après bloc (app.css « .ecran.arrive ») ; la classe reste
-    // jusqu'à la fin du chargement, puis part : un rafraîchissement plus tard ne rejoue rien.
-    zone.classList.remove('arrive');
-    void zone.offsetWidth;
-    zone.classList.add('arrive');
-  }
   try {
-    const dessiner = () => (ECRANS[route.nom] || ECRANS.tableau).module.afficher(zone, route.args, vivant);
-    if (carte) await carte(() => { window.scrollTo(0, 0); return dessiner(); });
-    else await dessiner();
+    let y = 0;
+    const dessiner = () => {
+      const fin = ECRANS[route.nom].module.afficher(zone, route.args, vivant);
+      if (!surPlace) window.scrollTo(0, hauteur);
+      y = window.scrollY;
+      return fin;
+    };
+    await (carte ? carte(dessiner) : dessiner());
+    if (hauteur && vivant() && window.scrollY === y) window.scrollTo(0, hauteur);      // les lignes ne sont arrivées que maintenant
   } catch (e) {
     if (!vivant()) return;
     console.warn('[espace] écran', e);
   }
-  if (vivant()) setTimeout(() => { if (vivant()) zone.classList.remove('arrive'); }, 700);
   if (vivant() && !surPlace && !d.open) zone.focus({ preventScroll: true });
 }
 
@@ -244,21 +257,29 @@ function entrer() {
   $('#connexion').hidden = true;
   $('#app').hidden = false;
   entre = true;
-  document.title = entreprise();                    // l'écran ajoutera son nom (« Paiements · … »)
+  titreOnglet();                                    // l'écran ajoutera son nom
+  // Rien n'attend le réseau : le menu et le Tableau se dessinent avec ce que l'appareil garde de la dernière
+  // ouverture (donnees.js) ; les réponses du serveur, demandées en même temps, le corrigent sur place.
+  const drapeaux = lireCopie('drapeaux');
+  if (drapeaux) etat.drapeaux = drapeaux.a;
+  reprendreFusion();
   coquille();
-  // La session est vérifiée avant le premier écran : le Tableau attend ce oui pour montrer sa copie gardée
   if (!etat.demo) session.renouveler().catch(() => { /* le jeton actuel reste bon */ });
   router();
   chargerAccueil().catch(() => { /* les pastilles attendront */ });
-  // Le routeur attend déjà l'état de la fusion avant de dessiner : un rafraîchissement ici annulerait le
-  // tableau de bord encore en cours de chargement (il restait sur son squelette).
-  chargerFusion().then(() => {
-    if (!entre) return;
-    coquille();
-    if (etat.route.nom === 'plus') rafraichir();          // l'agenda est connu : Employés ou Agenda dans « Plus »
-  });
+  suivreFusion();
   finirGoogle(() => { if (entre) { coquille(); aller('#agenda'); } });   // retour de Google (agenda)
   dernierRafraichi = Date.now();
+}
+
+// L'agenda et le mot de l'équipe : le menu et l'écran ne se redessinent que si la réponse change ce qui est montré
+async function suivreFusion() {
+  const vu = () => [avecAgenda(), agendaReel(), (etat.fusion && etat.fusion.mot) || ''].join('|');
+  const avant = vu();
+  await chargerFusion();
+  if (!entre || vu() === avant) return;
+  coquille();
+  if (['plus', 'agenda'].includes(etat.route.nom) || (etat.route.nom === 'tableau' && !occupe())) rafraichir();
 }
 
 const MESSAGE_SORTIE = 'uio-v2-sortie';      // sessionStorage : le message de sortir(), montré après le rechargement
@@ -349,6 +370,7 @@ async function rafraichirSiPossible(forcer = false) {
   if (!entre || document.hidden) return;
   if (!forcer && Date.now() - dernierRafraichi < 20000) return;
   dernierRafraichi = Date.now();
+  suivreFusion();                                   // déjà lue : rien ne part ; restée sans réponse : elle est redemandée
   try { await chargerAccueil(); } catch (e) { return; }
   if (!occupe() && etat.route.nom === 'tableau') rafraichir();
 }
@@ -365,8 +387,11 @@ function serviceWorker() {
   const local = location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1';
   if (!local) return;
   const adresse = new URL('sw.js', location.href).href;
-  navigator.serviceWorker.register(politique ? politique.createScriptURL(adresse) : adresse, { scope: './' })
-    .catch(e => console.warn('[espace] service worker', e && e.message));
+  tenirAJour({
+    adresse: politique ? politique.createScriptURL(adresse) : adresse,
+    version: new URL(import.meta.url).searchParams.get('v'),
+    occupe: () => occupe() || requetesEnCours() > 0,
+  }).catch(e => console.warn('[espace] service worker', e && e.message));
   navigator.serviceWorker.addEventListener('message', e => {
     const m = e.data || {};
     if (m.type === 'uio-aller' && typeof m.lien === 'string' && /^#[a-z][a-z0-9_/-]{0,60}$/.test(m.lien)) aller(m.lien);
@@ -375,6 +400,7 @@ function serviceWorker() {
 
 // ─── Démarrage ─────────────────────────────────────────────────────────────
 async function demarrer() {
+  try { history.scrollRestoration = 'manual'; } catch (e) { /* le navigateur garde la sienne */ }   // la hauteur : routeur
   initialiserFeuille();
   preparerRetour();                                 // « cling », crochet, vibration (retour.js)
   try { demarrerVerre(); } catch (e) { console.warn('[espace] verre', e); }   // la pastille de verre qui glisse (verre.js)

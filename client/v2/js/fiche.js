@@ -2,12 +2,13 @@
 // Appeler, Texto, « ⋯ »), Demande, Adresses et Historique à gauche ; Paiement, Soumissions, Textos planifiés et Note interne
 // dans le panneau de droite (contrat §4, §6.6, §11). Un seul geste principal par carte ; le reste dans un « ⋯ ».
 // Un bloc vide ne se montre pas.
-import { etat, NOMS_ECRANS } from './etat.js';
+import { etat, NOMS_ECRANS, demenageur } from './etat.js';
 import {
   annoncerCopie,
-  el, vider, icone, carte, squelette, erreurEcran, argent, heure, jourMois, jourSemaine, ecartJours,
+  el, vider, icone, carte, squelette, erreurEcran, argent, heure, jourMois, jourSemaine,
   pastilleStatut, pastillePaiement, pastilleUrgence, STATUTS, SOURCES, MOYENS, PAYE_OUVERT, hex, attendre,
-  annoncer, copier, confirmer, duree, itineraire, boutonOccupe, maintenant, estOrdi, sansAccents, ouvrirFeuille,
+  annoncer, copier, confirmer, duree, quandHeure, itineraire, boutonOccupe, occupant, maintenant, estOrdi, sansAccents, ouvrirFeuille, champ,
+  erreurBloc, montrerErreur, titreOnglet,
 } from './ui.js';
 import { lire, envoyer } from './api.js';
 import { invalider, versionDonnees } from './donnees.js';
@@ -17,6 +18,7 @@ import { demandePaiement, marquerPaye, noterPaiement, virementInterac, modifierS
 import { ouvrirConversation } from './chatbot.js';
 import { carteSoumissions, evenementSoumission } from './soumission.js';
 import { ligneEquipeFiche } from './demenagements.js';
+import { dureeRoute, kmRoute } from './horaires.js';
 
 const TEXTE_MAX = 600;
 
@@ -51,14 +53,16 @@ function idDuLien(cible) {
   if (!a) return '';
   try { return decodeURIComponent(a.getAttribute('href').slice(8).split('/')[0]); } catch (e) { return ''; }
 }
-let survol = 0;
-document.addEventListener('pointerdown', e => precharger(idDuLien(e.target)), { capture: true, passive: true });
-document.addEventListener('pointerover', e => {
-  if (e.pointerType !== 'mouse') return;
-  clearTimeout(survol);
+// Au doigt, 80 ms sans bouger : un défilement qui commence sur un nom (pointercancel) ne demande rien au serveur.
+let intention = 0;
+const bientot = (e, delai) => {
+  clearTimeout(intention);
   const id = idDuLien(e.target);
-  if (id) survol = setTimeout(() => precharger(id), 90);
-}, { passive: true });
+  if (id) intention = setTimeout(() => precharger(id), delai);
+};
+document.addEventListener('pointerdown', e => bientot(e, e.pointerType === 'mouse' ? 0 : 80), { capture: true, passive: true });
+document.addEventListener('pointerover', e => { if (e.pointerType === 'mouse') bientot(e, 90); }, { passive: true });
+document.addEventListener('pointercancel', () => clearTimeout(intention), { passive: true });
 
 export async function afficher(zone, args, vivant) {
   const id = args[0] || '';
@@ -153,7 +157,7 @@ function construire(zone, r, { versReponse = false, garder = false, vivant }) {
       redessiner(zone, () => construire(zone, n, { garder: true, vivant }), actif);
     }).catch(e => annoncer(e.message, { erreur: true }));
   };
-  document.title = `${c.nom} · ${(etat.compte && etat.compte.entreprise) || 'Espace client'}`;
+  titreOnglet(c.nom);
 
   // ─── En-tête ───
   // Les coordonnées ne sont écrites qu'ici (le courriel et l'adresse s'ouvrent d'un toucher) ; trois gestes :
@@ -193,7 +197,7 @@ function construire(zone, r, { versReponse = false, garder = false, vivant }) {
     ? el('div', { class: 'f-attente' + (c.raison === 'Urgence' ? ' urg' : '') },
       el('div', { class: 'f-attente__t' },
         c.raison === 'Urgence' ? pastilleUrgence() : el('span', { class: 'point', 'aria-hidden': 'true' }),
-        el('b', null, c.raison === 'Urgence' ? 'À traiter' : `À traiter · ${c.raison || 'Nouvelle demande'}`),
+        el('b', null, c.raison === 'Urgence' ? 'À traiter' : `À traiter : ${minuscule(c.raison || 'Nouvelle demande')}`),
         appele),
       el('button', {
         type: 'button', class: 'bt', dataset: { garde: 'traite' }, on: {
@@ -222,7 +226,7 @@ function construire(zone, r, { versReponse = false, garder = false, vivant }) {
   const soum = carteSoumissions(r, recharger);
   const rel = carteRelances(r, recharger);
   const note = carteNote(c);
-  const adr = carteAdresses(c, !dem);
+  const adr = carteAdresses(c, dem ? courante : null, !dem);
   const prioriteSoumission = !c.paiement && ['nouvelle', 'soumission'].includes(c.statut);
   const panneau = prioriteSoumission ? [soum, paie] : [paie, soum];
   const grille = estOrdi()
@@ -289,14 +293,7 @@ async function retirerDossier(c, recharger) {
   } catch (x) { annoncer(x.message, { erreur: true }); }
 }
 
-// Une date courte : « Aujourd’hui, 8 h 30 », « Hier, 16 h », sinon « 4 déc., 9 h 15 » (l'année seulement si ce n'est pas celle-ci)
-function quandCourt(d) {
-  if (!d) return '';
-  const n = ecartJours(d);
-  if (n === 0) return `Aujourd’hui, ${heure(d)}`;
-  if (n === 1) return `Hier, ${heure(d)}`;
-  return `${jourMois(d)}, ${heure(d)}`;
-}
+const minuscule = t => t.charAt(0).toLowerCase() + t.slice(1);
 
 // ─── Demande (la plus récente : formulaire, assistant, ajout, ou appel) ────
 // Ce que le client demande, tel qu'il l'a écrit ; la date des travaux en gras. D'où et quand la demande est arrivée
@@ -335,8 +332,8 @@ function carteDemande(r, derniere) {
     type: 'button', class: 'lien dl-voir tel-seul', 'aria-expanded': 'false',
     on: { click: e => { const o = dl.classList.toggle('dl-replie'); e.currentTarget.setAttribute('aria-expanded', String(!o)); e.currentTarget.textContent = o ? `Voir tous les détails (${lignes.length - VISIBLES} de plus)` : 'Moins de détails'; } },
   }, `Voir tous les détails (${lignes.length - VISIBLES} de plus)`) : null;
-  const c = carte('Demande', { id: 'f-demande', classe: 'f-dem' }, dl, voir, client ? blocTrajet(client) : null, message);
-  if (derniere.sorte === 'demande' && client) ligneEquipeFiche(c, client, derniere.details);
+  const c = carte('Demande', { id: 'f-demande', classe: 'f-dem' }, dl, voir, blocTrajet(client, derniere), message);
+  if (derniere.sorte === 'demande') ligneEquipeFiche(c, client, derniere.details);
   return c;
 }
 
@@ -344,8 +341,6 @@ function carteDemande(r, derniere) {
 // Le serveur choisit les adresses (dernière demande, sinon les quarts du client) ; sans clé Google, seulement
 // le lien « Itinéraire ». Pas de vrai trajet (une livraison, une seule adresse, « N/A ») : une épingle sur le lieu,
 // sans temps de route ni itinéraire ; sans carte, rien (l'adresse de l'en-tête s'ouvre déjà dans Google Maps).
-const dureeRoute = m => (m < 60 ? `${m} min` : `${Math.floor(m / 60)} h${m % 60 ? ' ' + String(m % 60).padStart(2, '0') : ''}`);
-const kmRoute = km => (km >= 10 ? `${Math.round(km)} km` : `${String(km).replace('.', ',')} km`);
 
 // La vraie carte Google (Maps Embed, aussi dans la démo), qu'on peut déplacer et agrandir ; derrière elle, le temps
 // qu'elle charge, un fond calme et « Chargement de la carte… »
@@ -353,8 +348,14 @@ const carteGoogle = (src, titre) => el('div', { class: 'f-carte' },
   el('span', { class: 'f-carte-charge', 'aria-hidden': 'true' }, icone('itineraire'), 'Chargement de la carte…'),
   el('iframe', { src, title: titre, loading: 'lazy', referrerpolicy: 'strict-origin-when-cross-origin', allowfullscreen: true }));
 
-function blocTrajet(client) {
+// Lu une fois tant que ce dossier et ses adresses ne changent pas : un nouveau dessin (statut, paiement…) remet le même
+// bloc, sans nouvelle demande et sans que la page saute.
+let trajet = { cle: '', zone: null };
+function blocTrajet(client, demande = null) {
+  const cle = JSON.stringify([client.id, client.ramassage, client.depot, cleEvenement(demande)]);
+  if (trajet.cle === cle) return trajet.zone;
   const zone = el('div', { class: 'f-trajet', hidden: true });
+  trajet = { cle, zone };
   lire('/portal/espace/trajet?id=' + encodeURIComponent(client.id)).then(r => {
     const t = r && r.trajet;
     if (!t) return;
@@ -371,7 +372,7 @@ function blocTrajet(client) {
     }
     if (!t.depart || !t.arrivee) return;
     // Le trajet en voiture ; le temps sans circulation (la carte, elle, montre celui du moment). Sans clé : pas de carte.
-    const texte = t.minutes ? `${dureeRoute(t.minutes)} de route · ${kmRoute(t.km)}` : (t.introuvable ? 'Trajet introuvable' : '');
+    const texte = t.minutes ? `${dureeRoute(t.minutes)} de route (${kmRoute(t.km)})` : (t.introuvable ? 'Trajet introuvable' : '');
     const bouton = el('a', { class: 'bt', href: t.lien, target: '_blank', rel: 'noopener noreferrer' }, icone('itineraire'), 'Itinéraire');
     vider(zone, t.carte ? carteGoogle(t.carte, `Carte Google du trajet, de ${t.depart} à ${t.arrivee}`) : null,
       el('div', { class: 'f-trajet-l' + (texte || t.carte ? '' : ' seul') },
@@ -379,7 +380,7 @@ function blocTrajet(client) {
         texte ? el('b', { class: 'f-trajet-t' + (t.minutes ? ' num' : '') }, texte) : null,
         bouton));
     zone.hidden = false;
-  }).catch(() => { /* le trajet est un plus : sans lui, la demande reste la même */ });
+  }).catch(() => { if (trajet.zone === zone) trajet.cle = ''; });      // un plus : sans lui, la demande reste la même
   return zone;
 }
 
@@ -406,7 +407,7 @@ function evenement(e, dejaVu = false) {
     case 'appel':
       ic = 'tel'; ton = e.urgence ? 'ur' : '';
       titre = e.urgence ? 'Appel urgent' : 'Appel reçu';
-      detail = [dejaVu ? '' : e.besoin, e.duree_s ? duree(e.duree_s) : '', e.hors_heures ? 'hors des heures d’ouverture' : '', SUITES[e.suite] || ''].filter(Boolean).join(' · ');
+      detail = [dejaVu ? '' : e.besoin, e.duree_s ? duree(e.duree_s) : '', e.hors_heures ? 'hors des heures d’ouverture' : '', SUITES[e.suite] || ''].filter(Boolean).join(', ');
       if (e.resume && !dejaVu) texte = el('p', { class: 'ev__txt' }, e.resume);
       break;
     case 'appel_manque':
@@ -430,14 +431,14 @@ function evenement(e, dejaVu = false) {
       if (e.type === 'paiement_rappel' && e.etat === 'envoye') { titre = 'Relance envoyée'; ic = 'argent'; }
       else if (e.etat === 'prevu') detail = `Texto planifié : ${jourSemaine(e.du, true)}`;
       else if (e.etat === 'envoye') detail = 'Texto envoyé';
-      else if (e.etat === 'annule') detail = 'Texto annulé' + (e.raison ? ` · ${e.raison}` : '');
-      else if (e.etat === 'echec') detail = 'Texto non envoyé' + (e.raison ? ` · ${e.raison}` : '');
+      else if (e.etat === 'annule') detail = 'Texto annulé' + (e.raison ? ` : ${e.raison}` : '');
+      else if (e.etat === 'echec') detail = 'Texto non envoyé' + (e.raison ? ` : ${e.raison}` : '');
       break;
     }
     case 'rendez_vous':
       ic = 'agenda'; ton = e.etat === 'annule' ? '' : 'ok';
       titre = e.etat === 'annule' ? 'Rendez-vous annulé' : `Rendez-vous : ${jourSemaine(e.debut, true)}`;
-      detail = [e.motif, e.adresse].filter(Boolean).join(' · ');
+      detail = [e.motif, e.adresse].filter(Boolean).join(', ');
       break;
     case 'appel_sortant':
       ic = 'tel-sortant'; titre = 'Appel sortant';
@@ -454,8 +455,8 @@ function evenement(e, dejaVu = false) {
       ic = 'note'; titre = 'Note interne modifiée';
       break;
     case 'paiement_demande':
-      ic = 'argent'; ton = 'so'; titre = `${e.envoi === 'messages_patron' || e.envoi === 'copie' ? 'Message de paiement préparé' : 'Demande de paiement envoyée'} · ${argent(e.montant_cents)}`;
-      detail = [ENVOIS[e.envoi], e.description, e.reference ? `référence ${e.reference}` : ''].filter(Boolean).join(' · ');
+      ic = 'argent'; ton = 'so'; titre = `${e.envoi === 'messages_patron' || e.envoi === 'copie' ? 'Message de paiement préparé' : 'Demande de paiement envoyée'} : ${argent(e.montant_cents)}`;
+      detail = [ENVOIS[e.envoi], e.description, e.reference ? `référence ${e.reference}` : ''].filter(Boolean).join(', ');
       break;
     case 'paiement_attente':
       ic = 'horloge'; titre = 'Paiement en attente de confirmation'; detail = argent(e.montant_cents);
@@ -463,10 +464,10 @@ function evenement(e, dejaVu = false) {
     case 'paiement_recu':
       ic = 'check'; ton = 'ok';
       if (e.sans_demande) {
-        titre = `Paiement noté · ${MOYENS[e.moyen] || 'autre'}`;
-        detail = [argent(e.montant_cents), e.description].filter(Boolean).join(' · ');
+        titre = `Paiement noté (${MOYENS[e.moyen] || 'autre'})`;
+        detail = [argent(e.montant_cents), e.description].filter(Boolean).join(', ');
       } else {
-        titre = (e.par === 'patron' || e.par === 'espace client') ? `Marqué comme payé · ${MOYENS[e.moyen] || 'autre'}` : `Paiement reçu · ${MOYENS[e.moyen] || 'autre'}`;
+        titre = (e.par === 'patron' || e.par === 'espace client') ? `Marqué comme payé (${MOYENS[e.moyen] || 'autre'})` : `Paiement reçu (${MOYENS[e.moyen] || 'autre'})`;
         detail = argent(e.montant_cents);
       }
       break;
@@ -477,7 +478,7 @@ function evenement(e, dejaVu = false) {
       ic = 'argent'; ton = 'ur'; titre = 'Marqué comme impayé';
       break;
     case 'virement_propose':
-      ic = 'interac'; ton = 'nv'; titre = `Virement Interac à confirmer · ${argent(e.montant_cents)} de ${e.de || ''}`.trim();
+      ic = 'interac'; ton = 'nv'; titre = `Virement Interac à confirmer : ${argent(e.montant_cents)}${e.de ? ` de ${e.de}` : ''}`;
       break;
     default:
       return evenementSoumission(e);
@@ -485,7 +486,7 @@ function evenement(e, dejaVu = false) {
   return el('li', { class: 'ev' },
     el('span', { class: 'pt' + (ton ? ' ' + ton : ''), 'aria-hidden': 'true' }, icone(ic)),
     el('div', { class: 'ev__c' },
-      el('div', { class: 'ev__l1' }, el('b', null, titre), el('time', { datetime: e.quand }, quandCourt(e.quand))),
+      el('div', { class: 'ev__l1' }, el('b', null, titre), el('time', { datetime: e.quand }, quandHeure(e.quand))),
       detail ? el('div', { class: 'ev__d' }, detail) : null,
       texte, photos));
 }
@@ -511,7 +512,7 @@ function carteHistorique(zone, r, recharger, courante = null) {
     } else {
       const t = el('textarea', { class: 'entree', id: 'f-reponse', maxlength: String(TEXTE_MAX), rows: '3', 'aria-describedby': 'f-reponse-compte', dataset: { garde: 'reponse' } });
       const compte = el('span', { class: 'compte-c num', id: 'f-reponse-compte' }, `0 / ${TEXTE_MAX}`);
-      const err = el('p', { class: 'erreur-champ', role: 'alert', hidden: true });
+      const err = erreurBloc();
       const bouton = el('button', { type: 'button', class: 'bt p', disabled: true }, icone('envoyer'), 'Envoyer');
       let cle = hex(8);
       t.addEventListener('input', () => {
@@ -522,7 +523,7 @@ function carteHistorique(zone, r, recharger, courante = null) {
         const texte = t.value.trim();
         if (!texte) return;
         boutonOccupe(bouton, true);
-        err.hidden = true;
+        montrerErreur(err, '');
         try {
           const rep = await envoyer('/portal/espace/client/repondre', { id: c.id, texte, cle });
           cle = hex(8);
@@ -533,8 +534,7 @@ function carteHistorique(zone, r, recharger, courante = null) {
           if (rep.fil) dessiner(rep.fil);
           recharger();                                   // la demande n'est plus à traiter : l'en-tête suit
         } catch (e) {
-          err.textContent = e.message;
-          err.hidden = false;
+          montrerErreur(err, e.message);
         } finally {
           boutonOccupe(bouton, false);
           bouton.disabled = !t.value.trim();
@@ -559,7 +559,7 @@ function cartePaiement(r, recharger) {
   const peut = r.peut || {};
   const d = etat.drapeaux || {};
   const p = c.paiement;
-  const nouvelle = () => demandePaiement({ personne: c, apres: recharger });
+  const nouvelle = b => occupant(b, () => demandePaiement({ personne: c, apres: recharger }));
   const noter = () => noterPaiement({ personne: c, apres: recharger });
 
   if (!p) {
@@ -567,7 +567,7 @@ function cartePaiement(r, recharger) {
     const accepte = c.statut === 'acceptee';
     let demander;
     if (peut.demander_paiement) {
-      demander = el('button', { type: 'button', class: accepte ? 'bt p' : 'bt', dataset: { garde: 'dp' }, on: { click: nouvelle } }, icone('argent'), 'Envoyer une demande de paiement');
+      demander = el('button', { type: 'button', class: accepte ? 'bt p' : 'bt', dataset: { garde: 'dp' }, on: { click: e => nouvelle(e.currentTarget) } }, icone('argent'), 'Envoyer une demande de paiement');
     } else {
       demander = boutonPaiementBloque(c);
       demander.classList.toggle('p', accepte);
@@ -585,7 +585,7 @@ function cartePaiement(r, recharger) {
   if (p.description) tete.append(el('p', { class: 'paie-d' }, p.description));
   if (p.etat === 'a_confirmer') tete.append(el('p', { class: 'paie-d' }, `Virement Interac reçu${p.virement && p.virement.de ? ` de ${p.virement.de}` : ''}`));
   if (p.reference && p.envoi !== 'aucun') tete.append(el('p', { class: 'paie-d' }, 'Référence ', el('b', null, p.reference)));
-  if (p.etat === 'paye') tete.append(el('p', { class: 'paie-d' }, `Payé le ${jourMois(p.paye_le || p.quand)} · ${MOYENS[p.moyen] || 'autre'}`));
+  if (p.etat === 'paye') tete.append(el('p', { class: 'paie-d' }, `Payé le ${jourMois(p.paye_le || p.quand)} (${MOYENS[p.moyen] || 'autre'})`));
   const relances = [...new Set([...(p.relances || []), ...(p.relance ? [p.relance] : [])])].filter(x => Date.parse(x) > 0).sort();   // relances = parties, relance = la prochaine prévue
   if (relances.length) {
     const t = maintenant().getTime();
@@ -601,8 +601,8 @@ function cartePaiement(r, recharger) {
   const occupe = (b, oui) => { if (b) boutonOccupe(b, oui); };
   const marquer = () => marquerPaye({ dp: p, nom: c.nom, apres: recharger });
   const relancer = async b => {
-    if (!(d.textos && c.numero && !c.arret)) { relanceManuelle({ dp: p, client: c }); return; }
-    const oui = await confirmer({ titre: 'Relancer par texto', texte: `${argent(p.montant_cents)} · ${c.nom}`, oui: 'Envoyer la relance' });
+    if (!(d.textos && c.numero && !c.arret)) { occupant(b, () => relanceManuelle({ dp: p, client: c })); return; }
+    const oui = await confirmer({ titre: 'Relancer par texto', texte: `${c.nom}, ${argent(p.montant_cents)}`, oui: 'Envoyer la relance' });
     if (!oui) return;
     occupe(b, true);
     try { await envoyer('/portal/espace/paiement/relancer', { id: p.id, cle: hex(8) }); invalider(); annoncer('Relance envoyée.'); recharger(); } catch (x) { annoncer(x.message, { erreur: true }); occupe(b, false); }
@@ -612,17 +612,18 @@ function cartePaiement(r, recharger) {
     if (!oui) return;
     try { await envoyer('/portal/espace/paiement/annuler', { id: p.id, cle: hex(8) }); invalider(); annoncer('Demande annulée.'); recharger(); } catch (x) { annoncer(x.message, { erreur: true }); }
   };
-  const confirmerVirement = async () => {
+  const verifierVirement = async b => {
+    occupe(b, true);
     try {
       const l = await lire('/portal/espace/paiements?vue=a_confirmer');
-      const ip = (l.virements || []).find(v => v.demande && (v.demande.id === p.id || v.demande === p.id)) || (l.virements || [])[0];
+      const ip = (l.virements || []).find(v => v.demande && (v.demande.id === p.id || v.demande === p.id));
       if (!ip) { annoncer('Ce virement a déjà été traité.', { neutre: true }); recharger(); return; }
       if (typeof ip.demande === 'string') ip.demande = { id: ip.demande, nom: c.nom, montant_cents: p.montant_cents, quand: p.quand };
       virementInterac({ ip, apres: recharger });
-    } catch (e) { annoncer(e.message, { erreur: true }); }
+    } catch (e) { annoncer(e.message, { erreur: true }); } finally { occupe(b, false); }
   };
   const impaye = async () => {
-    const oui = await confirmer({ titre: 'Marquer comme impayé', texte: `${argent(p.montant_cents)} · ${c.nom}`, oui: 'Marquer comme impayé', non: 'Retour' });
+    const oui = await confirmer({ titre: 'Marquer comme impayé', texte: `${c.nom}, ${argent(p.montant_cents)}`, oui: 'Marquer comme impayé', non: 'Retour' });
     if (!oui) return;
     try { await envoyer('/portal/espace/paiement/impaye', { id: p.id, cle: hex(8) }); invalider(); annoncer('Marqué comme impayé.'); recharger(); } catch (x) { annoncer(x.message, { erreur: true }); }
   };
@@ -635,7 +636,7 @@ function cartePaiement(r, recharger) {
   const lien = p.lien && d.carte ? ['Copier le lien', async () => annoncerCopie(await copier(p.lien), 'Lien copié.')] : null;
   const annuler = ['Annuler la demande', annulerDemande, true];
   if (p.etat === 'a_confirmer') {
-    boutons.push(bouton('Confirmer le virement', confirmerVirement, { classe: 'bt p', ic: 'check', garde: 'ip' }));
+    boutons.push(bouton('Vérifier le virement', verifierVirement, { classe: 'bt p', ic: 'check', garde: 'ip' }));
     menu.push(['Marquer comme payé', marquer], ['Relancer', () => relancer()], lien, annuler);
   } else if (p.etat === 'attente') {
     menu.push(['Marquer comme payé', marquer], lien, annuler);
@@ -652,14 +653,14 @@ function cartePaiement(r, recharger) {
         try { const x = await envoyer('/portal/espace/client/avis', { id: c.id, cle: hex(8) }); annoncer(x.phrase || 'Demande d’avis Google envoyée.'); recharger(); } catch (x) { annoncer(x.message, { erreur: true }); occupe(b, false); }
       }, { classe: 'bt p', ic: 'etoile' }));
     } else if (!d.textos && d.avis && (c.numero || c.courriel)) {
-      boutons.push(bouton('Demander un avis Google', () => avisManuel({ client: c }), { classe: 'bt p', ic: 'etoile' }));
+      boutons.push(bouton('Demander un avis Google', b => occupant(b, () => avisManuel({ client: c })), { classe: 'bt p', ic: 'etoile' }));
     }
     if (peut.demander_paiement) boutons.push(bouton('Nouvelle demande', nouvelle, { garde: 'dp' }));
     if (peut.noter_paiement) menu.push(['Noter un paiement reçu', noter]);
     if (['comptant', 'cheque', 'autre', 'interac'].includes(p.moyen)) menu.push(['Marquer comme impayé', impaye]);
   }
   const gestes = menu.filter(Boolean);
-  const plus = gestes.length ? boutonPlus('Autres actions du paiement', () => menuGestes({ titre: 'Paiement', sous: `${argent(p.montant_cents)} · ${c.nom}`, gestes }), 'paie-plus') : null;
+  const plus = gestes.length ? boutonPlus('Autres actions du paiement', () => menuGestes({ titre: 'Paiement', sous: `${c.nom}, ${argent(p.montant_cents)}`, gestes }), 'paie-plus') : null;
   return carte('Paiement', { id: 'f-paiement', classe: 'f-paie', droite: plus }, tete,
     boutons.length ? el('div', { class: 'bloc' }, el('div', { class: 'boutons' }, boutons)) : null);
 }
@@ -699,11 +700,12 @@ function carteRelances(r, recharger) {
     })));
 }
 
-// ─── Note interne (enregistrée toute seule ; « Enregistrée » le dit) ─────────
 // ─── Adresses (demande de Mobilo, 15 déc.) : ramassage et dépôt, facultatifs, enregistrés tout seuls comme la note ───
-// Elles passent avant celles des demandes pour le trajet, la carte et les déménagements. Sans carte Demande (un client
-// ajouté à la main), le trajet se montre ici.
-function carteAdresses(c, avecTrajet) {
+// Un autre métier que déménageur n'en a qu'une, celle des travaux (gardée comme « ramassage »). Elles passent avant celles
+// des demandes pour le trajet, la carte et les déménagements. Sans carte Demande (un client ajouté à la main), la carte
+// Google se montre ici.
+function carteAdresses(c, demande, avecTrajet) {
+  const deux = demenageur();
   const entree = (id, valeur, garde) => {
     const t = el('input', {
       class: 'entree', id, type: 'text', maxlength: '200', autocomplete: 'off', placeholder: 'Facultatif',
@@ -735,7 +737,9 @@ function carteAdresses(c, avecTrajet) {
       enregistre.set(ram, derniere[0]);
       enregistre.set(dep, derniere[1]);
       invalider();
-      if (pareil()) montrer('ok', 'Enregistrées');
+      if (pareil()) montrer('ok', deux ? 'Enregistrées' : 'Enregistrée');
+      const bloc = document.querySelector('.f-trajet');
+      if (bloc && ram.isConnected) bloc.replaceWith(blocTrajet(c, demande));     // la carte suit tout de suite
     } catch (e) {
       montrer('err', e.message);
     }
@@ -750,13 +754,12 @@ function carteAdresses(c, avecTrajet) {
     t.addEventListener('uio-enregistrer', enregistrer);
     t.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); enregistrer(); } });
   }
-  const champA = (id, libelle, t) => el('div', { class: 'champ' }, el('label', { for: id }, libelle), t);
-  return carte('Adresses', { id: 'f-adr-t', classe: 'f-note f-adr' },
+  if (!deux) ram.setAttribute('aria-labelledby', 'f-adr-t');
+  return carte(deux ? 'Adresses' : 'Adresse des travaux', { id: 'f-adr-t', classe: 'f-note f-adr' },
     el('div', { class: 'bloc pile' },
-      champA('f-ramassage', 'Adresse de ramassage', ram),
-      champA('f-depot', 'Adresse de dépôt', dep),
+      deux ? [champ('f-ramassage', 'Adresse de ramassage', ram), champ('f-depot', 'Adresse de dépôt', dep)] : ram,
       etatA),
-    avecTrajet && (c.ramassage || c.depot) ? blocTrajet(c) : null);
+    !avecTrajet ? null : c.ramassage || c.depot ? blocTrajet(c, demande) : el('div', { class: 'f-trajet', hidden: true }));
 }
 
 // Brouillon de la note gardé sur l'appareil quand l'envoi échoue (réseau coupé) : remis à l'ouverture de la fiche
@@ -766,6 +769,7 @@ function lireBrouillon(id) { try { return localStorage.getItem(cleBrouillon(id))
 function garderBrouillon(id, v) { try { localStorage.setItem(cleBrouillon(id), v); } catch (e) { /* stockage refusé */ } }
 function oublierBrouillon(id) { try { localStorage.removeItem(cleBrouillon(id)); } catch (e) { /* rien */ } }
 
+// ─── Note interne (enregistrée toute seule ; « Enregistrée » le dit) ─────────
 const LIMITE_NOTE = 1000;
 
 function carteNote(c) {

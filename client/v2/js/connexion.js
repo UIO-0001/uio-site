@@ -6,7 +6,7 @@
 // « Avec mon nom d’utilisateur » (nom d'utilisateur et mot de passe, comme avant). « Dernière utilisée » marque celle
 // de la dernière fois sur cet appareil ; « Pas encore client ? », la confidentialité et l'aide sont en bas. Les trois
 // ouvrent la même session de 30 jours (session.js) ; le mot de passe et le code ne sont jamais gardés.
-import { el, vider, icone } from './ui.js';
+import { el, vider, icone, erreurBloc } from './ui.js';
 import { etat } from './etat.js';
 import * as session from './session.js';
 import { demarrerAurore } from './aurore.js';
@@ -34,11 +34,21 @@ function erreurSur(zone, champ, texte) {
   }
 }
 
+// Refusé par le serveur (code faux, mot de passe faux) : le champ secoue la tête, comme le code d'un iPhone. Jamais pour
+// une panne du réseau, ni ailleurs dans l'app.
+function refuser(champ, erreur) {
+  if (!erreur.statut || erreur.statut >= 500) return;
+  champ.classList.remove('cx-non');
+  void champ.offsetWidth;                            // deux refus de suite : l'animation repart
+  champ.classList.add('cx-non');
+  champ.addEventListener('animationend', () => champ.classList.remove('cx-non'), { once: true });
+}
+
 export function afficherConnexion(zone, { message = '', apres, retourGoogle = null }) {
   clearInterval(minuteur);
   zone.hidden = false;
   zone.setAttribute('role', 'main');                // le repère principal tant que l'écran de connexion est affiché (#ecran est caché)
-  document.title = 'Connexion · Espace client';
+  document.title = 'Connexion | Espace client';
   let methodes = session.methodesConnues() || { courriel: true, google: false };
   let courante = '';
   let interagi = false;
@@ -69,6 +79,7 @@ export function afficherConnexion(zone, { message = '', apres, retourGoogle = nu
 
   function fini() {
     clearInterval(minuteur);
+    window.removeEventListener('pageshow', surRetour);
     window.removeEventListener('storage', surStockage);
     document.removeEventListener('visibilitychange', dejaEntre);
     apres();
@@ -141,7 +152,7 @@ export function afficherConnexion(zone, { message = '', apres, retourGoogle = nu
       autocapitalize: 'none', spellcheck: 'false', required: true, maxlength: '254', 'aria-describedby': 'cx-courriel-aide',
     });
     champ.value = valeur;
-    const err = el('p', { class: 'erreur-champ', role: 'alert', hidden: true });
+    const err = erreurBloc();
     const bouton = el('button', { type: 'submit', class: 'cx-bt cx-bt--fort' }, 'Recevoir un code');
     const form = el('form', { class: 'cx__form', novalidate: true },
       retour('choix', { depuis: 'courriel' }),
@@ -182,7 +193,7 @@ export function afficherConnexion(zone, { message = '', apres, retourGoogle = nu
       class: 'entree cx-entree cx-code', id: 'cx-code', name: 'code', type: 'text', inputmode: 'numeric',
       autocomplete: 'one-time-code', pattern: '[0-9 ]*', maxlength: '7', required: true, 'aria-describedby': 'cx-code-aide',
     });
-    const err = el('p', { class: 'erreur-champ', role: 'alert', hidden: true });
+    const err = erreurBloc();
     const bouton = el('button', { type: 'submit', class: 'cx-bt cx-bt--fort' }, 'Entrer');
     const renvoyer = el('button', { type: 'button', class: 'cx__lien' });
     let envoi = false;
@@ -252,6 +263,7 @@ export function afficherConnexion(zone, { message = '', apres, retourGoogle = nu
       } catch (x) {
         occupe(bouton, false);
         erreurSur(err, champ, x.message || 'Connexion impossible. Réessayez.');
+        refuser(champ, x);
         if (x.code === 'code_expire' && !renvoyer.disabled) renvoyer.focus();
         else champ.select();
       } finally {
@@ -284,7 +296,7 @@ export function afficherConnexion(zone, { message = '', apres, retourGoogle = nu
       voir.textContent = montre ? 'Masquer' : 'Afficher';
       voir.setAttribute('aria-pressed', String(montre));
     });
-    const err = el('p', { class: 'erreur-champ', role: 'alert', hidden: true });
+    const err = erreurBloc();
     const bouton = el('button', { type: 'submit', class: 'cx-bt cx-bt--fort' }, 'Se connecter');
     const form = el('form', { class: 'cx__form', novalidate: true },
       retour('choix', { depuis: 'nom' }),
@@ -313,7 +325,7 @@ export function afficherConnexion(zone, { message = '', apres, retourGoogle = nu
       } catch (x) {
         occupe(bouton, false);
         erreurSur(err, null, x.message || 'Connexion impossible.');
-        if (x.code === 'identifiants') { mdp.setAttribute('aria-invalid', 'true'); mdp.select(); }
+        if (x.code === 'identifiants') { mdp.setAttribute('aria-invalid', 'true'); refuser(mdp, x); mdp.select(); }
       }
     });
     return { noeud: form, focus: champNom };
@@ -330,7 +342,8 @@ export function afficherConnexion(zone, { message = '', apres, retourGoogle = nu
   const ETAPES = { choix, courriel, code, nom, google };
 
   // Revenu de chez Google avec le bouton Précédent (page gardée en mémoire) : les boutons ne tournent plus
-  window.addEventListener('pageshow', e => { if (e.persisted && zone.isConnected && !zone.hidden && courante === 'choix') aller('choix'); });
+  const surRetour = e => { if (e.persisted && courante === 'choix') aller('choix'); };
+  window.addEventListener('pageshow', surRetour);
   // Entré dans un autre onglet ou fenêtre (ex. : l'app installée sur Android finit Google dans Chrome) : on entre ici aussi
   function dejaEntre() {
     if (!zone.isConnected || zone.hidden || document.hidden) return;

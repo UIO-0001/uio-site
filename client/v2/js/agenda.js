@@ -2,8 +2,8 @@
 // GET /portal/espace/fusion/agenda (tous les événements, ceux de l'agent répondeur comme ceux du patron)
 // et « Rendez-vous » en ajoute un ; sinon, l'agenda de l'agent répondeur comme dans l'app de base.
 // La carte « Connecter mon agenda Google » (fusion.carteGoogle) s'ajoute quand le serveur l'offre.
-import { el, vider, icone, carte, enteteEcran, squelette, erreurEcran, heure, jourSemaine, nombre, retourPlus } from './ui.js';
-import { lire } from './api.js';
+import { el, vider, icone, carte, enteteEcran, squelette, erreurEcran, heure, jourSemaine, nombre, retourPlus, annoncer } from './ui.js';
+import { listeConnue, relireListe } from './donnees.js';
 import { etat } from './etat.js';
 import { agendaRelie, planifier, annulerRdv, chargerFusion, carteGoogle, google } from './fusion.js';
 
@@ -12,7 +12,11 @@ const RAPPELS = { prevu: 'Rappel par texto prévu', envoye: 'Rappel envoyé', an
 const SOURCES = { agent: 'Pris par l’agent répondeur', app: 'Planifié dans l’app', agenda: 'Dans Google Agenda' };
 
 export async function afficher(zone, args, vivant) {
-  await chargerFusion();
+  if (!etat.fusion) {                                // 1re ouverture sur cet appareil : quel agenda lire ?
+    vider(zone, retourPlus('agenda'), enteteEcran('Agenda', { sous: `${JOURS} prochains jours` }), el('div', { class: 'pile' }, squelette(3), squelette(2)));
+    await chargerFusion();
+    if (!vivant()) return;
+  }
   const relie = agendaRelie();
   const recharger = () => afficher(zone, args, vivant);
   const entete = () => enteteEcran('Agenda', {
@@ -28,17 +32,21 @@ export async function afficher(zone, args, vivant) {
   const g = google();
   const offre = !g.relie ? carteGoogle(recharger) : null;
   const statut = g.relie ? carteGoogle(recharger) : null;
-  vider(zone, retourPlus('agenda'), entete(), offre, el('div', { class: 'pile' }, squelette(3), squelette(2)));
+  const chemin = (relie ? '/portal/espace/fusion/agenda?jours=' : '/portal/espace/agenda?jours=') + JOURS;
+  const connu = listeConnue(chemin);
+  if (connu) montrer(zone, connu, entete, relie, recharger, offre, statut);
+  else vider(zone, retourPlus('agenda'), entete(), offre, el('div', { class: 'pile' }, squelette(3), squelette(2)));
   const charger = async () => {
     try {
-      const r = await lire(relie ? '/portal/espace/fusion/agenda?jours=' + JOURS : '/portal/espace/agenda?jours=' + JOURS);
-      if (!vivant()) return;
-      montrer(zone, r, entete, relie, recharger, offre, statut);
+      const r = await relireListe(chemin);
+      if (r && vivant()) montrer(zone, r, entete, relie, recharger, offre, statut);
     } catch (e) {
-      if (vivant()) erreurEcran(zone, e, charger);
+      if (!vivant()) return;
+      if (connu) annoncer(e.message, { erreur: true }); else erreurEcran(zone, e, charger);
     }
   };
-  await charger();
+  const lecture = charger();
+  if (!connu) await lecture;                           // déjà lu : montré tout de suite, la réponse le corrigera
 }
 
 export const rafraichir = afficher;
@@ -76,7 +84,7 @@ function montrer(zone, r, entete, relie, recharger, offre = null, statut = null)
   const tete = entete();
   if (total) {
     const sous = tete.querySelector('p, .sous, span');
-    if (sous) sous.textContent = `${nombre(total)} rendez-vous · ${JOURS} prochains jours`;
+    if (sous) sous.textContent = `${nombre(total)} rendez-vous dans les ${JOURS} prochains jours`;
   }
   vider(zone, retourPlus('agenda'), tete, offre, ...corps, statut);
 }

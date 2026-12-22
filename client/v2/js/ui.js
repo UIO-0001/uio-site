@@ -8,7 +8,6 @@ const NS = 'http://www.w3.org/2000/svg';
 const PROPRIETES = new Set(['value', 'checked', 'disabled', 'hidden', 'selected', 'indeterminate', 'required', 'readOnly']);
 
 export const $ = (s, r = document) => r.querySelector(s);
-export const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
 
 function ajouter(n, enfants) {
   for (const e of enfants.flat(Infinity)) {
@@ -52,12 +51,28 @@ export function icone(nom, classe = '') {
   return s;
 }
 
+export const MOUVEMENT_REDUIT = window.matchMedia('(prefers-reduced-motion: reduce)');
 export const estOrdi = () => window.matchMedia('(min-width: 1024px)').matches;
+export const surIos = () => /iPhone|iPod|iPad/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+// Ouverte depuis son icône (écran d'accueil), pas dans un onglet du navigateur
+export const dansLApp = () => navigator.standalone === true
+  || ['standalone', 'fullscreen', 'minimal-ui', 'window-controls-overlay'].some(m => window.matchMedia(`(display-mode: ${m})`).matches);
 
 export function hex(octets = 8) {
   const t = new Uint8Array(octets);
   crypto.getRandomValues(t);
   return Array.from(t, b => b.toString(16).padStart(2, '0')).join('');
+}
+
+// Un bloc part : ceux d'en dessous glissent à leur nouvelle place au lieu d'y sauter (des transformations seulement)
+export function refermer(noeuds, changer) {
+  const avant = noeuds.map(n => n.getBoundingClientRect().top);
+  changer();
+  if (MOUVEMENT_REDUIT.matches) return;
+  noeuds.forEach((n, i) => {
+    const d = n.isConnected ? avant[i] - n.getBoundingClientRect().top : 0;
+    if (Math.abs(d) > 1) n.animate([{ transform: `translateY(${d}px)` }, { transform: 'none' }], { duration: 240, easing: 'cubic-bezier(.2, .8, .2, 1)' });
+  });
 }
 
 export function attendre(fn, ms = 300) {
@@ -124,6 +139,13 @@ export function dateCourte(d) {
   return `${jourNum(p.j)}${ESP}${MOIS_C[p.m - 1]}${ESP}${p.a}`;
 }
 
+// Le titre de l'onglet du navigateur : « Paiements | Mobilo » ; sans nom d'écran (le tableau de bord), l'entreprise seule
+export function titreOnglet(nom = '') {
+  document.title = [nom, (etat.compte && etat.compte.entreprise) || 'Espace client'].filter(Boolean).join(' | ');
+}
+
+export const majuscule = t => t.charAt(0).toUpperCase() + t.slice(1);
+
 // « Aujourd'hui, 8 h 12 », « Hier, 16 h 18 », « 3 déc. 2026 »
 export function quand(d) {
   if (!d) return '';
@@ -142,12 +164,11 @@ export function quandPhrase(d) {
   return `le ${dateCourte(d)}`;
 }
 
-// « Aujourd'hui, 8 h 12 », « Hier, 16 h 18 », « 2 déc. 2026, 14 h 05 »
+// « Aujourd'hui, 8 h 12 », « Hier, 16 h 18 », « 2 déc., 14 h 05 » (année seulement si ce n'est pas l'année en cours)
 export function quandHeure(d) {
   if (!d) return '';
   const n = joursDepuis(d);
-  if (n === 0 || n === 1) return quand(d);
-  return `${dateCourte(d)}, ${heure(d)}`;
+  return n === 0 || n === 1 ? quand(d) : `${jourMois(d)}, ${heure(d)}`;
 }
 
 // « ven. 11 déc. » ou « ven. 11 déc., 10 h »
@@ -164,13 +185,6 @@ export function jourMois(d) {
   return `${jourNum(p.j)}${ESP}${MOIS_C[p.m - 1]}` + (p.a !== now.a ? ` ${p.a}` : '');
 }
 
-// « Lundi 7 décembre 2026 »
-export function dateLongue(d) {
-  const p = morceaux(d);
-  const j = JOURS[p.js];
-  return `${j[0].toUpperCase()}${j.slice(1)} ${jourNum(p.j)} ${MOIS[p.m - 1]} ${p.a}`;
-}
-
 // « lundi 7 décembre »
 export function jourLong(d) {
   const p = morceaux(d);
@@ -181,14 +195,7 @@ export function jourLong(d) {
 export function moisTitre(cle) {
   const [a, m] = String(cle).split('-').map(Number);
   const t = MOIS[m - 1] || '';
-  return `${t.charAt(0).toUpperCase()}${t.slice(1)} ${a}`;
-}
-
-// « du 1er au 7 décembre », « du 30 nov. au 6 déc. »
-export function periode(du, au) {
-  const a = morceaux(du), b = morceaux(au);
-  if (a.m === b.m && a.a === b.a) return `du ${jourNum(a.j)} au ${jourNum(b.j)} ${MOIS[b.m - 1]}`;
-  return `du ${jourNum(a.j)}${ESP}${MOIS_C[a.m - 1]} au ${jourNum(b.j)}${ESP}${MOIS_C[b.m - 1]}`;
+  return `${majuscule(t)} ${a}`;
 }
 
 export function duree(s) {
@@ -233,13 +240,6 @@ export function telephone(numero) {
   if (d.length !== 10) return String(numero || '');
   return `${d.slice(0, 3)}${ESP}${d.slice(3, 6)}-${d.slice(6)}`;
 }
-export function versE164(numero) {
-  const c = String(numero || '').replace(/\D/g, '');
-  if (c.length === 10) return '+1' + c;
-  if (c.length === 11 && c[0] === '1') return '+' + c;
-  return '';
-}
-
 export function initiales(nom) {
   const mots = String(nom || '').replace(/[^\p{L}\s-]/gu, ' ').split(/[\s-]+/).filter(Boolean);
   return ((mots[0] || '?')[0] + (mots.length > 1 ? mots[mots.length - 1][0] : (mots[0] || '?')[1] || '')).toUpperCase();
@@ -287,7 +287,7 @@ export const PAIEMENTS = {
   attente: { long: 'En attente de confirmation', cls: 'at' },
   a_confirmer: { long: 'À confirmer', cls: 'cf' },
   paye: { long: 'Payé', cls: 'pa' },
-  annule: { long: 'Annulée', cls: 're' },
+  annule: { long: 'Annulé', cls: 're' },
 };
 export const SOURCES = {
   formulaire: 'Formulaire du site', chatbot: 'Assistant du site', manuel: 'Ajout manuel', appel: 'Appel', texto: 'Texto',
@@ -404,15 +404,17 @@ export function ouvrirFeuille({ titre, sous = '', fermer = 'Fermer', construire,
   courante = rec;
   const corps = el('div', { class: 'feuille__corps' });
   const titreEl = el('h2', { id: 'feuille-titre', tabindex: '-1' }, titre);
+  const haut = el('button', { type: 'button', class: 'bt q', on: { click: () => d.close() } }, fermer);
   vider(d,
     el('div', { class: 'feuille__poignee', 'aria-hidden': 'true' }),
-    el('div', { class: 'feuille__tete' }, titreEl, el('button', { type: 'button', class: 'bt q', on: { click: () => d.close() } }, fermer)),
+    el('div', { class: 'feuille__tete' }, titreEl, haut),
     corps);
   if (sous) corps.append(el('p', { class: 'feuille__sous' }, sous));
   const f = {
     d, corps,
     fermer: () => { if (d.open && courante === rec) { fermees.push(rec); d.close(); } },
     titre: t => { titreEl.textContent = t; },
+    fait: () => { haut.textContent = 'Fermer'; },        // « Annuler » avant le geste, « Fermer » après
   };
   construire(corps, f);
   d.showModal();
@@ -521,4 +523,27 @@ export function boutonOccupe(bt, occupe) {
   bt.classList.toggle('occupe', occupe);
   bt.disabled = occupe;
   if (occupe) bt.setAttribute('aria-busy', 'true'); else bt.removeAttribute('aria-busy');
+}
+
+// Le temps qu'une feuille se prépare (une lecture du serveur), le bouton touché dit que ça travaille. Il garde le
+// focus : la feuille le lui rendra en se fermant. Sans bouton (un geste du « ⋯ »), le travail se fait tel quel.
+export async function occupant(bt, travail) {
+  if (!bt) return travail();
+  if (bt.getAttribute('aria-busy') === 'true') return undefined;
+  bt.classList.add('occupe');
+  bt.setAttribute('aria-busy', 'true');
+  try { return await travail(); } finally { bt.classList.remove('occupe'); bt.removeAttribute('aria-busy'); }
+}
+
+// ─── Morceaux de formulaire ────────────────────────────────────────────────
+export const champ = (id, libelle, entree, aide = null) => el('div', { class: 'champ' }, el('label', { for: id }, libelle), entree, aide);
+export const erreurBloc = () => el('p', { class: 'erreur-champ', role: 'alert', hidden: true });
+export function montrerErreur(n, message) { n.textContent = message; n.hidden = !message; }
+export const segment = (nom, choix, valeur, libelle) => el('fieldset', { class: 'champ seg-champ' },
+  el('legend', { class: 'lb' }, libelle),
+  el('div', { class: 'seg' }, choix.map(([v, t]) => el('label', null,
+    el('input', { type: 'radio', name: nom, value: v, checked: v === valeur }), t))));
+export function valeurSeg(racine, nom) {
+  const c = racine.querySelector(`input[name="${nom}"]:checked`);
+  return c ? c.value : '';
 }

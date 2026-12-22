@@ -2,9 +2,10 @@
 // tableau (ordinateur) ou liste (téléphone), 25 par page, « Exporter (Excel) », « Nouveau dossier ».
 import {
   el, vider, icone, enteteEcran, squelette, erreurEcran, argent, nombre, attendre, estOrdi, heure, jourMois, ecartJours,
-  pastilleStatut, pastillePaiement, pastilleUrgence, STATUTS, PAIEMENTS, cleJour, morceaux, maintenant, annoncer,
+  pastilleStatut, pastillePaiement, pastilleUrgence, STATUTS, PAIEMENTS, cleJour, morceaux, maintenant, annoncer, majuscule,
 } from './ui.js';
 import { lire } from './api.js';
+import { listeConnue, relireListe } from './donnees.js';
 import { nouveauClient } from './feuilles.js';
 
 const FILTRES = [
@@ -37,26 +38,34 @@ export async function afficher(zone, args, vivant) {
       el('div', { class: 'recherche' }, icone('cherche'), el('label', { class: 'sr', for: 'cl-q' }, 'Rechercher un dossier'), recherche),
       puces),
     resultats);
-  resultats.append(squelette(5));
 
   let demande = 0;                     // seule la dernière recherche compte (« Mar » lent ne remplace pas « Marc »)
+  const remplir = r => {
+    memoire.compteurs = r.compteurs || memoire.compteurs;
+    for (const x of puces.querySelectorAll('button')) {
+      x.querySelector('small').textContent = memoire.compteurs ? nombre(memoire.compteurs[x.dataset.filtre] || 0) : '';
+    }
+    montrer(resultats, r, charger);
+  };
   const charger = async () => {
     const n = ++demande;
+    const chemin = `/portal/espace/clients?filtre=${memoire.filtre}&q=${encodeURIComponent(memoire.q)}&page=${memoire.page}`;
+    const connue = listeConnue(chemin);
+    if (connue) remplir(connue);
     try {
-      const r = await lire(`/portal/espace/clients?filtre=${memoire.filtre}&q=${encodeURIComponent(memoire.q)}&page=${memoire.page}`);
-      if (!vivant() || n !== demande) return;
-      memoire.compteurs = r.compteurs || memoire.compteurs;
-      for (const b of puces.querySelectorAll('button')) {
-        b.querySelector('small').textContent = memoire.compteurs ? nombre(memoire.compteurs[b.dataset.filtre] || 0) : '';
-      }
-      montrer(resultats, r, charger);
+      const r = await relireListe(chemin);
+      if (r && vivant() && n === demande) remplir(r);
     } catch (e) {
-      if (vivant() && n === demande) erreurEcran(resultats, e, charger);
+      if (!vivant() || n !== demande) return;
+      if (connue) annoncer(e.message, { erreur: true }); else erreurEcran(resultats, e, charger);
     }
   };
   recherche.addEventListener('input', attendre(() => { memoire.q = recherche.value.trim(); memoire.page = 1; charger(); }, 300));
   recherche.addEventListener('keydown', e => { if (e.key === 'Escape' && recherche.value) { recherche.value = ''; memoire.q = ''; memoire.page = 1; charger(); } });
-  await charger();
+  const lecture = charger();
+  if (resultats.children.length) return;              // déjà lus : montrés tout de suite, la réponse les corrigera
+  resultats.append(squelette(5));
+  await lecture;
 }
 
 export const rafraichir = afficher;
@@ -67,12 +76,12 @@ function contact(c) {
 }
 
 // Dernière activité, sans l'année en cours : « Aujourd'hui, 9 h 48 », « Hier, 19 h 40 », « 4 déc. », « 29 oct. 2025 ».
-// Au téléphone, la forme courte (« 9 h 48 », « Hier ») tient toujours en entier à côté des travaux.
+// Au téléphone, la forme courte (« 9 h 48 », « hier ») suit les travaux et tient toujours en entier.
 function activite(d, court = false) {
   if (!d) return '';
   const n = ecartJours(d);
   if (n === 0) return court ? heure(d) : `Aujourd’hui, ${heure(d)}`;
-  if (n === 1) return court ? 'Hier' : `Hier, ${heure(d)}`;
+  if (n === 1) return court ? 'hier' : `Hier, ${heure(d)}`;
   return jourMois(d);
 }
 
@@ -120,7 +129,7 @@ function montrer(zone, r, charger) {
       // Seuls les travaux se coupent : la date reste entière
       el('div', { class: 'mt2' },
         c.apercu ? el('span', { class: 'mt2-t' }, c.apercu) : null,
-        c.derniere ? el('span', { class: 'mt2-d' }, activite(c.derniere, true)) : null)),
+        c.derniere ? el('span', { class: 'mt2-d' }, c.apercu ? activite(c.derniere, true) : majuscule(activite(c.derniere, true))) : null)),
     el('div', { class: 'dr' },
       c.paiement ? pastillePaiement(c.paiement.etat) : pastilleStatut(c.statut, true),
       c.paiement ? el('b', { class: 'num' }, argent(c.paiement.montant_cents)) : null))));
@@ -182,7 +191,7 @@ async function exporter(bouton) {
     }
     const texte = '\uFEFF' + lignes.map(l => l.map(cellule).join(';')).join('\r\n') + '\r\n';
     const url = URL.createObjectURL(new Blob([texte], { type: 'text/csv;charset=utf-8' }));
-    const nomFichier = `clients-${cleJour(maintenant())}.csv`;
+    const nomFichier = `dossiers-${cleJour(maintenant())}.csv`;
     const a = el('a', { href: url, download: nomFichier, hidden: true });
     document.body.append(a);
     a.click();

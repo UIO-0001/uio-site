@@ -127,7 +127,7 @@ function parties(p, c) {
     depot: [c.travail ? (() => { const d = new Date(c.travail.date + 'T12:00:00Z'); return `Travail prévu le ${JOURS_L[d.getUTCDay()]} ${d.getUTCDate() === 1 ? '1er' : d.getUTCDate()} ${mois[d.getUTCMonth()]} à ${heureTxt(c.travail.heure)}.`; })() : '',
       c.depot_cents ? `Dépôt à l’acceptation${NBSP}: ${argent(c.depot_cents)}.` : '', c.contrat ? 'Le contrat est joint à la soumission en ligne.' : ''].filter(Boolean).join(' '),
     lien_note: 'Vous pouvez accepter ou refuser en ligne, sans créer de compte.',
-    numeros: c.taxes !== 'aucune' && C.parametres().no_tps ? `TPS ${C.parametres().no_tps}${C.parametres().no_tvq ? ` · TVQ ${C.parametres().no_tvq}` : ''}` : '',
+    numeros: c.taxes !== 'aucune' && C.parametres().no_tps ? `TPS ${C.parametres().no_tps}${C.parametres().no_tvq ? `, TVQ ${C.parametres().no_tvq}` : ''}` : '',
     question: 'Une question sur cette soumission : répondez à ce message.', merci: 'Merci de votre confiance.', signature: C.parametres().signature || C.commerce(),
   };
 }
@@ -225,7 +225,7 @@ export function repondre(methode, chemin, corps, q) {
     const sortie = parties(p, v);
     const avertissements = v.travail && !v.evenement && C.libre(v.travail.date, v.travail.heure, v.travail.duree).length
       ? [{ conflits: C.libre(v.travail.date, v.travail.heure, v.travail.duree) }] : [];
-    if (chemin.endsWith('/apercu')) return { sujet: `Soumission de ${C.commerce()} · ${argent(sortie.total_cents)}`, parties: sortie, total_cents: sortie.total_cents, avertissements };
+    if (chemin.endsWith('/apercu')) return { sujet: `Soumission - ${C.commerce()} : ${argent(sortie.total_cents)}`, parties: sortie, total_cents: sortie.total_cents, avertissements };
     const so = fabriquer(p, { quand: C.iso(C.maintenant()), etat: 'envoyee', lignes: v.lignes, taxes: v.taxes, depot: v.depot_cents, envoi: v.envoi,
       travail: v.travail, forfait: v.forfait, evenement: v.evenement, contrat: v.contrat });
     so.validite = v.validite; so.note = v.note; so.nomForfait = v.nomForfait;

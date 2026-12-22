@@ -20,9 +20,9 @@
 <link rel="icon" type="image/png" sizes="32x32" href="../../assets/favicon-32.png?v=3">
 <link rel="apple-touch-icon" href="../../assets/apple-touch-icon.png?v=3">
 <link rel="preload" href="../../assets/fonts/hanken-grotesk.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="app.css?v=clientv2-2026-12-20-9">
-<script src="theme.js?v=clientv2-2026-12-20-9"></script>
-<script type="module" src="js/app.js?v=clientv2-2026-12-20-9"></script>
+<link rel="stylesheet" href="app.css?v=clientv2-2026-12-21-1">
+<script src="theme.js?v=clientv2-2026-12-21-1"></script>
+<script type="module" src="js/app.js?v=clientv2-2026-12-21-1"></script>
 <!-- Réseau lent : tous les modules partent en même temps au lieu d'arriver par vagues (test « 20 téléphones » : 7 s en 3G) -->
 <link rel="modulepreload" href="js/actions.js">
 <link rel="modulepreload" href="js/agenda.js">
@@ -33,7 +33,6 @@
 <link rel="modulepreload" href="js/compte.js">
 <link rel="modulepreload" href="js/connexion.js">
 <link rel="modulepreload" href="js/demenagements.js">
-<link rel="modulepreload" href="js/demo-employes.js">
 <link rel="modulepreload" href="js/donnees.js">
 <link rel="modulepreload" href="js/employes.js">
 <link rel="modulepreload" href="js/etat.js">
@@ -41,9 +40,12 @@
 <link rel="modulepreload" href="js/fiche.js">
 <link rel="modulepreload" href="js/forfaits.js">
 <link rel="modulepreload" href="js/fusion.js">
+<link rel="modulepreload" href="js/glisser.js">
+<link rel="modulepreload" href="js/horaires.js">
 <link rel="modulepreload" href="js/installer.js">
 <link rel="modulepreload" href="js/menu.js">
 <link rel="modulepreload" href="js/navigation.js">
+<link rel="modulepreload" href="js/notifs.js">
 <link rel="modulepreload" href="js/paiements.js">
 <link rel="modulepreload" href="js/parametres.js">
 <link rel="modulepreload" href="js/plus.js">
@@ -57,6 +59,7 @@
 <link rel="modulepreload" href="js/ui.js">
 <link rel="modulepreload" href="js/vague.js">
 <link rel="modulepreload" href="js/verre.js">
+<link rel="modulepreload" href="js/version.js">
 </head>
 <body>
 <svg class="sprite" aria-hidden="true" focusable="false">
@@ -129,7 +132,7 @@
 
 <dialog id="feuille" class="feuille" aria-labelledby="feuille-titre"></dialog>
 <div id="annonces" aria-live="polite"></div>
-<div id="reveil" role="status" hidden>Le serveur se réveille…</div>
+<div id="reveil" role="status" hidden>Connexion lente, un instant…</div>
 <noscript><p class="noscript">L’espace client a besoin de JavaScript.</p></noscript>
 </body>
 </html>

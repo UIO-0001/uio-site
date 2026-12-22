@@ -5,11 +5,11 @@
 import { etat } from './etat.js';
 import {
   el, vider, carte, enteteEcran, squelette, erreurEcran, argent, nombre, pluriel, moisTitre, cleMois, maintenant, icone,
-  jourMois, versDate, duree, SOURCES, MOIS, retourPlus,
+  jourMois, versDate, duree, SOURCES, MOIS, retourPlus, majuscule, titreOnglet,
 } from './ui.js';
 import { lire } from './api.js';
-import { chargerCentre, demandes30Jours, chargerAccueil } from './donnees.js';
-import { siteOffert, afficher as afficherSite } from './site.js';
+import { chargerCentre, demandes30Jours } from './donnees.js';
+import { siteOffert, EVENEMENTS, afficher as afficherSite } from './site.js';
 import { chatbotOffert, afficher as afficherChatbot } from './chatbot.js';
 
 // « Rapport » : un seul écran, des onglets Mois, Site et Chatbot (seulement ceux qui sont offerts).
@@ -28,12 +28,9 @@ export function onglet(args) {
 }
 
 export async function afficher(zone, args, vivant) {
-  if (!etat.accueil) { try { await chargerAccueil(); } catch (e) { /* l'écran dira l'erreur */ } }   // les onglets offerts viennent des drapeaux
-  if (!vivant()) return;
   const courant = onglet(args);
-  const entreprise = (etat.compte && etat.compte.entreprise) || '';
   const titre = ONGLETS.find(x => x[0] === courant)[2];
-  document.title = entreprise ? `${titre} · ${entreprise}` : titre;
+  titreOnglet(titre);
   const offerts = ONGLETS.filter(x => x[3]());
   const ent = (sous, actions) => {
     const f = document.createDocumentFragment();
@@ -53,8 +50,6 @@ export async function afficher(zone, args, vivant) {
 }
 
 export const rafraichir = afficher;
-
-const EVENEMENTS = { clic_appel: 'Clics sur « Appeler »', clic_courriel: 'Clics sur « Courriel »', generate_lead: 'Formulaires envoyés' };
 
 async function afficherMois(zone, args, vivant, ent) {
   const demande = /^\d{4}-\d{2}$/.test(args[0] || '') ? args[0] : '';
@@ -93,7 +88,7 @@ function moisAvant(cle) {
 function comparaison(n, cle, enCours) {
   if (typeof n !== 'number') return null;
   const nom = nomMois(moisAvant(cle));
-  return enCours ? `${nom.charAt(0).toUpperCase()}${nom.slice(1)} au complet\u00a0:\u00a0${nombre(n)}` : `contre ${nombre(n)} en ${nom}`;
+  return enCours ? `${majuscule(nom)} au complet\u00a0:\u00a0${nombre(n)}` : `contre ${nombre(n)} en ${nom}`;
 }
 
 function ligneChiffre(n, titre, sous = null, moyen = false) {
@@ -115,7 +110,6 @@ function navigation(m) {
 
 function montrer(zone, m, rap, vivant, ent) {
   const enCours = m.mois === cleMois(maintenant());
-  const titreMois = moisTitre(m.mois);
   const prec = m.mois_precedent;
   const pay = m.paiements || { nombre: 0, total_cents: 0 };
 
@@ -127,7 +121,7 @@ function montrer(zone, m, rap, vivant, ent) {
     ligneChiffre(nombre(m.acceptees || 0), 'Travaux acceptés', m.refusees ? pluriel(m.refusees, 'soumission refusée', 'soumissions refusées') : null),
     ligneChiffre(argent(pay.total_cents), 'Paiements reçus', pluriel(pay.nombre, 'paiement', 'paiements'), true),
     m.a_recevoir_fin_cents !== undefined && m.a_recevoir_fin_cents !== null
-      ? ligneChiffre(argent(m.a_recevoir_fin_cents), enCours ? 'À recevoir aujourd’hui' : 'À recevoir à la fin du mois', null, true) : null));
+      ? ligneChiffre(argent(m.a_recevoir_fin_cents), 'Comptes à recevoir', enCours ? 'En date d’aujourd’hui' : 'À la fin du mois', true) : null));
 
   const sources = m.demandes_par_source || m.par_source || {};
   const cles = ['formulaire', 'chatbot', 'manuel', 'appel', 'texto'].filter(k => sources[k]);
@@ -163,7 +157,7 @@ function montrer(zone, m, rap, vivant, ent) {
           class: 'jauge' + (part >= 100 ? ' plein' : ''), role: 'meter', 'aria-valuemin': '0', 'aria-valuemax': String(f.incluses),
           'aria-valuenow': String(Math.round(f.minutes || 0)), 'aria-label': 'Minutes utilisées',
         }, el('i', { style: { '--part': `${part}%` } })),
-        el('div', { class: 'l2' }, `${nombre(Math.round(f.minutes || 0))} min sur ${nombre(f.incluses)} · renouvellement le ${jourMois(renouvellement)}`)));
+        el('div', { class: 'l2' }, `${nombre(Math.round(f.minutes || 0))} min sur ${nombre(f.incluses)}, renouvellement le ${jourMois(renouvellement)}`)));
     }
     droite.append(carte('L’agent répondeur', { id: 'ra-agent' }, morceaux));
   }
@@ -203,7 +197,7 @@ async function chargerVisites(c, vivant) {
   if (demandes !== null && t) {
     const clics = (v.evenements || []).filter(e => e.cle !== 'generate_lead').reduce((s, e) => s + (e.nombre || 0), 0);
     const taux = Math.min(100, (demandes + clics) / t * 100);
-    tuiles.push(['Visites → contacts', `${taux.toLocaleString('fr-CA', { maximumFractionDigits: 1 })} %`]);
+    tuiles.push(['Taux de contact', `${taux.toLocaleString('fr-CA', { maximumFractionDigits: 1 })} %`]);
   }
   if (v.source === 'ga4' && v.duree_moyenne_s) tuiles.push(['Temps moyen', duree(v.duree_moyenne_s)]);
   if (tuiles.length) {

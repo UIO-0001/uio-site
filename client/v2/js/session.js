@@ -9,6 +9,8 @@
 import { etat } from './etat.js';
 import { api, envoyer, BACKEND } from './api.js';
 import { hex } from './ui.js';
+import { oublierCopies } from './donnees.js';
+import { NOTIFS_ICI, couperNotifs } from './notifs.js';
 
 export const CLE = 'uio-espace-session';
 const CLE_APPAREIL = 'uio-espace-appareil';
@@ -43,8 +45,9 @@ export function garder(s) {
 }
 
 export function oublier() {
-  try { localStorage.removeItem(CLE); } catch (e) { /* rien à faire */ }
-  try { localStorage.removeItem('uio-espace-accueil'); } catch (e) { /* la copie du Tableau (donnees.js) part avec */ }
+  effacerLocal(CLE);
+  effacerLocal(NOTIFS_ICI);                       // Paramètres le note de nouveau si elles sont encore actives ici
+  oublierCopies();
 }
 
 function nomAppareil() {
@@ -106,7 +109,7 @@ export function dernierCourriel() {
 }
 
 // Les façons d'entrer offertes ({ courriel, google }) : celles de la dernière fois tout de suite (rien ne bouge
-// sous le doigt), puis la réponse du serveur, sans le bandeau « Le serveur se réveille » (api.js).
+// sous le doigt), puis la réponse du serveur, sans le bandeau « Connexion lente » (api.js).
 export function methodesConnues() {
   try {
     const m = JSON.parse(lireLocal(CLE_METHODES) || 'null');
@@ -182,36 +185,30 @@ export async function finirAvecGoogle(retour) {
   return ouvrir(r, r.courriel || '', 'google');
 }
 
-// Au démarrage : le serveur rend un jeton neuf quand celui-ci a plus de 7 jours, sinon le même.
-let verification = null;   // la vérification de ce démarrage (promesse)
-
+// Au démarrage : le serveur rend un jeton neuf quand celui-ci a plus de 7 jours, sinon le même. L'écran n'attend pas
+// cette réponse ; une session retirée à distance (« Déconnecter partout ») répond 401 : tout est effacé (sortir, app.js).
 export function renouveler() {
   const avant = etat.session && etat.session.jeton;
-  verification = envoyer('/portal/espace/session', {}).then(r => {
+  return envoyer('/portal/espace/session', {}).then(r => {
     // Une réponse arrivée après une déconnexion ou un changement de compte ne touche à rien
     if (r && r.jeton && etat.session && etat.session.jeton === avant) {
       etat.session = { ...etat.session, jeton: r.jeton, expire: r.expire };
       garder(etat.session);
     }
   });
-  return verification;
-}
-
-// Vrai quand le serveur a reconnu la session de ce démarrage. Le Tableau n'affiche la copie gardée sur
-// l'appareil (donnees.js) qu'après : une session retirée à distance (« Déconnecter partout », appareil
-// perdu) ne montre jamais rien, même hors ligne.
-export function sessionReconnue() {
-  return verification ? verification.then(() => true, () => false) : Promise.resolve(false);
 }
 
 // « Se déconnecter » sort même si le serveur ne répond pas ; « de tous les appareils » doit
-// être confirmé par le serveur (sinon l'erreur remonte et la session reste ouverte ici).
+// être confirmé par le serveur (sinon l'erreur remonte et la session reste ouverte ici). Les
+// notifications du compte s'arrêtent avec la session.
 export async function deconnexion(partout = false) {
+  if (!partout) await couperNotifs({ appel: envoyer, racine: '/portal/centre/notifications' });
   try {
     await envoyer('/portal/espace/deconnexion', { partout: !!partout });
   } catch (e) {
     if (partout) throw e;
   }
+  if (partout) await couperNotifs();
   oublier();
   etat.session = null;
 }

@@ -9,31 +9,33 @@
 // (en touchant un de ses quarts, ou pour plusieurs jours dans Congés).
 // Écrans : #horaire, #dispos, #conges, #compte. Téléphone : barre d'onglets en bas ; ordinateur : barre en haut
 // et les quarts en tableau.
-// Notifications : « Compte » active celles de cet appareil (employes_avis.py) ; sans réseau, la dernière copie de l'horaire
-// s'affiche avec « Hors ligne ». Serveur : employes.py (/portal/employe/*). En démonstration (?demo=1) : aucune requête, demo-employes.js
-// répond avec les mêmes formes (?demo=1#invitation=demo-invitation-employe-c3 : création du compte).
+// Notifications : « Compte » active celles de cet appareil (employes_avis.py). L'app s'ouvre tout de suite sur la
+// dernière copie de l'horaire, corrigée sur place par la réponse du serveur ; sans réseau, elle reste avec « Hors ligne ».
+// Serveur : employes.py (/portal/employe/*). En démonstration (?demo=1) : aucune requête, demo-employes.js répond avec
+// les mêmes formes (?demo=1#invitation=demo-invitation-employe-c3 : création du compte).
 import { etat, ErreurApi } from '../js/etat.js';
-import { el, vider, icone, annoncer, ouvrirFeuille, initialiserFeuille, boutonOccupe, hex, itineraire, confirmer, pluriel, avatar } from '../js/ui.js';
-import { h, plage, heures, jourCourt, selectHeure } from '../js/employes.js';
-import { plusJours, isoJour, lundiDe, jourQuebec } from '../js/demo-employes.js';
+import { el, vider, icone, annoncer, ouvrirFeuille, initialiserFeuille, boutonOccupe, hex, itineraire, confirmer, pluriel, avatar, squelette, maintenant, cleJour, heure, MOIS_C, champ, erreurBloc, montrerErreur, surIos, dansLApp } from '../js/ui.js';
+import { JOURS, aujourdHui as auj, plusJours, lundiDe, jourCourt, titreJour, minutes, dureeQuart, plage, heures, selectHeure } from '../js/horaires.js';
+import { notifsPossibles, abonnementIci, basculerNotifs, couperNotifs } from '../js/notifs.js';
+import { tenirAJour } from '../js/version.js';
 import { preparer as preparerRetour, sonsActifs, reglerSons, vibrationsActives, reglerVibrations } from '../js/retour.js';
 
+document.documentElement.dataset.pret = '';       // les modules sont là : theme.js n'a pas à réparer
 const BACKEND = 'https://uio-backend.onrender.com';
+const NOTIFS = '/portal/employe/notifications';
 const CLE = 'uio-employe';
 const CLE_COMMERCE = 'uio-employe-commerce';
-const CLE_COPIE = 'uio-employe-moi';              // dernière réponse de /moi, pour s'ouvrir sans réseau (effacée à la déconnexion)
-const JOURS = ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dimanche'];
-const MOIS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
-const MOIS_C = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juill.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
+const CLE_COPIE = 'uio-employe-moi';              // dernière réponse de /moi, montrée à l'ouverture (effacée à la déconnexion)
+const COPIE_MS = 7 * 864e5;                       // plus vieille : l'app attend le serveur (sans réseau, elle sert quand même)
 const ONGLETS = [['horaire', 'Horaire', 'agenda'], ['dispos', 'Disponibilités', 'horloge'], ['conges', 'Congés', 'drapeau'], ['compte', 'Compte', 'moi']];
+const titreDe = nom => ONGLETS.find(o => o[0] === nom)[1];
 const SANS_JETON = new Set(['/portal/employe/connexion', '/portal/employe/compte', '/portal/employe/invitation', '/portal/employe/oubli', '/portal/employe/oubli/code']);
 
 const CLE_INVITATION = 'uio-employe-invitation';     // sessionStorage : le lien d'invitation en cours
 let demo = null;
 let moi = null;
 let jeton = '';
-const maintenant = () => (etat.horloge ? etat.horloge() : new Date());
-const auj = () => jourQuebec(maintenant());
+let enCours = 0;                                  // les requêtes sans réponse encore
 const appareil = () => ({ id: hex(8), nom: /iPhone/.test(navigator.userAgent) ? 'iPhone' : /Android/.test(navigator.userAgent) ? 'Android' : 'Navigateur' });
 
 // ─── Service worker (Trusted Types : la seule adresse permise) ───────────
@@ -67,6 +69,7 @@ async function api(chemin, corps = null) {
   const ctrl = new AbortController();
   const arret = setTimeout(() => ctrl.abort(), 60000);
   const reveil = setTimeout(() => { document.getElementById('reveil').hidden = false; }, 4000);
+  enCours += 1;
   let rep;
   try {
     rep = await fetch(BACKEND + chemin, {
@@ -77,7 +80,8 @@ async function api(chemin, corps = null) {
     throw new ErreurApi(e && e.name === 'AbortError' ? 'Le serveur ne répond pas. Réessayez dans un moment.' : 'Connexion impossible. Vérifiez votre accès à Internet.', 0, 'reseau');
   } finally {
     clearTimeout(arret); clearTimeout(reveil);
-    document.getElementById('reveil').hidden = true;
+    enCours -= 1;
+    if (!enCours) document.getElementById('reveil').hidden = true;
   }
   let d = null;
   try { d = await rep.json(); } catch (e) { d = null; }
@@ -99,8 +103,8 @@ function garder(r, nouveauCompte = true) {
 }
 function oublier() { jeton = ''; moi = null; try { localStorage.removeItem(CLE); localStorage.removeItem(CLE_COPIE); } catch (e) { /* rien */ } }
 
-// L'horaire lu pour la dernière fois, gardé sur l'appareil de CET employé seulement
-// La copie est liée à la session qui l'a lue (fin du jeton) : jamais montrée à un autre compte de l'appareil
+// L'horaire lu pour la dernière fois, lié à la session qui l'a lu (fin du jeton) : jamais montré à un autre compte
+// de l'appareil
 const marqueSession = j => String(j || '').slice(-16);
 function garderCopie(r, j) {
   try { localStorage.setItem(CLE_COPIE, JSON.stringify({ employe: r.employe.id, session: marqueSession(j), quand: new Date().toISOString(), donnees: r })); } catch (e) { /* stockage plein ou bloqué */ }
@@ -137,9 +141,6 @@ const commerce = () => { try { return localStorage.getItem(CLE_COMMERCE) || ''; 
 
 // ─── Petits morceaux ─────────────────────────────────────────────────────
 const zone = () => document.getElementById('ecran');
-const champ = (id, libelle, entree, aide = null) => el('div', { class: 'champ' }, el('label', { for: id }, libelle), entree, aide);
-const erreurBloc = () => el('p', { class: 'erreur-champ', role: 'alert', hidden: true });
-const montrer = (n, m) => { n.textContent = m; n.hidden = !m; };
 const pastille = (texte, sorte) => el('span', { class: 'pst ' + sorte }, el('i', { 'aria-hidden': 'true' }), texte);
 const telLisible = t => (t || '').replace(/^\+1(\d{3})(\d{3})(\d{4})$/, '$1 $2-$3');
 const MOTS_FACILES = ['12345678', '123456789', '87654321', '11111111', '00000000', 'abcd1234', 'abcdefgh', 'password', 'motdepasse', 'azertyui', 'qwertyui', 'bonjour1', 'soleil12', 'iloveyou'];
@@ -195,8 +196,8 @@ function accueil(message = '') {
     err, b);
   form.addEventListener('submit', async e => {
     e.preventDefault();
-    montrer(err, '');
-    if (!ident.value.trim() || !mdp.entree.value) { montrer(err, 'Écrivez votre cellulaire ou votre courriel, et votre mot de passe.'); return; }
+    montrerErreur(err, '');
+    if (!ident.value.trim() || !mdp.entree.value) { montrerErreur(err, 'Écrivez votre cellulaire ou votre courriel, et votre mot de passe.'); return; }
     boutonOccupe(b, true);
     try {
       const r = await api('/portal/employe/connexion', { identifiant: ident.value.trim(), mot_de_passe: mdp.entree.value, entreprise: commerce(), appareil: appareil() });
@@ -204,7 +205,7 @@ function accueil(message = '') {
       allerHoraire();
     } catch (x) {
       boutonOccupe(b, false);
-      montrer(err, x.message);
+      montrerErreur(err, x.message);
       mdp.entree.select();
     }
   });
@@ -236,7 +237,7 @@ async function invitation(code) {
       champ('cp-mdp', 'Nouveau mot de passe', mdp.bloc, mdp.regles),
       el('p', { class: 'aide-champ' }, 'Vos autres appareils seront déconnectés.'), err, b);
     form.addEventListener('submit', ev => envoyerCompte(ev, b, err, { invitation: code, mot_de_passe: mdp.entree.value, appareil: appareil() }));
-    return pleinEcran('Nouveau mot de passe', [p.nom, lu.entreprise].filter(Boolean).join(' · '), form);
+    return pleinEcran('Nouveau mot de passe', [p.nom, lu.entreprise].filter(Boolean).join(', '), form);
   }
   return creerCompte(code, lu, mdp, err);
 }
@@ -244,8 +245,8 @@ async function invitation(code) {
 // Le lien du patron sur un compte qui existe déjà : un nouveau mot de passe, rien d'autre
 async function envoyerCompte(ev, b, err, corps) {
   ev.preventDefault();
-  montrer(err, '');
-  if (String(corps.mot_de_passe || '').length < 8) { montrer(err, 'Le mot de passe doit avoir au moins 8 caractères.'); return; }
+  montrerErreur(err, '');
+  if (String(corps.mot_de_passe || '').length < 8) { montrerErreur(err, 'Le mot de passe doit avoir au moins 8 caractères.'); return; }
   boutonOccupe(b, true);
   try {
     const r = await api('/portal/employe/compte', corps);
@@ -254,7 +255,7 @@ async function envoyerCompte(ev, b, err, corps) {
     annoncer('Mot de passe enregistré.');
   } catch (x) {
     boutonOccupe(b, false);
-    montrer(err, x.message);
+    montrerErreur(err, x.message);
   }
 }
 
@@ -280,15 +281,15 @@ function creerCompte(code, lu, mdp, err) {
   const formulaire = () => pleinEcran('Créer votre compte', lu.entreprise, form);
   form.addEventListener('submit', async ev => {
     ev.preventDefault();
-    montrer(err, '');
+    montrerErreur(err, '');
     const a = courriel.value.trim();
-    if (!nom.value.trim()) { montrer(err, 'Écrivez votre nom.'); nom.focus(); return; }
+    if (!nom.value.trim()) { montrerErreur(err, 'Écrivez votre nom.'); nom.focus(); return; }
     if (!courrielPossible(a)) {
-      montrer(err, a ? 'Vérifiez votre courriel.' : 'Écrivez votre courriel : il sert à confirmer votre compte et à le retrouver si vous oubliez votre mot de passe.');
+      montrerErreur(err, a ? 'Vérifiez votre courriel.' : 'Écrivez votre courriel : il sert à confirmer votre compte et à le retrouver si vous oubliez votre mot de passe.');
       courriel.focus();
       return;
     }
-    if (mdp.entree.value.length < 8) { montrer(err, 'Le mot de passe doit avoir au moins 8 caractères.'); mdp.entree.focus(); return; }
+    if (mdp.entree.value.length < 8) { montrerErreur(err, 'Le mot de passe doit avoir au moins 8 caractères.'); mdp.entree.focus(); return; }
     const corps = { invitation: code, nom: nom.value.trim(), telephone: tel.value.trim(), courriel: a, mot_de_passe: mdp.entree.value, appareil: appareil() };
     boutonOccupe(b, true);
     try {
@@ -301,7 +302,7 @@ function creerCompte(code, lu, mdp, err) {
         renvoyer: () => api('/portal/employe/compte', { ...corps, renvoyer: 1 }),
         changer: () => { formulaire(); courriel.focus(); },
       }));
-    } catch (x) { boutonOccupe(b, false); montrer(err, x.message); }
+    } catch (x) { boutonOccupe(b, false); montrerErreur(err, x.message); }
   });
   formulaire();
 }
@@ -349,16 +350,16 @@ function blocCode({ renvoyerDans = 60, bouton = 'Continuer', valider, renvoyer, 
   };
   const chiffres = () => entree.value.replace(/\D/g, '').slice(0, 6);
   const envoyer = async () => {
-    montrer(err, '');
+    montrerErreur(err, '');
     const c = chiffres();
-    if (c.length !== 6) { montrer(err, 'Écrivez les 6 chiffres du code.'); entree.focus(); return; }
+    if (c.length !== 6) { montrerErreur(err, 'Écrivez les 6 chiffres du code.'); entree.focus(); return; }
     if (enCours) return;
     enCours = true;
     boutonOccupe(b, true);
     try {
       await valider(c);
     } catch (x) {
-      montrer(err, x.message);
+      montrerErreur(err, x.message);
       entree.value = '';
       entree.focus();
     } finally {
@@ -368,7 +369,7 @@ function blocCode({ renvoyerDans = 60, bouton = 'Continuer', valider, renvoyer, 
   };
   entree.addEventListener('input', () => { if (chiffres().length === 6 && !enCours) envoyer(); });
   renvoi.addEventListener('click', async () => {
-    montrer(err, '');
+    montrerErreur(err, '');
     boutonOccupe(renvoi, true);
     try {
       const r = await renvoyer();
@@ -377,7 +378,7 @@ function blocCode({ renvoyerDans = 60, bouton = 'Continuer', valider, renvoyer, 
       annoncer('Nouveau code envoyé.', { discret: true });
       entree.focus();
     } catch (x) {
-      montrer(err, x.message);
+      montrerErreur(err, x.message);
       if (x.donnees && x.donnees.renvoyer_dans) decompte(x.donnees.renvoyer_dans);
     } finally {
       boutonOccupe(renvoi, false);
@@ -431,7 +432,7 @@ function oubli(prerempli = '') {
       changer: etapeCourriel,
     });
     pleinEcran('Vérifiez vos courriels', `Si un compte existe pour ${r.courriel}, un code vient d’y partir.`, bloc);
-    if (message) montrer(bloc.querySelector('.erreur-champ'), message);
+    if (message) montrerErreur(bloc.querySelector('.erreur-champ'), message);
   };
   const etapeMotDePasse = (a, c, r) => {
     const mdp = motDePasse('ou-mdp');
@@ -442,8 +443,8 @@ function oubli(prerempli = '') {
       el('p', { class: 'aide-champ' }, 'Vos autres appareils seront déconnectés.'), err2, b2);
     f2.addEventListener('submit', async ev => {
       ev.preventDefault();
-      montrer(err2, '');
-      if (mdp.entree.value.length < 8) { montrer(err2, 'Le mot de passe doit avoir au moins 8 caractères.'); mdp.entree.focus(); return; }
+      montrerErreur(err2, '');
+      if (mdp.entree.value.length < 8) { montrerErreur(err2, 'Le mot de passe doit avoir au moins 8 caractères.'); mdp.entree.focus(); return; }
       boutonOccupe(b2, true);
       try {
         const s = await api('/portal/employe/oubli/code', { courriel: a, code: c, mot_de_passe: mdp.entree.value, entreprise: commerce(), appareil: appareil() });
@@ -454,7 +455,7 @@ function oubli(prerempli = '') {
         boutonOccupe(b2, false);
         // Le code a expiré entre-temps (15 min) ou il est usé : retour à l'étape du code
         if (['code_faux', 'code_expire', 'bloque'].includes(x.code)) { etapeCode(a, { ...r, renvoyer_dans: 0 }, x.message); return; }
-        montrer(err2, x.message);
+        montrerErreur(err2, x.message);
       }
     });
     pleinEcran('Nouveau mot de passe', r.courriel, f2);
@@ -462,9 +463,9 @@ function oubli(prerempli = '') {
   };
   form.addEventListener('submit', async ev => {
     ev.preventDefault();
-    montrer(err, '');
+    montrerErreur(err, '');
     const a = courriel.value.trim();
-    if (!courrielPossible(a)) { montrer(err, 'Écrivez le courriel de votre compte.'); courriel.focus(); return; }
+    if (!courrielPossible(a)) { montrerErreur(err, 'Écrivez le courriel de votre compte.'); courriel.focus(); return; }
     boutonOccupe(b, true);
     try {
       const r = await api('/portal/employe/oubli', { courriel: a, entreprise: commerce() });
@@ -472,7 +473,7 @@ function oubli(prerempli = '') {
       etapeCode(a, r);
     } catch (x) {
       boutonOccupe(b, false);
-      montrer(err, x.message);
+      montrerErreur(err, x.message);
       // Un code demandé il y a moins d'une minute : l'étape du code, avec son délai
       if (x.code === 'attendre' && x.donnees && x.donnees.renvoyer_dans) etapeCode(a, { courriel: a, renvoyer_dans: x.donnees.renvoyer_dans });
     }
@@ -611,29 +612,66 @@ function coquille(courant) {
 }
 
 const ECRANS = { horaire, dispos, conges, compte };
+const ecranVoulu = () => { const v = location.hash.slice(1); return ECRANS[v] ? v : v === 'profil' ? 'compte' : 'horaire'; };
 
 async function router() {
-  const voulu = location.hash.slice(1) === 'profil' ? 'compte' : location.hash.slice(1);
-  const nom = ECRANS[voulu] ? voulu : 'horaire';
   const z = zone();
-  try {
-    if (!moi) moi = await lireMoi();
-  } catch (e) {
-    if (e instanceof Perimee) return;
-    if (e.statut !== 401) {
-      coquille(nom);
-      vider(z, el('div', { class: 'erreur-ecran', role: 'alert' }, el('b', null, 'Impossible d’afficher votre horaire.'), el('p', null, e.message),
-        el('button', { type: 'button', class: 'bt', on: { click: () => router() } }, 'Réessayer')));
+  if (!moi) {
+    const c = demo ? null : lireCopie();
+    if (c && Date.now() - Date.parse(c.quand) < COPIE_MS) {
+      moi = { ...c.donnees, copie: c.quand };
+      relire();
+    } else {
+      coquille(ecranVoulu());
+      vider(z, el('div', { class: 'emp-tete' }, el('span', { class: 'emp-co' }, '\u00A0'), el('h1', null, titreDe(ecranVoulu()))), squelette(3), squelette(3));
+      try {
+        moi = await lireMoi();
+      } catch (e) {
+        if (e instanceof Perimee || e.statut === 401) return;
+        coquille(ecranVoulu());
+        vider(z, el('div', { class: 'erreur-ecran', role: 'alert' }, el('b', null, 'Impossible d’afficher votre horaire.'), el('p', null, e.message),
+          el('button', { type: 'button', class: 'bt', on: { click: () => router() } }, 'Réessayer')));
+        return;
+      }
     }
-    return;
   }
+  const nom = ecranVoulu();
   coquille(nom);
-  document.title = `${ONGLETS.find(o => o[0] === nom)[1]} · ${moi.entreprise}`;
+  document.title = `${titreDe(nom)} | ${moi.entreprise}`;
+  saisie = false;
   ECRANS[nom](z);
+  dater();
 }
 
+// Relire le serveur sans rien fermer sous le doigt : l'écran ne se redessine que si quelque chose a changé, et jamais
+// pendant qu'on remplit Disponibilités ou Compte (ou l'étape du code, quand on revient de l'app de courriel).
+let saisie = false;                                 // un champ modifié depuis que l'écran est dessiné
+const sansAge = r => JSON.stringify({ ...r, lu_le: null, copie: null, hors_ligne: null });
+const enSaisie = () => ['dispos', 'compte'].includes(ecranVoulu()) && (saisie || !!document.querySelector('dialog[open]')
+  || !!(document.activeElement && document.activeElement.matches('#ecran input, #ecran select')));
+
 async function relire() {
-  try { moi = await lireMoi(); router(); } catch (e) { /* l'écran garde ce qu'il a */ }
+  const avant = moi;
+  const tarde = setTimeout(() => dater('mise à jour en cours'), 1500);
+  try {
+    const r = await lireMoi();
+    moi = r;
+    if ((avant && sansAge(avant) === sansAge(r)) || enSaisie()) dater(); else router();
+  } catch (e) {
+    dater('mise à jour impossible');                // l'écran garde ce qu'il a
+  } finally {
+    clearTimeout(tarde);
+  }
+}
+
+// À la place du sous-titre, l'âge de ce qui est montré : seulement si le serveur tarde à corriger la copie, ou hors ligne
+function dater(suite = '') {
+  const n = document.getElementById('emp-sous');
+  if (!n || !moi) return;
+  const lu = moi.hors_ligne || (suite && moi.copie);
+  const quand = lu && (cleJour(lu) === auj() ? `de ${heure(lu)}` : `du ${jourCourt(cleJour(lu))}, ${heure(lu)}`);
+  n.textContent = moi.hors_ligne ? `Hors ligne, horaire ${quand}` : quand ? `Horaire ${quand}, ${suite}` : n.dataset.texte;
+  n.hidden = !n.textContent;
 }
 
 function entete(titre, sous = null, action = null) {
@@ -641,29 +679,21 @@ function entete(titre, sous = null, action = null) {
     el('span', { class: 'emp-co' }, moi.entreprise),
     el('h1', null, titre),
     action ? el('div', { class: 'actions' }, action) : null,
-    sous ? el('span', { class: 'sous' }, sous) : null,
-    moi && moi.hors_ligne ? el('span', { class: 'emp-hors', role: 'status' }, `Hors ligne · horaire du ${jourCourt(isoJour(new Date(moi.hors_ligne)))}, ${h(new Date(moi.hors_ligne).toTimeString().slice(0, 5))}`) : null);
+    el('span', { class: 'sous', id: 'emp-sous', role: 'status', dataset: { texte: sous || '' } }, sous));
 }
 
-function jourLong(iso) {
-  const [a, m, j] = iso.split('-').map(Number);
-  const i = (new Date(Date.UTC(a, m - 1, j)).getUTCDay() + 6) % 7;
-  return `${JOURS[i]} ${j === 1 ? '1er' : j} ${MOIS[m - 1]}`;
-}
 const relatif = iso => (iso === auj() ? 'Aujourd’hui' : iso === plusJours(auj(), 1) ? 'Demain' : '');
 
 function bornes(q) {
   if (Number.isFinite(q.debut_ms) && Number.isFinite(q.fin_ms)) return [q.debut_ms, q.fin_ms];
   const [a, m, j] = q.date.split('-').map(Number);
-  const deb = Number(q.debut.slice(0, 2)) * 60 + Number(q.debut.slice(3));
-  let fin = Number(q.fin.slice(0, 2)) * 60 + Number(q.fin.slice(3));
-  if (fin <= deb) fin += 1440;
-  const instant = minutes => new Date(a, m - 1, j, 0, minutes).getTime();
-  return [instant(deb), instant(fin)];
+  const deb = minutes(q.debut);
+  const instant = min => new Date(a, m - 1, j, 0, min).getTime();
+  return [instant(deb), instant(deb + dureeQuart(q.debut, q.fin))];
 }
 const equipeDe = q => (q.avec && q.avec.length ? (q.avec.length > 1 ? q.avec.slice(0, -1).join(', ') + ' et ' + q.avec[q.avec.length - 1] : q.avec[0]) : '');
 const pauseTexte = q => (q.pause ? `${q.pause} min, ${q.pause_payee ? 'payée' : 'non payée'}` : 'Sans pause');
-const dureeTexte = q => `${heures(q.minutes)}${q.pause ? ` · pause ${q.pause} min${q.pause_payee ? ' payée' : ''}` : ''}`;
+const dureeTexte = q => `${heures(q.minutes)}${q.pause ? `, pause ${q.pause_payee ? 'payée ' : ''}de ${q.pause} min` : ''}`;
 // Une adresse qui ouvre l'itinéraire
 const lienAdresse = a => el('a', { class: 'emp-itin', href: itineraire(a), target: '_blank', rel: 'noopener', on: { click: e => e.stopPropagation() } }, a);
 
@@ -703,7 +733,7 @@ function horaire(z) {
 }
 
 function sectionSemaine(s) {
-  const total = s.quarts.reduce((x, q) => x + q.minutes, 0);
+  const total = s.quarts.reduce((x, q) => x + q.minutes, 0);      // la semaine en cours a le sien sous le titre, quarts passés compris
   const statut = q => {
     const c = congeDu(q.date);
     if (c) return pastilleConge(c);
@@ -720,7 +750,7 @@ function sectionSemaine(s) {
       el('td', null, q.travail || '—'),
       el('td', null, q.adresse ? lienAdresse(q.adresse) : '—'),
       el('td', null, q.arrivee ? lienAdresse(q.arrivee) : '—'),
-      el('td', { class: 'nw' }, q.camion || '—'),
+      el('td', null, q.camion || '—'),
       el('td', null, equipeDe(q) || '—'),
       el('td', { class: 'nw' }, statut(q))))));
   // Téléphone : une carte par quart, pleine largeur
@@ -743,7 +773,7 @@ function sectionSemaine(s) {
       ligne('Équipe', equipeDe(q), 'equipe')),
     el('div', { class: 'emp-qc-pied' }, statut(q)))));
   return el('div', { class: 'cl-zone' }, el('section', { class: 'carte' },
-    el('div', { class: 'th' }, el('h2', null, titreSemaine(s.L)), el('span', { class: 'droite num' }, heures(total))),
+    el('div', { class: 'th' }, el('h2', null, titreSemaine(s.L)), s.L === lundiDe(auj()) ? null : el('span', { class: 'droite num' }, heures(total))),
     el('div', { class: 'cl-tableau' }, tableau),
     el('div', { class: 'cl-liste' }, liste)));
 }
@@ -765,14 +795,14 @@ function detail(q) {
   const passe = bornes(q)[1] <= maintenant().getTime();
   const c = congeDu(q.date);
   ouvrirFeuille({
-    titre: jourLong(q.date),
-    sous: `${plage(q)} · ${dureeTexte(q)}`,
+    titre: titreJour(q.date),
+    sous: `${plage(q)} (${dureeTexte(q)})`,
     focusChamp: false,
     construire(corps, f) {
       const equipe = equipeDe(q);
       corps.append(el('dl', { class: 'emp-dl' },
         el('dt', null, 'Statut'), el('dd', null, c ? pastilleConge(c) : q.confirme_le ? pastille('Confirmé', 'ok') : passe ? pastille('Non confirmé', 'gris') : pastille('À confirmer', 'att')),
-        c ? [el('dt', null, 'Congé'), el('dd', null, datesConge(c) + (c.motif ? ` · ${c.motif}` : ''))] : null,
+        c ? [el('dt', null, 'Congé'), el('dd', null, datesConge(c) + (c.motif ? ` (${c.motif})` : ''))] : null,
         q.travail ? [el('dt', null, 'Travail'), el('dd', null, q.travail)] : null,
         q.adresse ? [el('dt', null, q.arrivee ? 'Départ' : 'Adresse'), el('dd', null, lienAdresse(q.adresse))] : null,
         q.arrivee ? [el('dt', null, 'Arrivée'), el('dd', null, lienAdresse(q.arrivee))] : null,
@@ -790,12 +820,13 @@ function detail(q) {
   });
 }
 
-// Confirmer : l'écran montre « Confirmé » tout de suite, puis relit le serveur
+// Confirmer : l'écran montre « Confirmé » tout de suite, puis relit le serveur (qui a pu remplacer `q` entre-temps)
+const marquerConfirme = q => [q, ...moi.quarts].filter(x => x.id === q.id).forEach(x => { x.confirme_le = x.confirme_le || new Date().toISOString(); });
 async function confirmerQuart(q, b) {
   boutonOccupe(b, true);
   try {
     await api('/portal/employe/quart/confirmer', { id: q.id });
-    q.confirme_le = q.confirme_le || new Date().toISOString();
+    marquerConfirme(q);
     annoncer('Quart confirmé.');
     router();
     relire();
@@ -809,7 +840,7 @@ async function toutConfirmer(liste, b) {
   try {
     for (const q of liste) {
       await api('/portal/employe/quart/confirmer', { id: q.id });
-      q.confirme_le = q.confirme_le || new Date().toISOString();
+      marquerConfirme(q);
       n++;
     }
     annoncer(`${pluriel(n, 'quart confirmé', 'quarts confirmés')}.`);
@@ -841,19 +872,20 @@ function dispos(z) {
     el('section', { class: 'carte emp-dis' }, lignes.map(l => l.n)), err, el('div', { class: 'emp-pied' }, bouton));
   form.addEventListener('submit', async e => {
     e.preventDefault();
-    montrer(err, '');
+    montrerErreur(err, '');
     const sortie = {};
     for (const l of lignes) if (l.coche.checked) {
-      if (l.de.value >= l.a.value) { montrer(err, `Vérifiez les heures du ${JOURS[l.i].toLowerCase()} : la fin doit suivre le début.`); l.de.focus(); return; }
+      if (l.de.value >= l.a.value) { montrerErreur(err, `Vérifiez les heures du ${JOURS[l.i].toLowerCase()} : la fin doit suivre le début.`); l.de.focus(); return; }
       sortie[l.i] = [`${l.de.value}-${l.a.value}`];
     }
     boutonOccupe(bouton, true);
     try {
       const r = await api('/portal/employe/dispos', { dispos: sortie });
       moi.employe.dispos = r.dispos;
+      saisie = false;
       boutonOccupe(bouton, false);
       annoncer('Disponibilités enregistrées.');
-    } catch (x) { montrer(err, x.message); boutonOccupe(bouton, false); }
+    } catch (x) { montrerErreur(err, x.message); boutonOccupe(bouton, false); }
   });
   vider(z, entete('Disponibilités', 'Vos disponibilités habituelles, chaque semaine.'), form);
 }
@@ -867,7 +899,7 @@ const congeDu = iso => (moi.conges || []).find(c => (c.etat === 'demande' || c.e
 const pastilleConge = c => (c.etat === 'accepte' ? pastille('Congé accepté', 'ok') : pastille('Congé demandé', 'att'));
 
 async function retirerConge(c) {
-  if (!await confirmer({ titre: 'Retirer la demande', texte: datesConge(c) + (c.motif ? ` · ${c.motif}` : ''), oui: 'Retirer', danger: true })) return;
+  if (!await confirmer({ titre: 'Retirer la demande', texte: datesConge(c) + (c.motif ? ` (${c.motif})` : ''), oui: 'Retirer', danger: true })) return;
   try { await api('/portal/employe/conge/retirer', { id: c.id }); annoncer('Demande retirée.', { discret: true }); relire(); } catch (e) { annoncer(e.message, { erreur: true }); }
 }
 
@@ -885,7 +917,7 @@ function conges(z) {
     el('div', { class: 'tx' }, el('b', { class: 'num' }, datesConge(c)), c.motif ? el('span', null, c.motif) : null),
     pastille(...ETATS[c.etat]), bRetirer(c))));
   vider(z,
-    entete('Congés', 'Une demande couvre une ou plusieurs journées.', el('button', { type: 'button', class: 'bt p', on: { click: () => demanderConge() } }, 'Demander un congé')),
+    entete('Congés', null, el('button', { type: 'button', class: 'bt p', on: { click: () => demanderConge() } }, 'Demander un congé')),
     liste.length
       ? el('div', { class: 'cl-zone' }, el('section', { class: 'carte' }, el('div', { class: 'cl-tableau' }, tableau), el('div', { class: 'cl-liste' }, lignes)))
       : el('section', { class: 'carte' }, el('p', { class: 'vide' }, 'Aucune demande de congé.')));
@@ -896,7 +928,7 @@ function conges(z) {
 function demanderConge(q = null) {
   ouvrirFeuille({
     titre: 'Demander un congé',
-    sous: q ? `Quart du ${jourLong(q.date).toLowerCase()}, ${plage(q)}` : null,
+    sous: q ? `Quart du ${titreJour(q.date).toLowerCase()}, ${plage(q)}` : null,
     focusChamp: false,
     construire(corps, f) {
       const premier = q ? q.date : plusJours(auj(), 1);
@@ -915,19 +947,19 @@ function demanderConge(q = null) {
         err, b);
       form.addEventListener('submit', async e => {
         e.preventDefault();
-        montrer(err, '');
-        if (!du.value) { montrer(err, 'Choisissez la date du congé.'); du.focus(); return; }
-        if (du.value < auj()) { montrer(err, 'Choisissez aujourd’hui ou une date à venir.'); du.focus(); return; }
-        if (au.value && au.value < du.value) { montrer(err, 'La date de fin doit suivre la date de début ou être identique.'); au.focus(); return; }
+        montrerErreur(err, '');
+        if (!du.value) { montrerErreur(err, 'Choisissez la date du congé.'); du.focus(); return; }
+        if (du.value < auj()) { montrerErreur(err, 'Choisissez aujourd’hui ou une date à venir.'); du.focus(); return; }
+        if (au.value && au.value < du.value) { montrerErreur(err, 'La date de fin doit suivre la date de début ou être identique.'); au.focus(); return; }
         const p = precision.value.trim();
-        const texte = motif.value === 'Autre' ? (p || 'Autre') : [motif.value, p].filter(Boolean).join(' · ');
+        const texte = motif.value === 'Autre' ? (p || 'Autre') : [motif.value, p].filter(Boolean).join(' : ');
         boutonOccupe(b, true);
         try {
           await api('/portal/employe/conge', { du: du.value, au: au.value || du.value, motif: texte.slice(0, 120), cle: hex(8) });
           f.fermer();
           annoncer('Demande envoyée.');
           relire();
-        } catch (x) { montrer(err, x.message); boutonOccupe(b, false); }
+        } catch (x) { montrerErreur(err, x.message); boutonOccupe(b, false); }
       });
       corps.append(form);
     },
@@ -964,7 +996,7 @@ function compte(z) {
         rondPhoto({ nom: pr.nom, couleur: pr.couleur || moi.employe.couleur, photo: photoDe() })),
       el('div', { class: 'emp-profil-tx' },
         el('b', null, pr.nom),
-        el('span', null, [pr.poste || moi.employe.poste, moi.entreprise].filter(Boolean).join(' · ')),
+        el('span', null, pr.poste || moi.employe.poste || moi.entreprise),
         el('button', { type: 'button', class: 'emp-lien', on: { click: modifierPhoto } }, aUne ? 'Modifier la photo' : 'Ajouter une photo')));
   };
   dessinerTete();
@@ -1012,11 +1044,12 @@ function compte(z) {
     el('p', { class: 'aide-champ' }, 'Votre courriel ou votre cellulaire sert à vous connecter.'), err, el('div', { class: 'emp-pied' }, b));
   form.addEventListener('submit', async e => {
     e.preventDefault();
-    montrer(err, '');
+    montrerErreur(err, '');
     const corps = { nom: nom.value.trim(), telephone: tel.value.trim(), courriel: courriel.value.trim() };
     const fini = r => {
       moi.profil = r.profil;
       moi.employe.nom = r.profil.nom;
+      saisie = false;
       courriel.value = r.profil.courriel || '';
       dessinerEtat();
       dessinerTete();
@@ -1032,9 +1065,9 @@ function compte(z) {
         titre: 'Confirmer le nouveau courriel', courriel: r.courriel, renvoyerDans: r.renvoyer_dans,
         valider: async c => { fini(await api('/portal/employe/profil', { ...corps, code: c })); annoncer('Coordonnées enregistrées.'); },
         renvoyer: () => api('/portal/employe/profil', { ...corps, renvoyer: 1 }),
-        annule: () => montrer(err, 'Rien n’est enregistré : le nouveau courriel attend son code.'),
+        annule: () => montrerErreur(err, 'Rien n’est enregistré : le nouveau courriel attend son code.'),
       });
-    } catch (x) { montrer(err, x.message); boutonOccupe(b, false); }
+    } catch (x) { montrerErreur(err, x.message); boutonOccupe(b, false); }
   });
   const sons = el('input', { type: 'checkbox', role: 'switch', id: 'pr-sons', checked: sonsActifs() });
   sons.addEventListener('change', () => reglerSons(sons.checked));
@@ -1048,7 +1081,7 @@ function compte(z) {
       el('div', { class: 'th' }, el('h2', null, 'Préférences')),
       el('div', { class: 'emp-r' }, el('span', null, el('b', null, 'Mot de passe')),
         el('button', { type: 'button', class: 'bt', on: { click: changerMotDePasse } }, 'Modifier')),
-      el('label', { class: 'inter emp-r', for: 'pr-sons' }, el('span', null, el('b', null, 'Activer les sons')), sons),
+      el('label', { class: 'inter emp-r', for: 'pr-sons' }, el('span', null, el('b', null, 'Sons')), sons),
       el('label', { class: 'inter emp-r', for: 'pr-vibrations' }, el('span', null, el('b', null, 'Vibrations')), vibrations),
       ligneNotifications(z)),
     ligneInstallation(),
@@ -1056,7 +1089,7 @@ function compte(z) {
       type: 'button', class: 'bt q danger', on: {
         click: async () => {
           if (!await confirmer({ titre: 'Se déconnecter', texte: 'Reconnexion avec votre courriel ou votre cellulaire, et votre mot de passe.', oui: 'Se déconnecter', danger: true })) return;
-          await couperNotifications();          // un téléphone partagé : plus aucun avis de ce compte ici
+          if (!demo) await couperNotifs({ appel: api, racine: NOTIFS });
           oublier();
           // La page repart à neuf : aucune réponse encore en route ne s'affiche pour le compte suivant
           location.replace(location.pathname + location.search);
@@ -1066,49 +1099,16 @@ function compte(z) {
 }
 
 // ─── Notifications de cet appareil ───────────────────────────────────────
-const b64uEnOctets = t => {
-  const x = atob(String(t).replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((String(t).length + 3) % 4));
-  return Uint8Array.from(x, c => c.charCodeAt(0));
-};
-// « Se déconnecter » : cet appareil ne reçoit plus les avis de cet employé (3 s au plus, sans bloquer)
-async function couperNotifications() {
-  if (demo || !('serviceWorker' in navigator) || !('PushManager' in window)) return;
-  const travail = (async () => {
-    const reg = await navigator.serviceWorker.getRegistration();
-    const sub = reg && await reg.pushManager.getSubscription();
-    if (!sub) return;
-    try { await api('/portal/employe/notifications/desactiver', { empreinte: await empreinteDe(sub.endpoint) }); } catch (e) { /* le serveur coupe l'appareil à la prochaine activation d'un autre compte */ }
-    try { await sub.unsubscribe(); } catch (e) { /* rien */ }
-  })().catch(() => {});
-  await Promise.race([travail, new Promise(r => setTimeout(r, 3000))]);
-}
-async function empreinteDe(adresse) {
-  const d = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(adresse));
-  return Array.from(new Uint8Array(d), b => b.toString(16).padStart(2, '0')).join('').slice(0, 32);
-}
-const surIos = () => /iPhone|iPod|iPad/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-const dansLApp = () => navigator.standalone === true || window.matchMedia('(display-mode: standalone)').matches;
-
 function ligneNotifications() {
   const texte = el('small', null, 'Chargement…');
   const zoneBouton = el('div', { class: 'emp-r-b' });
   const ligne = el('div', { class: 'emp-r emp-notifs' }, el('span', null, el('b', null, 'Notifications'), texte), zoneBouton);
-  const possible = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
   const dessiner = async () => {
     let e;
     try { e = await api('/portal/employe/notifications'); } catch (x) { texte.textContent = x.message; vider(zoneBouton); return; }
-    const appareils = e.appareils || [];
-    let ici = false, sub = null;
-    if (demo) ici = appareils.includes('demo-cet-appareil');
-    else if (possible) {
-      try {
-        const reg = await Promise.race([navigator.serviceWorker.ready, new Promise(r => setTimeout(() => r(null), 4000))]);
-        sub = reg ? await reg.pushManager.getSubscription() : null;
-        ici = !!(sub && appareils.includes(await empreinteDe(sub.endpoint)));
-      } catch (x) { ici = false; }
-    }
+    const ici = await abonnementIci(e.appareils || [], !!demo);
     const repli = e.courriel ? ' Sans notification, vous recevez un courriel.' : '';
-    if (!demo && !possible) {
+    if (!demo && !notifsPossibles) {
       const iphone = surIos() && !dansLApp();
       texte.textContent = iphone
         ? 'Sur iPhone, ajoutez d’abord l’app à l’écran d’accueil : Partager, puis « Sur l’écran d’accueil ». Ouvrez ensuite l’app depuis l’écran d’accueil pour les activer.'
@@ -1121,22 +1121,7 @@ function ligneNotifications() {
     b.addEventListener('click', async () => {
       boutonOccupe(b, true);
       try {
-        if (demo) {
-          await api(ici ? '/portal/employe/notifications/desactiver' : '/portal/employe/notifications/activer', ici ? { empreinte: 'demo-cet-appareil' } : { abonnement: { endpoint: 'demo-cet-appareil' } });
-          annoncer(ici ? 'Notifications désactivées sur cet appareil.' : 'Notifications activées sur cet appareil.', { discret: ici });
-        } else if (ici) {
-          await api('/portal/employe/notifications/desactiver', { empreinte: await empreinteDe(sub.endpoint) });
-          try { await sub.unsubscribe(); } catch (x) { /* déjà retiré */ }
-          annoncer('Notifications désactivées sur cet appareil.', { discret: true });
-        } else {
-          const permis = await Notification.requestPermission();
-          if (permis !== 'granted') throw new Error('Les notifications sont bloquées pour ce site dans les réglages du navigateur.');
-          const reg = await Promise.race([navigator.serviceWorker.ready, new Promise(r => setTimeout(() => r(null), 4000))]);
-          if (!reg) throw new Error('L’app n’est pas prête. Rechargez la page.');
-          const s = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64uEnOctets(e.cle) });
-          await api('/portal/employe/notifications/activer', { abonnement: s.toJSON() });
-          annoncer('Notifications activées sur cet appareil.');
-        }
+        await basculerNotifs({ ici, cle: e.cle, demo: !!demo, appel: api, racine: NOTIFS });
       } catch (x) { annoncer(x.message || 'Activation impossible.', { erreur: true }); }
       dessiner();
     });
@@ -1158,14 +1143,14 @@ function changerMotDePasse() {
         champ('mp-actuel', 'Mot de passe actuel', actuel.bloc), champ('mp-nouveau', 'Nouveau mot de passe', nouveau.bloc, nouveau.regles), err, b);
       form.addEventListener('submit', async e => {
         e.preventDefault();
-        montrer(err, '');
+        montrerErreur(err, '');
         boutonOccupe(b, true);
         try {
           const r = await api('/portal/employe/mot-de-passe', { actuel: actuel.entree.value, nouveau: nouveau.entree.value, appareil: appareil() });
           garder({ jeton: r.jeton }, false);
           f.fermer();
           annoncer('Mot de passe modifié.');
-        } catch (x) { montrer(err, x.message); boutonOccupe(b, false); }
+        } catch (x) { montrerErreur(err, x.message); boutonOccupe(b, false); }
       });
       corps.append(form);
     },
@@ -1191,7 +1176,10 @@ async function demarrer() {
   preparerRetour();
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
     const a = new URL('sw.js', location.href).href;
-    navigator.serviceWorker.register(politique ? politique.createScriptURL(a) : a, { scope: './' }).catch(() => {});
+    tenirAJour({
+      adresse: politique ? politique.createScriptURL(a) : a, version: new URL(import.meta.url).searchParams.get('v'),
+      occupe: () => saisie || enCours > 0 || !!document.querySelector('dialog[open]'),
+    }).catch(() => {});
   }
   // Un lien d'invitation ouvert pendant que l'app est déjà ouverte (même onglet) : l'écran du lien, même connecté
   const lienDe = () => {
@@ -1213,7 +1201,9 @@ async function demarrer() {
     if (m) invitation(m[1]);
     else if (jeton) router();
   });
+  zone().addEventListener('input', () => { saisie = true; });
   document.addEventListener('visibilitychange', () => { if (!document.hidden && moi) relire(); });
+  window.addEventListener('online', () => { if (moi) relire(); });
   // Une notification touchée alors que l'app est ouverte : le service worker donne l'écran à ouvrir
   if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', ev => {
     const lien = ev.data && ev.data.type === 'uio-aller' ? String(ev.data.lien || '') : '';

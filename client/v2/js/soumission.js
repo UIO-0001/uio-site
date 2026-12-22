@@ -7,34 +7,20 @@
 // (reservations.py) réserve le travail dans l'agenda et la carte le dit (« Réservé à l'agenda »).
 import {
   el, vider, icone, carte, ouvrirFeuille, annoncer, argent, lireMontant, hex, attendre, copier, annoncerCopie,
-  ouvrirLien, confirmer, boutonOccupe, jourMois, heure, ecartJours, estOrdi, jourSemaine, cleJour, maintenant,
+  ouvrirLien, confirmer, boutonOccupe, occupant, jourMois, heure, quandHeure, jourSemaine, cleJour, maintenant,
+  champ, segment, valeurSeg, erreurBloc, montrerErreur,
 } from './ui.js';
 import { lire, envoyer } from './api.js';
 import { invalider } from './donnees.js';
 import { etat } from './etat.js';
-import { chargerForfaits, parCategorie, descriptionForfait, dureeTexte } from './forfaits.js';
+import { chargerForfaits, selecteurForfait, montantAvecTaxes, arrondi, descriptionForfait, dureeTexte } from './forfaits.js';
 
 const LIGNES_MAX = 20;
 const NBSP = ' ';
 const ETATS = { envoyee: 'so', vue: 'nv', acceptee: 'ac', refusee: 're', annulee: 're', expiree: 'at' };
 const ENVOIS = { courriel: 'par courriel', messages: 'par Messages', lien: 'lien copié' };
 
-// ─── Les montants (les mêmes arrondis que le serveur : TPS 5 %, TVQ 9,975 %, au cent) ───
-const arrondi = (n, d) => Math.floor((2 * n + d) / (2 * d));
-
-export function totaux(lignes, taxes) {
-  const somme = lignes.reduce((t, l) => t + l.total_cents, 0);
-  if (taxes === 'en_sus') {
-    const tps = arrondi(somme * 5, 100), tvq = arrondi(somme * 9975, 100000);
-    return { sous_total_cents: somme, tps_cents: tps, tvq_cents: tvq, total_cents: somme + tps + tvq };
-  }
-  if (taxes === 'incluses') {
-    const hors = arrondi(somme * 100000, 114975);
-    const tps = arrondi(hors * 5, 100), tvq = arrondi(hors * 9975, 100000);
-    return { sous_total_cents: somme - tps - tvq, tps_cents: tps, tvq_cents: tvq, total_cents: somme };
-  }
-  return { sous_total_cents: somme, tps_cents: 0, tvq_cents: 0, total_cents: somme };
-}
+export const totaux = (lignes, taxes) => montantAvecTaxes(lignes.reduce((t, l) => t + l.total_cents, 0), taxes);
 
 const totalLigne = (prix, qte) => Math.round(prix * qte + 1e-9);
 const nombreQte = t => {
@@ -70,53 +56,20 @@ export async function lireLibre(date, hh, duree) {
   } catch (e) { return null; }
 }
 
-function champ(id, libelle, entree, aide = null) {
-  return el('div', { class: 'champ' }, el('label', { for: id }, libelle), entree, aide);
-}
-
-function segment(nom, choix, valeur, libelle) {
-  return el('fieldset', { class: 'champ seg-champ' },
-    el('legend', { class: 'lb' }, libelle),
-    el('div', { class: 'seg' }, choix.map(([v, t]) => el('label', null,
-      el('input', { type: 'radio', name: nom, value: v, checked: v === valeur }), t))));
-}
-
-const valeurSeg = (racine, nom) => {
-  const c = racine.querySelector(`input[name="${nom}"]:checked`);
-  return c ? c.value : '';
-};
-
-const erreurBloc = () => el('p', { class: 'erreur-champ', role: 'alert', hidden: true });
-function montrerErreur(n, message) { n.textContent = message; n.hidden = !message; }
-
-// L'heure d'un événement du fil, comme dans la fiche : « Aujourd’hui, 8 h 30 », « Hier, 16 h », « 4 déc., 9 h 15 »
-function quandCourt(d) {
-  const n = ecartJours(d);
-  if (n === 0) return `Aujourd’hui, ${heure(d)}`;
-  if (n === 1) return `Hier, ${heure(d)}`;
-  return `${jourMois(d)}, ${heure(d)}`;
-}
-
-// Le bouton de la feuille qui se ferme : « Annuler » avant l'envoi, « Fermer » après
-function libelleFermer(f, texte) {
-  const b = f.d.querySelector('.feuille__tete > .bt');
-  if (b) b.textContent = texte;
-}
-
 // ─── Le fil de la fiche : les cinq événements d'une soumission ─────────────
 export function evenementSoumission(e) {
   let ic = 'formulaire', ton = '', titre = '', detail = null;
   switch (e.sorte) {
     case 'soumission_envoyee':
-      ton = 'so'; titre = `Soumission envoyée · ${argent(e.montant_cents)}`; detail = ENVOIS[e.envoi] || null; break;
+      ton = 'so'; titre = `Soumission envoyée : ${argent(e.montant_cents)}`; detail = ENVOIS[e.envoi] || null; break;
     case 'soumission_vue':
       ic = 'check'; titre = 'Soumission vue par le client'; break;
     case 'soumission_acceptee':
-      ic = 'check'; ton = 'ok'; titre = `Soumission acceptée · ${argent(e.montant_cents)}`;
-      detail = [e.nom ? `Acceptée par ${e.nom}` : '', e.depot_cents ? `dépôt de ${argent(e.depot_cents)}` : ''].filter(Boolean).join(' · ') || null;
+      ic = 'check'; ton = 'ok'; titre = `Soumission acceptée : ${argent(e.montant_cents)}`;
+      detail = [e.nom ? `Acceptée par ${e.nom}` : '', e.depot_cents ? `dépôt de ${argent(e.depot_cents)}` : ''].filter(Boolean).join(', ') || null;
       break;
     case 'soumission_refusee':
-      ic = 'annuler'; titre = `Soumission refusée · ${argent(e.montant_cents)}`; detail = e.raison || null; break;
+      ic = 'annuler'; titre = `Soumission refusée : ${argent(e.montant_cents)}`; detail = e.raison || null; break;
     case 'soumission_annulee':
       ic = 'annuler'; titre = 'Soumission annulée'; break;
     default:
@@ -125,7 +78,7 @@ export function evenementSoumission(e) {
   return el('li', { class: 'ev' },
     el('span', { class: 'pt' + (ton ? ' ' + ton : ''), 'aria-hidden': 'true' }, icone(ic)),
     el('div', { class: 'ev__c' },
-      el('div', { class: 'ev__l1' }, el('b', null, titre), el('time', { datetime: e.quand }, quandCourt(e.quand))),
+      el('div', { class: 'ev__l1' }, el('b', null, titre), el('time', { datetime: e.quand }, quandHeure(e.quand))),
       detail ? el('div', { class: 'ev__d' }, detail) : null));
 }
 
@@ -136,7 +89,7 @@ export function carteSoumissions(r, recharger) {
   const section = carte('Soumissions', { id: 'f-soumissions' }, corps);
   const dessiner = d => {
     const liste = d.soumissions || [];
-    const nouvelle = () => nouvelleSoumission({ personne: c, donnees: d, apres: recharger });
+    const nouvelle = e => occupant(e.currentTarget, () => nouvelleSoumission({ personne: c, donnees: d, apres: recharger }));
     const bouton = el('button', { type: 'button', class: 'bt', dataset: { garde: 'so' }, on: { click: nouvelle } },
       icone('formulaire'), 'Nouvelle soumission');
     vider(corps,
@@ -170,19 +123,19 @@ export function carteSoumissions(r, recharger) {
 function ligneSoumission(s, c, d, recharger) {
   const t = jourMois(s.quand);
   const lignes = [
-    el('p', { class: 'paie-d' }, `Envoyée le ${t} · ${ENVOIS[s.envoi] || ''} · valide jusqu’au ${jourMois(s.validite + 'T12:00:00-05:00')}`),
+    el('p', { class: 'paie-d' }, `${s.envoi === 'lien' ? 'Lien copié' : ['Envoyée', ENVOIS[s.envoi]].filter(Boolean).join(' ')} le ${t}, valide jusqu’au ${jourMois(s.validite + 'T12:00:00-05:00')}`),
   ];
   if (s.vue_le && s.etat !== 'envoyee') lignes.push(el('p', { class: 'paie-d' }, `Vue le ${jourMois(s.vue_le)}`));
   if (s.etat === 'acceptee') lignes.push(el('p', { class: 'paie-d' }, `Acceptée le ${jourMois(s.decide_le)} par `, el('b', null, s.accepte_nom)));
-  if (s.etat === 'refusee') lignes.push(el('p', { class: 'paie-d' }, `Refusée le ${jourMois(s.decide_le)}` + (s.raison ? ` · ${s.raison}` : '')));
+  if (s.etat === 'refusee') lignes.push(el('p', { class: 'paie-d' }, `Refusée le ${jourMois(s.decide_le)}` + (s.raison ? ` : ${s.raison}` : '')));
   if (s.travail && s.travail.date) lignes.push(el('p', { class: 'paie-d' }, 'Travail' + NBSP + ': ', el('b', null, travailTexte(s.travail))));
   if (s.depot_cents) {
     const dp = s.depot;
-    lignes.push(el('p', { class: 'paie-d' }, dp && dp.etat === 'paye' ? `Dépôt reçu · ${argent(s.depot_cents)}`
-      : dp ? `Dépôt demandé · ${argent(s.depot_cents)}`
-        : s.etat === 'acceptee' ? `Dépôt à demander · ${argent(s.depot_cents)}` : `Dépôt à l’acceptation · ${argent(s.depot_cents)}`));
+    lignes.push(el('p', { class: 'paie-d' }, dp && dp.etat === 'paye' ? `Dépôt reçu : ${argent(s.depot_cents)}`
+      : dp ? `Dépôt demandé : ${argent(s.depot_cents)}`
+        : s.etat === 'acceptee' ? `Dépôt à demander : ${argent(s.depot_cents)}` : `Dépôt à l’acceptation : ${argent(s.depot_cents)}`));
   }
-  if (s.contrat && s.contrat.nom) lignes.push(el('p', { class: 'paie-d' }, `Contrat joint · ${s.contrat.nom}`));
+  if (s.contrat && s.contrat.nom) lignes.push(el('p', { class: 'paie-d' }, `Contrat joint : ${s.contrat.nom}`));
   if ((s.relances || []).length) lignes.push(el('p', { class: 'paie-d' }, `Relancée le ${s.relances.map(x => jourMois(x)).join(' et le ')}`));
   const boutons = el('div', { class: 'boutons' });
   const occupe = async (b, fn) => {
@@ -218,12 +171,12 @@ function ligneSoumission(s, c, d, recharger) {
 // « ⋯ » d'une soumission : Copier le lien, Annuler la soumission
 function menuSoumission(s, c, recharger) {
   const annuler = async () => {
-    const oui = await confirmer({ titre: 'Annuler la soumission', texte: `${argent(s.total_cents)} · ${c.nom}. Le lien ne fonctionnera plus.`, oui: 'Annuler la soumission', non: 'Garder la soumission', danger: true });
+    const oui = await confirmer({ titre: 'Annuler la soumission', texte: `${c.nom}, ${argent(s.total_cents)}. Le lien ne fonctionnera plus.`, oui: 'Annuler la soumission', non: 'Garder la soumission', danger: true });
     if (!oui) return;
     try { await envoyer('/portal/espace/soumission/annuler', { id: s.id, cle: hex(8) }); invalider(); annoncer('Soumission annulée.'); recharger(); } catch (x) { annoncer(x.message, { erreur: true }); }
   };
   ouvrirFeuille({
-    titre: 'Soumission', sous: `${argent(s.total_cents)} · ${c.nom}`, focusChamp: false,
+    titre: 'Soumission', sous: `${c.nom}, ${argent(s.total_cents)}`, focusChamp: false,
     construire(corps, f) {
       corps.append(el('div', { class: 'rangee-bt' },
         el('button', { type: 'button', class: 'bt plein', on: { click: async () => { annoncerCopie(await copier(s.lien), 'Lien copié.'); f.fermer(); } } }, 'Copier le lien'),
@@ -241,7 +194,7 @@ function menuSoumission(s, c, recharger) {
 function demanderDepot({ soumission, personne, apres }) {
   let fait = false;
   ouvrirFeuille({
-    titre: 'Demander le dépôt', sous: `${argent(soumission.depot_cents)} · ${personne.nom}`, focusChamp: false, fermer: 'Annuler',
+    titre: 'Demander le dépôt', sous: `${personne.nom}, ${argent(soumission.depot_cents)}`, focusChamp: false, fermer: 'Annuler',
     apres: () => { if (fait && apres) apres(); },
     construire(corps, f) {
       const err = erreurBloc();
@@ -255,7 +208,7 @@ function demanderDepot({ soumission, personne, apres }) {
           fait = true;
           vider(zone);
           f.titre('Dépôt demandé');
-          libelleFermer(f, 'Fermer');
+          f.fait();
           const suite = [];
           if (r.courriel) {
             suite.push(el('button', { type: 'button', class: 'bt plein', on: { click: async x => {
@@ -269,7 +222,7 @@ function demanderDepot({ soumission, personne, apres }) {
           }
           if (r.sms_url) suite.push(el('a', { class: 'bt plein', href: r.sms_url }, icone('sms'), 'Ouvrir dans Messages'));
           suite.push(el('button', { type: 'button', class: 'bt plein', on: { click: async () => annoncerCopie(await copier(r.lien), 'Lien copié.') } }, icone('lien'), 'Copier le lien'));
-          vider(corps, el('div', { class: 'fait', role: 'status' }, icone('check'), el('div', null, el('b', null, 'Demande de dépôt créée.'), el('span', null, `${argent(r.demande.montant_cents)} · aucun message n’est parti.`))),
+          vider(corps, el('div', { class: 'fait', role: 'status' }, icone('check'), el('div', null, el('b', null, 'Demande de dépôt créée.'), el('span', null, `${argent(r.demande.montant_cents)}. Aucun message n’est parti.`))),
             err, el('div', { class: 'rangee-bt' }, ...suite));
         } catch (x) { montrerErreur(err, x.message); } finally { boutonOccupe(b, false); }
       } } }, icone('argent'), 'Créer la demande de dépôt');
@@ -308,7 +261,7 @@ async function nouvelleSoumission({ personne, donnees, apres, travail = null }) 
   const taxesDefaut = fo && fo.source && fo.source !== 'aucun' && fo.taxes ? fo.taxes : (reg.taxes || 'aucune');
   // Le client, sous le titre : le numéro ne se coupe jamais
   const qui = [personne.nom, personne.tel || personne.courriel].filter(Boolean)
-    .flatMap((x, i) => (i ? [' · ', el('span', { class: 'nw' }, x)] : [x]));
+    .flatMap((x, i) => (i ? [', ', el('span', { class: 'nw' }, x)] : [x]));
   ouvrirFeuille({
     titre: 'Nouvelle soumission', sous: qui, fermer: 'Annuler', focusChamp: false,
     apres: () => { if (fait && apres) apres(); },
@@ -359,7 +312,7 @@ async function nouvelleSoumission({ personne, donnees, apres, travail = null }) 
       const contrat = fo && fo.contrat;
       const joindre = contrat ? el('input', { type: 'checkbox', role: 'switch', id: 'so-contrat', checked: true }) : null;
       const blocContrat = contrat ? el('label', { class: 'inter', for: 'so-contrat' },
-        el('span', null, el('b', null, 'Joindre le contrat'), el('small', null, `${contrat.nom} · le client doit l’accepter avant d’accepter la soumission`)), joindre) : null;
+        el('span', null, el('b', null, 'Joindre le contrat'), el('small', null, `${contrat.nom}. Le client l’accepte avant d’accepter la soumission.`)), joindre) : null;
       // Des taxes sans numéros de TPS et de TVQ : le seul rappel de la feuille
       const aideNumeros = !reg.no_tps || !reg.no_tvq
         ? el('p', { class: 'aide-champ', hidden: true }, 'Ajoutez vos numéros de TPS et de TVQ dans ', el('a', { href: '#parametres/taxes', on: { click: () => { sessionStorage.setItem('fusion.cible', 'pa-no-tps'); f.fermer(); } } }, 'Paramètres'), '.')
@@ -500,121 +453,65 @@ async function nouvelleSoumission({ personne, donnees, apres, travail = null }) 
         lignes.push(rec);
         rangees.append(noeud);
         for (const x of [description, qte, prix]) x.addEventListener('input', maj);
+        if (rec.optionnel) qte.addEventListener('input', () => selecteur.montrerHeures(Number(qte.value.replace(',', '.'))));
         prix.addEventListener('blur', () => { const c = lireMontant(prix.value); if (c !== null && prix.value.trim()) prix.value = argent(c).replace(/ \$$/, ''); });
         retirer.addEventListener('click', () => {
           if (lignes.length < 2) return;
-          lignes.splice(lignes.indexOf(rec), 1);
-          noeud.remove();
-          retirer.disabled = true;
-          for (const l of lignes) l.noeud.querySelector('.so-retirer').hidden = lignes.length < 2;
-          aideSup.hidden = !lignes.some(l => l.optionnel);
+          retirerLigne(rec);
+          if (rec.optionnel) selecteur.montrerHeures(0);
           maj();
         });
-        for (const l of lignes) l.noeud.querySelector('.so-retirer').hidden = lignes.length < 2;
         aide.textContent = '';
-        aideSup.hidden = !lignes.some(l => l.optionnel);
+        majLignes();
         return rec;
+      };
+      const retirerLigne = rec => {
+        lignes.splice(lignes.indexOf(rec), 1);
+        rec.noeud.remove();
+        majLignes();
+      };
+      const majLignes = () => {
+        for (const l of lignes) l.noeud.querySelector('.so-retirer').hidden = lignes.length < 2;
+        aideSup.hidden = !lignes.some(l => l.optionnel);
       };
       const aideSup = el('p', { class: 'aide-champ', hidden: true }, 'L’heure supplémentaire n’apparaît sur la soumission que si sa quantité dépasse 0.');
 
-      // Les forfaits, par catégorie : un geste remplit la ligne principale (et l'heure supplémentaire)
-      const boutonsForfaits = [];
-      const choisirForfait = f => {
-        forfaitChoisi = f;
-        const principale = lignes.find(l => !l.optionnel) || ajouterLigne();
-        if (!principale) return;
-        principale.description.value = descriptionForfait(f);
-        principale.qte.value = '1';
-        principale.prix.value = sansDollar(f.prix_cents);
-        const sup = lignes.find(l => l.optionnel);
-        if (f.heure_sup_cents) {
-          if (sup) sup.prix.value = sansDollar(f.heure_sup_cents);
-          else ajouterLigne({ description: 'Heure supplémentaire', quantite: '0', prix: sansDollar(f.heure_sup_cents), optionnel: true });
-        } else if (sup) {
-          sup.noeud.querySelector('.so-retirer').hidden = false;
-          sup.noeud.querySelector('.so-retirer').click();
+      // Les forfaits : un geste remplit la ligne principale (et l'heure supplémentaire, dont la quantité suit le pas − / +)
+      const ligneSup = () => lignes.find(l => l.optionnel);
+      const choisirForfait = ({ forfait, heures }, choisi) => {
+        if (choisi) {
+          forfaitChoisi = forfait;
+          const principale = lignes.find(l => !l.optionnel) || ajouterLigne();
+          if (!forfait) { plus.open = true; principale.description.focus(); return; }      // « Prix sur mesure » : les lignes restent, à modifier
+          principale.description.value = descriptionForfait(forfait);
+          principale.qte.value = '1';
+          principale.prix.value = sansDollar(forfait.prix_cents);
+          if (forfait.duree_min) optionsDuree(Number(forfait.duree_min));
         }
-        if (f.duree_min) optionsDuree(Number(f.duree_min));
-        for (const [b, x] of boutonsForfaits) b.setAttribute('aria-selected', String(x === f));
-        valeurForfait.textContent = `${f.nom} · ${argent(f.prix_cents)}`;
-        valeurForfait.classList.add('choisi');
-        blocPas.hidden = !f.heure_sup_cents;
-        if (f.heure_sup_cents) { pasPrix.textContent = `${argent(f.heure_sup_cents)} l’heure`; pasValeur.textContent = String(valeurSup()); moins.disabled = valeurSup() <= 0; }
+        let sup = ligneSup();
+        if (sup && !forfait.heure_sup_cents) retirerLigne(sup);
+        else if (!sup && forfait.heure_sup_cents) sup = ajouterLigne({ description: 'Heure supplémentaire', prix: sansDollar(forfait.heure_sup_cents), optionnel: true });
+        if (sup && forfait.heure_sup_cents) {
+          sup.qte.value = String(heures);
+          if (choisi) sup.prix.value = sansDollar(forfait.heure_sup_cents);
+        }
         maj();
-        verifierAgenda();                    // la durée du forfait ; le lien avec le rendez-vous reste
+        if (choisi) verifierAgenda();                    // la durée du forfait ; le lien avec le rendez-vous reste
       };
-      const groupes = parCategorie(fo && fo.forfaits);
-      const valeurForfait = el('span', { class: 'so-fo-val' }, 'Choisir');
-      const boutonForfait = el('button', { type: 'button', class: 'so-fo-bouton', id: 'so-forfait', 'aria-haspopup': 'listbox', 'aria-expanded': 'false' },
-        el('span', { class: 'so-fo-lb' }, 'Forfait'), valeurForfait, icone('haut-bas'));
-      const menu = el('div', { class: 'so-menu', role: 'listbox', 'aria-label': 'Forfaits', hidden: true },
-        groupes.map(([cat, fs]) => el('div', { class: 'so-menu-g', role: 'group', 'aria-label': cat },
-          el('div', { class: 'so-menu-cat', 'aria-hidden': 'true' }, cat),
-          fs.map(f => {
-            const b = el('button', { type: 'button', class: 'so-menu-o', role: 'option', 'aria-selected': 'false', on: { click: () => { choisirForfait(f); fermerMenu(true); } } },
-              el('span', { class: 'so-menu-coche' }, icone('check')), el('span', { class: 'so-menu-nom' }, f.nom),
-              el('span', { class: 'so-menu-prix num' }, argent(f.prix_cents)));
-            boutonsForfaits.push([b, f]);
-            return b;
-          }))),
-        el('div', { class: 'so-menu-g' }, el('button', { type: 'button', class: 'so-menu-o so-menu-libre', role: 'option', on: { click: () => { fermerMenu(true); plus.open = true; const l = lignes.find(x => !x.optionnel); if (l) l.description.focus(); } } },
-          el('span', { class: 'so-menu-coche' }), el('span', { class: 'so-menu-nom' }, 'Prix sur mesure'), el('span', { class: 'so-menu-prix' }, icone('chev'))))) ;
-      const options = () => [...menu.querySelectorAll('.so-menu-o')];
-      const surDehors = e => { if (!menu.contains(e.target) && !boutonForfait.contains(e.target)) fermerMenu(false); };
-      function ouvrirMenu() {
-        menu.hidden = false;
-        boutonForfait.setAttribute('aria-expanded', 'true');
-        requestAnimationFrame(() => menu.classList.add('ouvert'));
-        const choisi = options().find(o => o.getAttribute('aria-selected') === 'true') || options()[0];
-        if (choisi) choisi.focus({ preventScroll: true });
-        document.addEventListener('pointerdown', surDehors, true);
-      }
-      function fermerMenu(rendreFocus) {
-        if (menu.hidden) return;
-        menu.classList.remove('ouvert');
-        menu.hidden = true;
-        boutonForfait.setAttribute('aria-expanded', 'false');
-        document.removeEventListener('pointerdown', surDehors, true);
-        if (rendreFocus) boutonForfait.focus({ preventScroll: true });
-      }
-      boutonForfait.addEventListener('click', () => (menu.hidden ? ouvrirMenu() : fermerMenu(true)));
-      menu.addEventListener('keydown', e => {
-        const os = options(), i = os.indexOf(document.activeElement);
-        if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); fermerMenu(true); }
-        else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); const n = os[(i + (e.key === 'ArrowDown' ? 1 : -1) + os.length) % os.length]; if (n) n.focus(); }
-        else if (e.key === 'Tab') fermerMenu(false);
-      });
-      // Heures supplémentaires : un pas − / + (la ligne de la soumission suit)
-      const pasValeur = el('output', { class: 'so-pas-v num', 'aria-live': 'polite' }, '0');
-      const pasPrix = el('small', { class: 'num' });
-      const regler = n => {
-        const sup = lignes.find(l => l.optionnel);
-        if (!sup) return;
-        const v = Math.max(0, Math.min(24, n));
-        sup.qte.value = String(v);
-        pasValeur.textContent = String(v);
-        moins.disabled = v <= 0;
-        maj();
-      };
-      const valeurSup = () => { const sup = lignes.find(l => l.optionnel); return sup ? Math.round(Number(String(sup.qte.value || '0').replace(',', '.')) || 0) : 0; };
-      const moins = el('button', { type: 'button', class: 'so-pas-b', 'aria-label': 'Une heure de moins', disabled: true, on: { click: () => regler(valeurSup() - 1) } }, '−');
-      const plusUn = el('button', { type: 'button', class: 'so-pas-b', 'aria-label': 'Une heure de plus', on: { click: () => regler(valeurSup() + 1) } }, '+');
-      const blocPas = el('div', { class: 'so-pas', hidden: true },
-        el('span', { class: 'so-pas-lb' }, 'Heures supplémentaires', pasPrix), el('div', { class: 'so-pas-c' }, moins, pasValeur, plusUn));
-      const blocForfaits = groupes.length ? el('div', { class: 'champ so-forfait' }, el('div', { class: 'so-fo-ancre' }, boutonForfait, menu), blocPas) : null;
+      const selecteur = selecteurForfait({ forfaits: fo && fo.forfaits, surChoix: choisirForfait, libreTexte: 'Prix sur mesure', id: 'so-forfait' });
 
       const termine = (r, mode) => {
         fait = true;
         invalider();
         f.titre(mode === 'courriel' ? 'Soumission envoyée' : 'Soumission créée');
-        libelleFermer(f, 'Fermer');
+        f.fait();
         const suite = [];
         if (r.sms_url) suite.push(el('a', { class: 'bt plein', href: r.sms_url }, icone('sms'), 'Ouvrir dans Messages'));
         suite.push(el('button', { type: 'button', class: 'bt plein', on: { click: async () => annoncerCopie(await copier(r.lien), 'Lien copié.') } }, icone('lien'), 'Copier le lien'));
         const message = mode === 'courriel' ? `Soumission envoyée par courriel à ${r.courriel}.`
           : mode === 'messages' ? 'Soumission prête dans Messages.' : 'Soumission créée. Le lien est prêt à copier.';
         const av = (r.avertissements || []).filter(Boolean);
-        vider(corps, el('div', { class: 'fait', role: 'status' }, icone('check'), el('div', null, el('b', null, message), el('span', null, `${argent(r.soumission.total_cents)} · ${personne.nom}`))),
+        vider(corps, el('div', { class: 'fait', role: 'status' }, icone('check'), el('div', null, el('b', null, message), el('span', null, `${personne.nom}, ${argent(r.soumission.total_cents)}`))),
           av.length ? el('div', { class: 'so-avert' }, av.map(a => el('p', null, typeof a === 'string' ? a : conflitsTexte(a.conflits || [a])))) : null,
           r.texte ? el('div', { class: 'apercu-sms' }, r.texte) : null,
           el('div', { class: 'rangee-bt' }, ...suite));
@@ -650,23 +547,23 @@ async function nouvelleSoumission({ personne, donnees, apres, travail = null }) 
         majApercu();
       };
 
-      const blocLignes = el('div', { class: 'champ' }, el('span', { class: 'lb' }, groupes.length ? 'Lignes de la soumission' : 'Lignes'), rangees, aide,
+      const blocLignes = el('div', { class: 'champ' }, el('span', { class: 'lb' }, selecteur ? 'Lignes de la soumission' : 'Lignes'), rangees, aide,
         aideSup,
         el('button', { type: 'button', class: 'bt q', on: { click: () => { const d = ajouterLigne(); if (d) d.description.focus(); } } }, icone('ajout'), 'Ajouter une ligne'));
       const plus = el('details', { class: 'so-plus' }, el('summary', null, 'Plus d’options'),
         el('div', { class: 'so-plus-c' },
-          groupes.length ? blocLignes : null,
+          selecteur ? blocLignes : null,
           champDuree,
           choixTaxes, aideNumeros,
           champ('so-depot', pct ? `Dépôt (${pct}${NBSP}%)` : 'Dépôt à l’acceptation', el('div', { class: 'montant-entree' }, depot, el('span', { 'aria-hidden': 'true' }, '$')),
-            donnees.peut && donnees.peut.depot ? null : el('p', { class: 'aide-champ', id: 'so-depot-aide' }, 'Sans paiement en ligne : demandez le dépôt ensuite, depuis la fiche.')),
+            donnees.peut && donnees.peut.depot ? null : el('p', { class: 'aide-champ', id: 'so-depot-aide' }, 'Sans paiement en ligne : demandez le dépôt ensuite, depuis le dossier.')),
           blocContrat,
           champ('so-validite', 'Valide jusqu’au', validite),
           champ('so-note', 'Note', note),
           apercu));
       corps.append(...[
-        blocForfaits,
-        groupes.length ? null : blocLignes,
+        selecteur && selecteur.noeud,
+        selecteur ? null : blocLignes,
         blocTravail,
         el('div', { class: 'so-resume', 'aria-live': 'polite' }, grille),
         choixEnvoi, champCourriel,
@@ -686,4 +583,3 @@ async function nouvelleSoumission({ personne, donnees, apres, travail = null }) 
   });
 }
 
-export { estOrdi, NBSP };

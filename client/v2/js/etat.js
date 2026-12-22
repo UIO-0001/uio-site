@@ -20,6 +20,10 @@ export const etat = {
   dansPlus: () => false,          // posé par app.js : l'écran (par son nom) s'ouvre depuis l'onglet « Plus » de la barre du bas
 };
 
+// Un déménageur a des « déménagements » et deux adresses ; un autre métier, des « travaux » et une adresse.
+// Sans réponse du serveur, les mots du déménageur, comme avant.
+export const demenageur = () => (etat.drapeaux || {}).demenagement !== false;
+
 // Les écrans d'où l'on ouvre une fiche (lien de retour « ‹ Dossiers », onglet allumé)
 export const NOMS_ECRANS = { tableau: 'Tableau de bord', clients: 'Dossiers', paiements: 'Paiements', employes: 'Employés', agenda: 'Agenda', rapport: 'Rapport' };
 

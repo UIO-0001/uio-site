@@ -1,6 +1,6 @@
 // Déménagements : l'équipe assignée par déménagement (un client et une date), au lieu d'un quart par employé.
 // - L'onglet « Déménagements » d'Employés : la semaine, un déménagement par carte, son équipe et ses places à combler.
-// - La feuille « Équipe du déménagement » : heures communes (Début, Fin, Pause, Camion), les employés pour cette date
+// - La feuille « Équipe » : heures communes (Début, Fin, Pause, Camion), les employés pour cette date
 //   avec leur état (Libre, Pas disponible, Congé, Déjà placé), « Ajuster » les heures d'un employé, places à combler.
 //   Jour passé (avant aujourd'hui) : « Heures réelles » (les quarts publiés changent sur place, sans avis).
 //   Le jour même, l'équipe s'envoie encore (un remplaçant le matin du déménagement est prévenu).
@@ -9,46 +9,31 @@
 // Les heures de chaque quart se déduisent des heures communes ; l'horaire (grille) reste pour tout ajuster à la main.
 import {
   el, vider, squelette, erreurEcran, ouvrirFeuille, annoncer, boutonOccupe, hex, icone, pluriel, nombre, prenom, avatar,
-  maintenant, MOIS,
+  maintenant, MOIS, champ, erreurBloc, montrerErreur,
 } from './ui.js';
+import { demenageur } from './etat.js';
 import { lire, envoyer } from './api.js';
-import { plusJours, lundiDe, isoJour, jourQuebec } from './demo-employes.js';
-import { h, plage, jourCourt, selectHeure, feuilleEnvois, libelleOnglet, compterConges, aPrevenir, resumeAvises } from './employes.js';
+import {
+  PAUSES, aujourdHui, plusJours, lundiDe, jourOuvert, jourCourt, titreJour, semaineTitre, minutes, pauseAuto, hhmm, h, plage, selectHeure, dureeRoute, kmRoute,
+} from './horaires.js';
+import { choixClient, feuilleEnvois, compterConges, aPrevenir, resumeAvises } from './employes.js';
 
 const NB = ' ';
-const JOURS_LONGS = ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dimanche'];
-const MOIS_C = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juill.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
-const PAUSES = [0, 15, 30, 45, 60, 90];
 const PLACES_MAX = 10;
 const RANG = { libre: 0, dispos: 1, place: 2, conge: 3 };    // les employés libres d'abord
-const aujourdHui = () => jourQuebec(maintenant());
 
-const jourIdx = iso => { const [a, m, j] = iso.split('-').map(Number); return (new Date(Date.UTC(a, m - 1, j)).getUTCDay() + 6) % 7; };
-function titreJour(iso) {
-  const [, m, j] = iso.split('-').map(Number);
-  return `${JOURS_LONGS[jourIdx(iso)]} ${j === 1 ? '1er' : j} ${MOIS[m - 1]}`;
-}
-function semaineTitre(L) {
-  const fin = plusJours(L, 6);
-  const [, m1, j1] = L.split('-').map(Number);
-  const [, m2, j2] = fin.split('-').map(Number);
-  return m1 === m2 ? `${j1} au ${j2} ${MOIS_C[m2 - 1]}` : `${j1} ${MOIS_C[m1 - 1]} au ${j2} ${MOIS_C[m2 - 1]}`;
-}
-const minutes = t => Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5));
-const hhmm = m => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
-const pauseAuto = (d, f) => { let b = minutes(f) - minutes(d); if (b <= 0) b += 1440; return b > 300 ? 30 : 0; };
 const fleche = (a, b) => [a, b].filter(Boolean).join(` →${NB}`);
 
 // Les temps de trajet (Google Maps, trajets.py) arrivent après les cartes : chacune reçoit sa durée quand elle est
 // prête ; gardés pour la feuille de l'équipe et le prochain affichage.
 const TRAJETS = new Map();
-const pastilleTrajet = t => el('span', { class: 'dm-duree num', title: 'Temps de route en voiture' }, icone('trajet'), t.texte);
+const pastilleTrajet = t => el('span', { class: 'dm-duree num', title: 'Temps de route en voiture' }, icone('trajet'), `${dureeRoute(t.minutes)}, ${kmRoute(t.km)}`);
 async function chargerTrajets(zone, L, vivant) {
   try {
     const r = await lire('/portal/espace/trajets?semaine=' + L);
     if (!vivant() || !r || !r.disponible) return;
     for (const [id, t] of Object.entries(r.trajets || {})) {
-      if (!t || !t.texte) continue;
+      if (!t || !t.minutes) continue;
       TRAJETS.set(id, t);
       const ligne = zone.querySelector(`.dm-carte[data-dem="${CSS.escape(id)}"] .dm-trajet`);
       if (ligne && !ligne.querySelector('.dm-duree')) ligne.append(pastilleTrajet(t));
@@ -56,8 +41,10 @@ async function chargerTrajets(zone, L, vivant) {
   } catch (e) { /* le temps de trajet est un plus : sans lui, les cartes restent les mêmes */ }
 }
 
-// Le mot de l'unité : « déménageurs » chez un déménageur, « employés » ailleurs
-const unites = libelle => (libelle === 'Déménagements' ? ['déménageur', 'déménageurs'] : ['employé', 'employés']);
+// Les mots du métier : une équipe de déménageurs par déménagement, ailleurs des employés par travail
+const mots = () => (demenageur()
+  ? { un: 'déménagement', des: 'déménagements', employe: 'déménageur', employes: 'déménageurs' }
+  : { un: 'travail', des: 'travaux', employe: 'employé', employes: 'employés' });
 
 // ─── L'onglet ──────────────────────────────────────────────────────────────
 export async function onglet(zone, L, vivant) {
@@ -65,7 +52,6 @@ export async function onglet(zone, L, vivant) {
     try {
       const s = await lire('/portal/espace/demenagements?semaine=' + L);
       if (!vivant()) return;
-      libelleOnglet(s.libelle);
       if (typeof s.conges_a_decider === 'number') compterConges(s.conges_a_decider);
       dessiner(zone, s, charger);
       if ((s.demenagements || []).some(d => d.depart && d.arrivee)) chargerTrajets(zone, L, vivant);
@@ -76,7 +62,7 @@ export async function onglet(zone, L, vivant) {
 
 function barre(s, charger) {
   const L = s.semaine;
-  const aller = iso => { location.hash = '#employes/demenagements/' + iso; };
+  const aller = lundi => { location.hash = '#employes/demenagements/' + jourOuvert(lundi); };
   const auj = lundiDe(aujourdHui());
   return el('div', { class: 'em-barre' },
     el('div', { class: 'em-sem' },
@@ -86,9 +72,12 @@ function barre(s, charger) {
       L !== auj ? el('button', { type: 'button', class: 'bt q', on: { click: () => aller(auj) } }, 'Cette semaine') : null),
     el('div', { class: 'em-act' },
       // Téléphone : un bouton rond « + » sur la ligne de la semaine (le texte reste lu par le lecteur d'écran)
-      el('button', { type: 'button', class: 'bt dm-ajout', on: { click: () => feuilleAjout({ libelle: s.libelle, apres: charger }) } },
-        icone('ajout'), el('span', { class: 'txt' }, s.libelle === 'Déménagements' ? 'Ajouter un déménagement' : 'Ajouter un travail'))));
+      el('button', { type: 'button', class: 'bt dm-ajout', on: { click: () => feuilleAjout(charger) } },
+        icone('ajout'), el('span', { class: 'txt' }, `Ajouter un ${mots().un}`))));
 }
+
+// Ce que fait la feuille de l'équipe : un jour passé, elle corrige les heures
+const actionEquipe = d => (d.passe ? 'Heures réelles' : d.equipe.length ? 'Modifier l’équipe' : 'Assigner l’équipe');
 
 const pastille = (texte, sorte) => el('span', { class: 'pst ' + sorte }, el('i', { 'aria-hidden': 'true' }), texte);
 
@@ -107,10 +96,9 @@ function pastilleEmploye(x) {
   }, prenom(x.nom), x.confirme_le && x.etat !== 'brouillon' ? el('span', { class: 'em-ok', 'aria-hidden': 'true' }, icone('check')) : null);
 }
 
-function carteDemenagement(d, s, charger) {
+function carteDemenagement(d, charger) {
   const heureTxt = d.heure ? h(d.heure) : d.debut ? plage(d) : 'Heure à fixer';
-  const vide = !d.equipe.length;
-  const action = d.passe && !vide ? 'Heures réelles' : vide ? 'Assigner l’équipe' : 'Modifier l’équipe';
+  const action = actionEquipe(d);
   const etat = etatDe(d);
   const trajet = TRAJETS.get(d.id);
   return el('div', { class: 'dm-carte' + (d.passe ? ' passe' : ''), dataset: { dem: d.id } },
@@ -125,11 +113,11 @@ function carteDemenagement(d, s, charger) {
       d.equipe.length ? el('ul', { class: 'dm-pastilles', 'aria-label': 'Équipe' }, d.equipe.map(pastilleEmploye)) : null,
       d.a_combler ? el('span', { class: 'dm-combler' }, pluriel(d.a_combler, 'place à combler', 'places à combler')) : null)
       : el('div', { class: 'dm-equipe dm-vide' }, el('span', { class: 'dm-sans' }, 'Aucune équipe'),
-        el('span', { class: 'dm-assigner', 'aria-hidden': 'true' }, d.passe ? 'Heures réelles' : 'Assigner l’équipe')),
+        el('span', { class: 'dm-assigner', 'aria-hidden': 'true' }, action)),
     el('div', { class: 'dm-bas' },
       el('button', {
         type: 'button', class: 'bt', 'aria-label': `${action}, ${d.nom}, ${jourCourt(d.date)}`,
-        on: { click: () => feuilleEquipe({ dem: d, libelle: s.libelle, apres: charger }) },
+        on: { click: () => feuilleEquipe({ dem: d, apres: charger }) },
       }, el('span', { class: 'tel-cache' }, action), icone('chev', 'tel-seul'))));            // téléphone : toute la carte se touche
 }
 
@@ -140,79 +128,57 @@ function dessiner(zone, s, charger) {
   const places = liste.reduce((t, d) => t + d.a_combler, 0);
   const envoyer_ = liste.filter(d => d.a_envoyer).length;
   const resume = liste.length ? el('p', { class: 'em-totaux' },
-    el('span', { class: 'tel-cache' }, el('b', { class: 'num' }, nombre(liste.length)), liste.length > 1 ? ` ${s.libelle.toLowerCase()}` : ` ${s.libelle === 'Déménagements' ? 'déménagement' : 'travail'}`),
-    sans ? el('span', { class: 'em-t-att' }, el('b', { class: 'num' }, nombre(sans)), sans > 1 ? ' sans équipe' : ' sans équipe') : null,
+    el('span', { class: 'tel-cache' }, el('b', { class: 'num' }, nombre(liste.length)), ` ${liste.length > 1 ? mots().des : mots().un}`),
+    sans ? el('span', { class: 'em-t-att' }, el('b', { class: 'num' }, nombre(sans)), ' sans équipe') : null,
     places ? el('span', { class: 'em-t-att' }, el('b', { class: 'num' }, nombre(places)), places > 1 ? ' places à combler' : ' place à combler') : null,
     envoyer_ ? el('span', null, el('b', { class: 'num' }, nombre(envoyer_)), ' à publier') : null) : null;
   vider(zone, barre(s, charger), resume,
     liste.length
       ? el('div', { class: 'dm-jours' }, jours.map(iso => el('section', { class: 'dm-jour', 'aria-labelledby': 'dm-j-' + iso },
         el('h2', { id: 'dm-j-' + iso, class: 'dm-jour-t' + (iso === aujourdHui() ? ' auj' : '') }, titreJour(iso)),
-        el('div', { class: 'dm-liste' }, liste.filter(d => d.date === iso).map(d => carteDemenagement(d, s, charger))))))
-      : el('div', { class: 'carte' }, el('p', { class: 'vide' }, `Aucun ${s.libelle === 'Déménagements' ? 'déménagement' : 'travail'} cette semaine.`)));
+        el('div', { class: 'dm-liste' }, liste.filter(d => d.date === iso).map(d => carteDemenagement(d, charger))))))
+      : el('div', { class: 'carte' }, el('p', { class: 'vide' }, `Aucun ${mots().un} cette semaine.`)));
 }
 
 // ─── Ajouter un déménagement : un client et une date, puis la même feuille ──
-function feuilleAjout({ libelle, apres }) {
+function feuilleAjout(apres) {
   ouvrirFeuille({
-    titre: libelle === 'Déménagements' ? 'Ajouter un déménagement' : 'Ajouter un travail', focusChamp: false,
+    titre: `Ajouter un ${mots().un}`, focusChamp: false,
     construire(corps, f) {
       let choisi = null;
-      const chercher = el('input', { class: 'entree', id: 'dm-client', type: 'search', autocomplete: 'off', maxlength: '60', placeholder: 'Rechercher un client' });
-      const resultats = el('div', { class: 'em-clients', role: 'listbox', 'aria-label': 'Clients', hidden: true });
-      const retenu = el('div', { class: 'em-client-choisi', hidden: true });
+      const client = choixClient({ id: 'dm-client', changer: 'Changer de client', surChoix: cl => { choisi = cl; } });
       const jour = el('input', { class: 'entree', id: 'dm-date', type: 'date', value: aujourdHui(), required: true });
-      const err = el('p', { class: 'erreur-champ', role: 'alert', hidden: true });
+      const err = erreurBloc();
       const suite = el('button', { type: 'submit', class: 'bt p plein' }, 'Continuer');
-      const choisir = cl => {
-        choisi = cl;
-        vider(retenu, el('span', null, cl.nom), el('button', {
-          type: 'button', class: 'bt q', on: { click: () => { choisi = null; retenu.hidden = true; chercher.hidden = false; chercher.value = ''; chercher.focus(); } },
-        }, 'Changer de client'));
-        retenu.hidden = false; chercher.hidden = true; resultats.hidden = true;
-      };
-      let minuteur = 0;
-      const lister = async () => {
-        const t = chercher.value.trim();
-        if (t.length < 2) { resultats.hidden = true; return; }
-        try {
-          const r = await lire('/portal/espace/employes/clients?q=' + encodeURIComponent(t));
-          if (chercher.value.trim() !== t) return;
-          vider(resultats, r.clients.length ? r.clients.map(cl => el('button', { type: 'button', role: 'option', class: 'em-client-o', on: { click: () => choisir(cl) } },
-            el('b', null, cl.nom), el('small', null, [cl.service, cl.depart].filter(Boolean).join(' · ')))) : el('p', { class: 'vide' }, 'Aucun client trouvé.'));
-          resultats.hidden = false;
-        } catch (e) { resultats.hidden = true; }
-      };
-      chercher.addEventListener('input', () => { clearTimeout(minuteur); minuteur = setTimeout(lister, 250); });
       const form = el('form', { class: 'pile', novalidate: true },
-        el('div', { class: 'champ' }, el('label', { for: 'dm-client' }, 'Client'), chercher, el('div', null, retenu, resultats)),
-        el('div', { class: 'champ' }, el('label', { for: 'dm-date' }, 'Date'), jour),
+        champ('dm-client', 'Client', client.chercher, client.noeud),
+        champ('dm-date', 'Date', jour),
         err, suite);
       form.addEventListener('submit', ev => {
         ev.preventDefault();
-        err.hidden = true;
-        if (!choisi) { err.textContent = 'Choisissez un client.'; err.hidden = false; chercher.focus(); return; }
-        if (!jour.value) { err.textContent = 'Choisissez la date.'; err.hidden = false; jour.focus(); return; }
+        montrerErreur(err, '');
+        if (!choisi) { montrerErreur(err, 'Choisissez un client.'); client.chercher.focus(); return; }
+        if (!jour.value) { montrerErreur(err, 'Choisissez la date.'); jour.focus(); return; }
         const dem = {
           personne: choisi.id, nom: choisi.nom, date: jour.value, heure: null, service: choisi.service || '', depart: choisi.depart || '',
           arrivee: choisi.arrivee || '', equipe: [], a_combler: 0, debut: null, fin: null, camion: null, travail: '', pause: null,
           passe: jour.value < aujourdHui(),
         };
-        feuilleEquipe({ dem, libelle, apres });
+        feuilleEquipe({ dem, apres });
       });
       corps.append(form);
     },
   });
 }
 
-// ─── La feuille « Équipe du déménagement » ─────────────────────────────────
-export function feuilleEquipe({ dem, libelle = 'Déménagements', apres }) {
+// ─── La feuille « Équipe » d'un déménagement ───────────────────────────────
+export function feuilleEquipe({ dem, apres }) {
   let change = false;
   const passe = !!dem.passe;
-  const [un, plusieurs] = unites(libelle);
+  const { employe, employes } = mots();
   ouvrirFeuille({
-    titre: passe ? 'Heures réelles' : 'Équipe du déménagement', focusChamp: false,
-    sous: `${dem.nom} · ${jourCourt(dem.date)}`,
+    titre: passe ? 'Heures réelles' : 'Équipe', focusChamp: false,
+    sous: `${dem.nom}, ${jourCourt(dem.date)}`,
     apres: () => { if (change && apres) apres(); },
     construire(corps, f) {
       const debut0 = dem.debut || dem.heure || '08:00';
@@ -235,7 +201,7 @@ export function feuilleEquipe({ dem, libelle = 'Déménagements', apres }) {
       const nbPlaces = el('b', { class: 'num dm-places-n', 'aria-live': 'polite' });
       const moins = el('button', { type: 'button', class: 'bt q ic', 'aria-label': 'Une place de moins' }, '−');
       const plus = el('button', { type: 'button', class: 'bt q ic', 'aria-label': 'Une place de plus' }, '+');
-      const err = el('p', { class: 'erreur-champ', role: 'alert', hidden: true });
+      const err = erreurBloc();
       const envoyerBt = el('button', { type: 'button', class: 'bt p plein' }, 'Publier pour l’équipe');
       const sansEnvoi = el('button', { type: 'button', class: 'bt plein' }, 'Garder en brouillon');
       const heuresBt = el('button', { type: 'button', class: 'bt p plein' }, 'Enregistrer les heures');
@@ -243,7 +209,7 @@ export function feuilleEquipe({ dem, libelle = 'Déménagements', apres }) {
       const choisis = () => [...lignes.entries()].filter(([, l]) => l.coche);
       const maj = () => {
         const n = choisis().length;
-        compte.textContent = n ? `${nombre(n)} ${n > 1 ? plusieurs : un}` : `Aucun ${un} choisi`;
+        compte.textContent = n ? pluriel(n, employe, employes) : `Aucun ${employe} choisi`;
         nbPlaces.textContent = String(places);
         moins.disabled = places <= 0;
         plus.disabled = places >= PLACES_MAX;
@@ -312,7 +278,7 @@ export function feuilleEquipe({ dem, libelle = 'Déménagements', apres }) {
           liste.append(el('div', { class: 'dm-ligne bloque' },
             el('div', { class: 'dm-l1' },
               el('span', { class: 'dm-choix' }, el('input', { type: 'checkbox', checked: true, disabled: true, 'aria-label': `${q.nom} (employé retiré)` }), avatar(q, 'p'),
-                el('span', { class: 'tx' }, el('b', null, q.nom), el('small', { class: 'dm-etat conge' }, `Employé retiré${NB}·${NB}${h(q.debut)} – ${h(q.fin)}`))))));
+                el('span', { class: 'tx' }, el('b', null, q.nom), el('small', { class: 'dm-etat conge' }, `Employé retiré, ${h(q.debut)} – ${h(q.fin)}`))))));
         }
         maj();
       };
@@ -338,7 +304,7 @@ export function feuilleEquipe({ dem, libelle = 'Déménagements', apres }) {
       fin.addEventListener('change', heuresChangent);
 
       const enregistrer = async (envoyer_, bouton) => {
-        err.hidden = true;
+        montrerErreur(err, '');
         const equipe = choisis().map(([id, l]) => {
           const d = l.ajuste && l.debut ? l.debut : debut.value;
           const fi = l.ajuste && l.fin ? l.fin : fin.value;
@@ -363,8 +329,7 @@ export function feuilleEquipe({ dem, libelle = 'Déménagements', apres }) {
           else annoncer('Équipe enregistrée, non publiée.');
           if (avert && !aMain.length) setTimeout(() => annoncer(avert, { neutre: true, duree: 7000 }), 600);
         } catch (e) {
-          err.textContent = e.message;
-          err.hidden = false;
+          montrerErreur(err, e.message);
           boutonOccupe(bouton, false);
         }
       };
@@ -376,7 +341,7 @@ export function feuilleEquipe({ dem, libelle = 'Déménagements', apres }) {
         dem.service ? [el('dt', null, 'Service'), el('dd', null, dem.service)] : null,
         dem.depart || dem.arrivee ? [el('dt', null, 'Trajet'), el('dd', null, fleche(dem.depart, dem.arrivee),
           TRAJETS.get(dem.id) ? pastilleTrajet(TRAJETS.get(dem.id)) : null)] : null) : null;
-      // Téléphone : les heures communes en une ligne (« 8 h – 16 h · pause 30 min · Camion 2 »), « Modifier » les ouvre.
+      // Téléphone : les heures communes en une ligne (« 8 h – 16 h, pause 30 min, Camion 2 »), « Modifier » les ouvre.
       // Ouvertes d'office quand l'heure est à fixer ou pour les heures réelles.
       const champsHeures = el('div', { class: 'dm-heures' },
         el('div', { class: 'champ' }, el('label', { for: 'dm-debut' }, 'Début'), debut),
@@ -388,7 +353,7 @@ export function feuilleEquipe({ dem, libelle = 'Déménagements', apres }) {
       const majResume = () => {
         const p = Number(pause.value);
         resumeTx.textContent = [plage({ debut: debut.value, fin: fin.value }), p ? `pause ${p}${NB}min` : 'sans pause', camion.value.trim() || null]
-          .filter(Boolean).join(' · ');
+          .filter(Boolean).join(', ');
       };
       const lienH = el('span', { class: 'lien' }, ouvert ? 'Masquer' : 'Modifier');
       const bascule = el('button', { type: 'button', class: 'dm-hres tel-seul', 'aria-expanded': String(ouvert), 'aria-controls': 'dm-heures-bloc' },
@@ -406,7 +371,7 @@ export function feuilleEquipe({ dem, libelle = 'Déménagements', apres }) {
       corps.append(
         info,
         blocHeures,
-        el('div', { class: 'dm-sect' }, el('h3', { class: 'dm-t' }, libelle === 'Déménagements' ? 'Déménageurs' : 'Employés'), compte, liste),
+        el('div', { class: 'dm-sect' }, el('h3', { class: 'dm-t' }, demenageur() ? 'Déménageurs' : 'Employés'), compte, liste),
         passe ? null : el('div', { class: 'dm-places' },
           el('div', null, el('b', null, 'Places à combler'), el('small', null, 'Quarts sans employé, offerts aux employés')),
           el('div', { class: 'dm-pas' }, moins, nbPlaces, plus)),
@@ -455,7 +420,7 @@ export function dateDeDemenagement(details) {
 
 async function trouver(personne, date) {
   const s = await lire('/portal/espace/demenagements?semaine=' + lundiDe(date));
-  return { s, dem: (s.demenagements || []).find(d => d.personne === personne && d.date === date) || null };
+  return (s.demenagements || []).find(d => d.personne === personne && d.date === date) || null;
 }
 
 // Fiche du client : sous la demande, « Équipe : Samuel, Olivier » et « Assigner l'équipe » ou « Modifier l'équipe »
@@ -466,7 +431,7 @@ export function ligneEquipeFiche(carteEl, client, details) {
   carteEl.append(zone);
   const dessiner = async () => {
     try {
-      const { s, dem } = await trouver(client.id, date);
+      const dem = await trouver(client.id, date);
       const d = dem || {
         personne: client.id, nom: client.nom, date, heure: null, service: '', depart: client.adresse || '', arrivee: '', equipe: [], a_combler: 0,
         debut: null, fin: null, camion: null, travail: '', pause: null, passe: date < aujourdHui(),
@@ -474,10 +439,10 @@ export function ligneEquipeFiche(carteEl, client, details) {
       const noms = d.equipe.map(x => prenom(x.nom)).join(', ');
       vider(zone,
         el('div', { class: 'dm-fiche-t' }, el('span', { class: 'dm-fiche-l' }, `Équipe${NB}:`), el('span', null, noms || 'À assigner',
-          d.a_combler ? ` · ${pluriel(d.a_combler, 'place à combler', 'places à combler')}` : '')),
+          d.a_combler ? `, ${pluriel(d.a_combler, 'place à combler', 'places à combler')}` : '')),
         el('button', {
-          type: 'button', class: 'bt', on: { click: () => feuilleEquipe({ dem: d, libelle: s.libelle, apres: dessiner }) },
-        }, d.equipe.length ? 'Modifier l’équipe' : 'Assigner l’équipe'));
+          type: 'button', class: 'bt', on: { click: () => feuilleEquipe({ dem: d, apres: dessiner }) },
+        }, actionEquipe(d)));
     } catch (e) { zone.remove(); }
   };
   dessiner();
@@ -496,7 +461,7 @@ export async function liensEquipe(carteEl, date) {
       if (!c) continue;
       c.append(el('button', {
         type: 'button', class: 'dm-lien', 'aria-label': `Assigner l’équipe, ${dem.nom}`,
-        on: { click: () => feuilleEquipe({ dem, libelle: s.libelle, apres: () => { const l = ligne.querySelector('.dm-lien'); if (l) l.remove(); } }) },
+        on: { click: () => feuilleEquipe({ dem, apres: () => { const l = ligne.querySelector('.dm-lien'); if (l) l.remove(); } }) },
       }, 'Assigner l’équipe'));
     }
   } catch (e) { /* le lien est un plus : sans serveur, rien */ }

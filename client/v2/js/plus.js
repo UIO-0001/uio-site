@@ -7,7 +7,6 @@ import { ligneInstallation } from './installer.js';
 
 export function afficher(zone) {
   const compte = etat.compte || {};
-  const service = compte.service || null;
   // Employés ou Agenda : celui des deux que la barre du bas n'a pas (app.js, dansPlus ; redessiné si elle change)
   const entrees = [
     etat.dansPlus('employes') ? ['#employes', 'employes', 'Employés', '#21A3BC'] : null,
@@ -50,11 +49,11 @@ function carteSortie() {
 }
 
 const AIDE = [
-  ['Comment traiter une demande ?', 'Dans le dossier, touchez « Traité ». Une réponse, un rendez-vous ou une demande de paiement la traitent aussi.'],
+  ['Comment traiter une demande ?', 'Touchez « Traité » (le crochet) ou, sur un téléphone, glissez la demande vers la gauche. Une réponse, un rendez-vous ou une demande de paiement la traitent aussi.'],
   ['Comment changer le statut d’un client ?', 'Il suit vos gestes tout seul. Pour le corriger : « Modifier le statut », dans le dossier.'],
   ['Comment demander un paiement ?', 'Dans le dossier : « Envoyer une demande de paiement », puis le montant. Réglez d’abord vos moyens de paiement dans Paramètres.'],
   ['Le client a payé comptant ou par chèque ?', 'Dans le dossier : « Marquer comme payé », ou « Noter un paiement reçu » s’il n’y avait pas de demande.'],
-  ['Comment confirmer un virement Interac ?', 'Paiements, puis « À confirmer » : touchez « Confirmer ». Rien n’est marqué payé sans vous.'],
+  ['Comment confirmer un virement Interac ?', 'Paiements, puis « À confirmer » : touchez « Vérifier », puis confirmez le dépôt. Rien n’est marqué payé sans vous.'],
   ['Comment assigner une équipe ?', 'Dans le dossier, sous la demande : « Assigner l’équipe ». Toute la semaine est dans Employés.'],
   ['Comment envoyer l’horaire aux employés ?', 'Employés, puis Horaire : « Publier l’horaire ». Chacun le voit dans l’app « Mon horaire ».'],
   ['Comment installer l’app sur mon téléphone ?', 'Plus, puis « Installer l’app ». Sur iPhone, les notifications passent par l’app installée.'],

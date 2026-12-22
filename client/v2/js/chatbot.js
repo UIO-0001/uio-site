@@ -38,7 +38,7 @@ function montrer(zone, convs, ent) {
   const entete = ent('Les conversations qui ont mené à une demande');
   if (!convs.length) {
     vider(zone, entete, carte('Aucune conversation pour l’instant', {},
-      el('p', { class: 'vide-p' }, 'Quand un visiteur laisse une demande à l’assistant de votre site, la conversation s’affiche ici et dans la fiche du client.')));
+      el('p', { class: 'vide-p' }, 'Quand un visiteur laisse une demande à l’assistant de votre site, la conversation s’affiche ici et dans le dossier du client.')));
     return;
   }
   vider(zone, entete, carte('Dernières conversations', { compte: convs.length },
@@ -53,12 +53,12 @@ function montrer(zone, convs, ent) {
 
 function feuille(c) {
   ouvrirFeuille({
-    titre: 'Conversation avec l’assistant', sous: `${c.nom || 'Visiteur'} · ${quandHeure(c.quand)}`,
+    titre: 'Conversation avec l’assistant', sous: `${c.nom || 'Visiteur'}, ${quandHeure(c.quand).toLowerCase()}`,
     construire(corps, f) {
       corps.append(bulles(c.messages || []));
       if (c.personne) {
         corps.append(el('div', { class: 'rangee-bt' }, el('a', { class: 'bt plein p', href: `#client/${c.personne}`, on: { click: () => f.fermer() } },
-          'Voir la fiche du client')));
+          'Voir le dossier')));
       }
     },
   });

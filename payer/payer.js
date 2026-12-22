@@ -118,7 +118,7 @@
     var bouton = $('langue');
     bouton.textContent = etat.langue === 'en' ? 'Français' : 'English';
     bouton.lang = etat.langue === 'en' ? 'fr' : 'en';
-    document.title = etat.donnees && etat.donnees.commerce ? x.titre + ' · ' + etat.donnees.commerce : x.titre;
+    document.title = etat.donnees && etat.donnees.commerce ? x.titre + ' | ' + etat.donnees.commerce : x.titre;
   }
 
   $('langue').addEventListener('click', function () {
@@ -155,7 +155,7 @@
     var m = d.moyens || {};
 
     $('commerce').textContent = d.commerce || '';
-    document.title = d.commerce ? x.titre + ' · ' + d.commerce : x.titre;
+    document.title = d.commerce ? x.titre + ' | ' + d.commerce : x.titre;
     $('montant').textContent = argent(d.montant_cents);
     $('montant-etiquette').textContent = statut === 'paye' ? x.montantPaye : statut === 'annule' ? x.montantSeul : x.montant;
     $('description').textContent = d.description || '';

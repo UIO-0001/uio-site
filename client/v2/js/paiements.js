@@ -2,10 +2,10 @@
 import { etat } from './etat.js';
 import {
   el, vider, icone, carte, enteteEcran, squelette, erreurEcran, argent, nombre, quandPhrase, jourMois, jourSemaine,
-  pastillePaiement, MOYENS, maintenant, ouvrirFeuille, annoncer, annoncerCopie, copier, confirmer, boutonOccupe, hex,
+  pastillePaiement, MOYENS, maintenant, ouvrirFeuille, annoncer, annoncerCopie, copier, confirmer, hex, majuscule,
 } from './ui.js';
-import { lire, envoyer } from './api.js';
-import { invalider } from './donnees.js';
+import { envoyer } from './api.js';
+import { invalider, listeConnue, relireListe } from './donnees.js';
 import { virementInterac, marquerPaye, relanceManuelle } from './feuilles.js';
 
 const VUES = [['a_recevoir', 'À recevoir'], ['a_confirmer', 'À confirmer'], ['recus', 'Reçus']];
@@ -25,39 +25,48 @@ export async function afficher(zone, args, vivant) {
     }, t, el('small', { class: 'num' }, derniersNombres && derniersNombres.s === etat.session ? nombre(derniersNombres.n[k] || 0) : ''))));
   const liste = el('div', { class: 'cl-zone' }, squelette(4));
   vider(zone, enteteEcran('Paiements'), resume, vues, liste);
+  const chemin = '/portal/espace/paiements?vue=' + vue;
+  const remplir = r => {
+    montrerTotaux(resume, vues, r.totaux || {});
+    montrerListe(liste, vue, r, charger);
+  };
   const charger = async () => {
+    const connue = listeConnue(chemin);
+    if (connue) remplir(connue);
     try {
-      const r = await lire('/portal/espace/paiements?vue=' + vue);
-      if (!vivant()) return;
-      montrerTotaux(resume, vues, r.totaux || {});
-      montrerListe(liste, vue, r, charger);
+      const r = await relireListe(chemin);
+      if (r && vivant()) remplir(r);
     } catch (e) {
       if (!vivant()) return;
+      if (connue) { annoncer(e.message, { erreur: true }); return; }
       resume.hidden = true;
       erreurEcran(liste, e, charger);
     }
   };
-  await charger();
+  const connue = !!listeConnue(chemin);
+  const lecture = charger();
+  if (!connue) await lecture;                          // déjà lue : montrée tout de suite, la réponse la corrigera
 }
 
 export const rafraichir = afficher;
 
 const vide0 = { nombre: 0, total_cents: 0 };
 // « Virement Interac », « Comptant » : le moyen seul dans sa colonne, avec une majuscule
-const moyen = d => { const m = MOYENS[d.moyen] || 'autre'; return m.charAt(0).toUpperCase() + m.slice(1); };
+const moyen = d => { const m = MOYENS[d.moyen] || 'autre'; return majuscule(m); };
 
 // Relance : par texto du commerce quand le serveur en envoie, sinon le message prêt pour Messages ou le courriel
 async function relancer(d, charger) {
   if (etat.drapeaux && etat.drapeaux.textos && d.numero) {
-    const oui = await confirmer({ titre: 'Relancer par texto', texte: `${argent(d.montant_cents)} · ${d.nom}`, oui: 'Envoyer la relance' });
+    const oui = await confirmer({ titre: 'Relancer par texto', texte: `${d.nom}, ${argent(d.montant_cents)}`, oui: 'Envoyer la relance' });
     if (!oui) return;
+    annoncer('Envoi de la relance…', { neutre: true });
     try { await envoyer('/portal/espace/paiement/relancer', { id: d.id, cle: hex(8) }); invalider(); annoncer('Relance envoyée.'); charger(); } catch (x) { annoncer(x.message, { erreur: true }); }
     return;
   }
   relanceManuelle({ dp: d, client: { id: d.personne, nom: d.nom, numero: d.numero, courriel: d.courriel, langue: d.langue } });
 }
 
-// Le menu « ⋯ » d'une ligne : Relancer, Copier le lien, Ouvrir la fiche
+// Le menu « ⋯ » d'une ligne : Relancer, Copier le lien, Ouvrir le dossier
 function menuLigne(d, charger) {
   ouvrirFeuille({
     titre: d.nom, sous: argent(d.montant_cents),
@@ -69,7 +78,7 @@ function menuLigne(d, charger) {
       if (d.lien && etat.drapeaux && etat.drapeaux.carte) {
         boutons.push(el('button', { type: 'button', class: 'bt plein', on: { click: async () => { annoncerCopie(await copier(d.lien), 'Lien copié.'); f.fermer(); } } }, 'Copier le lien'));
       }
-      boutons.push(el('a', { class: 'bt plein', href: '#client/' + d.personne, on: { click: () => f.fermer() } }, 'Ouvrir la fiche'));
+      boutons.push(el('a', { class: 'bt plein', href: '#client/' + d.personne, on: { click: () => f.fermer() } }, 'Ouvrir le dossier'));
       corps.append(el('div', { class: 'rangee-bt' }, boutons));
     },
   });
@@ -111,13 +120,13 @@ function montrerListe(zone, vue, r, charger) {
       virements.length ? virements.map(v => el('div', { class: 'vir-l' },
         el('div', null,
           el('div', { class: 'l1' }, el('b', { class: 'num' }, argent(v.montant_cents)), el('span', null, v.de ? `de ${v.de}` : 'Expéditeur inconnu')),
-          el('div', { class: 'l2' }, [`Reçu ${quandPhrase(v.quand)}`, v.reference_interac ? `référence Interac ${v.reference_interac}` : ''].filter(Boolean).join(' · ')),
+          el('div', { class: 'l2' }, [`Reçu ${quandPhrase(v.quand)}`, v.reference_interac ? `référence Interac ${v.reference_interac}` : ''].filter(Boolean).join(', ')),
           v.message ? el('p', { class: 'msg' }, v.message) : null,
-          el('div', { class: 'l2' }, v.demande ? `Demande du ${jourMois(v.demande.quand)} · ${v.demande.nom} · ${argent(v.demande.montant_cents)}` : 'Aucune demande correspondante')),
+          el('div', { class: 'l2' }, v.demande ? `Demande du ${jourMois(v.demande.quand)} : ${v.demande.nom}, ${argent(v.demande.montant_cents)}` : 'Aucune demande correspondante')),
         el('div', { class: 'bts' }, el('button', {
-          type: 'button', class: 'bt', 'aria-label': `Confirmer le virement de ${argent(v.montant_cents)}`,
+          type: 'button', class: 'bt', 'aria-label': `Vérifier le virement de ${argent(v.montant_cents)}`,
           on: { click: () => virementInterac({ ip: v, apres: charger }) },
-        }, 'Confirmer'))))
+        }, 'Vérifier'))))
         : el('p', { class: 'vide' }, 'Aucun virement à confirmer.')));
     return;
   }
@@ -150,17 +159,17 @@ function montrerListe(zone, vue, r, charger) {
       tr.addEventListener('click', e => { if (!e.target.closest('a, button')) location.hash = lien(d); });
       return tr;
     })));
-  // Téléphone : la date reste entière (« 26 nov. »), la description se coupe au besoin
+  // Téléphone : la description en entier, la date de la demande à gauche des boutons
   const liste = el('div', null, demandes.map(d => {
-    const suite = recus ? moyen(d) : d.description;
     const lienLigne = el('a', { class: 'liste-l', href: lien(d) },
       el('div', { class: 'tx' },
         el('div', { class: 'nm' }, el('span', null, d.nom)),
-        el('div', { class: 'mt2 pay-mt2' },
-          el('span', { class: 'pay-date' }, jourMois(recus ? (d.paye_le || d.quand) : d.quand)),
-          suite ? el('span', { class: 'pay-desc' }, suite) : null)),
+        el('div', { class: 'mt2' }, recus ? `${jourMois(d.paye_le || d.quand)}, ${MOYENS[d.moyen] || 'autre'}` : d.description || '')),
       el('div', { class: 'dr' }, pastillePaiement(d.etat), el('b', { class: 'num' }, argent(d.montant_cents))));
-    return recus ? lienLigne : el('div', { class: 'pay-l' }, lienLigne, actionsLigne(d, charger));
+    if (recus) return lienLigne;
+    const gestes = actionsLigne(d, charger);
+    gestes.prepend(el('span', { class: 'pay-date' }, `Demandée le ${jourMois(d.quand)}`));
+    return el('div', { class: 'pay-l' }, lienLigne, gestes);
   }));
   // Le nombre et le total sont déjà dans le résumé et sur l'onglet : pas de pied de tableau
   vider(zone, el('div', { class: 'carte cl-carte' },

@@ -4,33 +4,39 @@
 import { etat } from './etat.js';
 import {
   el, vider, icone, carte, enteteEcran, squelette, erreurEcran, argent, nombre, heure, jourMois, jourLong,
-  maintenant, ecartJours, pluriel, prenom, pastilleUrgence, avecExposant, itineraire, annoncer,
+  maintenant, cleJour, ecartJours, pluriel, prenom, pastilleUrgence, avecExposant, majuscule, itineraire, annoncer, refermer,
 } from './ui.js';
-import { chargerAccueil, chargerParametres, copieAccueil } from './donnees.js';
-import { sessionReconnue } from './session.js';
+import { chargerAccueil, chargerParametres, accueilConnu } from './donnees.js';
 import { boutonAppeler, boutonCourriel, boutonTraite, appeleTexte } from './actions.js';
+import { glisserPourTraiter } from './glisser.js';
 import { virementInterac } from './feuilles.js';
 import { bandeauInstallation } from './installer.js';
 import { carteMot, agendaRelie, carteDemarrer } from './fusion.js';
 import { lire } from './api.js';
+import { minutes, dureeQuart, hhmm } from './horaires.js';
 import { liensEquipe } from './demenagements.js';
 
 // « Lundi 7 décembre » : la date du jour, sans l'année
 function dateDuJour() {
   const t = jourLong(maintenant());
-  return avecExposant(t.charAt(0).toUpperCase() + t.slice(1));
+  return avecExposant(majuscule(t));
 }
 
-// « 8 h 12 » aujourd'hui, « Hier », puis « 3 déc. », comme une boîte de courriel
+// « 8 h 12 » aujourd'hui, « hier », puis « 3 déc. », comme une boîte de courriel
 function quandCourt(d) {
   if (!d) return '';
   const n = ecartJours(d);
-  return n === 0 ? heure(d) : n === 1 ? 'Hier' : jourMois(d);
+  return n === 0 ? heure(d) : n === 1 ? 'hier' : jourMois(d);
 }
 
+// Le dernier Tableau connu tout de suite (celui de cette ouverture, sinon celui gardé sur l'appareil), puis la réponse
+// du serveur, qui ne redessine que si quelque chose a changé. Si elle tarde ou ne vient pas, l'heure de ce qui est
+// montré prend la place de la date, sous le titre : rien ne bouge sous le doigt.
 export async function afficher(zone, args, vivant) {
-  if (etat.accueil && Date.now() - etat.accueilLu < 15000) {
-    construire(zone, etat.accueil);
+  const connu = accueilConnu();
+  if (connu) {
+    montrer(zone, connu.a);
+    if (!etat.accueil || Date.now() - etat.accueilLu >= 15000) mettreAJour(zone, connu.t, vivant);
     return;
   }
   vider(zone, enteteEcran('Tableau de bord', { sous: dateDuJour() }),
@@ -38,32 +44,47 @@ export async function afficher(zone, args, vivant) {
     el('div', { class: 'tdb' },
       el('div', { class: 'pile' }, squelette(4), squelette(3)),
       el('div', { class: 'pile' }, squelette(3))));
-  // À l'ouverture de l'app : dès que le serveur a reconnu la session (une réponse courte), le dernier
-  // Tableau de cet appareil remplace les squelettes en attendant l'accueil frais, plus long à lire.
-  let termine = false;
-  let copieMontree = false;
-  const copie = etat.accueil ? null : copieAccueil();
-  if (copie) {
-    sessionReconnue().then(ok => {
-      if (!ok || termine || etat.accueil || !vivant()) return;
-      copieMontree = true;
-      construire(zone, copie);
-    });
-  }
   try {
     const a = await chargerAccueil();
-    termine = true;
-    if (vivant()) construire(zone, a);
+    if (vivant()) montrer(zone, a);
   } catch (e) {
-    termine = true;
-    if (!vivant()) return;
-    if (copieMontree) annoncer(e.message, { erreur: true });   // la copie reste ; le Tableau se relira tout seul
-    else erreurEcran(zone, e, () => afficher(zone, args, vivant));
+    if (vivant()) erreurEcran(zone, e, () => afficher(zone, args, vivant));
   }
 }
 
-export function rafraichir(zone, args, vivant) {
-  if (etat.accueil && vivant()) construire(zone, etat.accueil);
+async function mettreAJour(zone, t, vivant) {
+  const tarde = setTimeout(() => { if (vivant()) dater(zone, `Données de ${heure(t)}, mise à jour en cours`); }, 1500);
+  try {
+    const a = await chargerAccueil();
+    if (vivant()) montrer(zone, a);
+  } catch (e) {
+    if (!vivant()) return;
+    const reseau = e.code === 'reseau' || e.code === 'delai';
+    dater(zone, `${reseau ? 'Hors ligne, données' : 'Données'} de ${heure(t)}`);
+    if (!reseau) annoncer(e.message, { erreur: true });
+  } finally {
+    clearTimeout(tarde);
+  }
+}
+
+export const rafraichir = afficher;
+
+function dater(zone, texte = '') {
+  const sous = zone.querySelector('.entete .sous');
+  if (sous) vider(sous, texte || dateDuJour());
+}
+
+// Chaque Tableau dessiné et l'empreinte de ce qu'il montre : une lecture qui n'apporte rien de neuf (toutes les
+// minutes) ne touche pas l'écran, donc ni un appui en cours, ni un menu, ni le focus.
+const dessines = new WeakMap();
+const empreinte = a => JSON.stringify([a.a_traiter, a.aujourdhui, a.comptes, a.equipe, a.drapeaux,
+  etat.fusion && etat.fusion.mot, agendaRelie(), cleJour(maintenant())]);
+
+function montrer(zone, a) {
+  const grille = zone.querySelector('.tdb');
+  if (!grille || dessines.get(grille) !== empreinte(a)) { construire(zone, a); return; }
+  dater(zone);
+  if (agendaRelie() && !jourGoogleFrais()) completerJour(zone);
 }
 
 // Relit l'accueil et redessine : après « Traité », et après « Annuler » (`focus` : la personne revenue,
@@ -72,7 +93,7 @@ export async function relire(zone, args = [], vivant = () => true, focus = '') {
   try {
     const a = await chargerAccueil();
     if (etat.route.nom !== 'tableau' || !vivant()) return;
-    construire(zone, a);
+    montrer(zone, a);
     const actif = document.activeElement;
     if (focus && (!actif || actif === document.body)) {
       const n = zone.querySelector(`[data-garde="n-${focus}"]`);
@@ -91,14 +112,16 @@ function construire(zone, a) {
   }
   const focusId = document.activeElement && document.activeElement.closest && document.activeElement.closest('[data-garde]')
     ? document.activeElement.closest('[data-garde]').dataset.garde : '';
+  const grille = el('div', { class: 'tdb' },
+    el('div', { class: 'pile' },
+      blocTraiter(zone, a),
+      el('div', { class: 'tdb-zone', id: 'tdb-jour-zone' }, blocAujourdhui(a, jourGoogleFrais()))),
+    el('div', { class: 'pile tdb-cote' }, blocComptes(zone, a)));
+  dessines.set(grille, empreinte(a));
   vider(zone,
     enteteEcran('Tableau de bord', { sous: dateDuJour() }),
     bandeauInstallation(),                              // téléphone : « Installer », masquable
-    el('div', { class: 'tdb' },
-      el('div', { class: 'pile' },
-        blocTraiter(zone, a),
-        el('div', { class: 'tdb-zone', id: 'tdb-jour-zone' }, blocAujourdhui(a, jourGoogleFrais()))),
-      el('div', { class: 'pile tdb-cote' }, blocComptes(zone, a))),
+    grille,
     el('div', { class: 'tdb-bas' }, carteMot(), demarrer));
   if (agendaRelie() && !jourGoogleFrais()) completerJour(zone);
   if (focusId) {
@@ -140,7 +163,7 @@ function ligneAttente(zone, p) {
         p.urgence ? pastilleUrgence() : null),
       p.apercu && p.apercu !== p.raison ? el('p', { class: 'att__apercu' }, p.apercu) : null,
       el('div', { class: 'att__meta' },
-        el('span', null, [p.urgence ? '' : p.raison, quandCourt(p.quand)].filter(Boolean).join(' · ')),
+        el('span', null, majuscule([p.urgence ? '' : p.raison, quandCourt(p.quand)].filter(Boolean).join(', '))),
         appele)));
   ligne.append(actionsAttente(zone, ligne, p, appele));
   return ligne;
@@ -178,6 +201,7 @@ function actionsAttente(zone, ligne, p, appele) {
   traite.append(motVisible('Traité'));
   traite.title = 'Traité';
   actions.append(traite);
+  glisserPourTraiter(ligne, traite);
   return actions;
 }
 
@@ -204,24 +228,29 @@ function retirer(zone, ligne, p) {
   const suivant = ligne.nextElementSibling || ligne.previousElementSibling;
   const nomSuivant = suivant && suivant.querySelector('[data-garde]');
   const garde = nomSuivant ? nomSuivant.dataset.garde : '';
+  const auDoigt = ligne.classList.contains('glissee');                         // glisser.js : déjà partie, et aucun focus à garder
   ligne.classList.add('sortie');
   setTimeout(() => {
     const carteT = ligne.closest('.carte');
-    ligne.remove();
     const enPlace = !!carteT && document.contains(carteT);
     if (enPlace) {
-      const cpt = carteT.querySelector('.cpt');
-      if (cpt && a) { cpt.textContent = nombre(a.a_traiter.total); cpt.hidden = !a.a_traiter.total; }
-      const liste = carteT.querySelector('.att-liste');
-      if (liste && !liste.children.length) liste.replaceWith(toutTraite());
+      refermer([...zone.querySelectorAll('.att, .carte, .mot-bandeau')], () => {
+        ligne.remove();
+        const cpt = carteT.querySelector('.cpt');
+        if (cpt && a) { cpt.textContent = nombre(a.a_traiter.total); cpt.hidden = !a.a_traiter.total; }
+        const liste = carteT.querySelector('.att-liste');
+        if (liste && !liste.children.length) liste.replaceWith(toutTraite());
+      });
+      if (a) dessines.set(zone.querySelector('.tdb'), empreinte(a));          // déjà à l'écran : la réponse du serveur n'y touche plus
     }
+    if (auDoigt) return;
     // Le focus va à la demande suivante (ou à la carte). Si l'écran a déjà été redessiné (le serveur a
     // répondu avant la fin du glissement), seulement si le focus s'est perdu avec le bouton.
     const actif = document.activeElement;
     if (!enPlace && actif && actif !== document.body) return;
     const cible = (garde && document.querySelector(`#ecran [data-garde="${garde}"]`)) || document.getElementById('tdb-traiter');
     if (cible) { if (cible.id) cible.setAttribute('tabindex', '-1'); cible.focus({ preventScroll: true }); }
-  }, 280);
+  }, auDoigt ? 0 : 280);
 }
 
 // ─── Aujourd'hui ───────────────────────────────────────────────────────────
@@ -253,10 +282,6 @@ function depuisGoogle(g) {
   return { elements: ((auj && auj.rendez_vous) || []).map(vue), demain: { nombre: demain.length, premier: premier ? premier.heure : null } };
 }
 
-// « 08:30 » ↔ minutes depuis minuit ; la fin d'un quart de nuit passe au lendemain (22 h – 6 h)
-const minutes = h => { const [x, y] = String(h || '').split(':').map(Number); return (x || 0) * 60 + (y || 0); };
-const versHeure = m => `${String(Math.floor(m / 60) % 24).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
-
 // L'équipe du jour (quarts publiés) : une ligne par client (`client` = son id pe_…, comme `id` d'une demande
 // datée), avec le début le plus tôt, la fin la plus tard, les prénoms et les camions ; les quarts sans client,
 // une ligne par travail (mêmes heures, même travail, même camion).
@@ -268,7 +293,7 @@ function equipesDuJour(eq) {
   for (const q of quarts) {
     const k = q.client ? 'pe:' + q.client : ['t', q.debut, q.fin, q.travail || '', q.camion || ''].join('|');
     const a = minutes(q.debut);
-    const b = minutes(q.fin) + (minutes(q.fin) <= a ? 1440 : 0);
+    const b = a + dureeQuart(q.debut, q.fin);
     if (!groupes.has(k)) groupes.set(k, { client: q.client || '', travail: q.travail || '', adresse: q.adresse || '', arrivee: q.arrivee || '', a, b, noms: [], camions: [] });
     const g = groupes.get(k);
     g.a = Math.min(g.a, a);
@@ -288,15 +313,15 @@ function journee(j, eq) {
     if (g) groupes.delete('pe:' + e.id);
     const heuresEquipe = !!g && e.source !== 'agenda';
     return {
-      debut: heuresEquipe ? versHeure(g.a) : e.heure || null, fin: heuresEquipe ? versHeure(g.b) : null, journee: !!e.journee,
+      debut: heuresEquipe ? hhmm(g.a) : e.heure || null, fin: heuresEquipe ? hhmm(g.b) : null, journee: !!e.journee,
       id: e.id || null, nom: e.nom, quoi: e.quoi || '', adresse: e.adresse || '', itineraire: e.itineraire || null,
       demande: e.source === 'demande' && !!e.id, equipe: g,
     };
   });
   for (const g of groupes.values()) {
     lignes.push({
-      debut: versHeure(g.a), fin: versHeure(g.b), journee: false, id: g.client || null, nom: g.travail || 'Quart',
-      quoi: [g.adresse, g.arrivee].filter(Boolean).join(' → '), adresse: g.adresse, itineraire: g.adresse ? itineraire(g.adresse) : null,
+      debut: hhmm(g.a), fin: hhmm(g.b), journee: false, id: g.client || null, nom: g.travail || 'Quart',
+      quoi: g.arrivee ? [g.adresse, g.arrivee].filter(Boolean).join(' → ') : '', adresse: g.adresse, itineraire: g.adresse ? itineraire(g.adresse) : null,
       demande: false, equipe: g,
     });
   }
@@ -317,7 +342,7 @@ function ligneJour(x) {
       x.id ? el('a', { class: 'jour-l__nom', href: '#client/' + x.id }, x.nom) : el('span', { class: 'jour-l__nom' }, x.nom),
       x.quoi ? el('div', { class: 'jour-l__quoi' }, x.quoi) : null,
       x.adresse && !trajet ? el('div', { class: 'jour-l__adr' }, x.adresse) : null,
-      eq && eq.noms.length ? el('div', { class: 'jour-l__eq' }, icone('equipe'), el('span', null, [eq.noms.join(', '), ...eq.camions].join(' · '))) : null),
+      eq && eq.noms.length ? el('div', { class: 'jour-l__eq' }, icone('equipe'), el('span', null, eq.noms.join(', ') + (eq.camions.length ? ` (${eq.camions.join(', ')})` : ''))) : null),
     x.itineraire ? el('div', { class: 'jour-l__droite' },
       el('a', {
         class: 'bt q ic', href: x.itineraire, target: '_blank', rel: 'noopener noreferrer',
@@ -363,7 +388,7 @@ function blocComptes(zone, a) {
   const parts = [];
   if (rt.nombre) parts.push(el('span', { class: 'cr-retard' }, `${nombre(rt.nombre)} en retard`));
   if (attendues.size) parts.push(el('span', { class: 'cr-confirmer' }, `${nombre(attendues.size)} à confirmer`));
-  const resume = parts.length ? parts.flatMap((x, i) => (i ? [' · ', x] : [x])) : [pluriel(ar.nombre, 'demande', 'demandes')];
+  const resume = parts.length ? parts.flatMap((x, i) => (i ? [', ', x] : [x])) : [pluriel(ar.nombre, 'demande', 'demandes')];
   const morceaux = [];
   if (ar.nombre) {
     morceaux.push(el('div', { class: 'cr-tete' },
@@ -374,7 +399,7 @@ function blocComptes(zone, a) {
   return carte('Comptes à recevoir', { id: 'tdb-comptes', droite: el('a', { href: '#paiements' }, 'Paiements') }, morceaux);
 }
 
-// « Karine Lefebvre » / « 2 150,00 $ par Interac · 7 h 56 », puis Confirmer
+// « Karine Lefebvre » / « 2 150,00 $ par Interac, 7 h 56 », puis Vérifier
 function ligneVirement(zone, v) {
   const nom = (v.demande && v.demande.nom) || v.de || 'Expéditeur inconnu';
   const de = v.de && v.de !== nom ? ` de ${v.de}` : '';
@@ -382,7 +407,7 @@ function ligneVirement(zone, v) {
     el('div', { class: 'cr-vir__t' },
       el('div', { class: 'cr-vir__l1' }, nom),
       el('div', { class: 'cr-vir__l2' }, el('b', { class: 'num' }, argent(v.montant_cents)),
-        ` par Interac${de} · ${v.demande ? quandCourt(v.quand) : 'sans demande correspondante'}`)),
+        ` par Interac${de}, ${v.demande ? quandCourt(v.quand) : 'sans demande correspondante'}`)),
     el('button', {
       type: 'button', class: 'bt', dataset: { garde: 'v-' + v.id }, 'aria-label': `Vérifier le virement Interac de ${v.de || nom}`,
       on: { click: () => virementInterac({ ip: v, apres: () => relire(zone) }) },

@@ -7,7 +7,7 @@
 // Trois places : un bandeau masquable en haut du tableau de bord (téléphone et tablette seulement),
 // une ligne de « Plus », et la carte « Application » des Paramètres.
 import { etat } from './etat.js';
-import { el, vider, icone, carte, ouvrirFeuille, annoncer, estOrdi } from './ui.js';
+import { el, vider, icone, carte, ouvrirFeuille, annoncer, estOrdi, surIos, dansLApp } from './ui.js';
 
 const CLE_MASQUE = 'uio-installer-masque';     // bandeau du tableau de bord masqué (date, en ms)
 const MASQUE_JOURS = 30;
@@ -18,20 +18,12 @@ const pieces = new Map();        // une par place : le morceau d’écran à red
 
 const ua = navigator.userAgent || '';
 const ipad = () => /iPad/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-export const surIos = () => /iPhone|iPod/.test(ua) || ipad();
 const surAndroid = () => /Android/i.test(ua);
 const mobile = () => surIos() || surAndroid();
 const tablette = () => ipad() || (surAndroid() && !/Mobile/i.test(ua));
 const appareil = () => (!mobile() ? 'cet ordinateur' : tablette() ? 'cette tablette' : 'ce téléphone');
 // Espaces insécables : « », « ? » et « : » ne tombent jamais seuls au début d’une ligne
 const nb = t => String(t).replace(/« /g, '«\u00a0').replace(/ (»|[?!:;])/g, '\u00a0$1');
-
-export function dansLApp() {
-  try {
-    return navigator.standalone === true
-      || ['standalone', 'fullscreen', 'minimal-ui', 'window-controls-overlay'].some(m => window.matchMedia(`(display-mode: ${m})`).matches);
-  } catch (e) { return false; }
-}
 
 function encadre() {
   try { return window.self !== window.top; } catch (e) { return true; }

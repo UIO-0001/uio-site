@@ -4,27 +4,48 @@
 // - la raison quand une demande de paiement n'est pas possible (au lieu d'un bouton absent) ;
 // - « Connecter mon agenda Google » : le patron relie SON agenda d'un bouton (une permission à accepter chez Google).
 import { etat } from './etat.js';
-import { el, vider, icone, carte, ouvrirFeuille, annoncer, hex, maintenant, cleJour, confirmer, attendre, heure, jourSemaine } from './ui.js';
+import {
+  el, vider, icone, carte, ouvrirFeuille, annoncer, hex, maintenant, cleJour, confirmer, attendre, heure, jourSemaine, champ, erreurBloc, montrerErreur,
+  boutonOccupe, occupant, surIos, dansLApp,
+} from './ui.js';
 import { conflitsTexte, lireLibre, preparerSoumission } from './soumission.js';
 import { lire, envoyer } from './api.js';
-import { invalider } from './donnees.js';
-import { surIos, dansLApp } from './installer.js';
+import { invalider, garderCopie, lireCopie } from './donnees.js';
+import { NOTIFS_ICI } from './notifs.js';
 
 let enCours = null;
 
+// Ce que l'appareil savait à la dernière ouverture (agenda relié, offert), pour dessiner le menu sans attendre.
+// « provisoire » tant que le serveur n'a pas répondu. Ni courriel ni mot de l'équipe dans cette copie.
+export function reprendreFusion() {
+  const c = etat.fusion ? null : lireCopie('fusion');
+  if (c) etat.fusion = { ...c.a, provisoire: true };
+}
+
 export function chargerFusion() {
-  if (etat.fusion) return Promise.resolve(etat.fusion);
+  if (etat.fusion && !etat.fusion.provisoire) return Promise.resolve(etat.fusion);
   if (enCours) return enCours;
-  enCours = lire('/portal/espace/fusion').then(f => {
-    etat.fusion = f || {};
+  const p = lire('/portal/espace/fusion').then(f => {
+    if (enCours !== p) return chargerFusion();         // relue entre-temps (agenda relié ou retiré) : la réponse d'avant ne compte plus
     enCours = null;
+    etat.fusion = f || {};
+    const g = etat.fusion.google || {};
+    garderCopie('fusion', { agenda: !!etat.fusion.agenda, google: { disponible: !!g.disponible, relie: !!g.relie } });
     return etat.fusion;
   }, () => {
-    enCours = null;
-    etat.fusion = { agenda: false, mot: '', conversations: false };
+    if (enCours !== p) return chargerFusion();
+    enCours = null;                                    // sans réponse : ce qu'on savait reste, et la prochaine lecture réessaie
+    if (!etat.fusion) etat.fusion = { provisoire: true };
     return etat.fusion;
   });
-  return enCours;
+  enCours = p;
+  return p;
+}
+
+function relireFusion() {
+  enCours = null;
+  etat.fusion = null;
+  return chargerFusion();
 }
 
 export const agendaRelie = () => !!(etat.fusion && etat.fusion.agenda);
@@ -49,8 +70,7 @@ export async function connecterGoogle(apres = null) {
       location.assign(r.url);
       return;
     }
-    etat.fusion = null;                     // démo : relié sur place
-    await chargerFusion();
+    await relireFusion();                   // démo : relié sur place
     annoncer('Votre agenda Google est connecté.');
     if (apres) apres();
   } catch (x) {
@@ -68,8 +88,7 @@ async function deconnecterGoogle(apres) {
   if (!oui) return;
   try {
     await envoyer('/portal/espace/fusion/google/retirer', {});
-    etat.fusion = null;
-    await chargerFusion();
+    await relireFusion();
     annoncer('Agenda Google déconnecté.', { discret: true });
     if (apres) apres();
   } catch (x) {
@@ -105,8 +124,7 @@ export async function finirGoogle(apres = null) {
     r = ((await envoyer('/portal/espace/fusion/google/finir', corps)) || {}).resultat || 'erreur';
   } catch (x) { /* message d'erreur ci-dessous */ }
   annoncer(RETOURS[r] || RETOURS.erreur, { erreur: r !== 'ok', duree: 8000 });
-  etat.fusion = null;
-  await chargerFusion();
+  await relireFusion();
   if (apres) apres();
 }
 
@@ -204,7 +222,6 @@ function demarrerMasque() {
     return localStorage.getItem(MASQUE) === '1' || Date.now() - Number(localStorage.getItem(PLUS_TARD) || 0) < PLUS_TARD_MS;
   } catch (e) { return false; }
 }
-export const NOTIFS_ICI = 'fusion.notifs';       // « 1 » : les notifications sont activées sur cet appareil
 
 export function etapesDemarrer(p) {
   const g = google();
@@ -267,26 +284,21 @@ export function carteDemarrer(p, apres = null) {
 }
 
 // ─── Demande de paiement impossible : dire pourquoi, et où régler ─────────
+// Le serveur la refuse sans numéro ni courriel, ou sans moyen de paiement (courriel Interac ou carte)
 export function boutonPaiementBloque(c) {
-  // Le serveur ne permet la demande que si : un moyen de paiement (carte ou courriel Interac), un numéro ou
-  // un courriel, et aucune demande ouverte (ce cas n'arrive pas ici). Avec un contact, c'est donc le moyen.
-  const sansContact = !(c.numero || c.courriel);
-  const sansMoyen = !sansContact;
   return el('button', {
     type: 'button', class: 'bt p', on: {
       click: async () => {
-        if (sansContact) {
+        if (!c.numero && !c.courriel) {
           annoncer('Ce client n’a ni numéro ni courriel : ajoutez-en un pour lui envoyer une demande de paiement.', { erreur: true, duree: 7000 });
           return;
         }
         const oui = await confirmer({
           titre: 'Choisissez d’abord comment être payé',
-          texte: sansMoyen
-            ? 'Inscrivez votre courriel Interac dans Paramètres › Paiements (le client paiera par virement avec la référence du message). Le paiement par carte s’ajoute quand Stripe est relié.'
-            : 'Une demande est déjà ouverte pour ce client, ou ce service n’est pas encore activé. Écrivez-nous au besoin.',
-          oui: sansMoyen ? 'Aller aux Paramètres' : 'Compris', non: 'Retour',
+          texte: 'Inscrivez votre courriel Interac dans Paramètres › Paiements (le client paiera par virement avec la référence du message). Le paiement par carte s’ajoute quand Stripe est relié.',
+          oui: 'Aller aux Paramètres',
         });
-        if (oui && sansMoyen) location.hash = '#parametres/paiements';
+        if (oui) location.hash = '#parametres/paiements';
       },
     },
   }, icone('argent'), 'Envoyer une demande de paiement');
@@ -335,7 +347,7 @@ function choixClient(surChoix) {
   const prendre = c => {
     surChoix(c);
     fermer();
-    vider(choisi, el('div', null, el('b', null, c.nom), el('small', null, [c.tel, c.courriel].filter(Boolean).join(' · '))),
+    vider(choisi, el('div', null, el('b', null, c.nom), el('small', null, [c.tel, c.courriel].filter(Boolean).join(', '))),
       el('button', { type: 'button', class: 'bt q', on: { click: () => { surChoix(null); choisi.hidden = true; nom.hidden = false; aide.hidden = false; nom.value = ''; nom.focus(); } } }, 'Changer'));
     choisi.hidden = false;
     nom.hidden = true;
@@ -407,9 +419,8 @@ export function planifier({ personne = null, apres = null } = {}) {
       }, 250);
       for (const x of [jour, hh, duree]) x.addEventListener('change', () => { forcerZone.hidden = true; verifierLibre(); });
 
-      const err = el('p', { class: 'erreur-champ', role: 'alert', hidden: true });
+      const err = erreurBloc();
       const forcerZone = el('div', { class: 'so-avert rv-forcer', role: 'alert', hidden: true });
-      const champ = (id, libelle, entree) => el('div', { class: 'champ' }, el('label', { for: id }, libelle), entree);
       const bouton = el('button', { type: 'submit', class: 'bt p plein' }, icone('agenda'), 'Ajouter à mon agenda');
 
       const fini = r => {
@@ -424,28 +435,26 @@ export function planifier({ personne = null, apres = null } = {}) {
         const pid = (client && client.id) || rv.id || '';
         const travail = { date: r.date || jour.value, heure: rv.heure || hh.value, duree: Number(duree.value), evenement: rv.evenement || '' };
         vider(corps,
-          el('div', { class: 'fait', role: 'status' }, icone('check'), el('div', null, el('b', null, 'Rendez-vous ajouté à votre agenda.'), el('span', null, [qui, quandTxt].filter(Boolean).join(' · ')))),
+          el('div', { class: 'fait', role: 'status' }, icone('check'), el('div', null, el('b', null, 'Rendez-vous ajouté à votre agenda.'), el('span', null, [qui, quandTxt].filter(Boolean).join(', ')))),
           el('div', { class: 'rangee-bt' },
-            pid ? el('button', { type: 'button', class: 'bt p plein', on: { click: () => {
+            pid ? el('button', { type: 'button', class: 'bt p plein', on: { click: e => {
               if (apres) apres(resultat);          // la feuille de soumission remplace celle-ci : l'écran se relit maintenant
               resultat = null;
-              preparerSoumission({ personneId: pid, travail, apres });
+              occupant(e.currentTarget, () => preparerSoumission({ personneId: pid, travail, apres }));
             } } }, icone('formulaire'), 'Préparer la soumission') : null,
             el('button', { type: 'button', class: 'bt plein', on: { click: () => f.fermer() } }, 'Fermer')),
           pid ? null : el('p', { class: 'aide-champ' }, 'Pour préparer une soumission, choisissez un client de la liste.'));
       };
 
       const soumettre = async forcer => {
-        err.hidden = true;
-        if (!jour.value || !hh.value) { err.textContent = 'Choisissez le jour et l’heure.'; err.hidden = false; return; }
+        montrerErreur(err, '');
+        if (!jour.value || !hh.value) { montrerErreur(err, 'Choisissez le jour et l’heure.'); return; }
         if (rappel.checked && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(courriel.value.trim())) {
-          err.textContent = 'Écrivez le courriel du client pour lui envoyer un rappel, ou décochez la case.';
-          err.hidden = false;
+          montrerErreur(err, 'Écrivez le courriel du client pour lui envoyer un rappel, ou décochez la case.');
           courriel.focus();
           return;
         }
-        bouton.disabled = true;
-        bouton.classList.add('occupe');
+        boutonOccupe(bouton, true);
         try {
           const r = await envoyer('/portal/espace/fusion/rdv', {
             id: client ? client.id : undefined, nom: !client && recherche ? recherche.nom.value.trim() : undefined,
@@ -456,8 +465,7 @@ export function planifier({ personne = null, apres = null } = {}) {
           });
           fini(r);
         } catch (x) {
-          bouton.disabled = false;
-          bouton.classList.remove('occupe');
+          boutonOccupe(bouton, false);
           if (x.code === 'conflit') {
             const liste = (x.donnees && x.donnees.conflits) || [];
             conflit.hidden = true;
@@ -469,8 +477,7 @@ export function planifier({ personne = null, apres = null } = {}) {
             forcerZone.scrollIntoView({ block: 'nearest' });
             return;
           }
-          err.textContent = x.message;
-          err.hidden = false;
+          montrerErreur(err, x.message);
         }
       };
       const formulaire = el('form', { class: 'pile-f', novalidate: true, on: { submit: e => { e.preventDefault(); soumettre(false); } } },

@@ -7,13 +7,12 @@
 // 2. La carte devient la page (reel « Don't cut. Carry. ») : la ligne touchée dans une liste grandit jusqu'à
 //    la fiche du dossier ; « Retour » refait le chemin, la fiche rapetisse dans sa ligne. API des transitions de
 //    vue du navigateur ; sans elle, ou avec « Réduire les animations », rien ne change.
-import { el, icone, estOrdi } from './ui.js';
-import { etat } from './etat.js';
+import { el, icone, estOrdi, MOUVEMENT_REDUIT } from './ui.js';
+import { etat, demenageur } from './etat.js';
 import { vibrer } from './retour.js';
 
 const APPUI_LONG = 450;            // ms
 const TOLERANCE = 8;               // px : au-delà, le doigt fait défiler ou glisse la pastille
-const MOUVEMENT_REDUIT = window.matchMedia('(prefers-reduced-motion: reduce)');
 
 // ─── 1. Raccourcis des onglets ─────────────────────────────────────────────
 // Chaque raccourci : un lien (href) ou un geste (faire). « si » : seulement quand l'écran existe.
@@ -44,7 +43,7 @@ function raccourcis(nom) {
       { titre: 'Dossiers acceptés', icone: 'dossiers', href: '#clients/acceptees' },
     ],
     employes: [
-      { titre: 'Déménagements', icone: 'camion', href: '#employes/demenagements' },
+      { titre: demenageur() ? 'Déménagements' : 'Travaux', icone: 'camion', href: '#employes/demenagements' },
       { titre: 'Horaire', icone: 'agenda', href: '#employes/horaire' },
       { titre: 'Équipe', icone: 'employes', href: '#employes/equipe' },
       { titre: 'Congés', icone: 'drapeau', href: '#employes/conges' },
