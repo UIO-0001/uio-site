@@ -5,8 +5,8 @@ import { el as elBrut, icone, toast } from './outils.js';
 import { ouvrirPanneau, fermerPanneau } from './panneau.js';
 import { occuper } from './ui.js';
 
-// La typographie française : pas de « : » ni de « ? » seul au début d'une ligne
-export const fr = t => (typeof t === 'string' ? t.replace(/ ([:;!?»])/g, ' $1').replace(/« /g, '« ') : t);
+// La typographie française : pas de « : », de « ? » ni de « $ » seul au début d'une ligne
+export const fr = t => (typeof t === 'string' ? t.replace(/ ([:;!?»])/g, ' $1').replace(/« /g, '« ').replace(/(\d) (?=(?:\d{3} )*[$%])/g, '$1 ') : t);
 export const el = (tag, attrs, ...enfants) => elBrut(tag, attrs, ...enfants.flat(Infinity).map(fr));
 
 // Une donnée refusée avant l'envoi : le message, et le champ à corriger
