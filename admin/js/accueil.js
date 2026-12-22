@@ -133,10 +133,11 @@ export function rendreAccueil() {
   }
   poser('ac-dette-ligne', d.argent, () => ligneDette(d.argent));
   poser('ac-dette', d.argent, () => blocDette(d.argent));
-  poser('ac-claude', (d.claude || {})[qui()] !== false, () => ((d.claude || {})[qui()] === false ? carteClaude() : []));
+  poser('ac-decisions', [d.decisions.pour_moi, d.decisions.divisees], () => blocsAPrendre(d.decisions));
   poser('ac-confirmer', d.a_confirmer, () => blocConfirmer(d.a_confirmer || []));
   poser('ac-mots', d.mots, () => blocMots(d.mots || []));
-  poser('ac-decisions', [d.decisions, autreBranche()], () => blocsDecisions(d.decisions));
+  poser('ac-claude', (d.claude || {})[qui()] !== false, () => ((d.claude || {})[qui()] === false ? carteClaude() : []));
+  poser('ac-suite', [d.decisions.pour_lui, d.decisions.decidees, d.claude], () => blocsSuite(d.decisions));
   poser('ac-depuis', d.depuis, () => blocDepuis(d.depuis));
   poser('ac-moment', d.en_ce_moment, () => blocMoment(d.en_ce_moment || []));
   const audits = lesAudits();
@@ -263,22 +264,24 @@ function blocMots(mots) {
 }
 
 // ─── Les décisions ─────────────────────────────────────────────────────────
-const reponseDe = a => (a.reponse ? `${prenom(a.nom)} : ${a.reponse.titre}` : `${prenom(a.nom)} n’a pas répondu`);
-function blocsDecisions(G) {
-  const une = (d, geste, suivi, plein = false) => rang([el('h3', null, d.titre), d.resume ? el('p', null, d.resume) : null, el('div', { class: 'suivi' }, suivi)],
-    [bouton(geste, () => ouvrirDecision(d), `dc-${d.id}`, plein)]);
-  const avant = d => (d.avant ? el('span', { class: d.urgent ? 'avant' : '' }, d.avant) : null);
-  const autres = d => (d.autres || []).map(a => el('span', null, reponseDe(a)));
-  const groupe = (titre, aCote, decisions, faire) => (decisions.length ? bloc(titre, aCote, el('ul', { class: 'ac-groupe' }, decisions.map(faire))) : null);
-  return [
-    groupe('En attente de ta réponse', '', G.pour_moi, (d, i) => une(d, 'Répondre', [avant(d), autres(d)], i === 0)),
-    groupe('Pas d’accord, à trancher', '', G.divisees, d => une(d, 'Revoir', [avant(d), d.ma_reponse ? el('span', null, `Toi : ${d.ma_reponse.titre}`) : null, autres(d)])),
-    groupe(nomAutre() ? `En attente de ${nomAutre()}` : 'En attente d’une réponse', '', G.pour_lui,
-      d => une(d, d.ma_reponse ? 'Changer' : 'Voir', [avant(d), d.ma_reponse ? el('span', null, `Ta réponse : ${d.ma_reponse.titre}`) : autres(d)])),
-    groupe('Décidé', autreBranche() && E.accueil.claude[qui()] ? 'Vos deux Claude le savent' : '', G.decidees,
-      d => une(d, 'Voir', [etiquette(d.choix_titre, 'ok'), el('span', null, moment(d.decide_le))]))
-  ].filter(Boolean);
-}
+const uneDecision = (d, geste, suivi, plein = false) => rang([el('h3', null, d.titre), d.resume ? el('p', null, d.resume) : null, el('div', { class: 'suivi' }, suivi)],
+  [bouton(geste, () => ouvrirDecision(d), `dc-${d.id}`, plein)]);
+const groupeDecisions = (titre, aCote, decisions, faire) => (decisions.length ? bloc(titre, aCote, el('ul', { class: 'ac-groupe' }, decisions.map(faire))) : null);
+const avantLe = d => (d.avant ? el('span', { class: d.urgent ? 'avant' : '' }, d.avant) : null);
+const reponsesDonnees = d => (d.autres || []).filter(a => a.reponse).map(a => el('span', null, `${prenom(a.nom)} : ${a.reponse.titre}`));
+// En haut de l'accueil : ce que cette personne doit trancher
+const blocsAPrendre = G => [
+  groupeDecisions('En attente de ta réponse', '', G.pour_moi, (d, i) => uneDecision(d, 'Répondre', [avantLe(d), reponsesDonnees(d)], i === 0)),
+  groupeDecisions('Pas d’accord, à trancher', '', G.divisees,
+    d => uneDecision(d, 'Revoir', [avantLe(d), d.ma_reponse ? el('span', null, `Toi : ${d.ma_reponse.titre}`) : null, reponsesDonnees(d)]))
+].filter(Boolean);
+// Plus bas : ce qui attend l'autre, et ce qui vient d'être décidé
+const blocsSuite = G => [
+  groupeDecisions(nomAutre() ? `En attente de ${nomAutre()}` : 'En attente d’une réponse', '', G.pour_lui,
+    d => uneDecision(d, d.ma_reponse ? 'Changer' : 'Voir', [avantLe(d), d.ma_reponse ? el('span', null, `Ta réponse : ${d.ma_reponse.titre}`) : null])),
+  groupeDecisions('Décidé', autreBranche() && E.accueil.claude[qui()] ? 'Vos deux Claude le savent' : '', G.decidees,
+    d => uneDecision(d, 'Voir', [etiquette(d.choix_titre, 'ok'), el('span', null, moment(d.decide_le))]))
+].filter(Boolean);
 
 function ouvrirDecision(d) {
   const decidee = d.etat === 'decidee', peut = d.attendue && !decidee;

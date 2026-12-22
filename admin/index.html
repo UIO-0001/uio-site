@@ -91,7 +91,6 @@
   <symbol id="i-alerte" viewBox="0 0 20 20"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8.6 3.6 2.4 14.4A1.6 1.6 0 0 0 3.8 16.8h12.4a1.6 1.6 0 0 0 1.4-2.4L11.4 3.6a1.6 1.6 0 0 0-2.8 0z"/><path d="M10 8v3.4M10 14.2v.1"/></g></symbol>
   <symbol id="i-retour" viewBox="0 0 20 20"><path d="M12.5 4.5 7 10l5.5 5.5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></symbol>
   <symbol id="i-cle" viewBox="0 0 20 20"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="6.8" cy="13.2" r="3.4"/><path d="M9.2 10.8l7.3-7.3M14.2 5.8l2 2M12.2 7.8l1.6 1.6"/></g></symbol>
-  <symbol id="i-etincelle" viewBox="0 0 20 20"><g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M9 2.8l1.5 4.2a2.4 2.4 0 0 0 1.5 1.5l4.2 1.5-4.2 1.5a2.4 2.4 0 0 0-1.5 1.5L9 17.2 7.5 13a2.4 2.4 0 0 0-1.5-1.5L1.8 10 6 8.5A2.4 2.4 0 0 0 7.5 7z"/><path d="M15.6 2.2v3.2M14 3.8h3.2" stroke-linecap="round"/></g></symbol>
   <symbol id="i-envoyer" viewBox="0 0 20 20"><path d="M10 16V4.4M5 9.2l5-5 5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
 </svg>
 <div class="aurore" aria-hidden="true"><i></i><i></i></div>
@@ -148,10 +147,11 @@
       <div class="ac-colonnes">
         <div class="ac-case ac-case--ligne" id="ac-dette-ligne"></div>
         <div class="ac-colonne">
-          <div class="ac-case" id="ac-claude"></div>
+          <div class="ac-case" id="ac-decisions"><div class="ac-attente" aria-hidden="true"><i></i><i></i><i></i></div></div>
           <div class="ac-case" id="ac-confirmer"></div>
           <div class="ac-case" id="ac-mots"></div>
-          <div class="ac-case" id="ac-decisions"><div class="ac-attente" aria-hidden="true"><i></i><i></i><i></i></div></div>
+          <div class="ac-case" id="ac-claude"></div>
+          <div class="ac-case" id="ac-suite"></div>
           <aside class="bandeau-installer" id="bandeau-installer" hidden>
             <svg aria-hidden="true"><use href="#i-plus-carre"/></svg>
             <p><b>Installe le CRM sur ton téléphone.</b> Une icône sur l’écran d’accueil, Face ID ou l’empreinte pour entrer, et les notifications.</p>
@@ -341,10 +341,10 @@
   </main>
 
   <!-- L'assistant Claude : la bulle en bas à droite (touche A). Rien ne change avant « Confirmer ». -->
-  <button class="assistant-bulle" type="button" id="assistant-bulle" aria-controls="assistant" aria-expanded="false" aria-label="Assistant (A)" title="Assistant (A)" aria-keyshortcuts="A"><svg aria-hidden="true"><use href="#i-etincelle"/></svg></button>
+  <button class="assistant-bulle" type="button" id="assistant-bulle" aria-controls="assistant" aria-expanded="false" aria-label="Assistant (A)" title="Assistant (A)" aria-keyshortcuts="A"><svg aria-hidden="true"><use href="#i-note"/></svg></button>
   <section class="assistant" id="assistant" role="dialog" aria-modal="false" aria-labelledby="assistant-titre" hidden>
     <header class="assistant__tete">
-      <span class="assistant__marque" aria-hidden="true"><svg><use href="#i-etincelle"/></svg></span>
+      <span class="assistant__marque" aria-hidden="true"><svg><use href="#i-note"/></svg></span>
       <div class="assistant__noms"><h2 id="assistant-titre">Assistant</h2><p id="assistant-sous-titre">Lecture…</p></div>
       <button class="rond" type="button" id="assistant-nouveau" aria-label="Nouvelle conversation" title="Nouvelle conversation"><svg aria-hidden="true"><use href="#i-plus-carre"/></svg></button>
       <button class="rond" type="button" id="assistant-fermer" aria-label="Fermer (Échap)" title="Fermer (Échap)"><svg aria-hidden="true"><use href="#i-fermer"/></svg></button>
