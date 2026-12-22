@@ -4,27 +4,45 @@
 // - la raison quand une demande de paiement n'est pas possible (au lieu d'un bouton absent) ;
 // - « Connecter mon agenda Google » : le patron relie SON agenda d'un bouton (une permission à accepter chez Google).
 import { etat } from './etat.js';
-import { el, vider, icone, carte, ouvrirFeuille, annoncer, hex, maintenant, cleJour, confirmer, attendre, heure, jourSemaine } from './ui.js';
+import { el, vider, icone, carte, ouvrirFeuille, annoncer, hex, maintenant, cleJour, confirmer, attendre, heure, jourSemaine, champ } from './ui.js';
 import { conflitsTexte, lireLibre, preparerSoumission } from './soumission.js';
 import { lire, envoyer } from './api.js';
-import { invalider } from './donnees.js';
+import { invalider, garderCopie, lireCopie } from './donnees.js';
 import { surIos, dansLApp } from './installer.js';
 
 let enCours = null;
 
+// Ce que l'appareil savait à la dernière ouverture (agenda relié, offert), pour dessiner le menu sans attendre.
+// « provisoire » tant que le serveur n'a pas répondu. Ni courriel ni mot de l'équipe dans cette copie.
+export function reprendreFusion() {
+  const c = etat.fusion ? null : lireCopie('fusion');
+  if (c) etat.fusion = { ...c.a, provisoire: true };
+}
+
 export function chargerFusion() {
-  if (etat.fusion) return Promise.resolve(etat.fusion);
+  if (etat.fusion && !etat.fusion.provisoire) return Promise.resolve(etat.fusion);
   if (enCours) return enCours;
-  enCours = lire('/portal/espace/fusion').then(f => {
-    etat.fusion = f || {};
+  const p = lire('/portal/espace/fusion').then(f => {
+    if (enCours !== p) return chargerFusion();         // relue entre-temps (agenda relié ou retiré) : la réponse d'avant ne compte plus
     enCours = null;
+    etat.fusion = f || {};
+    const g = etat.fusion.google || {};
+    garderCopie('fusion', { agenda: !!etat.fusion.agenda, google: { disponible: !!g.disponible, relie: !!g.relie } });
     return etat.fusion;
   }, () => {
-    enCours = null;
-    etat.fusion = { agenda: false, mot: '', conversations: false };
+    if (enCours !== p) return chargerFusion();
+    enCours = null;                                    // sans réponse : ce qu'on savait reste, et la prochaine lecture réessaie
+    if (!etat.fusion) etat.fusion = { provisoire: true };
     return etat.fusion;
   });
-  return enCours;
+  enCours = p;
+  return p;
+}
+
+function relireFusion() {
+  enCours = null;
+  etat.fusion = null;
+  return chargerFusion();
 }
 
 export const agendaRelie = () => !!(etat.fusion && etat.fusion.agenda);
@@ -49,8 +67,7 @@ export async function connecterGoogle(apres = null) {
       location.assign(r.url);
       return;
     }
-    etat.fusion = null;                     // démo : relié sur place
-    await chargerFusion();
+    await relireFusion();                   // démo : relié sur place
     annoncer('Votre agenda Google est connecté.');
     if (apres) apres();
   } catch (x) {
@@ -68,8 +85,7 @@ async function deconnecterGoogle(apres) {
   if (!oui) return;
   try {
     await envoyer('/portal/espace/fusion/google/retirer', {});
-    etat.fusion = null;
-    await chargerFusion();
+    await relireFusion();
     annoncer('Agenda Google déconnecté.', { discret: true });
     if (apres) apres();
   } catch (x) {
@@ -105,8 +121,7 @@ export async function finirGoogle(apres = null) {
     r = ((await envoyer('/portal/espace/fusion/google/finir', corps)) || {}).resultat || 'erreur';
   } catch (x) { /* message d'erreur ci-dessous */ }
   annoncer(RETOURS[r] || RETOURS.erreur, { erreur: r !== 'ok', duree: 8000 });
-  etat.fusion = null;
-  await chargerFusion();
+  await relireFusion();
   if (apres) apres();
 }
 
@@ -409,7 +424,6 @@ export function planifier({ personne = null, apres = null } = {}) {
 
       const err = el('p', { class: 'erreur-champ', role: 'alert', hidden: true });
       const forcerZone = el('div', { class: 'so-avert rv-forcer', role: 'alert', hidden: true });
-      const champ = (id, libelle, entree) => el('div', { class: 'champ' }, el('label', { for: id }, libelle), entree);
       const bouton = el('button', { type: 'submit', class: 'bt p plein' }, icone('agenda'), 'Ajouter à mon agenda');
 
       const fini = r => {

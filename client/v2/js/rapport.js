@@ -28,8 +28,12 @@ export function onglet(args) {
 }
 
 export async function afficher(zone, args, vivant) {
-  if (!etat.accueil) { try { await chargerAccueil(); } catch (e) { /* l'écran dira l'erreur */ } }   // les onglets offerts viennent des drapeaux
-  if (!vivant()) return;
+  // Les onglets offerts viennent des drapeaux du commerce : à attendre seulement à la 1re ouverture sur cet appareil
+  if (!Object.keys(etat.drapeaux).length) {
+    vider(zone, retourPlus('rapport'), enteteEcran('Rapport'), el('div', { class: 'pile' }, squelette(5)));
+    try { await chargerAccueil(); } catch (e) { /* l'écran dira l'erreur */ }
+    if (!vivant()) return;
+  }
   const courant = onglet(args);
   const entreprise = (etat.compte && etat.compte.entreprise) || '';
   const titre = ONGLETS.find(x => x[0] === courant)[2];
@@ -115,7 +119,6 @@ function navigation(m) {
 
 function montrer(zone, m, rap, vivant, ent) {
   const enCours = m.mois === cleMois(maintenant());
-  const titreMois = moisTitre(m.mois);
   const prec = m.mois_precedent;
   const pay = m.paiements || { nombre: 0, total_cents: 0 };
 

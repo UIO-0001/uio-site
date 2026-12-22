@@ -5,6 +5,7 @@ import {
   pastilleStatut, pastillePaiement, pastilleUrgence, STATUTS, PAIEMENTS, cleJour, morceaux, maintenant, annoncer,
 } from './ui.js';
 import { lire } from './api.js';
+import { listeConnue, relireListe } from './donnees.js';
 import { nouveauClient } from './feuilles.js';
 
 const FILTRES = [
@@ -37,26 +38,34 @@ export async function afficher(zone, args, vivant) {
       el('div', { class: 'recherche' }, icone('cherche'), el('label', { class: 'sr', for: 'cl-q' }, 'Rechercher un dossier'), recherche),
       puces),
     resultats);
-  resultats.append(squelette(5));
 
   let demande = 0;                     // seule la dernière recherche compte (« Mar » lent ne remplace pas « Marc »)
+  const remplir = r => {
+    memoire.compteurs = r.compteurs || memoire.compteurs;
+    for (const x of puces.querySelectorAll('button')) {
+      x.querySelector('small').textContent = memoire.compteurs ? nombre(memoire.compteurs[x.dataset.filtre] || 0) : '';
+    }
+    montrer(resultats, r, charger);
+  };
   const charger = async () => {
     const n = ++demande;
+    const chemin = `/portal/espace/clients?filtre=${memoire.filtre}&q=${encodeURIComponent(memoire.q)}&page=${memoire.page}`;
+    const connue = listeConnue(chemin);
+    if (connue) remplir(connue);
     try {
-      const r = await lire(`/portal/espace/clients?filtre=${memoire.filtre}&q=${encodeURIComponent(memoire.q)}&page=${memoire.page}`);
-      if (!vivant() || n !== demande) return;
-      memoire.compteurs = r.compteurs || memoire.compteurs;
-      for (const b of puces.querySelectorAll('button')) {
-        b.querySelector('small').textContent = memoire.compteurs ? nombre(memoire.compteurs[b.dataset.filtre] || 0) : '';
-      }
-      montrer(resultats, r, charger);
+      const r = await relireListe(chemin);
+      if (r && vivant() && n === demande) remplir(r);
     } catch (e) {
-      if (vivant() && n === demande) erreurEcran(resultats, e, charger);
+      if (!vivant() || n !== demande) return;
+      if (connue) annoncer(e.message, { erreur: true }); else erreurEcran(resultats, e, charger);
     }
   };
   recherche.addEventListener('input', attendre(() => { memoire.q = recherche.value.trim(); memoire.page = 1; charger(); }, 300));
   recherche.addEventListener('keydown', e => { if (e.key === 'Escape' && recherche.value) { recherche.value = ''; memoire.q = ''; memoire.page = 1; charger(); } });
-  await charger();
+  const lecture = charger();
+  if (resultats.children.length) return;              // déjà lus : montrés tout de suite, la réponse les corrigera
+  resultats.append(squelette(5));
+  await lecture;
 }
 
 export const rafraichir = afficher;

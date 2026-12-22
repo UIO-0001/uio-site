@@ -7,7 +7,7 @@ import {
   annoncerCopie,
   el, vider, icone, carte, squelette, erreurEcran, argent, heure, jourMois, jourSemaine, ecartJours,
   pastilleStatut, pastillePaiement, pastilleUrgence, STATUTS, SOURCES, MOYENS, PAYE_OUVERT, hex, attendre,
-  annoncer, copier, confirmer, duree, itineraire, boutonOccupe, maintenant, estOrdi, sansAccents, ouvrirFeuille,
+  annoncer, copier, confirmer, duree, itineraire, boutonOccupe, occupant, maintenant, estOrdi, sansAccents, ouvrirFeuille,
 } from './ui.js';
 import { lire, envoyer } from './api.js';
 import { invalider, versionDonnees } from './donnees.js';
@@ -51,14 +51,16 @@ function idDuLien(cible) {
   if (!a) return '';
   try { return decodeURIComponent(a.getAttribute('href').slice(8).split('/')[0]); } catch (e) { return ''; }
 }
-let survol = 0;
-document.addEventListener('pointerdown', e => precharger(idDuLien(e.target)), { capture: true, passive: true });
-document.addEventListener('pointerover', e => {
-  if (e.pointerType !== 'mouse') return;
-  clearTimeout(survol);
+// Au doigt, 80 ms sans bouger : un défilement qui commence sur un nom (pointercancel) ne demande rien au serveur.
+let intention = 0;
+const bientot = (e, delai) => {
+  clearTimeout(intention);
   const id = idDuLien(e.target);
-  if (id) survol = setTimeout(() => precharger(id), 90);
-}, { passive: true });
+  if (id) intention = setTimeout(() => precharger(id), delai);
+};
+document.addEventListener('pointerdown', e => bientot(e, e.pointerType === 'mouse' ? 0 : 80), { capture: true, passive: true });
+document.addEventListener('pointerover', e => { if (e.pointerType === 'mouse') bientot(e, 90); }, { passive: true });
+document.addEventListener('pointercancel', () => clearTimeout(intention), { passive: true });
 
 export async function afficher(zone, args, vivant) {
   const id = args[0] || '';
@@ -335,8 +337,8 @@ function carteDemande(r, derniere) {
     type: 'button', class: 'lien dl-voir tel-seul', 'aria-expanded': 'false',
     on: { click: e => { const o = dl.classList.toggle('dl-replie'); e.currentTarget.setAttribute('aria-expanded', String(!o)); e.currentTarget.textContent = o ? `Voir tous les détails (${lignes.length - VISIBLES} de plus)` : 'Moins de détails'; } },
   }, `Voir tous les détails (${lignes.length - VISIBLES} de plus)`) : null;
-  const c = carte('Demande', { id: 'f-demande', classe: 'f-dem' }, dl, voir, client ? blocTrajet(client) : null, message);
-  if (derniere.sorte === 'demande' && client) ligneEquipeFiche(c, client, derniere.details);
+  const c = carte('Demande', { id: 'f-demande', classe: 'f-dem' }, dl, voir, blocTrajet(client, derniere), message);
+  if (derniere.sorte === 'demande') ligneEquipeFiche(c, client, derniere.details);
   return c;
 }
 
@@ -353,8 +355,14 @@ const carteGoogle = (src, titre) => el('div', { class: 'f-carte' },
   el('span', { class: 'f-carte-charge', 'aria-hidden': 'true' }, icone('itineraire'), 'Chargement de la carte…'),
   el('iframe', { src, title: titre, loading: 'lazy', referrerpolicy: 'strict-origin-when-cross-origin', allowfullscreen: true }));
 
-function blocTrajet(client) {
+// Lu une fois tant que ce dossier et ses adresses ne changent pas : un nouveau dessin (statut, paiement…) remet le même
+// bloc, sans nouvelle demande et sans que la page saute.
+let trajet = { cle: '', zone: null };
+function blocTrajet(client, demande = null) {
+  const cle = JSON.stringify([client.id, client.ramassage, client.depot, cleEvenement(demande)]);
+  if (trajet.cle === cle) return trajet.zone;
   const zone = el('div', { class: 'f-trajet', hidden: true });
+  trajet = { cle, zone };
   lire('/portal/espace/trajet?id=' + encodeURIComponent(client.id)).then(r => {
     const t = r && r.trajet;
     if (!t) return;
@@ -379,7 +387,7 @@ function blocTrajet(client) {
         texte ? el('b', { class: 'f-trajet-t' + (t.minutes ? ' num' : '') }, texte) : null,
         bouton));
     zone.hidden = false;
-  }).catch(() => { /* le trajet est un plus : sans lui, la demande reste la même */ });
+  }).catch(() => { if (trajet.zone === zone) trajet.cle = ''; });      // un plus : sans lui, la demande reste la même
   return zone;
 }
 
@@ -559,7 +567,7 @@ function cartePaiement(r, recharger) {
   const peut = r.peut || {};
   const d = etat.drapeaux || {};
   const p = c.paiement;
-  const nouvelle = () => demandePaiement({ personne: c, apres: recharger });
+  const nouvelle = b => occupant(b, () => demandePaiement({ personne: c, apres: recharger }));
   const noter = () => noterPaiement({ personne: c, apres: recharger });
 
   if (!p) {
@@ -567,7 +575,7 @@ function cartePaiement(r, recharger) {
     const accepte = c.statut === 'acceptee';
     let demander;
     if (peut.demander_paiement) {
-      demander = el('button', { type: 'button', class: accepte ? 'bt p' : 'bt', dataset: { garde: 'dp' }, on: { click: nouvelle } }, icone('argent'), 'Envoyer une demande de paiement');
+      demander = el('button', { type: 'button', class: accepte ? 'bt p' : 'bt', dataset: { garde: 'dp' }, on: { click: e => nouvelle(e.currentTarget) } }, icone('argent'), 'Envoyer une demande de paiement');
     } else {
       demander = boutonPaiementBloque(c);
       demander.classList.toggle('p', accepte);
@@ -601,7 +609,7 @@ function cartePaiement(r, recharger) {
   const occupe = (b, oui) => { if (b) boutonOccupe(b, oui); };
   const marquer = () => marquerPaye({ dp: p, nom: c.nom, apres: recharger });
   const relancer = async b => {
-    if (!(d.textos && c.numero && !c.arret)) { relanceManuelle({ dp: p, client: c }); return; }
+    if (!(d.textos && c.numero && !c.arret)) { occupant(b, () => relanceManuelle({ dp: p, client: c })); return; }
     const oui = await confirmer({ titre: 'Relancer par texto', texte: `${argent(p.montant_cents)} · ${c.nom}`, oui: 'Envoyer la relance' });
     if (!oui) return;
     occupe(b, true);
@@ -612,14 +620,15 @@ function cartePaiement(r, recharger) {
     if (!oui) return;
     try { await envoyer('/portal/espace/paiement/annuler', { id: p.id, cle: hex(8) }); invalider(); annoncer('Demande annulée.'); recharger(); } catch (x) { annoncer(x.message, { erreur: true }); }
   };
-  const confirmerVirement = async () => {
+  const confirmerVirement = async b => {
+    occupe(b, true);
     try {
       const l = await lire('/portal/espace/paiements?vue=a_confirmer');
-      const ip = (l.virements || []).find(v => v.demande && (v.demande.id === p.id || v.demande === p.id)) || (l.virements || [])[0];
+      const ip = (l.virements || []).find(v => v.demande && (v.demande.id === p.id || v.demande === p.id));
       if (!ip) { annoncer('Ce virement a déjà été traité.', { neutre: true }); recharger(); return; }
       if (typeof ip.demande === 'string') ip.demande = { id: ip.demande, nom: c.nom, montant_cents: p.montant_cents, quand: p.quand };
       virementInterac({ ip, apres: recharger });
-    } catch (e) { annoncer(e.message, { erreur: true }); }
+    } catch (e) { annoncer(e.message, { erreur: true }); } finally { occupe(b, false); }
   };
   const impaye = async () => {
     const oui = await confirmer({ titre: 'Marquer comme impayé', texte: `${argent(p.montant_cents)} · ${c.nom}`, oui: 'Marquer comme impayé', non: 'Retour' });
@@ -652,7 +661,7 @@ function cartePaiement(r, recharger) {
         try { const x = await envoyer('/portal/espace/client/avis', { id: c.id, cle: hex(8) }); annoncer(x.phrase || 'Demande d’avis Google envoyée.'); recharger(); } catch (x) { annoncer(x.message, { erreur: true }); occupe(b, false); }
       }, { classe: 'bt p', ic: 'etoile' }));
     } else if (!d.textos && d.avis && (c.numero || c.courriel)) {
-      boutons.push(bouton('Demander un avis Google', () => avisManuel({ client: c }), { classe: 'bt p', ic: 'etoile' }));
+      boutons.push(bouton('Demander un avis Google', b => occupant(b, () => avisManuel({ client: c })), { classe: 'bt p', ic: 'etoile' }));
     }
     if (peut.demander_paiement) boutons.push(bouton('Nouvelle demande', nouvelle, { garde: 'dp' }));
     if (peut.noter_paiement) menu.push(['Noter un paiement reçu', noter]);
@@ -699,7 +708,6 @@ function carteRelances(r, recharger) {
     })));
 }
 
-// ─── Note interne (enregistrée toute seule ; « Enregistrée » le dit) ─────────
 // ─── Adresses (demande de Mobilo, 15 déc.) : ramassage et dépôt, facultatifs, enregistrés tout seuls comme la note ───
 // Elles passent avant celles des demandes pour le trajet, la carte et les déménagements. Sans carte Demande (un client
 // ajouté à la main), le trajet se montre ici.
@@ -766,6 +774,7 @@ function lireBrouillon(id) { try { return localStorage.getItem(cleBrouillon(id))
 function garderBrouillon(id, v) { try { localStorage.setItem(cleBrouillon(id), v); } catch (e) { /* stockage refusé */ } }
 function oublierBrouillon(id) { try { localStorage.removeItem(cleBrouillon(id)); } catch (e) { /* rien */ } }
 
+// ─── Note interne (enregistrée toute seule ; « Enregistrée » le dit) ─────────
 const LIMITE_NOTE = 1000;
 
 function carteNote(c) {

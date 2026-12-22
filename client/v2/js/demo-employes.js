@@ -1,6 +1,9 @@
 // Démonstration des employés (aucune requête) : les mêmes formes JSON que employes.py du serveur,
 // avec une petite équipe de déménageurs fictive. Partagé par l'espace client (?demo=1) et
 // l'espace employé (employe/?demo=1), chacun avec sa propre copie en mémoire.
+import { cleJour, morceaux, MOIS } from './ui.js';
+import { plusJours, lundiDe, jourIdx, jourCourt, titreJour, minutes, h } from './horaires.js';
+
 const NOMS = [
   ['em_a1', 'Samuel Gagnon', 'Chef d’équipe', 2600, 'bleu', '+18195550111'],
   ['em_b2', 'Olivier Roy', 'Déménageur', 2200, 'vert', '+18195550122'],
@@ -15,45 +18,12 @@ let D = null;
 let horloge = () => new Date(Date.parse('2026-12-07T10:05:00-05:00'));
 
 const pad = n => String(n).padStart(2, '0');
-export const isoJour = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-// Le jour au Québec (heure de l'Est), quel que soit le fuseau du téléphone : « aujourd'hui » de l'horaire, des
-// congés et des déménagements ne change pas pour un patron ou un employé en voyage (test des 19 gestes, 2026-12-20).
-const FORMAT_JOUR_QC = (() => { try { return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', year: 'numeric', month: '2-digit', day: '2-digit' }); } catch (e) { return null; } })();
-export const jourQuebec = d => {
-  if (!FORMAT_JOUR_QC) return isoJour(d);
-  const m = {};
-  for (const x of FORMAT_JOUR_QC.formatToParts(d)) m[x.type] = x.value;
-  return m.year && m.month && m.day ? `${m.year}-${m.month}-${m.day}` : isoJour(d);
-};
-export function plusJours(iso, n) {
-  const [a, m, j] = iso.split('-').map(Number);
-  const d = new Date(Date.UTC(a, m - 1, j + n));
-  return `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())}`;
-}
-export function lundiDe(iso) {
-  const [a, m, j] = iso.split('-').map(Number);
-  const js = new Date(Date.UTC(a, m - 1, j)).getUTCDay();
-  return plusJours(iso, -((js + 6) % 7));
-}
-const jourSem = iso => { const [a, m, j] = iso.split('-').map(Number); return (new Date(Date.UTC(a, m - 1, j)).getUTCDay() + 6) % 7; };
-const minutes = h => Number(h.slice(0, 2)) * 60 + Number(h.slice(3, 5));
+const isoJour = cleJour;                              // le jour au Québec
 const intervalle = q => { const a = minutes(q.debut), b = minutes(q.fin); return [a, b > a ? b : b + 1440]; };
-const JOURS = ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi'];
-const MOIS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
-const MOIS_C = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juill.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
-const JOURS_C = ['lun.', 'mar.', 'mer.', 'jeu.', 'ven.', 'sam.', 'dim.'];
-function titreJour(iso) {
-  const [a, m, j] = iso.split('-').map(Number);
-  const d = new Date(Date.UTC(a, m - 1, j));
-  const t = JOURS[d.getUTCDay()];
-  return `${t[0].toUpperCase()}${t.slice(1)} ${j === 1 ? '1er' : j} ${MOIS[m - 1]}`;
-}
-const jourCourt = iso => { const [, m, j] = iso.split('-').map(Number); return `${JOURS_C[jourSem(iso)]} ${j} ${MOIS_C[m - 1]}`; };
-const heureTexte = h => `${Number(h.slice(0, 2))} h${h.slice(3) === '00' ? '' : ' ' + h.slice(3)}`;
 let compteur = 100;
 const id = p => `${p}_${(compteur++).toString(16).padStart(10, '0')}`;
 const erreur = (statut, error, code) => ({ __erreur: true, statut, error, code });
-const quandIso = () => { const d = horloge(); return `${isoJour(d)}T${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`; };
+const quandIso = () => { const p = morceaux(horloge()); return `${cleJour(horloge())}T${pad(p.h)}:${pad(p.mi)}:00`; };
 
 export function initialiser(h, idClient = () => '') {
   if (h) horloge = h;
@@ -132,7 +102,7 @@ const enConge = (eid, iso) => D.C.some(c => c.employe === eid && c.etat === 'acc
 const congeDemande = (eid, iso) => D.C.some(c => c.employe === eid && c.etat === 'demande' && c.du <= iso && iso <= c.au);
 function couvre(dispos, iso, a = null, b = null) {
   if (!dispos) return true;
-  const plages = dispos[jourSem(iso)] || [];
+  const plages = dispos[jourIdx(iso)] || [];
   if (!plages.length) return false;
   if (a === null) return true;
   return plages.some(p => minutes(p.slice(0, 5)) <= a && Math.min(b, 1440) <= (p.slice(6) === '24:00' ? 1440 : minutes(p.slice(6))));
@@ -184,11 +154,11 @@ function paques(a) {
 }
 function ferie(iso) {
   const a = Number(iso.slice(0, 4)), P = paques(a);
-  const lundiAvant = j => { let x = j; while (jourSem(x) !== 0) x = plusJours(x, -1); return x; };
+  const lundiAvant = j => { let x = j; while (jourIdx(x) !== 0) x = plusJours(x, -1); return x; };
   const table = {
     [`${a}-01-01`]: 'Jour de l’An', [plusJours(P, -2)]: 'Vendredi saint', [plusJours(P, 1)]: 'Lundi de Pâques',
     [lundiAvant(`${a}-05-25`)]: 'Journée nationale des patriotes', [`${a}-06-24`]: 'Fête nationale', [`${a}-07-01`]: 'Fête du Canada',
-    [plusJours(`${a}-09-01`, (7 - jourSem(`${a}-09-01`)) % 7)]: 'Fête du Travail', [plusJours(`${a}-10-01`, (7 - jourSem(`${a}-10-01`)) % 7 + 7)]: 'Action de grâce',
+    [plusJours(`${a}-09-01`, (7 - jourIdx(`${a}-09-01`)) % 7)]: 'Fête du Travail', [plusJours(`${a}-10-01`, (7 - jourIdx(`${a}-10-01`)) % 7 + 7)]: 'Action de grâce',
     [`${a}-12-25`]: 'Noël',
   };
   return table[iso] || '';
@@ -243,7 +213,7 @@ function texteHoraire(e, L) {
   const isos = Array.from({ length: 7 }, (_, i) => plusJours(L, i));
   const siens = quarts().filter(q => q.employe === e.id && isos.includes(q.date) && q.etat === 'publie').sort((x, y) => (x.date + x.debut < y.date + y.debut ? -1 : 1));
   const l = [`${ENTREPRISE} - votre horaire, semaine du ${jourCourt(L)} :`];
-  for (const q of siens) l.push(`${jourCourt(q.date)} : ${heureTexte(q.debut)} à ${heureTexte(q.fin)}${q.travail ? ` (${q.travail})` : ''}`);
+  for (const q of siens) l.push(`${jourCourt(q.date)} : ${h(q.debut)} à ${h(q.fin)}${q.travail ? ` (${q.travail})` : ''}`);
   if (!siens.length) l.push('Aucun quart cette semaine.');
   l.push('Détails et confirmation : https://agenceuio.ca/client/v2/employe/');
   return l.join('\n');
@@ -310,7 +280,6 @@ function dateEtHeure(valeur) {
   const hm = t.replace(/(\d{4})-(\d{2})-(\d{2})/, '').match(/(?:a|vers)\s*(\d{1,2})\s*(?:h|:)\s*(\d{2})?/);
   return [date, hm ? `${pad(Number(hm[1]))}:${hm[2] || '00'}` : null];
 }
-const detailsDe = p => p.ev.filter(e => e.sorte === 'demande').flatMap(e => e.details || []);
 const valeurDetail = (p, motif) => { const l = [...p.ev].reverse().filter(e => e.sorte === 'demande'); for (const e of l) { const d = (e.details || []).find(x => motif.test(sansAccents(x[0]))); if (d) return d[1]; } return ''; };
 const refuse = p => { const s = [...p.ev].reverse().find(e => e.sorte === 'statut'); return !!s && s.statut === 'refusee'; };
 // Le départ et l'arrivée d'une demande, comme employes._adresses_demande du serveur (libellés « Départ », « Arrivée »,
@@ -475,7 +444,7 @@ function equipeDemenagement(c) {
     if (enConge(e.id, iso)) return erreur(400, `${prenomDe(e.nom)} est en congé ce jour-là.`, 'refus');
     const [a, b] = intervalle({ debut: d, fin: f });
     const autre = chevauche(e.id, iso, a, b, parEmploye.has(e.id) ? parEmploye.get(e.id).id : '', pe);
-    if (autre) return erreur(400, `${prenomDe(e.nom)} est déjà placé de ${heureTexte(autre.debut)} à ${heureTexte(autre.fin)}.`, 'refus');
+    if (autre) return erreur(400, `${prenomDe(e.nom)} est déjà placé de ${h(autre.debut)} à ${h(autre.fin)}.`, 'refus');
   }
   // Retraits
   if (plan) {
@@ -487,7 +456,7 @@ function equipeDemenagement(c) {
       q.etat = 'retire';
       if (original) original.etat = 'retire';
       const e = publie && parId(publie.employe);
-      if (e && iso >= isoJour(horloge())) envois.push(avis(e, `${ENTREPRISE} : votre quart du ${jourCourt(publie.date)}, ${heureTexte(publie.debut)} à ${heureTexte(publie.fin)}, est annulé.`));
+      if (e && iso >= isoJour(horloge())) envois.push(avis(e, `${ENTREPRISE} : votre quart du ${jourCourt(publie.date)}, ${h(publie.debut)} à ${h(publie.fin)}, est annulé.`));
     }
   }
   const champs = (eid, it) => {
@@ -641,11 +610,11 @@ function repondrePost(chemin, c) {
       if (enConge(e.id, x.date)) return erreur(400, 'Cet employé est en congé ce jour-là.', 'refus');
       const [a, b] = intervalle(x);
       const autre = chevauche(e.id, x.date, a, b, x.id);
-      if (autre) return erreur(400, `Cet employé travaille déjà de ${heureTexte(autre.debut)} à ${heureTexte(autre.fin)} ce jour-là.`, 'refus');
+      if (autre) return erreur(400, `Cet employé travaille déjà de ${h(autre.debut)} à ${h(autre.fin)} ce jour-là.`, 'refus');
       x.employe = e.id;
       x.confirme_le = '';
       if (x.etat === 'publie') x.publie_le = quandIso();
-      const texte = `${ENTREPRISE} : le quart du ${jourCourt(x.date)}, ${heureTexte(x.debut)} à ${heureTexte(x.fin)}${x.travail ? ` (${x.travail})` : ''}, est à vous. Détails et confirmation : https://agenceuio.ca/client/v2/employe/`;
+      const texte = `${ENTREPRISE} : le quart du ${jourCourt(x.date)}, ${h(x.debut)} à ${h(x.fin)}${x.travail ? ` (${x.travail})` : ''}, est à vous. Détails et confirmation : https://agenceuio.ca/client/v2/employe/`;
       return { ok: true, quart: vueQuart(x), envoi: x.etat === 'publie' ? avis(e, texte) : null };
     }
     case '/portal/espace/quart': {
@@ -660,7 +629,7 @@ function repondrePost(chemin, c) {
         if (!parId(c.employe)) return erreur(404, 'Cet employé est introuvable.', 'introuvable');
         if (enConge(c.employe, c.date)) return erreur(400, 'Cet employé est en congé ce jour-là.', 'refus');
         const autre = chevauche(c.employe, c.date, a, b, ancien ? ancien.id : '');
-        if (autre) return erreur(400, `Cet employé travaille déjà de ${heureTexte(autre.debut)} à ${heureTexte(autre.fin)} ce jour-là.`, 'refus');
+        if (autre) return erreur(400, `Cet employé travaille déjà de ${h(autre.debut)} à ${h(autre.fin)} ce jour-là.`, 'refus');
       }
       const defaut = (k, v) => (k in c ? c[k] : (ancien ? ancien[k] : v));
       const champs = {
@@ -706,7 +675,7 @@ function repondrePost(chemin, c) {
       const e = publie && cible.employe ? parId(cible.employe) : null;
       x.etat = 'retire';
       if (original) original.etat = 'retire';
-      const texte = e ? `${ENTREPRISE} : votre quart du ${jourCourt(cible.date)}, ${heureTexte(cible.debut)} à ${heureTexte(cible.fin)}, est annulé.` : '';
+      const texte = e ? `${ENTREPRISE} : votre quart du ${jourCourt(cible.date)}, ${h(cible.debut)} à ${h(cible.fin)}, est annulé.` : '';
       return { ok: true, prevenir: e ? avis(e, texte) : null };
     }
     case '/portal/espace/quarts/copier': {

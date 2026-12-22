@@ -12,30 +12,13 @@ import {
   maintenant, MOIS,
 } from './ui.js';
 import { lire, envoyer } from './api.js';
-import { plusJours, lundiDe, isoJour, jourQuebec } from './demo-employes.js';
-import { h, plage, jourCourt, selectHeure, feuilleEnvois, libelleOnglet, compterConges, aPrevenir, resumeAvises } from './employes.js';
+import { PAUSES, aujourdHui, plusJours, lundiDe, jourCourt, titreJour, semaineTitre, minutes, hhmm, h, plage, selectHeure } from './horaires.js';
+import { feuilleEnvois, libelleOnglet, compterConges, aPrevenir, resumeAvises } from './employes.js';
 
 const NB = ' ';
-const JOURS_LONGS = ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dimanche'];
-const MOIS_C = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juill.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
-const PAUSES = [0, 15, 30, 45, 60, 90];
 const PLACES_MAX = 10;
 const RANG = { libre: 0, dispos: 1, place: 2, conge: 3 };    // les employés libres d'abord
-const aujourdHui = () => jourQuebec(maintenant());
 
-const jourIdx = iso => { const [a, m, j] = iso.split('-').map(Number); return (new Date(Date.UTC(a, m - 1, j)).getUTCDay() + 6) % 7; };
-function titreJour(iso) {
-  const [, m, j] = iso.split('-').map(Number);
-  return `${JOURS_LONGS[jourIdx(iso)]} ${j === 1 ? '1er' : j} ${MOIS[m - 1]}`;
-}
-function semaineTitre(L) {
-  const fin = plusJours(L, 6);
-  const [, m1, j1] = L.split('-').map(Number);
-  const [, m2, j2] = fin.split('-').map(Number);
-  return m1 === m2 ? `${j1} au ${j2} ${MOIS_C[m2 - 1]}` : `${j1} ${MOIS_C[m1 - 1]} au ${j2} ${MOIS_C[m2 - 1]}`;
-}
-const minutes = t => Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5));
-const hhmm = m => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
 const pauseAuto = (d, f) => { let b = minutes(f) - minutes(d); if (b <= 0) b += 1440; return b > 300 ? 30 : 0; };
 const fleche = (a, b) => [a, b].filter(Boolean).join(` →${NB}`);
 

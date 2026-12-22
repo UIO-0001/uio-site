@@ -506,7 +506,7 @@ button.compte:hover, button.compte[aria-expanded="true"] { background: var(--sur
 .entete { display: flex; align-items: flex-end; flex-wrap: wrap; gap: 4px 12px; padding: 20px 0 16px; }
 .entete h1 { font-size: 28px; font-weight: 700; letter-spacing: -.01em; line-height: 1.15; }
 .entete .sous { color: var(--t2); font-size: 15px; width: 100%; order: 3; }
-.entete .actions { margin-left: auto; display: flex; gap: 10px; flex-wrap: wrap; }
+.entete .actions { margin: -6px 0 -6px auto; display: flex; gap: 10px; flex-wrap: wrap; }   /* un bouton ne descend pas le titre */
 @media (min-width: 1024px) {
   .entete { align-items: center; padding: 26px 0 20px; flex-wrap: nowrap; }
   .entete h1 { font-size: 24px; }
@@ -525,6 +525,7 @@ button.compte:hover, button.compte[aria-expanded="true"] { background: var(--sur
 .carte > .th .cpt.urg { background: var(--urg-t); color: var(--urg); }
 .carte > .th .droite { margin-left: auto; display: flex; align-items: center; gap: 8px; color: var(--t2); font-size: 14px; }
 .carte > .th .droite a { font-weight: 600; display: inline-flex; align-items: center; min-height: 44px; }
+.carte > .th :is(.droite a, .bt) { margin-block: -8px; }                 /* un lien ou un bouton ne grandit pas l'en-tête */
 .carte > .th.sans-trait { border-bottom: 0; }
 @media (min-width: 1024px) { .carte > .th { padding: 12px 18px; } }
 .pile { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
@@ -540,7 +541,7 @@ button.compte:hover, button.compte[aria-expanded="true"] { background: var(--sur
 /* Le squelette garde la place, mais ne se montre qu'après 0,15 s : une lecture rapide ne fait plus clignoter de
    barres grises (reel « 9 astuces pour qu'une app paraisse rapide », 20 déc. 2026) */
 .squelette { display: flex; flex-direction: column; gap: 12px; padding: 18px; animation: squelette-voir .2s ease .15s backwards; }
-.squelette i { display: block; height: 14px; border-radius: 6px; background: var(--gris-t); animation: pulse 1.4s ease-in-out infinite; }
+.squelette i { display: block; height: 14px; border-radius: 6px; background: var(--trait); animation: pulse 1.4s ease-in-out infinite; }
 .squelette i:nth-child(2) { width: 70%; } .squelette i:nth-child(3) { width: 45%; }
 @keyframes pulse { 50% { opacity: .5; } }
 @keyframes squelette-voir { from { opacity: 0; } }
@@ -924,7 +925,7 @@ table.tab { width: 100%; border-collapse: collapse; }
 .mois-nav { display: flex; align-items: center; gap: 2px; }
 .mois-nav b { min-width: 150px; }
 /* Téléphone : les flèches du mois sous le titre, à gauche, comme la semaine des Employés */
-@media (max-width: 1023.98px) { .entete .actions:has(> .mois-nav) { margin-left: -10px; width: 100%; order: 3; } }
+@media (max-width: 1023.98px) { .entete .actions:has(> .mois-nav) { margin: 0 0 0 -10px; width: 100%; order: 3; } }
 .rap-grille { display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr); align-items: start; }
 @media (min-width: 1024px) { .rap-grille { gap: 20px; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
 .chiffres-l { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -1683,10 +1684,7 @@ span.av.g { width: 54px; height: 54px; font-size: 20px; }
   background: var(--ok-plein); color: var(--sur-ok);
 }
 .crochet svg { width: 13px; height: 13px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
-.crochet.petit { width: 16px; height: 16px; background: none; color: inherit; }
-.crochet.petit svg { width: 15px; height: 15px; }
 .toast.ok { gap: 10px; padding-left: 12px; }
-.bt.reussi { pointer-events: none; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
@@ -2697,6 +2695,7 @@ button.em-etiq { min-height: 24px; }
   .entete .actions { margin-left: 0; max-width: 100%; }
   .carte > .th { flex-wrap: wrap; }
   .carte > .th .droite { flex-wrap: wrap; max-width: 100%; }
+  .carte > .th :is(.droite a, .bt) { margin-block: 0; }
 
   /* Tableau : les gestes d'une demande sous son nom ; Aujourd'hui : l'heure au-dessus */
   .att-liste > .att { grid-template-columns: minmax(0, 1fr); padding: 12px 12px 12px 14px; }

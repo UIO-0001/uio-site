@@ -7,7 +7,6 @@ import { ligneInstallation } from './installer.js';
 
 export function afficher(zone) {
   const compte = etat.compte || {};
-  const service = compte.service || null;
   // Employés ou Agenda : celui des deux que la barre du bas n'a pas (app.js, dansPlus ; redessiné si elle change)
   const entrees = [
     etat.dansPlus('employes') ? ['#employes', 'employes', 'Employés', '#21A3BC'] : null,

@@ -2,7 +2,7 @@
 // (GET/POST /portal/espace/forfaits, POST /portal/espace/contrat, …/contrat/retirer, GET /portal/espace/contrat).
 // Paramètres › Soumissions les règle ; la feuille « Nouvelle soumission » (soumission.js) les lit.
 // Le patron change tout lui-même : les valeurs de départ viennent de la fiche du commerce (source « fiche »).
-import { el, vider, icone, carte, ouvrirFeuille, annoncer, argent, lireMontant, hex, confirmer, boutonOccupe, jourMois } from './ui.js';
+import { el, vider, icone, carte, ouvrirFeuille, annoncer, argent, lireMontant, hex, confirmer, boutonOccupe, jourMois, champ } from './ui.js';
 import { lire, envoyer, lireFichier } from './api.js';
 import { etat } from './etat.js';
 
@@ -151,7 +151,6 @@ function editer(r0, f, refaire) {
       const valeurs = DUREES.includes(actuelle) ? DUREES : [...DUREES, actuelle].sort((a, b) => a - b);
       const duree = el('select', { class: 'entree', id: 'fo-duree' }, valeurs.map(v => el('option', { value: String(v), selected: v === actuelle }, dureeTexte(v))));
       const err = el('p', { class: 'erreur-champ', role: 'alert', hidden: true });
-      const champ = (id, libelle, entree, aide = null) => el('div', { class: 'champ' }, el('label', { for: id }, libelle), entree, aide);
       const montant = entree => el('div', { class: 'montant-entree' }, entree, el('span', { 'aria-hidden': 'true' }, '$'));
       const ecrire = async (forfaits, b, message) => {
         boutonOccupe(b, true);

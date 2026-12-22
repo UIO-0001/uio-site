@@ -7,7 +7,7 @@ import { etat } from './etat.js';
 import {
   annoncerCopie,
   el, vider, icone, ouvrirFeuille, annoncer, argent, lireMontant, telephone, hex, attendre, estOrdi,
-  quand, jourMois, copier, ouvrirLien, STATUTS, prenom, boutonOccupe,
+  quand, jourMois, copier, ouvrirLien, STATUTS, prenom, boutonOccupe, champ, segment, valeurSeg, erreurBloc, montrerErreur,
 } from './ui.js';
 import { lire, envoyer } from './api.js';
 import { chargerParametres, invalider } from './donnees.js';
@@ -20,36 +20,6 @@ const messageMontant = v => (String(v || '').trim() && lireMontant(v) === null
   : 'Inscrivez un montant entre 1,00 $ et 100 000,00 $.');
 
 const commerce = () => (etat.compte && etat.compte.entreprise) || '';
-
-function champ(id, libelle, entree, aide = null) {
-  return el('div', { class: 'champ' }, el('label', { for: id }, libelle), entree, aide);
-}
-
-function segment(nom, choix, valeur, libelle) {
-  return el('fieldset', { class: 'champ seg-champ' },
-    el('legend', { class: 'lb' }, libelle),
-    el('div', { class: 'seg' }, choix.map(([v, t]) => el('label', null,
-      el('input', { type: 'radio', name: nom, value: v, checked: v === valeur }), t))));
-}
-
-const valeurSeg = (racine, nom) => {
-  const c = racine.querySelector(`input[name="${nom}"]:checked`);
-  return c ? c.value : '';
-};
-
-// Le bouton du haut de la feuille (ui.js) : « Fermer » une fois le geste fait
-function libelleFermer(f, texte) {
-  const b = f.d.querySelector('.feuille__tete > .bt');
-  if (b) b.textContent = texte;
-}
-
-function erreurBloc() {
-  return el('p', { class: 'erreur-champ', role: 'alert', hidden: true });
-}
-function montrerErreur(n, message) {
-  n.textContent = message;
-  n.hidden = !message;
-}
 
 // Le dépôt : un pourcentage du total, arrondi au cent (comme le serveur pour la soumission)
 const arrondiDepot = (total, pct) => Math.floor((2 * total * pct + 100) / 200);
@@ -224,7 +194,7 @@ export async function demandePaiement({ personne, apres = null }) {
       const referenceMontree = r => !!(r.reference_lue || (r.texte && r.demande && r.demande.reference && r.texte.includes(r.demande.reference)));
       const termine = (r, message, suite = []) => {
         f.titre('Demande de paiement');
-        libelleFermer(f, 'Fermer');
+        f.fait();
         const gestes = suite.filter(Boolean);
         vider(corps,
           el('div', { class: 'fait', role: 'status' }, icone('check'),

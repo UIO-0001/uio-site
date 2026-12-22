@@ -4,10 +4,9 @@
 import { etat } from './etat.js';
 import {
   el, vider, icone, carte, enteteEcran, squelette, erreurEcran, argent, nombre, heure, jourMois, jourLong,
-  maintenant, ecartJours, pluriel, prenom, pastilleUrgence, avecExposant, itineraire, annoncer,
+  maintenant, cleJour, ecartJours, pluriel, prenom, pastilleUrgence, avecExposant, itineraire, annoncer,
 } from './ui.js';
-import { chargerAccueil, chargerParametres, copieAccueil } from './donnees.js';
-import { sessionReconnue } from './session.js';
+import { chargerAccueil, chargerParametres, accueilConnu } from './donnees.js';
 import { boutonAppeler, boutonCourriel, boutonTraite, appeleTexte } from './actions.js';
 import { virementInterac } from './feuilles.js';
 import { bandeauInstallation } from './installer.js';
@@ -28,9 +27,14 @@ function quandCourt(d) {
   return n === 0 ? heure(d) : n === 1 ? 'Hier' : jourMois(d);
 }
 
+// Le dernier Tableau connu tout de suite (celui de cette ouverture, sinon celui gardé sur l'appareil), puis la réponse
+// du serveur, qui ne redessine que si quelque chose a changé. Si elle tarde ou ne vient pas, l'heure de ce qui est
+// montré prend la place de la date, sous le titre : rien ne bouge sous le doigt.
 export async function afficher(zone, args, vivant) {
-  if (etat.accueil && Date.now() - etat.accueilLu < 15000) {
-    construire(zone, etat.accueil);
+  const connu = accueilConnu();
+  if (connu) {
+    montrer(zone, connu.a);
+    if (!etat.accueil || Date.now() - etat.accueilLu >= 15000) mettreAJour(zone, connu.t, vivant);
     return;
   }
   vider(zone, enteteEcran('Tableau de bord', { sous: dateDuJour() }),
@@ -38,32 +42,47 @@ export async function afficher(zone, args, vivant) {
     el('div', { class: 'tdb' },
       el('div', { class: 'pile' }, squelette(4), squelette(3)),
       el('div', { class: 'pile' }, squelette(3))));
-  // À l'ouverture de l'app : dès que le serveur a reconnu la session (une réponse courte), le dernier
-  // Tableau de cet appareil remplace les squelettes en attendant l'accueil frais, plus long à lire.
-  let termine = false;
-  let copieMontree = false;
-  const copie = etat.accueil ? null : copieAccueil();
-  if (copie) {
-    sessionReconnue().then(ok => {
-      if (!ok || termine || etat.accueil || !vivant()) return;
-      copieMontree = true;
-      construire(zone, copie);
-    });
-  }
   try {
     const a = await chargerAccueil();
-    termine = true;
-    if (vivant()) construire(zone, a);
+    if (vivant()) montrer(zone, a);
   } catch (e) {
-    termine = true;
-    if (!vivant()) return;
-    if (copieMontree) annoncer(e.message, { erreur: true });   // la copie reste ; le Tableau se relira tout seul
-    else erreurEcran(zone, e, () => afficher(zone, args, vivant));
+    if (vivant()) erreurEcran(zone, e, () => afficher(zone, args, vivant));
   }
 }
 
-export function rafraichir(zone, args, vivant) {
-  if (etat.accueil && vivant()) construire(zone, etat.accueil);
+async function mettreAJour(zone, t, vivant) {
+  const tarde = setTimeout(() => { if (vivant()) dater(zone, `Données de ${heure(t)}, mise à jour en cours`); }, 1500);
+  try {
+    const a = await chargerAccueil();
+    if (vivant()) montrer(zone, a);
+  } catch (e) {
+    if (!vivant()) return;
+    const reseau = e.code === 'reseau' || e.code === 'delai';
+    dater(zone, `${reseau ? 'Hors ligne, données' : 'Données'} de ${heure(t)}`);
+    if (!reseau) annoncer(e.message, { erreur: true });
+  } finally {
+    clearTimeout(tarde);
+  }
+}
+
+export const rafraichir = afficher;
+
+function dater(zone, texte = '') {
+  const sous = zone.querySelector('.entete .sous');
+  if (sous) vider(sous, texte || dateDuJour());
+}
+
+// Chaque Tableau dessiné et l'empreinte de ce qu'il montre : une lecture qui n'apporte rien de neuf (toutes les
+// minutes) ne touche pas l'écran, donc ni un appui en cours, ni un menu, ni le focus.
+const dessines = new WeakMap();
+const empreinte = a => JSON.stringify([a.a_traiter, a.aujourdhui, a.comptes, a.equipe, a.drapeaux,
+  etat.fusion && etat.fusion.mot, agendaRelie(), cleJour(maintenant())]);
+
+function montrer(zone, a) {
+  const grille = zone.querySelector('.tdb');
+  if (!grille || dessines.get(grille) !== empreinte(a)) { construire(zone, a); return; }
+  dater(zone);
+  if (agendaRelie() && !jourGoogleFrais()) completerJour(zone);
 }
 
 // Relit l'accueil et redessine : après « Traité », et après « Annuler » (`focus` : la personne revenue,
@@ -91,14 +110,16 @@ function construire(zone, a) {
   }
   const focusId = document.activeElement && document.activeElement.closest && document.activeElement.closest('[data-garde]')
     ? document.activeElement.closest('[data-garde]').dataset.garde : '';
+  const grille = el('div', { class: 'tdb' },
+    el('div', { class: 'pile' },
+      blocTraiter(zone, a),
+      el('div', { class: 'tdb-zone', id: 'tdb-jour-zone' }, blocAujourdhui(a, jourGoogleFrais()))),
+    el('div', { class: 'pile tdb-cote' }, blocComptes(zone, a)));
+  dessines.set(grille, empreinte(a));
   vider(zone,
     enteteEcran('Tableau de bord', { sous: dateDuJour() }),
     bandeauInstallation(),                              // téléphone : « Installer », masquable
-    el('div', { class: 'tdb' },
-      el('div', { class: 'pile' },
-        blocTraiter(zone, a),
-        el('div', { class: 'tdb-zone', id: 'tdb-jour-zone' }, blocAujourdhui(a, jourGoogleFrais()))),
-      el('div', { class: 'pile tdb-cote' }, blocComptes(zone, a))),
+    grille,
     el('div', { class: 'tdb-bas' }, carteMot(), demarrer));
   if (agendaRelie() && !jourGoogleFrais()) completerJour(zone);
   if (focusId) {

@@ -50,7 +50,7 @@ export async function afficher(zone, args, vivant) {
     el('div', { class: 'reg' }, squelette(4), squelette(3)));
   const charger = async () => {
     try {
-      const [p] = await Promise.all([chargerParametres(true), chargerFusion()]);
+      const [p] = await Promise.all([chargerParametres(60000), chargerFusion()]);
       if (!vivant()) return;
       construire(zone, p, vivant, args[0] || '');
     } catch (e) {
@@ -143,7 +143,7 @@ function offres(p, d, vivant, refaire) {
 
 function construire(zone, p, vivant, section = '') {
   const d = etat.drapeaux || {};
-  const refaire = () => construire(zone, p, vivant, section);
+  const refaire = () => construire(zone, etat.parametres || p, vivant, section);
   const o = offres(p, d, vivant, refaire);
   const liste = SECTIONS.map(x => ({ ...x, ...o[x.cle] })).filter(x => x.si !== false);
   // Venu de « Pour bien démarrer », d'une feuille ou d'une soumission : le bon réglage

@@ -2,16 +2,14 @@
 // (gardés tant que l'app est ouverte) et le centre (visites du site, gardé 10 min).
 import { etat } from './etat.js';
 import { lire } from './api.js';
-import { maintenant } from './ui.js';
+import { maintenant, cleJour } from './ui.js';
 
 let accueilEnCours = null;
 
-// Le dernier accueil lu, gardé sur cet appareil pour la session en cours : le Tableau de bord s'ouvre tout
-// de suite avec lui, puis se met à jour (loi de Doherty : le serveur gratuit met souvent plus d'une seconde
-// à relire la feuille). Lié à la session (empreinte du jeton, jamais le jeton), 12 h au plus, effacé à la
-// déconnexion (session.oublier) ; jamais en démo.
-const CLE_COPIE = 'uio-espace-accueil';
-const COPIE_MAX_MS = 12 * 3600e3;
+// Ce que l'appareil garde pour s'ouvrir sans attendre le réseau : le dernier accueil (le Tableau de bord), les drapeaux
+// du commerce et ce qui y est relié (le menu, les gestes offerts). Lié à la session (empreinte du jeton, jamais le
+// jeton), effacé à la déconnexion et dès que le serveur refuse la session (session.oublier) ; jamais en démo.
+const COPIES = { accueil: 'uio-espace-accueil', drapeaux: 'uio-espace-drapeaux', fusion: 'uio-espace-fusion' };
 
 function empreinteSession() {
   const j = (etat.session && etat.session.jeton) || '';
@@ -21,25 +19,32 @@ function empreinteSession() {
   return h.toString(36);
 }
 
-function garderCopie(a) {
+export function garderCopie(nom, a) {
   const s = empreinteSession();
   if (etat.demo || !s) return;
-  try { localStorage.setItem(CLE_COPIE, JSON.stringify({ s, t: Date.now(), a })); } catch (e) { /* appareil plein ou refusé */ }
+  try { localStorage.setItem(COPIES[nom], JSON.stringify({ s, t: Date.now(), a })); } catch (e) { /* appareil plein ou refusé */ }
 }
 
-export function copieAccueil() {
+export function oublierCopies(noms = Object.keys(COPIES)) {
+  for (const nom of noms) { try { localStorage.removeItem(COPIES[nom]); } catch (e) { /* stockage refusé : rien n'y est */ } }
+}
+
+export function lireCopie(nom) {                      // { a : la réponse, t : son heure }, ou null
   const s = empreinteSession();
   if (etat.demo || !s) return null;
   try {
-    const c = JSON.parse(localStorage.getItem(CLE_COPIE) || 'null');
-    if (!c || c.s !== s || !(Date.now() - c.t < COPIE_MAX_MS) || !c.a) return null;
-    return c.a;
+    const c = JSON.parse(localStorage.getItem(COPIES[nom]) || 'null');
+    return c && c.s === s && c.a ? { a: c.a, t: Number(c.t) || 0 } : null;
   } catch (e) { return null; }
 }
 
-export function oublierCopie() {
-  try { localStorage.removeItem(CLE_COPIE); } catch (e) { /* rien à faire */ }
+// Le dernier accueil connu, celui de cette ouverture ou de l'appareil : seulement lu le jour même (la carte
+// « Aujourd'hui » d'hier serait fausse), et jamais après une écriture (invalider) : une demande traitée ne revient pas.
+export function accueilConnu() {
+  const c = etat.accueil ? { a: etat.accueil, t: etat.accueilLu } : lireCopie('accueil');
+  return c && cleJour(c.t) === cleJour(Date.now()) ? c : null;
 }
+
 let version = 0;          // monte à chaque écriture (invalider) : une lecture partie avant ne compte plus
 
 export function chargerAccueil() {
@@ -50,8 +55,9 @@ export function chargerAccueil() {
     if (v !== version) return chargerAccueil();      // un geste est arrivé pendant la lecture : on relit
     etat.accueil = a;
     etat.accueilLu = Date.now();
-    garderCopie(a);
+    garderCopie('accueil', a);
     etat.drapeaux = a.drapeaux || {};
+    garderCopie('drapeaux', etat.drapeaux);
     if (a.compte) etat.compte = a.compte;
     try { etat.surAccueil(a); } catch (e) { /* la coquille se remettra au prochain passage */ }
     return a;
@@ -63,10 +69,19 @@ export function chargerAccueil() {
   return p;
 }
 
-export async function chargerParametres(frais = false) {
-  if (etat.parametres && !frais) return etat.parametres;
-  etat.parametres = await lire('/portal/espace/parametres');
-  return etat.parametres;
+// `ageMax` : à relire s'ils ont plus que cet âge (l'écran Paramètres) ; ailleurs, ceux de cette ouverture suffisent
+let parametresLus = 0;
+let parametresEnCours = null;
+export function chargerParametres(ageMax = Infinity) {
+  if (etat.parametres && Date.now() - parametresLus < ageMax) return Promise.resolve(etat.parametres);
+  if (parametresEnCours) return parametresEnCours;
+  const p = lire('/portal/espace/parametres').then(r => {
+    etat.parametres = r;
+    parametresLus = Date.now();
+    return r;
+  }).finally(() => { parametresEnCours = null; });
+  parametresEnCours = p;
+  return p;
 }
 
 export async function chargerCentre() {
@@ -83,12 +98,30 @@ export async function demandes30Jours() {
   return (r.demandes || []).filter(d => Date.parse(d.quand) >= limite).length;
 }
 
+// Les listes déjà lues (Dossiers, Paiements, Agenda) : en y revenant, l'écran les remontre tout de suite pendant que le
+// serveur répond. Dix minutes au plus, et jamais après une écriture (version). Rend ce qui est nouveau, ou null.
+const LISTE_MS = 10 * 60000;
+const listes = new Map();                 // chemin → { r : la réponse, t : son heure, v : la version des données }
+const sansHeure = r => JSON.stringify({ ...r, lu_le: null });
+export function listeConnue(chemin) {
+  const l = listes.get(chemin);
+  return l && l.v === version && Date.now() - l.t < LISTE_MS ? l.r : null;
+}
+export async function relireListe(chemin) {
+  const connue = listeConnue(chemin);
+  const v = version;
+  const r = await lire(chemin);
+  listes.set(chemin, { r, t: Date.now(), v });
+  return connue && sansHeure(connue) === sansHeure(r) ? null : r;
+}
+
 // Le numéro de la dernière écriture : une lecture faite avant (fiche lue d'avance) ne compte plus
 export const versionDonnees = () => version;
 
 // Une écriture a changé l'état du commerce : l'accueil sera relu au prochain écran
 export function invalider() {
   etat.accueil = null;
+  oublierCopies(['accueil']);
   etat.jourGoogle = null;                // fusion : l'agenda du jour du tableau de bord
   version += 1;
   accueilEnCours = null;

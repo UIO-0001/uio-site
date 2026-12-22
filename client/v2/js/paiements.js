@@ -2,10 +2,10 @@
 import { etat } from './etat.js';
 import {
   el, vider, icone, carte, enteteEcran, squelette, erreurEcran, argent, nombre, quandPhrase, jourMois, jourSemaine,
-  pastillePaiement, MOYENS, maintenant, ouvrirFeuille, annoncer, annoncerCopie, copier, confirmer, boutonOccupe, hex,
+  pastillePaiement, MOYENS, maintenant, ouvrirFeuille, annoncer, annoncerCopie, copier, confirmer, hex,
 } from './ui.js';
-import { lire, envoyer } from './api.js';
-import { invalider } from './donnees.js';
+import { envoyer } from './api.js';
+import { invalider, listeConnue, relireListe } from './donnees.js';
 import { virementInterac, marquerPaye, relanceManuelle } from './feuilles.js';
 
 const VUES = [['a_recevoir', 'À recevoir'], ['a_confirmer', 'À confirmer'], ['recus', 'Reçus']];
@@ -25,19 +25,27 @@ export async function afficher(zone, args, vivant) {
     }, t, el('small', { class: 'num' }, derniersNombres && derniersNombres.s === etat.session ? nombre(derniersNombres.n[k] || 0) : ''))));
   const liste = el('div', { class: 'cl-zone' }, squelette(4));
   vider(zone, enteteEcran('Paiements'), resume, vues, liste);
+  const chemin = '/portal/espace/paiements?vue=' + vue;
+  const remplir = r => {
+    montrerTotaux(resume, vues, r.totaux || {});
+    montrerListe(liste, vue, r, charger);
+  };
   const charger = async () => {
+    const connue = listeConnue(chemin);
+    if (connue) remplir(connue);
     try {
-      const r = await lire('/portal/espace/paiements?vue=' + vue);
-      if (!vivant()) return;
-      montrerTotaux(resume, vues, r.totaux || {});
-      montrerListe(liste, vue, r, charger);
+      const r = await relireListe(chemin);
+      if (r && vivant()) remplir(r);
     } catch (e) {
       if (!vivant()) return;
+      if (connue) { annoncer(e.message, { erreur: true }); return; }
       resume.hidden = true;
       erreurEcran(liste, e, charger);
     }
   };
-  await charger();
+  const connue = !!listeConnue(chemin);
+  const lecture = charger();
+  if (!connue) await lecture;                          // déjà lue : montrée tout de suite, la réponse la corrigera
 }
 
 export const rafraichir = afficher;

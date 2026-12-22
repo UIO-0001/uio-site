@@ -7,7 +7,8 @@
 // (reservations.py) réserve le travail dans l'agenda et la carte le dit (« Réservé à l'agenda »).
 import {
   el, vider, icone, carte, ouvrirFeuille, annoncer, argent, lireMontant, hex, attendre, copier, annoncerCopie,
-  ouvrirLien, confirmer, boutonOccupe, jourMois, heure, ecartJours, estOrdi, jourSemaine, cleJour, maintenant,
+  ouvrirLien, confirmer, boutonOccupe, occupant, jourMois, heure, ecartJours, estOrdi, jourSemaine, cleJour, maintenant,
+  champ, segment, valeurSeg, erreurBloc, montrerErreur,
 } from './ui.js';
 import { lire, envoyer } from './api.js';
 import { invalider } from './donnees.js';
@@ -70,37 +71,12 @@ export async function lireLibre(date, hh, duree) {
   } catch (e) { return null; }
 }
 
-function champ(id, libelle, entree, aide = null) {
-  return el('div', { class: 'champ' }, el('label', { for: id }, libelle), entree, aide);
-}
-
-function segment(nom, choix, valeur, libelle) {
-  return el('fieldset', { class: 'champ seg-champ' },
-    el('legend', { class: 'lb' }, libelle),
-    el('div', { class: 'seg' }, choix.map(([v, t]) => el('label', null,
-      el('input', { type: 'radio', name: nom, value: v, checked: v === valeur }), t))));
-}
-
-const valeurSeg = (racine, nom) => {
-  const c = racine.querySelector(`input[name="${nom}"]:checked`);
-  return c ? c.value : '';
-};
-
-const erreurBloc = () => el('p', { class: 'erreur-champ', role: 'alert', hidden: true });
-function montrerErreur(n, message) { n.textContent = message; n.hidden = !message; }
-
 // L'heure d'un événement du fil, comme dans la fiche : « Aujourd’hui, 8 h 30 », « Hier, 16 h », « 4 déc., 9 h 15 »
 function quandCourt(d) {
   const n = ecartJours(d);
   if (n === 0) return `Aujourd’hui, ${heure(d)}`;
   if (n === 1) return `Hier, ${heure(d)}`;
   return `${jourMois(d)}, ${heure(d)}`;
-}
-
-// Le bouton de la feuille qui se ferme : « Annuler » avant l'envoi, « Fermer » après
-function libelleFermer(f, texte) {
-  const b = f.d.querySelector('.feuille__tete > .bt');
-  if (b) b.textContent = texte;
 }
 
 // ─── Le fil de la fiche : les cinq événements d'une soumission ─────────────
@@ -136,7 +112,7 @@ export function carteSoumissions(r, recharger) {
   const section = carte('Soumissions', { id: 'f-soumissions' }, corps);
   const dessiner = d => {
     const liste = d.soumissions || [];
-    const nouvelle = () => nouvelleSoumission({ personne: c, donnees: d, apres: recharger });
+    const nouvelle = e => occupant(e.currentTarget, () => nouvelleSoumission({ personne: c, donnees: d, apres: recharger }));
     const bouton = el('button', { type: 'button', class: 'bt', dataset: { garde: 'so' }, on: { click: nouvelle } },
       icone('formulaire'), 'Nouvelle soumission');
     vider(corps,
@@ -255,7 +231,7 @@ function demanderDepot({ soumission, personne, apres }) {
           fait = true;
           vider(zone);
           f.titre('Dépôt demandé');
-          libelleFermer(f, 'Fermer');
+          f.fait();
           const suite = [];
           if (r.courriel) {
             suite.push(el('button', { type: 'button', class: 'bt plein', on: { click: async x => {
@@ -607,7 +583,7 @@ async function nouvelleSoumission({ personne, donnees, apres, travail = null }) 
         fait = true;
         invalider();
         f.titre(mode === 'courriel' ? 'Soumission envoyée' : 'Soumission créée');
-        libelleFermer(f, 'Fermer');
+        f.fait();
         const suite = [];
         if (r.sms_url) suite.push(el('a', { class: 'bt plein', href: r.sms_url }, icone('sms'), 'Ouvrir dans Messages'));
         suite.push(el('button', { type: 'button', class: 'bt plein', on: { click: async () => annoncerCopie(await copier(r.lien), 'Lien copié.') } }, icone('lien'), 'Copier le lien'));

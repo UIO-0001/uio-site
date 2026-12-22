@@ -35,7 +35,7 @@
 .emp-tete { display: flex; align-items: flex-end; flex-wrap: wrap; gap: 2px 12px; padding: 18px 0 0; }
 .emp-tete .emp-co { width: 100%; font-size: 13px; font-weight: 600; color: var(--t2); }
 .emp-tete h1 { font-size: 24px; font-weight: 700; letter-spacing: -.01em; line-height: 1.2; }
-.emp-tete .actions { margin-left: auto; }
+.emp-tete .actions { margin: -8px 0 -8px auto; }                 /* le bouton ne descend pas le titre : même hauteur partout */
 .emp-tete .sous { width: 100%; font-size: 15px; color: var(--t2); }
 @media (min-width: 1024px) {
   .emp-tete { align-items: center; flex-wrap: nowrap; padding: 28px 0 2px; }
@@ -181,12 +181,12 @@ body.emp-seul .emp-ecran { padding-bottom: 32px; }
 .emp-qc.emp-vise, tr.emp-vise { outline: 2px solid var(--action); outline-offset: -2px; }
 .emp-qc-d { display: flex; flex-direction: column; gap: 4px; padding: 0 16px 10px 62px; }
 .emp-qc-l { display: grid; grid-template-columns: 86px minmax(0, 1fr); gap: 8px; font-size: 14px; align-items: baseline; }
-.emp-qc-l > span { display: inline-flex; align-items: center; gap: 6px; color: var(--t3); font-size: 13px; }
-.emp-qc-l > span svg.i { width: 15px; height: 15px; color: var(--t4); }
+.emp-qc-l > span { display: inline-flex; align-items: baseline; gap: 6px; color: var(--t3); font-size: 13px; }
+.emp-qc-l > span svg.i { width: 15px; height: 15px; color: var(--t4); align-self: center; }
 .emp-qc-l > span.ic-depart svg.i { color: var(--action); }
 .emp-qc-l > span.ic-arrivee svg.i { color: var(--ok); }
 .emp-qc-l > div { min-width: 0; overflow-wrap: anywhere; }
-.emp-qc-l .emp-itin { padding: 3px 0; }
+.emp-qc-l .emp-itin { display: block; width: fit-content; padding: 3px 0; }
 .emp-qc-pied { padding: 2px 16px 14px 62px; display: flex; }
 .emp-qc-pied .bt { min-height: 44px; }
 .emp-itin { color: var(--lien); font-weight: 400; text-decoration: none; display: inline-block; padding: 6px 0; }
@@ -201,7 +201,6 @@ body.emp-seul .emp-ecran { padding-bottom: 32px; }
 @media (min-width: 1240px) { .emp-ecran, .emp-barre-in { max-width: 1180px; } }
 .emp-avis-b { flex: 1; min-width: 150px; min-height: 44px; text-align: left; font: inherit; font-weight: 600; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
 .emp-avis-b:hover { text-decoration: underline; }
-.emp-hors { width: 100%; font-size: 13px; color: var(--t2); }
 .emp-notifs { align-items: flex-start; flex-wrap: wrap; }
 .emp-notifs > span { flex: 1; min-width: 200px; display: flex; flex-direction: column; gap: 2px; }
 .emp-notifs small { font-size: 14px; color: var(--t2); font-weight: 400; }

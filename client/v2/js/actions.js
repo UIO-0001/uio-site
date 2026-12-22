@@ -57,6 +57,7 @@ export async function traiter(p) {
   const reste = resteATraiter(p);
   const r = await envoyer('/portal/espace/client/traite', { id: p.id, cle });
   invalider();
+  chargerAccueil().catch(() => { /* les pastilles attendront */ });     // la pastille suit, et le Tableau est prêt au retour
   annoncer(messageTraite(p, reste), {
     duree: ANNULER_MS,
     action: { libelle: 'Annuler', icone: 'defaire', fn: () => annulerTraite(p, cle) },
