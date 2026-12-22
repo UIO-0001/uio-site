@@ -91,7 +91,7 @@ export async function chargerCentre() {
   return donnees;
 }
 
-// Les demandes du site des 30 derniers jours (taux « Visites → contacts », mêmes 30 jours que GA4)
+// Les demandes du site des 30 derniers jours (« Taux de contact », mêmes 30 jours que GA4)
 export async function demandes30Jours() {
   const r = await lire('/portal/centre/demandes');
   const limite = maintenant().getTime() - 30 * 864e5;

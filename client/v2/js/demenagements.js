@@ -76,6 +76,9 @@ function barre(s, charger) {
         icone('ajout'), el('span', { class: 'txt' }, `Ajouter un ${mots().un}`))));
 }
 
+// Ce que fait la feuille de l'équipe : un jour passé, elle corrige les heures
+const actionEquipe = d => (d.passe ? 'Heures réelles' : d.equipe.length ? 'Modifier l’équipe' : 'Assigner l’équipe');
+
 const pastille = (texte, sorte) => el('span', { class: 'pst ' + sorte }, el('i', { 'aria-hidden': 'true' }), texte);
 
 function etatDe(d) {
@@ -95,8 +98,7 @@ function pastilleEmploye(x) {
 
 function carteDemenagement(d, charger) {
   const heureTxt = d.heure ? h(d.heure) : d.debut ? plage(d) : 'Heure à fixer';
-  const vide = !d.equipe.length;
-  const action = d.passe && !vide ? 'Heures réelles' : vide ? 'Assigner l’équipe' : 'Modifier l’équipe';
+  const action = actionEquipe(d);
   const etat = etatDe(d);
   const trajet = TRAJETS.get(d.id);
   return el('div', { class: 'dm-carte' + (d.passe ? ' passe' : ''), dataset: { dem: d.id } },
@@ -111,7 +113,7 @@ function carteDemenagement(d, charger) {
       d.equipe.length ? el('ul', { class: 'dm-pastilles', 'aria-label': 'Équipe' }, d.equipe.map(pastilleEmploye)) : null,
       d.a_combler ? el('span', { class: 'dm-combler' }, pluriel(d.a_combler, 'place à combler', 'places à combler')) : null)
       : el('div', { class: 'dm-equipe dm-vide' }, el('span', { class: 'dm-sans' }, 'Aucune équipe'),
-        el('span', { class: 'dm-assigner', 'aria-hidden': 'true' }, d.passe ? 'Heures réelles' : 'Assigner l’équipe')),
+        el('span', { class: 'dm-assigner', 'aria-hidden': 'true' }, action)),
     el('div', { class: 'dm-bas' },
       el('button', {
         type: 'button', class: 'bt', 'aria-label': `${action}, ${d.nom}, ${jourCourt(d.date)}`,
@@ -127,7 +129,7 @@ function dessiner(zone, s, charger) {
   const envoyer_ = liste.filter(d => d.a_envoyer).length;
   const resume = liste.length ? el('p', { class: 'em-totaux' },
     el('span', { class: 'tel-cache' }, el('b', { class: 'num' }, nombre(liste.length)), ` ${liste.length > 1 ? mots().des : mots().un}`),
-    sans ? el('span', { class: 'em-t-att' }, el('b', { class: 'num' }, nombre(sans)), sans > 1 ? ' sans équipe' : ' sans équipe') : null,
+    sans ? el('span', { class: 'em-t-att' }, el('b', { class: 'num' }, nombre(sans)), ' sans équipe') : null,
     places ? el('span', { class: 'em-t-att' }, el('b', { class: 'num' }, nombre(places)), places > 1 ? ' places à combler' : ' place à combler') : null,
     envoyer_ ? el('span', null, el('b', { class: 'num' }, nombre(envoyer_)), ' à publier') : null) : null;
   vider(zone, barre(s, charger), resume,
@@ -199,7 +201,7 @@ export function feuilleEquipe({ dem, apres }) {
       const nbPlaces = el('b', { class: 'num dm-places-n', 'aria-live': 'polite' });
       const moins = el('button', { type: 'button', class: 'bt q ic', 'aria-label': 'Une place de moins' }, '−');
       const plus = el('button', { type: 'button', class: 'bt q ic', 'aria-label': 'Une place de plus' }, '+');
-      const err = el('p', { class: 'erreur-champ', role: 'alert', hidden: true });
+      const err = erreurBloc();
       const envoyerBt = el('button', { type: 'button', class: 'bt p plein' }, 'Publier pour l’équipe');
       const sansEnvoi = el('button', { type: 'button', class: 'bt plein' }, 'Garder en brouillon');
       const heuresBt = el('button', { type: 'button', class: 'bt p plein' }, 'Enregistrer les heures');
@@ -302,7 +304,7 @@ export function feuilleEquipe({ dem, apres }) {
       fin.addEventListener('change', heuresChangent);
 
       const enregistrer = async (envoyer_, bouton) => {
-        err.hidden = true;
+        montrerErreur(err, '');
         const equipe = choisis().map(([id, l]) => {
           const d = l.ajuste && l.debut ? l.debut : debut.value;
           const fi = l.ajuste && l.fin ? l.fin : fin.value;
@@ -327,8 +329,7 @@ export function feuilleEquipe({ dem, apres }) {
           else annoncer('Équipe enregistrée, non publiée.');
           if (avert && !aMain.length) setTimeout(() => annoncer(avert, { neutre: true, duree: 7000 }), 600);
         } catch (e) {
-          err.textContent = e.message;
-          err.hidden = false;
+          montrerErreur(err, e.message);
           boutonOccupe(bouton, false);
         }
       };
@@ -441,7 +442,7 @@ export function ligneEquipeFiche(carteEl, client, details) {
           d.a_combler ? `, ${pluriel(d.a_combler, 'place à combler', 'places à combler')}` : '')),
         el('button', {
           type: 'button', class: 'bt', on: { click: () => feuilleEquipe({ dem: d, apres: dessiner }) },
-        }, d.equipe.length ? 'Modifier l’équipe' : 'Assigner l’équipe'));
+        }, actionEquipe(d)));
     } catch (e) { zone.remove(); }
   };
   dessiner();

@@ -4,10 +4,11 @@
 import { etat } from './etat.js';
 import {
   el, vider, icone, carte, enteteEcran, squelette, erreurEcran, argent, nombre, heure, jourMois, jourLong,
-  maintenant, cleJour, ecartJours, pluriel, prenom, pastilleUrgence, avecExposant, itineraire, annoncer,
+  maintenant, cleJour, ecartJours, pluriel, prenom, pastilleUrgence, avecExposant, itineraire, annoncer, refermer,
 } from './ui.js';
 import { chargerAccueil, chargerParametres, accueilConnu } from './donnees.js';
 import { boutonAppeler, boutonCourriel, boutonTraite, appeleTexte } from './actions.js';
+import { glisserPourTraiter } from './glisser.js';
 import { virementInterac } from './feuilles.js';
 import { bandeauInstallation } from './installer.js';
 import { carteMot, agendaRelie, carteDemarrer } from './fusion.js';
@@ -92,7 +93,7 @@ export async function relire(zone, args = [], vivant = () => true, focus = '') {
   try {
     const a = await chargerAccueil();
     if (etat.route.nom !== 'tableau' || !vivant()) return;
-    construire(zone, a);
+    montrer(zone, a);
     const actif = document.activeElement;
     if (focus && (!actif || actif === document.body)) {
       const n = zone.querySelector(`[data-garde="n-${focus}"]`);
@@ -200,6 +201,7 @@ function actionsAttente(zone, ligne, p, appele) {
   traite.append(motVisible('Traité'));
   traite.title = 'Traité';
   actions.append(traite);
+  glisserPourTraiter(ligne, traite);
   return actions;
 }
 
@@ -226,24 +228,29 @@ function retirer(zone, ligne, p) {
   const suivant = ligne.nextElementSibling || ligne.previousElementSibling;
   const nomSuivant = suivant && suivant.querySelector('[data-garde]');
   const garde = nomSuivant ? nomSuivant.dataset.garde : '';
+  const auDoigt = ligne.classList.contains('glissee');                         // glisser.js : déjà partie, et aucun focus à garder
   ligne.classList.add('sortie');
   setTimeout(() => {
     const carteT = ligne.closest('.carte');
-    ligne.remove();
     const enPlace = !!carteT && document.contains(carteT);
     if (enPlace) {
-      const cpt = carteT.querySelector('.cpt');
-      if (cpt && a) { cpt.textContent = nombre(a.a_traiter.total); cpt.hidden = !a.a_traiter.total; }
-      const liste = carteT.querySelector('.att-liste');
-      if (liste && !liste.children.length) liste.replaceWith(toutTraite());
+      refermer([...zone.querySelectorAll('.att, .carte, .mot-bandeau')], () => {
+        ligne.remove();
+        const cpt = carteT.querySelector('.cpt');
+        if (cpt && a) { cpt.textContent = nombre(a.a_traiter.total); cpt.hidden = !a.a_traiter.total; }
+        const liste = carteT.querySelector('.att-liste');
+        if (liste && !liste.children.length) liste.replaceWith(toutTraite());
+      });
+      if (a) dessines.set(zone.querySelector('.tdb'), empreinte(a));          // déjà à l'écran : la réponse du serveur n'y touche plus
     }
+    if (auDoigt) return;
     // Le focus va à la demande suivante (ou à la carte). Si l'écran a déjà été redessiné (le serveur a
     // répondu avant la fin du glissement), seulement si le focus s'est perdu avec le bouton.
     const actif = document.activeElement;
     if (!enPlace && actif && actif !== document.body) return;
     const cible = (garde && document.querySelector(`#ecran [data-garde="${garde}"]`)) || document.getElementById('tdb-traiter');
     if (cible) { if (cible.id) cible.setAttribute('tabindex', '-1'); cible.focus({ preventScroll: true }); }
-  }, 280);
+  }, auDoigt ? 0 : 280);
 }
 
 // ─── Aujourd'hui ───────────────────────────────────────────────────────────

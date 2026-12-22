@@ -9,7 +9,7 @@ import {
 } from './ui.js';
 import { lire } from './api.js';
 import { chargerCentre, demandes30Jours, chargerAccueil } from './donnees.js';
-import { siteOffert, afficher as afficherSite } from './site.js';
+import { siteOffert, EVENEMENTS, afficher as afficherSite } from './site.js';
 import { chatbotOffert, afficher as afficherChatbot } from './chatbot.js';
 
 // « Rapport » : un seul écran, des onglets Mois, Site et Chatbot (seulement ceux qui sont offerts).
@@ -57,8 +57,6 @@ export async function afficher(zone, args, vivant) {
 }
 
 export const rafraichir = afficher;
-
-const EVENEMENTS = { clic_appel: 'Clics sur « Appeler »', clic_courriel: 'Clics sur « Courriel »', generate_lead: 'Formulaires envoyés' };
 
 async function afficherMois(zone, args, vivant, ent) {
   const demande = /^\d{4}-\d{2}$/.test(args[0] || '') ? args[0] : '';
@@ -206,7 +204,7 @@ async function chargerVisites(c, vivant) {
   if (demandes !== null && t) {
     const clics = (v.evenements || []).filter(e => e.cle !== 'generate_lead').reduce((s, e) => s + (e.nombre || 0), 0);
     const taux = Math.min(100, (demandes + clics) / t * 100);
-    tuiles.push(['Visites → contacts', `${taux.toLocaleString('fr-CA', { maximumFractionDigits: 1 })} %`]);
+    tuiles.push(['Taux de contact', `${taux.toLocaleString('fr-CA', { maximumFractionDigits: 1 })} %`]);
   }
   if (v.source === 'ga4' && v.duree_moyenne_s) tuiles.push(['Temps moyen', duree(v.duree_moyenne_s)]);
   if (tuiles.length) {

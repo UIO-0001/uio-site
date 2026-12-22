@@ -9,15 +9,16 @@ import { etat } from './etat.js';
 import {
   annoncerCopie,
   el, vider, icone, carte, enteteEcran, squelette, erreurEcran, annoncer, copier, confirmer, heure, quand, boutonOccupe,
-  enCarre, estOrdi, lienRetour, retourPlus,
+  enCarre, estOrdi, surIos, dansLApp, lienRetour, retourPlus,
 } from './ui.js';
 import { sonsActifs, reglerSons, vibrationsActives, reglerVibrations } from './retour.js';
 import { ordreModifie, retablirOrdre, ongletsDuMenu, deplacerOnglet } from './menu.js';
-import { chargerFusion, carteGoogle, google, NOTIFS_ICI } from './fusion.js';
+import { chargerFusion, carteGoogle, google } from './fusion.js';
 import { carteSoumissionsParametres, badgeModeTest } from './forfaits.js';
 import { lire, envoyer } from './api.js';
 import { chargerParametres } from './donnees.js';
-import { carteInstallation, etatInstallation, installer, dansLApp, surIos } from './installer.js';
+import { carteInstallation, etatInstallation, installer } from './installer.js';
+import { NOTIFS_ICI, notifsPossibles, abonnementIci, basculerNotifs } from './notifs.js';
 
 // Les sections, dans l'ordre de la page ; `id` : le titre de sa carte, `avance` : dans « Avancé »
 const SECTIONS = [
@@ -418,24 +419,9 @@ function carteModeleRappel(p) {
 }
 
 // ─── Notifications de cet appareil ─────────────────────────────────────────
-const b64uEnOctets = t => {
-  const s = atob(String(t).replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((String(t).length + 3) % 4));
-  return Uint8Array.from(s, c => c.charCodeAt(0));
-};
-async function empreinte(adresse) {
-  const h = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(adresse));
-  return Array.from(new Uint8Array(h), b => b.toString(16).padStart(2, '0')).join('').slice(0, 32);
-}
-async function inscription() {
-  if (!('serviceWorker' in navigator)) return null;
-  const reg = await Promise.race([navigator.serviceWorker.ready, new Promise(r => setTimeout(() => r(null), 4000))]);
-  return reg;
-}
-
 function carteNotifications(vivant) {
   const corps = el('div', { class: 'reg-l' }, el('p', { class: 'aide-champ', role: 'status' }, 'Lecture des appareils qui reçoivent les notifications…'));
   const c = carte('Notifications', { id: 'pr-notifs' }, corps);
-  const possible = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
   const montrer = async () => {
     let e;
     try {
@@ -447,21 +433,12 @@ function carteNotifications(vivant) {
     if (!vivant()) return;
     if (!e.actif) { c.remove(); return; }
     const appareils = e.appareils || [];
-    let ici = false, sub = null;
-    if (etat.demo) {
-      ici = appareils.includes('demo-cet-appareil');
-    } else if (possible) {
-      try {
-        const reg = await inscription();
-        sub = reg ? await reg.pushManager.getSubscription() : null;
-        ici = !!(sub && appareils.includes(await empreinte(sub.endpoint)));
-      } catch (x) { ici = false; }
-    }
+    const ici = await abonnementIci(appareils, !!etat.demo);
     if (!vivant()) return;
     try { if (ici) localStorage.setItem(NOTIFS_ICI, '1'); else localStorage.removeItem(NOTIFS_ICI); } catch (x) { /* rien */ }
     const n = appareils.length;
     const resume = el('small', null, 'Nouvelles demandes et paiements' + (n ? `, sur ${n} appareil${n > 1 ? 's' : ''} (${e.max || 5} au plus)` : ''));
-    if (!possible && !etat.demo) {
+    if (!notifsPossibles && !etat.demo) {
       const iphone = surIos() && !dansLApp();          // iPhone, iPad : les notifications passent par l’app installée
       vider(corps, el('div', { class: 'ligne' }, el('div', null, el('b', null, 'Cet appareil'),
         el('small', null, iphone ? 'Sur iPhone et iPad, les notifications passent par l’app installée.' : 'Ce navigateur ne reçoit pas de notifications.'), resume),
@@ -472,24 +449,7 @@ function carteNotifications(vivant) {
     b.addEventListener('click', async () => {
       boutonOccupe(b, true);
       try {
-        if (etat.demo) {
-          await envoyer(ici ? '/portal/centre/notifications/desactiver' : '/portal/centre/notifications/activer',
-            ici ? { empreinte: 'demo-cet-appareil' } : { abonnement: { endpoint: 'demo-cet-appareil' } });
-          annoncer(ici ? 'Notifications désactivées sur cet appareil.' : 'Notifications activées sur cet appareil.', { discret: ici });
-        } else if (ici) {
-          const em = await empreinte(sub.endpoint);
-          await envoyer('/portal/centre/notifications/desactiver', { empreinte: em });
-          try { await sub.unsubscribe(); } catch (x) { /* déjà retiré */ }
-          annoncer('Notifications désactivées sur cet appareil.', { discret: true });
-        } else {
-          const permis = await Notification.requestPermission();
-          if (permis !== 'granted') throw new Error('Les notifications sont bloquées pour ce site dans les réglages du navigateur.');
-          const reg = await inscription();
-          if (!reg) throw new Error('L’app n’est pas prête. Rechargez la page.');
-          const s = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64uEnOctets(e.cle) });
-          await envoyer('/portal/centre/notifications/activer', { abonnement: s.toJSON() });
-          annoncer('Notifications activées sur cet appareil.');
-        }
+        await basculerNotifs({ ici, cle: e.cle, demo: !!etat.demo, appel: envoyer, racine: '/portal/centre/notifications' });
       } catch (x) {
         annoncer(x.message || 'Activation impossible.', { erreur: true });
       }

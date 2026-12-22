@@ -5,9 +5,10 @@
 import { etat, NOMS_ECRANS, demenageur } from './etat.js';
 import {
   annoncerCopie,
-  el, vider, icone, carte, squelette, erreurEcran, argent, heure, jourMois, jourSemaine, ecartJours,
+  el, vider, icone, carte, squelette, erreurEcran, argent, heure, jourMois, jourSemaine,
   pastilleStatut, pastillePaiement, pastilleUrgence, STATUTS, SOURCES, MOYENS, PAYE_OUVERT, hex, attendre,
-  annoncer, copier, confirmer, duree, itineraire, boutonOccupe, occupant, maintenant, estOrdi, sansAccents, ouvrirFeuille, champ,
+  annoncer, copier, confirmer, duree, quandHeure, itineraire, boutonOccupe, occupant, maintenant, estOrdi, sansAccents, ouvrirFeuille, champ,
+  erreurBloc, montrerErreur,
 } from './ui.js';
 import { lire, envoyer } from './api.js';
 import { invalider, versionDonnees } from './donnees.js';
@@ -294,15 +295,6 @@ async function retirerDossier(c, recharger) {
 
 const minuscule = t => t.charAt(0).toLowerCase() + t.slice(1);
 
-// Une date courte : « Aujourd’hui, 8 h 30 », « Hier, 16 h », sinon « 4 déc., 9 h 15 » (l'année seulement si ce n'est pas celle-ci)
-function quandCourt(d) {
-  if (!d) return '';
-  const n = ecartJours(d);
-  if (n === 0) return `Aujourd’hui, ${heure(d)}`;
-  if (n === 1) return `Hier, ${heure(d)}`;
-  return `${jourMois(d)}, ${heure(d)}`;
-}
-
 // ─── Demande (la plus récente : formulaire, assistant, ajout, ou appel) ────
 // Ce que le client demande, tel qu'il l'a écrit ; la date des travaux en gras. D'où et quand la demande est arrivée
 // est déjà dans l'Historique.
@@ -494,7 +486,7 @@ function evenement(e, dejaVu = false) {
   return el('li', { class: 'ev' },
     el('span', { class: 'pt' + (ton ? ' ' + ton : ''), 'aria-hidden': 'true' }, icone(ic)),
     el('div', { class: 'ev__c' },
-      el('div', { class: 'ev__l1' }, el('b', null, titre), el('time', { datetime: e.quand }, quandCourt(e.quand))),
+      el('div', { class: 'ev__l1' }, el('b', null, titre), el('time', { datetime: e.quand }, quandHeure(e.quand))),
       detail ? el('div', { class: 'ev__d' }, detail) : null,
       texte, photos));
 }
@@ -520,7 +512,7 @@ function carteHistorique(zone, r, recharger, courante = null) {
     } else {
       const t = el('textarea', { class: 'entree', id: 'f-reponse', maxlength: String(TEXTE_MAX), rows: '3', 'aria-describedby': 'f-reponse-compte', dataset: { garde: 'reponse' } });
       const compte = el('span', { class: 'compte-c num', id: 'f-reponse-compte' }, `0 / ${TEXTE_MAX}`);
-      const err = el('p', { class: 'erreur-champ', role: 'alert', hidden: true });
+      const err = erreurBloc();
       const bouton = el('button', { type: 'button', class: 'bt p', disabled: true }, icone('envoyer'), 'Envoyer');
       let cle = hex(8);
       t.addEventListener('input', () => {
@@ -531,7 +523,7 @@ function carteHistorique(zone, r, recharger, courante = null) {
         const texte = t.value.trim();
         if (!texte) return;
         boutonOccupe(bouton, true);
-        err.hidden = true;
+        montrerErreur(err, '');
         try {
           const rep = await envoyer('/portal/espace/client/repondre', { id: c.id, texte, cle });
           cle = hex(8);
@@ -542,8 +534,7 @@ function carteHistorique(zone, r, recharger, courante = null) {
           if (rep.fil) dessiner(rep.fil);
           recharger();                                   // la demande n'est plus à traiter : l'en-tête suit
         } catch (e) {
-          err.textContent = e.message;
-          err.hidden = false;
+          montrerErreur(err, e.message);
         } finally {
           boutonOccupe(bouton, false);
           bouton.disabled = !t.value.trim();

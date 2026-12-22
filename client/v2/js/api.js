@@ -9,6 +9,7 @@ const REVEIL_MS = 4000;
 
 let enCours = 0;
 let minuteur = 0;
+export const requetesEnCours = () => enCours;
 
 function reveil(montrer) {
   const n = document.getElementById('reveil');

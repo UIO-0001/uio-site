@@ -14,11 +14,15 @@
 // Serveur : employes.py (/portal/employe/*). En démonstration (?demo=1) : aucune requête, demo-employes.js répond avec
 // les mêmes formes (?demo=1#invitation=demo-invitation-employe-c3 : création du compte).
 import { etat, ErreurApi } from '../js/etat.js';
-import { el, vider, icone, annoncer, ouvrirFeuille, initialiserFeuille, boutonOccupe, hex, itineraire, confirmer, pluriel, avatar, squelette, maintenant, cleJour, heure, MOIS_C, champ, erreurBloc, montrerErreur } from '../js/ui.js';
+import { el, vider, icone, annoncer, ouvrirFeuille, initialiserFeuille, boutonOccupe, hex, itineraire, confirmer, pluriel, avatar, squelette, maintenant, cleJour, heure, MOIS_C, champ, erreurBloc, montrerErreur, surIos, dansLApp } from '../js/ui.js';
 import { JOURS, aujourdHui as auj, plusJours, lundiDe, jourCourt, titreJour, minutes, dureeQuart, plage, heures, selectHeure } from '../js/horaires.js';
+import { notifsPossibles, abonnementIci, basculerNotifs, couperNotifs } from '../js/notifs.js';
+import { tenirAJour } from '../js/version.js';
 import { preparer as preparerRetour, sonsActifs, reglerSons, vibrationsActives, reglerVibrations } from '../js/retour.js';
 
+document.documentElement.dataset.pret = '';       // les modules sont là : theme.js n'a pas à réparer
 const BACKEND = 'https://uio-backend.onrender.com';
+const NOTIFS = '/portal/employe/notifications';
 const CLE = 'uio-employe';
 const CLE_COMMERCE = 'uio-employe-commerce';
 const CLE_COPIE = 'uio-employe-moi';              // dernière réponse de /moi, montrée à l'ouverture (effacée à la déconnexion)
@@ -31,6 +35,7 @@ const CLE_INVITATION = 'uio-employe-invitation';     // sessionStorage : le lien
 let demo = null;
 let moi = null;
 let jeton = '';
+let enCours = 0;                                  // les requêtes sans réponse encore
 const appareil = () => ({ id: hex(8), nom: /iPhone/.test(navigator.userAgent) ? 'iPhone' : /Android/.test(navigator.userAgent) ? 'Android' : 'Navigateur' });
 
 // ─── Service worker (Trusted Types : la seule adresse permise) ───────────
@@ -64,6 +69,7 @@ async function api(chemin, corps = null) {
   const ctrl = new AbortController();
   const arret = setTimeout(() => ctrl.abort(), 60000);
   const reveil = setTimeout(() => { document.getElementById('reveil').hidden = false; }, 4000);
+  enCours += 1;
   let rep;
   try {
     rep = await fetch(BACKEND + chemin, {
@@ -74,7 +80,8 @@ async function api(chemin, corps = null) {
     throw new ErreurApi(e && e.name === 'AbortError' ? 'Le serveur ne répond pas. Réessayez dans un moment.' : 'Connexion impossible. Vérifiez votre accès à Internet.', 0, 'reseau');
   } finally {
     clearTimeout(arret); clearTimeout(reveil);
-    document.getElementById('reveil').hidden = true;
+    enCours -= 1;
+    if (!enCours) document.getElementById('reveil').hidden = true;
   }
   let d = null;
   try { d = await rep.json(); } catch (e) { d = null; }
@@ -1074,7 +1081,7 @@ function compte(z) {
       el('div', { class: 'th' }, el('h2', null, 'Préférences')),
       el('div', { class: 'emp-r' }, el('span', null, el('b', null, 'Mot de passe')),
         el('button', { type: 'button', class: 'bt', on: { click: changerMotDePasse } }, 'Modifier')),
-      el('label', { class: 'inter emp-r', for: 'pr-sons' }, el('span', null, el('b', null, 'Activer les sons')), sons),
+      el('label', { class: 'inter emp-r', for: 'pr-sons' }, el('span', null, el('b', null, 'Sons')), sons),
       el('label', { class: 'inter emp-r', for: 'pr-vibrations' }, el('span', null, el('b', null, 'Vibrations')), vibrations),
       ligneNotifications(z)),
     ligneInstallation(),
@@ -1082,7 +1089,7 @@ function compte(z) {
       type: 'button', class: 'bt q danger', on: {
         click: async () => {
           if (!await confirmer({ titre: 'Se déconnecter', texte: 'Reconnexion avec votre courriel ou votre cellulaire, et votre mot de passe.', oui: 'Se déconnecter', danger: true })) return;
-          await couperNotifications();          // un téléphone partagé : plus aucun avis de ce compte ici
+          if (!demo) await couperNotifs({ appel: api, racine: NOTIFS });
           oublier();
           // La page repart à neuf : aucune réponse encore en route ne s'affiche pour le compte suivant
           location.replace(location.pathname + location.search);
@@ -1092,49 +1099,16 @@ function compte(z) {
 }
 
 // ─── Notifications de cet appareil ───────────────────────────────────────
-const b64uEnOctets = t => {
-  const x = atob(String(t).replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((String(t).length + 3) % 4));
-  return Uint8Array.from(x, c => c.charCodeAt(0));
-};
-// « Se déconnecter » : cet appareil ne reçoit plus les avis de cet employé (3 s au plus, sans bloquer)
-async function couperNotifications() {
-  if (demo || !('serviceWorker' in navigator) || !('PushManager' in window)) return;
-  const travail = (async () => {
-    const reg = await navigator.serviceWorker.getRegistration();
-    const sub = reg && await reg.pushManager.getSubscription();
-    if (!sub) return;
-    try { await api('/portal/employe/notifications/desactiver', { empreinte: await empreinteDe(sub.endpoint) }); } catch (e) { /* le serveur coupe l'appareil à la prochaine activation d'un autre compte */ }
-    try { await sub.unsubscribe(); } catch (e) { /* rien */ }
-  })().catch(() => {});
-  await Promise.race([travail, new Promise(r => setTimeout(r, 3000))]);
-}
-async function empreinteDe(adresse) {
-  const d = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(adresse));
-  return Array.from(new Uint8Array(d), b => b.toString(16).padStart(2, '0')).join('').slice(0, 32);
-}
-const surIos = () => /iPhone|iPod|iPad/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-const dansLApp = () => navigator.standalone === true || window.matchMedia('(display-mode: standalone)').matches;
-
 function ligneNotifications() {
   const texte = el('small', null, 'Chargement…');
   const zoneBouton = el('div', { class: 'emp-r-b' });
   const ligne = el('div', { class: 'emp-r emp-notifs' }, el('span', null, el('b', null, 'Notifications'), texte), zoneBouton);
-  const possible = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
   const dessiner = async () => {
     let e;
     try { e = await api('/portal/employe/notifications'); } catch (x) { texte.textContent = x.message; vider(zoneBouton); return; }
-    const appareils = e.appareils || [];
-    let ici = false, sub = null;
-    if (demo) ici = appareils.includes('demo-cet-appareil');
-    else if (possible) {
-      try {
-        const reg = await Promise.race([navigator.serviceWorker.ready, new Promise(r => setTimeout(() => r(null), 4000))]);
-        sub = reg ? await reg.pushManager.getSubscription() : null;
-        ici = !!(sub && appareils.includes(await empreinteDe(sub.endpoint)));
-      } catch (x) { ici = false; }
-    }
+    const ici = await abonnementIci(e.appareils || [], !!demo);
     const repli = e.courriel ? ' Sans notification, vous recevez un courriel.' : '';
-    if (!demo && !possible) {
+    if (!demo && !notifsPossibles) {
       const iphone = surIos() && !dansLApp();
       texte.textContent = iphone
         ? 'Sur iPhone, ajoutez d’abord l’app à l’écran d’accueil : Partager, puis « Sur l’écran d’accueil ». Ouvrez ensuite l’app depuis l’écran d’accueil pour les activer.'
@@ -1147,22 +1121,7 @@ function ligneNotifications() {
     b.addEventListener('click', async () => {
       boutonOccupe(b, true);
       try {
-        if (demo) {
-          await api(ici ? '/portal/employe/notifications/desactiver' : '/portal/employe/notifications/activer', ici ? { empreinte: 'demo-cet-appareil' } : { abonnement: { endpoint: 'demo-cet-appareil' } });
-          annoncer(ici ? 'Notifications désactivées sur cet appareil.' : 'Notifications activées sur cet appareil.', { discret: ici });
-        } else if (ici) {
-          await api('/portal/employe/notifications/desactiver', { empreinte: await empreinteDe(sub.endpoint) });
-          try { await sub.unsubscribe(); } catch (x) { /* déjà retiré */ }
-          annoncer('Notifications désactivées sur cet appareil.', { discret: true });
-        } else {
-          const permis = await Notification.requestPermission();
-          if (permis !== 'granted') throw new Error('Les notifications sont bloquées pour ce site dans les réglages du navigateur.');
-          const reg = await Promise.race([navigator.serviceWorker.ready, new Promise(r => setTimeout(() => r(null), 4000))]);
-          if (!reg) throw new Error('L’app n’est pas prête. Rechargez la page.');
-          const s = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64uEnOctets(e.cle) });
-          await api('/portal/employe/notifications/activer', { abonnement: s.toJSON() });
-          annoncer('Notifications activées sur cet appareil.');
-        }
+        await basculerNotifs({ ici, cle: e.cle, demo: !!demo, appel: api, racine: NOTIFS });
       } catch (x) { annoncer(x.message || 'Activation impossible.', { erreur: true }); }
       dessiner();
     });
@@ -1217,7 +1176,10 @@ async function demarrer() {
   preparerRetour();
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
     const a = new URL('sw.js', location.href).href;
-    navigator.serviceWorker.register(politique ? politique.createScriptURL(a) : a, { scope: './' }).catch(() => {});
+    tenirAJour({
+      adresse: politique ? politique.createScriptURL(a) : a, version: new URL(import.meta.url).searchParams.get('v'),
+      occupe: () => saisie || enCours > 0 || !!document.querySelector('dialog[open]'),
+    }).catch(() => {});
   }
   // Un lien d'invitation ouvert pendant que l'app est déjà ouverte (même onglet) : l'écran du lien, même connecté
   const lienDe = () => {

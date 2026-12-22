@@ -10,6 +10,7 @@ import { etat } from './etat.js';
 import { api, envoyer, BACKEND } from './api.js';
 import { hex } from './ui.js';
 import { oublierCopies } from './donnees.js';
+import { couperNotifs } from './notifs.js';
 
 export const CLE = 'uio-espace-session';
 const CLE_APPAREIL = 'uio-espace-appareil';
@@ -197,13 +198,16 @@ export function renouveler() {
 }
 
 // « Se déconnecter » sort même si le serveur ne répond pas ; « de tous les appareils » doit
-// être confirmé par le serveur (sinon l'erreur remonte et la session reste ouverte ici).
+// être confirmé par le serveur (sinon l'erreur remonte et la session reste ouverte ici). Les
+// notifications du compte s'arrêtent avec la session.
 export async function deconnexion(partout = false) {
+  if (!partout) await couperNotifs({ appel: envoyer, racine: '/portal/centre/notifications' });
   try {
     await envoyer('/portal/espace/deconnexion', { partout: !!partout });
   } catch (e) {
     if (partout) throw e;
   }
+  if (partout) await couperNotifs();
   oublier();
   etat.session = null;
 }

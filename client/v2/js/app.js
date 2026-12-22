@@ -4,6 +4,7 @@
 import { etat, NOMS_ECRANS } from './etat.js';
 import { $, el, vider, icone, initiales, initialiserFeuille, annoncer, enteteEcran, squelette } from './ui.js';
 import * as session from './session.js';
+import { requetesEnCours } from './api.js';
 import { chargerAccueil, accueilConnu, lireCopie } from './donnees.js';
 import { afficherConnexion } from './connexion.js';
 import * as tableau from './tableau.js';
@@ -21,6 +22,9 @@ import { ordonner, rendreGlissable } from './menu.js';
 import { carteCompte, fermerMenuCompte } from './compte.js';
 import { demarrerVerre } from './verre.js';
 import { preparerRaccourcis, fermerRaccourcis, transitionCarte } from './navigation.js';
+import { tenirAJour } from './version.js';
+
+document.documentElement.dataset.pret = '';            // les modules sont là : theme.js n'a pas à réparer
 
 const avecAgenda = () => !!(etat.drapeaux.agenda || agendaRelie() || googleOffert());   // fusion : agenda de l'agent, agenda Google relié, ou à connecter
 const agendaReel = () => !!(etat.drapeaux.agenda || agendaRelie());                     // un agenda existe vraiment (barre du bas du téléphone)
@@ -380,8 +384,11 @@ function serviceWorker() {
   const local = location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1';
   if (!local) return;
   const adresse = new URL('sw.js', location.href).href;
-  navigator.serviceWorker.register(politique ? politique.createScriptURL(adresse) : adresse, { scope: './' })
-    .catch(e => console.warn('[espace] service worker', e && e.message));
+  tenirAJour({
+    adresse: politique ? politique.createScriptURL(adresse) : adresse,
+    version: new URL(import.meta.url).searchParams.get('v'),
+    occupe: () => occupe() || requetesEnCours() > 0,
+  }).catch(e => console.warn('[espace] service worker', e && e.message));
   navigator.serviceWorker.addEventListener('message', e => {
     const m = e.data || {};
     if (m.type === 'uio-aller' && typeof m.lien === 'string' && /^#[a-z][a-z0-9_/-]{0,60}$/.test(m.lien)) aller(m.lien);

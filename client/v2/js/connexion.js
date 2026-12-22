@@ -6,7 +6,7 @@
 // « Avec mon nom d’utilisateur » (nom d'utilisateur et mot de passe, comme avant). « Dernière utilisée » marque celle
 // de la dernière fois sur cet appareil ; « Pas encore client ? », la confidentialité et l'aide sont en bas. Les trois
 // ouvrent la même session de 30 jours (session.js) ; le mot de passe et le code ne sont jamais gardés.
-import { el, vider, icone } from './ui.js';
+import { el, vider, icone, erreurBloc } from './ui.js';
 import { etat } from './etat.js';
 import * as session from './session.js';
 import { demarrerAurore } from './aurore.js';
@@ -152,7 +152,7 @@ export function afficherConnexion(zone, { message = '', apres, retourGoogle = nu
       autocapitalize: 'none', spellcheck: 'false', required: true, maxlength: '254', 'aria-describedby': 'cx-courriel-aide',
     });
     champ.value = valeur;
-    const err = el('p', { class: 'erreur-champ', role: 'alert', hidden: true });
+    const err = erreurBloc();
     const bouton = el('button', { type: 'submit', class: 'cx-bt cx-bt--fort' }, 'Recevoir un code');
     const form = el('form', { class: 'cx__form', novalidate: true },
       retour('choix', { depuis: 'courriel' }),
@@ -193,7 +193,7 @@ export function afficherConnexion(zone, { message = '', apres, retourGoogle = nu
       class: 'entree cx-entree cx-code', id: 'cx-code', name: 'code', type: 'text', inputmode: 'numeric',
       autocomplete: 'one-time-code', pattern: '[0-9 ]*', maxlength: '7', required: true, 'aria-describedby': 'cx-code-aide',
     });
-    const err = el('p', { class: 'erreur-champ', role: 'alert', hidden: true });
+    const err = erreurBloc();
     const bouton = el('button', { type: 'submit', class: 'cx-bt cx-bt--fort' }, 'Entrer');
     const renvoyer = el('button', { type: 'button', class: 'cx__lien' });
     let envoi = false;
@@ -296,7 +296,7 @@ export function afficherConnexion(zone, { message = '', apres, retourGoogle = nu
       voir.textContent = montre ? 'Masquer' : 'Afficher';
       voir.setAttribute('aria-pressed', String(montre));
     });
-    const err = el('p', { class: 'erreur-champ', role: 'alert', hidden: true });
+    const err = erreurBloc();
     const bouton = el('button', { type: 'submit', class: 'cx-bt cx-bt--fort' }, 'Se connecter');
     const form = el('form', { class: 'cx__form', novalidate: true },
       retour('choix', { depuis: 'nom' }),

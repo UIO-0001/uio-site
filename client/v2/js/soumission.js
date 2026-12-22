@@ -7,35 +7,20 @@
 // (reservations.py) réserve le travail dans l'agenda et la carte le dit (« Réservé à l'agenda »).
 import {
   el, vider, icone, carte, ouvrirFeuille, annoncer, argent, lireMontant, hex, attendre, copier, annoncerCopie,
-  ouvrirLien, confirmer, boutonOccupe, occupant, jourMois, heure, ecartJours, estOrdi, jourSemaine, cleJour, maintenant,
+  ouvrirLien, confirmer, boutonOccupe, occupant, jourMois, heure, quandHeure, jourSemaine, cleJour, maintenant,
   champ, segment, valeurSeg, erreurBloc, montrerErreur,
 } from './ui.js';
 import { lire, envoyer } from './api.js';
 import { invalider } from './donnees.js';
 import { etat } from './etat.js';
-import { chargerForfaits, parCategorie, descriptionForfait, dureeTexte } from './forfaits.js';
+import { chargerForfaits, selecteurForfait, montantAvecTaxes, arrondi, descriptionForfait, dureeTexte } from './forfaits.js';
 
 const LIGNES_MAX = 20;
 const NBSP = ' ';
 const ETATS = { envoyee: 'so', vue: 'nv', acceptee: 'ac', refusee: 're', annulee: 're', expiree: 'at' };
 const ENVOIS = { courriel: 'par courriel', messages: 'par Messages', lien: 'lien copié' };
 
-// ─── Les montants (les mêmes arrondis que le serveur : TPS 5 %, TVQ 9,975 %, au cent) ───
-const arrondi = (n, d) => Math.floor((2 * n + d) / (2 * d));
-
-export function totaux(lignes, taxes) {
-  const somme = lignes.reduce((t, l) => t + l.total_cents, 0);
-  if (taxes === 'en_sus') {
-    const tps = arrondi(somme * 5, 100), tvq = arrondi(somme * 9975, 100000);
-    return { sous_total_cents: somme, tps_cents: tps, tvq_cents: tvq, total_cents: somme + tps + tvq };
-  }
-  if (taxes === 'incluses') {
-    const hors = arrondi(somme * 100000, 114975);
-    const tps = arrondi(hors * 5, 100), tvq = arrondi(hors * 9975, 100000);
-    return { sous_total_cents: somme - tps - tvq, tps_cents: tps, tvq_cents: tvq, total_cents: somme };
-  }
-  return { sous_total_cents: somme, tps_cents: 0, tvq_cents: 0, total_cents: somme };
-}
+export const totaux = (lignes, taxes) => montantAvecTaxes(lignes.reduce((t, l) => t + l.total_cents, 0), taxes);
 
 const totalLigne = (prix, qte) => Math.round(prix * qte + 1e-9);
 const nombreQte = t => {
@@ -71,14 +56,6 @@ export async function lireLibre(date, hh, duree) {
   } catch (e) { return null; }
 }
 
-// L'heure d'un événement du fil, comme dans la fiche : « Aujourd’hui, 8 h 30 », « Hier, 16 h », « 4 déc., 9 h 15 »
-function quandCourt(d) {
-  const n = ecartJours(d);
-  if (n === 0) return `Aujourd’hui, ${heure(d)}`;
-  if (n === 1) return `Hier, ${heure(d)}`;
-  return `${jourMois(d)}, ${heure(d)}`;
-}
-
 // ─── Le fil de la fiche : les cinq événements d'une soumission ─────────────
 export function evenementSoumission(e) {
   let ic = 'formulaire', ton = '', titre = '', detail = null;
@@ -101,7 +78,7 @@ export function evenementSoumission(e) {
   return el('li', { class: 'ev' },
     el('span', { class: 'pt' + (ton ? ' ' + ton : ''), 'aria-hidden': 'true' }, icone(ic)),
     el('div', { class: 'ev__c' },
-      el('div', { class: 'ev__l1' }, el('b', null, titre), el('time', { datetime: e.quand }, quandCourt(e.quand))),
+      el('div', { class: 'ev__l1' }, el('b', null, titre), el('time', { datetime: e.quand }, quandHeure(e.quand))),
       detail ? el('div', { class: 'ev__d' }, detail) : null));
 }
 
@@ -476,108 +453,52 @@ async function nouvelleSoumission({ personne, donnees, apres, travail = null }) 
         lignes.push(rec);
         rangees.append(noeud);
         for (const x of [description, qte, prix]) x.addEventListener('input', maj);
+        if (rec.optionnel) qte.addEventListener('input', () => selecteur.montrerHeures(Number(qte.value.replace(',', '.'))));
         prix.addEventListener('blur', () => { const c = lireMontant(prix.value); if (c !== null && prix.value.trim()) prix.value = argent(c).replace(/ \$$/, ''); });
         retirer.addEventListener('click', () => {
           if (lignes.length < 2) return;
-          lignes.splice(lignes.indexOf(rec), 1);
-          noeud.remove();
-          retirer.disabled = true;
-          for (const l of lignes) l.noeud.querySelector('.so-retirer').hidden = lignes.length < 2;
-          aideSup.hidden = !lignes.some(l => l.optionnel);
+          retirerLigne(rec);
+          if (rec.optionnel) selecteur.montrerHeures(0);
           maj();
         });
-        for (const l of lignes) l.noeud.querySelector('.so-retirer').hidden = lignes.length < 2;
         aide.textContent = '';
-        aideSup.hidden = !lignes.some(l => l.optionnel);
+        majLignes();
         return rec;
+      };
+      const retirerLigne = rec => {
+        lignes.splice(lignes.indexOf(rec), 1);
+        rec.noeud.remove();
+        majLignes();
+      };
+      const majLignes = () => {
+        for (const l of lignes) l.noeud.querySelector('.so-retirer').hidden = lignes.length < 2;
+        aideSup.hidden = !lignes.some(l => l.optionnel);
       };
       const aideSup = el('p', { class: 'aide-champ', hidden: true }, 'L’heure supplémentaire n’apparaît sur la soumission que si sa quantité dépasse 0.');
 
-      // Les forfaits, par catégorie : un geste remplit la ligne principale (et l'heure supplémentaire)
-      const boutonsForfaits = [];
-      const choisirForfait = f => {
-        forfaitChoisi = f;
-        const principale = lignes.find(l => !l.optionnel) || ajouterLigne();
-        if (!principale) return;
-        principale.description.value = descriptionForfait(f);
-        principale.qte.value = '1';
-        principale.prix.value = sansDollar(f.prix_cents);
-        const sup = lignes.find(l => l.optionnel);
-        if (f.heure_sup_cents) {
-          if (sup) sup.prix.value = sansDollar(f.heure_sup_cents);
-          else ajouterLigne({ description: 'Heure supplémentaire', quantite: '0', prix: sansDollar(f.heure_sup_cents), optionnel: true });
-        } else if (sup) {
-          sup.noeud.querySelector('.so-retirer').hidden = false;
-          sup.noeud.querySelector('.so-retirer').click();
+      // Les forfaits : un geste remplit la ligne principale (et l'heure supplémentaire, dont la quantité suit le pas − / +)
+      const ligneSup = () => lignes.find(l => l.optionnel);
+      const choisirForfait = ({ forfait, heures }, choisi) => {
+        if (choisi) {
+          forfaitChoisi = forfait;
+          const principale = lignes.find(l => !l.optionnel) || ajouterLigne();
+          if (!forfait) { plus.open = true; principale.description.focus(); return; }      // « Prix sur mesure » : les lignes restent, à modifier
+          principale.description.value = descriptionForfait(forfait);
+          principale.qte.value = '1';
+          principale.prix.value = sansDollar(forfait.prix_cents);
+          if (forfait.duree_min) optionsDuree(Number(forfait.duree_min));
         }
-        if (f.duree_min) optionsDuree(Number(f.duree_min));
-        for (const [b, x] of boutonsForfaits) b.setAttribute('aria-selected', String(x === f));
-        valeurForfait.textContent = `${f.nom}, ${argent(f.prix_cents)}`;
-        valeurForfait.classList.add('choisi');
-        blocPas.hidden = !f.heure_sup_cents;
-        if (f.heure_sup_cents) { pasPrix.textContent = `${argent(f.heure_sup_cents)} l’heure`; pasValeur.textContent = String(valeurSup()); moins.disabled = valeurSup() <= 0; }
+        let sup = ligneSup();
+        if (sup && !forfait.heure_sup_cents) retirerLigne(sup);
+        else if (!sup && forfait.heure_sup_cents) sup = ajouterLigne({ description: 'Heure supplémentaire', prix: sansDollar(forfait.heure_sup_cents), optionnel: true });
+        if (sup && forfait.heure_sup_cents) {
+          sup.qte.value = String(heures);
+          if (choisi) sup.prix.value = sansDollar(forfait.heure_sup_cents);
+        }
         maj();
-        verifierAgenda();                    // la durée du forfait ; le lien avec le rendez-vous reste
+        if (choisi) verifierAgenda();                    // la durée du forfait ; le lien avec le rendez-vous reste
       };
-      const groupes = parCategorie(fo && fo.forfaits);
-      const valeurForfait = el('span', { class: 'so-fo-val' }, 'Choisir');
-      const boutonForfait = el('button', { type: 'button', class: 'so-fo-bouton', id: 'so-forfait', 'aria-haspopup': 'listbox', 'aria-expanded': 'false' },
-        el('span', { class: 'so-fo-lb' }, 'Forfait'), valeurForfait, icone('haut-bas'));
-      const menu = el('div', { class: 'so-menu', role: 'listbox', 'aria-label': 'Forfaits', hidden: true },
-        groupes.map(([cat, fs]) => el('div', { class: 'so-menu-g', role: 'group', 'aria-label': cat },
-          el('div', { class: 'so-menu-cat', 'aria-hidden': 'true' }, cat),
-          fs.map(f => {
-            const b = el('button', { type: 'button', class: 'so-menu-o', role: 'option', 'aria-selected': 'false', on: { click: () => { choisirForfait(f); fermerMenu(true); } } },
-              el('span', { class: 'so-menu-coche' }, icone('check')), el('span', { class: 'so-menu-nom' }, f.nom),
-              el('span', { class: 'so-menu-prix num' }, argent(f.prix_cents)));
-            boutonsForfaits.push([b, f]);
-            return b;
-          }))),
-        el('div', { class: 'so-menu-g' }, el('button', { type: 'button', class: 'so-menu-o so-menu-libre', role: 'option', on: { click: () => { fermerMenu(true); plus.open = true; const l = lignes.find(x => !x.optionnel); if (l) l.description.focus(); } } },
-          el('span', { class: 'so-menu-coche' }), el('span', { class: 'so-menu-nom' }, 'Prix sur mesure'), el('span', { class: 'so-menu-prix' }, icone('chev'))))) ;
-      const options = () => [...menu.querySelectorAll('.so-menu-o')];
-      const surDehors = e => { if (!menu.contains(e.target) && !boutonForfait.contains(e.target)) fermerMenu(false); };
-      function ouvrirMenu() {
-        menu.hidden = false;
-        boutonForfait.setAttribute('aria-expanded', 'true');
-        requestAnimationFrame(() => menu.classList.add('ouvert'));
-        const choisi = options().find(o => o.getAttribute('aria-selected') === 'true') || options()[0];
-        if (choisi) choisi.focus({ preventScroll: true });
-        document.addEventListener('pointerdown', surDehors, true);
-      }
-      function fermerMenu(rendreFocus) {
-        if (menu.hidden) return;
-        menu.classList.remove('ouvert');
-        menu.hidden = true;
-        boutonForfait.setAttribute('aria-expanded', 'false');
-        document.removeEventListener('pointerdown', surDehors, true);
-        if (rendreFocus) boutonForfait.focus({ preventScroll: true });
-      }
-      boutonForfait.addEventListener('click', () => (menu.hidden ? ouvrirMenu() : fermerMenu(true)));
-      menu.addEventListener('keydown', e => {
-        const os = options(), i = os.indexOf(document.activeElement);
-        if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); fermerMenu(true); }
-        else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); const n = os[(i + (e.key === 'ArrowDown' ? 1 : -1) + os.length) % os.length]; if (n) n.focus(); }
-        else if (e.key === 'Tab') fermerMenu(false);
-      });
-      // Heures supplémentaires : un pas − / + (la ligne de la soumission suit)
-      const pasValeur = el('output', { class: 'so-pas-v num', 'aria-live': 'polite' }, '0');
-      const pasPrix = el('small', { class: 'num' });
-      const regler = n => {
-        const sup = lignes.find(l => l.optionnel);
-        if (!sup) return;
-        const v = Math.max(0, Math.min(24, n));
-        sup.qte.value = String(v);
-        pasValeur.textContent = String(v);
-        moins.disabled = v <= 0;
-        maj();
-      };
-      const valeurSup = () => { const sup = lignes.find(l => l.optionnel); return sup ? Math.round(Number(String(sup.qte.value || '0').replace(',', '.')) || 0) : 0; };
-      const moins = el('button', { type: 'button', class: 'so-pas-b', 'aria-label': 'Une heure de moins', disabled: true, on: { click: () => regler(valeurSup() - 1) } }, '−');
-      const plusUn = el('button', { type: 'button', class: 'so-pas-b', 'aria-label': 'Une heure de plus', on: { click: () => regler(valeurSup() + 1) } }, '+');
-      const blocPas = el('div', { class: 'so-pas', hidden: true },
-        el('span', { class: 'so-pas-lb' }, 'Heures supplémentaires', pasPrix), el('div', { class: 'so-pas-c' }, moins, pasValeur, plusUn));
-      const blocForfaits = groupes.length ? el('div', { class: 'champ so-forfait' }, el('div', { class: 'so-fo-ancre' }, boutonForfait, menu), blocPas) : null;
+      const selecteur = selecteurForfait({ forfaits: fo && fo.forfaits, surChoix: choisirForfait, libreTexte: 'Prix sur mesure', id: 'so-forfait' });
 
       const termine = (r, mode) => {
         fait = true;
@@ -626,12 +547,12 @@ async function nouvelleSoumission({ personne, donnees, apres, travail = null }) 
         majApercu();
       };
 
-      const blocLignes = el('div', { class: 'champ' }, el('span', { class: 'lb' }, groupes.length ? 'Lignes de la soumission' : 'Lignes'), rangees, aide,
+      const blocLignes = el('div', { class: 'champ' }, el('span', { class: 'lb' }, selecteur ? 'Lignes de la soumission' : 'Lignes'), rangees, aide,
         aideSup,
         el('button', { type: 'button', class: 'bt q', on: { click: () => { const d = ajouterLigne(); if (d) d.description.focus(); } } }, icone('ajout'), 'Ajouter une ligne'));
       const plus = el('details', { class: 'so-plus' }, el('summary', null, 'Plus d’options'),
         el('div', { class: 'so-plus-c' },
-          groupes.length ? blocLignes : null,
+          selecteur ? blocLignes : null,
           champDuree,
           choixTaxes, aideNumeros,
           champ('so-depot', pct ? `Dépôt (${pct}${NBSP}%)` : 'Dépôt à l’acceptation', el('div', { class: 'montant-entree' }, depot, el('span', { 'aria-hidden': 'true' }, '$')),
@@ -641,8 +562,8 @@ async function nouvelleSoumission({ personne, donnees, apres, travail = null }) 
           champ('so-note', 'Note', note),
           apercu));
       corps.append(...[
-        blocForfaits,
-        groupes.length ? null : blocLignes,
+        selecteur && selecteur.noeud,
+        selecteur ? null : blocLignes,
         blocTravail,
         el('div', { class: 'so-resume', 'aria-live': 'polite' }, grille),
         choixEnvoi, champCourriel,
@@ -662,4 +583,3 @@ async function nouvelleSoumission({ personne, donnees, apres, travail = null }) 
   });
 }
 
-export { estOrdi, NBSP };

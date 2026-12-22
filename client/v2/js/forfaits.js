@@ -2,7 +2,10 @@
 // (GET/POST /portal/espace/forfaits, POST /portal/espace/contrat, …/contrat/retirer, GET /portal/espace/contrat).
 // Paramètres › Soumissions les règle ; la feuille « Nouvelle soumission » (soumission.js) les lit.
 // Le patron change tout lui-même : les valeurs de départ viennent de la fiche du commerce (source « fiche »).
-import { el, vider, icone, carte, ouvrirFeuille, annoncer, argent, lireMontant, hex, confirmer, boutonOccupe, jourMois, champ } from './ui.js';
+import {
+  el, vider, icone, carte, ouvrirFeuille, annoncer, argent, lireMontant, hex, confirmer, boutonOccupe, jourMois, champ,
+  erreurBloc, montrerErreur,
+} from './ui.js';
 import { lire, envoyer, lireFichier } from './api.js';
 import { etat, demenageur } from './etat.js';
 
@@ -151,7 +154,7 @@ function editer(r0, f, refaire) {
       const actuelle = f ? f.duree_min : 60;
       const valeurs = DUREES.includes(actuelle) ? DUREES : [...DUREES, actuelle].sort((a, b) => a - b);
       const duree = el('select', { class: 'entree', id: 'fo-duree' }, valeurs.map(v => el('option', { value: String(v), selected: v === actuelle }, dureeTexte(v))));
-      const err = el('p', { class: 'erreur-champ', role: 'alert', hidden: true });
+      const err = erreurBloc();
       const montant = entree => el('div', { class: 'montant-entree' }, entree, el('span', { 'aria-hidden': 'true' }, '$'));
       const ecrire = async (forfaits, b, message) => {
         boutonOccupe(b, true);
@@ -165,14 +168,14 @@ function editer(r0, f, refaire) {
       const enregistrer = el('button', { type: 'submit', class: 'bt p plein' }, f ? 'Enregistrer le forfait' : 'Ajouter le forfait');
       const form = el('form', { class: 'pile-f', novalidate: true, on: { submit: async e => {
         e.preventDefault();
-        err.hidden = true;
+        montrerErreur(err, '');
         const p = lireMontant(prix.value);
         const s = sup.value.trim() ? lireMontant(sup.value) : 0;
         const probleme = !cat.value.trim() ? `Écrivez la catégorie (ex. : ${metier[0]}).`
           : !nom.value.trim() ? 'Écrivez le nom du forfait.'
             : p === null || p < 100 || p > 100000000 ? 'Le prix doit être entre 1,00 $ et 1 000 000,00 $.'
               : s === null || s < 0 || s > 100000000 ? 'Le prix de l’heure supplémentaire n’est pas valide.' : '';
-        if (probleme) { err.textContent = probleme; err.hidden = false; return; }
+        if (probleme) { montrerErreur(err, probleme); return; }
         const nouveau = {
           id: f ? f.id : 'fo_' + hex(4), categorie: cat.value.trim().slice(0, 40), nom: nom.value.trim().slice(0, 60),
           prix_cents: p, inclus: inclus.value.trim().slice(0, 80), heure_sup_cents: s, duree_min: Number(duree.value),
@@ -270,33 +273,36 @@ export function badgeModeTest(cible) {
   }, () => { /* sans réponse : rien à montrer */ });
 }
 
-// ─── Choisir un forfait dans une autre feuille (Demande de paiement) ───────
-// Les mêmes arrondis que le serveur : TPS 5 %, TVQ 9,975 %, au cent.
-const arrondi = (n, d) => Math.floor((2 * n + d) / (2 * d));
+// ─── Les montants (les mêmes arrondis que le serveur : TPS 5 %, TVQ 9,975 %, au cent) ───
+export const arrondi = (n, d) => Math.floor((2 * n + d) / (2 * d));
 export function montantAvecTaxes(cents, taxes) {
-  if (taxes !== 'en_sus') return { sous_total_cents: cents, tps_cents: 0, tvq_cents: 0, total_cents: cents };
-  const tps = arrondi(cents * 5, 100), tvq = arrondi(cents * 9975, 100000);
-  return { sous_total_cents: cents, tps_cents: tps, tvq_cents: tvq, total_cents: cents + tps + tvq };
+  if (taxes === 'aucune') return { sous_total_cents: cents, tps_cents: 0, tvq_cents: 0, total_cents: cents };
+  const base = taxes === 'incluses' ? arrondi(cents * 100000, 114975) : cents;
+  const tps = arrondi(base * 5, 100), tvq = arrondi(base * 9975, 100000);
+  const total = taxes === 'incluses' ? cents : cents + tps + tvq;
+  return { sous_total_cents: total - tps - tvq, tps_cents: tps, tvq_cents: tvq, total_cents: total };
 }
 
-// Le bouton « Forfait » qui déploie la liste (même allure que la nouvelle soumission), et le pas − / +
-// des heures supplémentaires. surChoix({ forfait, heures }) à chaque changement ; forfait null = montant libre.
-export function selecteurForfait({ forfaits, surChoix, libreTexte = 'Montant libre' }) {
+// ─── Choisir un forfait (Nouvelle soumission, Demande de paiement) ─────────
+// Le bouton « Forfait » qui déploie la liste, et le pas − / + des heures supplémentaires.
+// surChoix({ forfait, heures }, choisi) à chaque changement : forfait null = le choix libre ; choisi = pris dans la liste
+// (sinon, les heures seulement). montrerHeures(n) : les heures ont changé ailleurs, sans surChoix.
+export function selecteurForfait({ forfaits, surChoix, libreTexte = 'Montant libre', id = null }) {
   const groupes = parCategorie(forfaits);
   if (!groupes.length) return null;
   let choisi = null, heures = 0;
   const valeur = el('span', { class: 'so-fo-val' }, 'Choisir');
-  const bouton = el('button', { type: 'button', class: 'so-fo-bouton', 'aria-haspopup': 'listbox', 'aria-expanded': 'false' },
+  const bouton = el('button', { type: 'button', class: 'so-fo-bouton', id, 'aria-haspopup': 'listbox', 'aria-expanded': 'false' },
     el('span', { class: 'so-fo-lb' }, 'Forfait'), valeur, icone('haut-bas'));
-  const avertir = () => surChoix({ forfait: choisi, heures: choisi && choisi.heure_sup_cents ? heures : 0 });
+  const avertir = nouveau => surChoix({ forfait: choisi, heures: choisi && choisi.heure_sup_cents ? heures : 0 }, nouveau);
   const pasValeur = el('output', { class: 'so-pas-v num', 'aria-live': 'polite' }, '0');
   const pasPrix = el('small', { class: 'num' });
-  const regler = n => {
-    heures = Math.max(0, Math.min(24, n));
+  const montrerHeures = n => {
+    heures = Math.max(0, Math.min(24, Math.round(n) || 0));
     pasValeur.textContent = String(heures);
     moins.disabled = heures <= 0;
-    avertir();
   };
+  const regler = n => { montrerHeures(n); avertir(false); };
   const moins = el('button', { type: 'button', class: 'so-pas-b', 'aria-label': 'Une heure de moins', disabled: true, on: { click: () => regler(heures - 1) } }, '−');
   const plusUn = el('button', { type: 'button', class: 'so-pas-b', 'aria-label': 'Une heure de plus', on: { click: () => regler(heures + 1) } }, '+');
   const blocPas = el('div', { class: 'so-pas', hidden: true },
@@ -305,14 +311,15 @@ export function selecteurForfait({ forfaits, surChoix, libreTexte = 'Montant lib
   const choisir = f => {
     choisi = f;
     for (const [b, x] of opts) b.setAttribute('aria-selected', String(x === f));
-    valeur.textContent = f ? `${f.nom}, ${argent(f.prix_cents)}` : 'Choisir';
+    valeur.textContent = f ? `${f.nom}, ${argent(f.prix_cents)}` : libreTexte;
     valeur.classList.toggle('choisi', !!f);
     blocPas.hidden = !(f && f.heure_sup_cents);
     if (f && f.heure_sup_cents) pasPrix.textContent = `${argent(f.heure_sup_cents)} l’heure`;
-    regler(0);
+    montrerHeures(f && f.heure_sup_cents ? heures : 0);
+    avertir(true);
   };
   const option = (f, contenu) => {
-    const b = el('button', { type: 'button', class: 'so-menu-o' + (f ? '' : ' so-menu-libre'), role: 'option', 'aria-selected': 'false', on: { click: () => { choisir(f); fermer(true); } } }, contenu);
+    const b = el('button', { type: 'button', class: 'so-menu-o' + (f ? '' : ' so-menu-libre'), role: 'option', 'aria-selected': 'false', on: { click: () => { fermer(true); choisir(f); } } }, contenu);
     opts.push([b, f]);
     return b;
   };
@@ -347,5 +354,5 @@ export function selecteurForfait({ forfaits, surChoix, libreTexte = 'Montant lib
     else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); const n = os[(i + (e.key === 'ArrowDown' ? 1 : -1) + os.length) % os.length]; if (n) n.focus(); }
     else if (e.key === 'Tab') fermer(false);
   });
-  return { noeud: el('div', { class: 'champ so-forfait' }, el('div', { class: 'so-fo-ancre' }, bouton, menu), blocPas), bouton };
+  return { noeud: el('div', { class: 'champ so-forfait' }, el('div', { class: 'so-fo-ancre' }, bouton, menu), blocPas), montrerHeures };
 }

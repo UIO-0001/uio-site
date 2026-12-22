@@ -51,12 +51,28 @@ export function icone(nom, classe = '') {
   return s;
 }
 
+export const MOUVEMENT_REDUIT = window.matchMedia('(prefers-reduced-motion: reduce)');
 export const estOrdi = () => window.matchMedia('(min-width: 1024px)').matches;
+export const surIos = () => /iPhone|iPod|iPad/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+// Ouverte depuis son icône (écran d'accueil), pas dans un onglet du navigateur
+export const dansLApp = () => navigator.standalone === true
+  || ['standalone', 'fullscreen', 'minimal-ui', 'window-controls-overlay'].some(m => window.matchMedia(`(display-mode: ${m})`).matches);
 
 export function hex(octets = 8) {
   const t = new Uint8Array(octets);
   crypto.getRandomValues(t);
   return Array.from(t, b => b.toString(16).padStart(2, '0')).join('');
+}
+
+// Un bloc part : ceux d'en dessous glissent à leur nouvelle place au lieu d'y sauter (des transformations seulement)
+export function refermer(noeuds, changer) {
+  const avant = noeuds.map(n => n.getBoundingClientRect().top);
+  changer();
+  if (MOUVEMENT_REDUIT.matches) return;
+  noeuds.forEach((n, i) => {
+    const d = n.isConnected ? avant[i] - n.getBoundingClientRect().top : 0;
+    if (Math.abs(d) > 1) n.animate([{ transform: `translateY(${d}px)` }, { transform: 'none' }], { duration: 240, easing: 'cubic-bezier(.2, .8, .2, 1)' });
+  });
 }
 
 export function attendre(fn, ms = 300) {
@@ -141,12 +157,11 @@ export function quandPhrase(d) {
   return `le ${dateCourte(d)}`;
 }
 
-// « Aujourd'hui, 8 h 12 », « Hier, 16 h 18 », « 2 déc. 2026, 14 h 05 »
+// « Aujourd'hui, 8 h 12 », « Hier, 16 h 18 », « 2 déc., 14 h 05 » (année seulement si ce n'est pas l'année en cours)
 export function quandHeure(d) {
   if (!d) return '';
   const n = joursDepuis(d);
-  if (n === 0 || n === 1) return quand(d);
-  return `${dateCourte(d)}, ${heure(d)}`;
+  return n === 0 || n === 1 ? quand(d) : `${jourMois(d)}, ${heure(d)}`;
 }
 
 // « ven. 11 déc. » ou « ven. 11 déc., 10 h »

@@ -5,7 +5,7 @@ import { etat } from './etat.js';
 import { el, vider, carte, enteteEcran, squelette, erreurEcran, nombre, duree, pluriel } from './ui.js';
 import { chargerCentre } from './donnees.js';
 
-const EVENEMENTS = { clic_appel: 'Clics sur « Appeler »', clic_courriel: 'Clics sur le courriel', generate_lead: 'Formulaires envoyés' };
+export const EVENEMENTS = { clic_appel: 'Clics sur « Appeler »', clic_courriel: 'Clics sur le courriel', generate_lead: 'Formulaires envoyés' };
 
 export const siteOffert = () => !!(etat.drapeaux && (etat.drapeaux.ga4 || etat.drapeaux.visites));
 
@@ -71,7 +71,7 @@ function montrer(zone, v, ent) {
   const ecart = avant ? Math.round((t - avant) / avant * 100) : null;
 
   // Chiffres clés
-  const tuiles = [['Visites', nombre(t), ecart === null ? '' : `${ecart > 0 ? '+' : ''}${nombre(ecart)} % vs 30 jours d’avant`, ecart !== null && ecart < 0]];
+  const tuiles = [['Visites', nombre(t), ecart === null ? '' : `contre ${nombre(avant)} avant (${ecart > 0 ? '+' : ''}${nombre(ecart)} %)`, ecart !== null && ecart < 0]];
   if (v.visiteurs) tuiles.push(['Visiteurs', nombre(v.visiteurs), v.nouveaux ? `dont ${nombre(v.nouveaux)} nouveaux` : '']);
   if (v.duree_moyenne_s) tuiles.push(['Temps moyen', duree(v.duree_moyenne_s), 'par visite']);
   if (v.engagement) tuiles.push(['Visites engagées', `${nombre(v.engagement)} %`, '']);
