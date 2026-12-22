@@ -53,7 +53,7 @@ function montrer(zone, convs, ent) {
 
 function feuille(c) {
   ouvrirFeuille({
-    titre: 'Conversation avec l’assistant', sous: `${c.nom || 'Visiteur'}, ${quandHeure(c.quand)}`,
+    titre: 'Conversation avec l’assistant', sous: `${c.nom || 'Visiteur'}, ${quandHeure(c.quand).toLowerCase()}`,
     construire(corps, f) {
       corps.append(bulles(c.messages || []));
       if (c.personne) {

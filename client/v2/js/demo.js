@@ -602,7 +602,7 @@ function accueil() {
       const cle = dateDe(dd[1]);
       if (cle === jour) {
         const det = Object.fromEntries(p.ev.filter(e => e.sorte === 'demande').flatMap(e => e.details || []));
-        elements.push({ heure: null, id: p.id, nom: p.nom, quoi: [det.Service, det['Départ'] && det['Arrivée'] ? `${det['Départ']} → ${det['Arrivée']}` : ''].filter(Boolean).join(' · '), adresse: p.adresse, itineraire: p.adresse ? itin(p.adresse) : null, source: 'demande' });
+        elements.push({ heure: null, id: p.id, nom: p.nom, quoi: [det.Service, det['Départ'] && det['Arrivée'] ? `${det['Départ']} → ${det['Arrivée']}` : ''].filter(Boolean).join(', '), adresse: p.adresse, itineraire: p.adresse ? itin(p.adresse) : null, source: 'demande' });
       } else if (cle === demain) dem.nombre += 1;
     }
   }

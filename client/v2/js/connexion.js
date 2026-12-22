@@ -48,7 +48,7 @@ export function afficherConnexion(zone, { message = '', apres, retourGoogle = nu
   clearInterval(minuteur);
   zone.hidden = false;
   zone.setAttribute('role', 'main');                // le repère principal tant que l'écran de connexion est affiché (#ecran est caché)
-  document.title = 'Connexion · Espace client';
+  document.title = 'Connexion | Espace client';
   let methodes = session.methodesConnues() || { courriel: true, google: false };
   let courante = '';
   let interagi = false;

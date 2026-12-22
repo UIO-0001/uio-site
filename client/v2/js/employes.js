@@ -9,7 +9,7 @@ import {
   annoncerCopie,
   el, vider, carte, enteteEcran, squelette, erreurEcran, ouvrirFeuille, confirmer, annoncer, boutonOccupe, hex,
   copier, ouvrirLien, argent, nombre, pluriel, maintenant, icone, prenom, avatar, enCarre, jourLong, quandPhrase, telephone,
-  lienRetour, retourPlus, MOIS, cleJour, estOrdi, champ, erreurBloc, montrerErreur, attendre,
+  lienRetour, retourPlus, MOIS, cleJour, estOrdi, champ, erreurBloc, montrerErreur, attendre, majuscule,
 } from './ui.js';
 import { demenageur } from './etat.js';
 import { lire, envoyer } from './api.js';
@@ -708,7 +708,7 @@ const COMPTES = {
 const pastilleCompte = e => { const [t, sorte] = COMPTES[e.compte] || COMPTES.aucun; return pastille(t, sorte); };
 const dateCourte = iso => (iso ? jourCourt(iso.slice(0, 10)) : '');
 const point = t => (t.endsWith('.') ? t : t + '.');      // « … 12 déc. » finit déjà par un point
-const taux = e => (e.taux_cents ? `${argent(e.taux_cents)} / h` : '');
+const taux = e => (e.taux_cents ? `${argent(e.taux_cents)}\u00a0/\u00a0h` : '');
 
 function dessinerEquipe(zone, s, charger) {
   etatTextos = !!s.textos;
@@ -1022,7 +1022,6 @@ function dessinerConges(zone, s, liste, charger, quarts = []) {
     const n = joursEntre(c.du, c.au) + 1;
     const dans = joursEntre(auj, c.du);
     const quandDebut = c.du <= auj && auj <= c.au ? 'en cours' : dans === 1 ? 'commence demain' : dans > 1 ? `commence dans ${dans} jours` : 'passé';
-    const majuscule = x => x.charAt(0).toUpperCase() + x.slice(1);
     ouvrirFeuille({
       titre: demande ? 'Demande de congé' : 'Congé accepté',
       focusChamp: false,
@@ -1238,7 +1237,7 @@ function dessinerPaie(zone, r) {
   const liste = el('div', null,
     lignes.map(l => el('div', { class: 'liste-l' },
       el('div', { class: 'tx' }, el('div', { class: 'nm' }, el('span', null, l.nom)),
-        el('div', { class: 'mt2' }, `${heures(l.minutes)}${l.minutes_sup ? ` (dont ${heures(l.minutes_sup)} sup.)` : ''}${l.taux_cents ? ` à ${argent(l.taux_cents)} / h` : ', taux non indiqué'}`)),
+        el('div', { class: 'mt2' }, `${heures(l.minutes)}${l.minutes_sup ? ` (dont ${heures(l.minutes_sup)} sup.)` : ''}${l.taux_cents ? ` à ${taux(l)}` : ', taux non indiqué'}`)),
       el('div', { class: 'dr' }, el('b', { class: 'num' }, argent(l.brut_cents))))),
     el('div', { class: 'em-total-l' }, el('span', null, `Total (${heures(t.minutes)})`), el('b', { class: 'num' }, argent(t.brut_cents))));
   vider(zone, el('div', { class: 'cl-zone' }, carte(titre, { id: 'pa-t', classe: 'cl-carte' },

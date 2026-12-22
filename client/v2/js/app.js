@@ -2,7 +2,7 @@
 // Écrans : #tableau, #clients[/filtre], #client/pe_…[/repondre], #paiements[/vue], #agenda,
 // #rapport[/AAAA-MM], #parametres[/section], #plus, #aide.
 import { etat, NOMS_ECRANS } from './etat.js';
-import { $, el, vider, icone, initiales, initialiserFeuille, annoncer, enteteEcran, squelette } from './ui.js';
+import { $, el, vider, icone, initiales, initialiserFeuille, annoncer, enteteEcran, squelette, titreOnglet } from './ui.js';
 import * as session from './session.js';
 import { requetesEnCours } from './api.js';
 import { chargerAccueil, accueilConnu, lireCopie } from './donnees.js';
@@ -217,7 +217,7 @@ async function router() {
     etat.precedente = null;
   }
   // L'onglet du navigateur : le nom de l'entreprise, précédé de l'écran (le tableau de bord : le nom seul)
-  document.title = route.nom === 'tableau' ? entreprise() : `${ECRANS[route.nom].titre} · ${entreprise()}`;
+  titreOnglet(route.nom === 'tableau' ? '' : ECRANS[route.nom].titre);
   marquerCourant();
   const surPlace = avant && avant.nom === route.nom && avant.args[0] === route.args[0] && route.nom !== 'tableau';
   // Une ligne de liste qui devient la fiche (et le retour) : transition de vue
@@ -254,7 +254,7 @@ function entrer() {
   $('#connexion').hidden = true;
   $('#app').hidden = false;
   entre = true;
-  document.title = entreprise();                    // l'écran ajoutera son nom (« Paiements · … »)
+  titreOnglet();                                    // l'écran ajoutera son nom
   // Rien n'attend le réseau : le menu et le Tableau se dessinent avec ce que l'appareil garde de la dernière
   // ouverture (donnees.js) ; les réponses du serveur, demandées en même temps, le corrigent sur place.
   const drapeaux = lireCopie('drapeaux');

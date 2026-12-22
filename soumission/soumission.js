@@ -160,7 +160,7 @@
     var bouton = $('langue');
     bouton.textContent = etat.langue === 'en' ? 'Français' : 'English';
     bouton.lang = etat.langue === 'en' ? 'fr' : 'en';
-    document.title = etat.donnees && etat.donnees.commerce ? x.titre + ' · ' + etat.donnees.commerce : x.titre;
+    document.title = etat.donnees && etat.donnees.commerce ? x.titre + ' | ' + etat.donnees.commerce : x.titre;
   }
 
   $('langue').addEventListener('click', function () {
@@ -321,7 +321,7 @@
     if (ancien) ancien.parentNode.removeChild(ancien);
     if (demo) $('meta').parentNode.appendChild(cree('p', 'demo-bandeau', x.demo));
     appliquerLangue();
-    document.title = x.titre + (d.commerce ? ' · ' + d.commerce : '');
+    document.title = x.titre + (d.commerce ? ' | ' + d.commerce : '');
     montrer('contenu');
   }
 

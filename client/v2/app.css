@@ -1585,8 +1585,13 @@ span.av.g { width: 54px; height: 54px; font-size: 20px; }
 /* Paie : la période d'avant reste visible, pâlie, le temps de lire l'autre ; au téléphone, les quatre périodes d'un coup d'œil */
 .em-paie > .cl-zone { transition: opacity .15s; }
 .em-paie[aria-busy="true"] > .cl-zone { opacity: .5; }
-@media (max-width: 599.98px) { .puces.em-periodes { display: grid; grid-template-columns: 1fr 1fr; } .puces.em-periodes button { justify-content: center; } }
-.em-total-l { display: flex; justify-content: space-between; gap: 12px; padding: 12px 16px; border-top: 1px solid var(--trait2); background: var(--surf-2); font-weight: 700; border-radius: 0 0 12px 12px; }
+@media (max-width: 599.98px) {
+  .puces.em-periodes { display: grid; grid-template-columns: 1fr 1fr; }
+  .puces.em-periodes button { justify-content: center; }
+  .em-paie .mt2 { white-space: normal; }
+}
+@media (max-width: 339.98px) { .puces.em-periodes { grid-template-columns: 1fr; } }
+.em-total-l { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 12px; padding: 12px 16px; border-top: 1px solid var(--trait2); background: var(--surf-2); font-weight: 700; border-radius: 0 0 12px 12px; }
 .em-eq-note { margin: 0; padding: 10px 16px; font-size: 14px; color: var(--t2); border-bottom: 1px solid var(--trait); }
 .em-vide-eq { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; padding: 22px 18px 20px; }
 .em-vide-eq b { font-size: 17px; }
@@ -2380,11 +2385,10 @@ dialog.feuille::backdrop { -webkit-backdrop-filter: blur(6px) saturate(120%); ba
   .pay-c + .pay-c { border-left: 1px solid var(--trait); }
 }
 @media (min-width: 1024px) { .pay-c { padding: 14px 18px; } }
-/* Téléphone : la date entière, la description coupée au besoin */
-.liste-l .pay-mt2 { display: flex; min-width: 0; font-size: 13px; }
-.pay-date { flex: none; }
-.pay-desc { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.pay-desc::before { content: "\00B7"; content: "\00B7" / ""; margin: 0 6px; }
+/* Téléphone : la description en entier, la date de la demande à gauche des boutons */
+.pay-l .mt2 { white-space: normal; }
+.pay-act { align-items: center; }
+.pay-date { margin-right: auto; font-size: 13px; color: var(--t2); }
 
 /* Rapport : la période du mois en cours */
 .rap-periode { font-size: 13px; color: var(--t2); white-space: nowrap; }
@@ -2397,7 +2401,7 @@ dialog.feuille::backdrop { -webkit-backdrop-filter: blur(6px) saturate(120%); ba
 .liste-clients .mt2 { display: flex; min-width: 0; font-size: 13px; }
 .liste-clients .mt2-t { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .liste-clients .mt2-d { flex: none; }
-.liste-clients .mt2-t + .mt2-d::before { content: "·"; margin: 0 6px; }
+.liste-clients .mt2-t + .mt2-d::before { content: ","; margin-right: .3em; }
 
 /* Fiche : un seul geste principal (Appeler), Texto, « ⋯ » ; les coordonnées en liens discrets */
 .f-tete h1 { font-size: 28px; }

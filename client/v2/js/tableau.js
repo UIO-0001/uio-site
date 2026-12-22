@@ -4,7 +4,7 @@
 import { etat } from './etat.js';
 import {
   el, vider, icone, carte, enteteEcran, squelette, erreurEcran, argent, nombre, heure, jourMois, jourLong,
-  maintenant, cleJour, ecartJours, pluriel, prenom, pastilleUrgence, avecExposant, itineraire, annoncer, refermer,
+  maintenant, cleJour, ecartJours, pluriel, prenom, pastilleUrgence, avecExposant, majuscule, itineraire, annoncer, refermer,
 } from './ui.js';
 import { chargerAccueil, chargerParametres, accueilConnu } from './donnees.js';
 import { boutonAppeler, boutonCourriel, boutonTraite, appeleTexte } from './actions.js';
@@ -19,14 +19,14 @@ import { liensEquipe } from './demenagements.js';
 // « Lundi 7 décembre » : la date du jour, sans l'année
 function dateDuJour() {
   const t = jourLong(maintenant());
-  return avecExposant(t.charAt(0).toUpperCase() + t.slice(1));
+  return avecExposant(majuscule(t));
 }
 
-// « 8 h 12 » aujourd'hui, « Hier », puis « 3 déc. », comme une boîte de courriel
+// « 8 h 12 » aujourd'hui, « hier », puis « 3 déc. », comme une boîte de courriel
 function quandCourt(d) {
   if (!d) return '';
   const n = ecartJours(d);
-  return n === 0 ? heure(d) : n === 1 ? 'Hier' : jourMois(d);
+  return n === 0 ? heure(d) : n === 1 ? 'hier' : jourMois(d);
 }
 
 // Le dernier Tableau connu tout de suite (celui de cette ouverture, sinon celui gardé sur l'appareil), puis la réponse
@@ -163,7 +163,7 @@ function ligneAttente(zone, p) {
         p.urgence ? pastilleUrgence() : null),
       p.apercu && p.apercu !== p.raison ? el('p', { class: 'att__apercu' }, p.apercu) : null,
       el('div', { class: 'att__meta' },
-        el('span', null, [p.urgence ? '' : p.raison, quandCourt(p.quand)].filter(Boolean).join(', ')),
+        el('span', null, majuscule([p.urgence ? '' : p.raison, quandCourt(p.quand)].filter(Boolean).join(', '))),
         appele)));
   ligne.append(actionsAttente(zone, ligne, p, appele));
   return ligne;
@@ -282,7 +282,6 @@ function depuisGoogle(g) {
   return { elements: ((auj && auj.rendez_vous) || []).map(vue), demain: { nombre: demain.length, premier: premier ? premier.heure : null } };
 }
 
-// « 08:30 » ↔ minutes depuis minuit ; la fin d'un quart de nuit passe au lendemain (22 h – 6 h)
 // L'équipe du jour (quarts publiés) : une ligne par client (`client` = son id pe_…, comme `id` d'une demande
 // datée), avec le début le plus tôt, la fin la plus tard, les prénoms et les camions ; les quarts sans client,
 // une ligne par travail (mêmes heures, même travail, même camion).

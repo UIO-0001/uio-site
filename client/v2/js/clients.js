@@ -2,7 +2,7 @@
 // tableau (ordinateur) ou liste (téléphone), 25 par page, « Exporter (Excel) », « Nouveau dossier ».
 import {
   el, vider, icone, enteteEcran, squelette, erreurEcran, argent, nombre, attendre, estOrdi, heure, jourMois, ecartJours,
-  pastilleStatut, pastillePaiement, pastilleUrgence, STATUTS, PAIEMENTS, cleJour, morceaux, maintenant, annoncer,
+  pastilleStatut, pastillePaiement, pastilleUrgence, STATUTS, PAIEMENTS, cleJour, morceaux, maintenant, annoncer, majuscule,
 } from './ui.js';
 import { lire } from './api.js';
 import { listeConnue, relireListe } from './donnees.js';
@@ -76,12 +76,12 @@ function contact(c) {
 }
 
 // Dernière activité, sans l'année en cours : « Aujourd'hui, 9 h 48 », « Hier, 19 h 40 », « 4 déc. », « 29 oct. 2025 ».
-// Au téléphone, la forme courte (« 9 h 48 », « Hier ») tient toujours en entier à côté des travaux.
+// Au téléphone, la forme courte (« 9 h 48 », « hier ») suit les travaux et tient toujours en entier.
 function activite(d, court = false) {
   if (!d) return '';
   const n = ecartJours(d);
   if (n === 0) return court ? heure(d) : `Aujourd’hui, ${heure(d)}`;
-  if (n === 1) return court ? 'Hier' : `Hier, ${heure(d)}`;
+  if (n === 1) return court ? 'hier' : `Hier, ${heure(d)}`;
   return jourMois(d);
 }
 
@@ -129,7 +129,7 @@ function montrer(zone, r, charger) {
       // Seuls les travaux se coupent : la date reste entière
       el('div', { class: 'mt2' },
         c.apercu ? el('span', { class: 'mt2-t' }, c.apercu) : null,
-        c.derniere ? el('span', { class: 'mt2-d' }, activite(c.derniere, true)) : null)),
+        c.derniere ? el('span', { class: 'mt2-d' }, c.apercu ? activite(c.derniere, true) : majuscule(activite(c.derniere, true))) : null)),
     el('div', { class: 'dr' },
       c.paiement ? pastillePaiement(c.paiement.etat) : pastilleStatut(c.statut, true),
       c.paiement ? el('b', { class: 'num' }, argent(c.paiement.montant_cents)) : null))));

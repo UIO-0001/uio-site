@@ -10,7 +10,7 @@ import { etat } from './etat.js';
 import { api, envoyer, BACKEND } from './api.js';
 import { hex } from './ui.js';
 import { oublierCopies } from './donnees.js';
-import { couperNotifs } from './notifs.js';
+import { NOTIFS_ICI, couperNotifs } from './notifs.js';
 
 export const CLE = 'uio-espace-session';
 const CLE_APPAREIL = 'uio-espace-appareil';
@@ -46,6 +46,7 @@ export function garder(s) {
 
 export function oublier() {
   effacerLocal(CLE);
+  effacerLocal(NOTIFS_ICI);                       // Paramètres le note de nouveau si elles sont encore actives ici
   oublierCopies();
 }
 

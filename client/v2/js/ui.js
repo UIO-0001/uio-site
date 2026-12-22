@@ -139,6 +139,13 @@ export function dateCourte(d) {
   return `${jourNum(p.j)}${ESP}${MOIS_C[p.m - 1]}${ESP}${p.a}`;
 }
 
+// Le titre de l'onglet du navigateur : « Paiements | Mobilo » ; sans nom d'écran (le tableau de bord), l'entreprise seule
+export function titreOnglet(nom = '') {
+  document.title = [nom, (etat.compte && etat.compte.entreprise) || 'Espace client'].filter(Boolean).join(' | ');
+}
+
+export const majuscule = t => t.charAt(0).toUpperCase() + t.slice(1);
+
 // « Aujourd'hui, 8 h 12 », « Hier, 16 h 18 », « 3 déc. 2026 »
 export function quand(d) {
   if (!d) return '';
@@ -188,7 +195,7 @@ export function jourLong(d) {
 export function moisTitre(cle) {
   const [a, m] = String(cle).split('-').map(Number);
   const t = MOIS[m - 1] || '';
-  return `${t.charAt(0).toUpperCase()}${t.slice(1)} ${a}`;
+  return `${majuscule(t)} ${a}`;
 }
 
 export function duree(s) {

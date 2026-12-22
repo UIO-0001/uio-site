@@ -2,7 +2,7 @@
 import { etat } from './etat.js';
 import {
   el, vider, icone, carte, enteteEcran, squelette, erreurEcran, argent, nombre, quandPhrase, jourMois, jourSemaine,
-  pastillePaiement, MOYENS, maintenant, ouvrirFeuille, annoncer, annoncerCopie, copier, confirmer, hex,
+  pastillePaiement, MOYENS, maintenant, ouvrirFeuille, annoncer, annoncerCopie, copier, confirmer, hex, majuscule,
 } from './ui.js';
 import { envoyer } from './api.js';
 import { invalider, listeConnue, relireListe } from './donnees.js';
@@ -52,7 +52,7 @@ export const rafraichir = afficher;
 
 const vide0 = { nombre: 0, total_cents: 0 };
 // « Virement Interac », « Comptant » : le moyen seul dans sa colonne, avec une majuscule
-const moyen = d => { const m = MOYENS[d.moyen] || 'autre'; return m.charAt(0).toUpperCase() + m.slice(1); };
+const moyen = d => { const m = MOYENS[d.moyen] || 'autre'; return majuscule(m); };
 
 // Relance : par texto du commerce quand le serveur en envoie, sinon le message prêt pour Messages ou le courriel
 async function relancer(d, charger) {
@@ -159,17 +159,17 @@ function montrerListe(zone, vue, r, charger) {
       tr.addEventListener('click', e => { if (!e.target.closest('a, button')) location.hash = lien(d); });
       return tr;
     })));
-  // Téléphone : la date reste entière (« 26 nov. »), la description se coupe au besoin
+  // Téléphone : la description en entier, la date de la demande à gauche des boutons
   const liste = el('div', null, demandes.map(d => {
-    const suite = recus ? moyen(d) : d.description;
     const lienLigne = el('a', { class: 'liste-l', href: lien(d) },
       el('div', { class: 'tx' },
         el('div', { class: 'nm' }, el('span', null, d.nom)),
-        el('div', { class: 'mt2 pay-mt2' },
-          el('span', { class: 'pay-date' }, jourMois(recus ? (d.paye_le || d.quand) : d.quand)),
-          suite ? el('span', { class: 'pay-desc' }, suite) : null)),
+        el('div', { class: 'mt2' }, recus ? `${jourMois(d.paye_le || d.quand)}, ${MOYENS[d.moyen] || 'autre'}` : d.description || '')),
       el('div', { class: 'dr' }, pastillePaiement(d.etat), el('b', { class: 'num' }, argent(d.montant_cents))));
-    return recus ? lienLigne : el('div', { class: 'pay-l' }, lienLigne, actionsLigne(d, charger));
+    if (recus) return lienLigne;
+    const gestes = actionsLigne(d, charger);
+    gestes.prepend(el('span', { class: 'pay-date' }, `Demandée le ${jourMois(d.quand)}`));
+    return el('div', { class: 'pay-l' }, lienLigne, gestes);
   }));
   // Le nombre et le total sont déjà dans le résumé et sur l'onglet : pas de pied de tableau
   vider(zone, el('div', { class: 'carte cl-carte' },

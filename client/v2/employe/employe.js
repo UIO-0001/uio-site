@@ -637,7 +637,7 @@ async function router() {
   }
   const nom = ecranVoulu();
   coquille(nom);
-  document.title = `${titreDe(nom)} · ${moi.entreprise}`;
+  document.title = `${titreDe(nom)} | ${moi.entreprise}`;
   saisie = false;
   ECRANS[nom](z);
   dater();

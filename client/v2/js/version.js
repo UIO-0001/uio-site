@@ -23,7 +23,8 @@ export async function tenirAJour({ adresse, version, occupe }) {
   const toucher = () => { touche = true; };
   for (const t of ['pointerdown', 'keydown']) window.addEventListener(t, toucher, { once: true, capture: true });
 
-  const reg = await sw.register(adresse, { scope: './' });
+  const reg = await sw.register(adresse, { scope: './' }).catch(() => null);
+  if (!reg) return;                                                  // refusé (stockage bloqué) : l'app marche en ligne
   const prendre = () => { change = true; if (reg.waiting) reg.waiting.postMessage('prendre-la-place'); };
   sw.addEventListener('controllerchange', () => { if (change) location.reload(); });
 

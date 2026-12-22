@@ -8,7 +8,7 @@ import {
   el, vider, icone, carte, squelette, erreurEcran, argent, heure, jourMois, jourSemaine,
   pastilleStatut, pastillePaiement, pastilleUrgence, STATUTS, SOURCES, MOYENS, PAYE_OUVERT, hex, attendre,
   annoncer, copier, confirmer, duree, quandHeure, itineraire, boutonOccupe, occupant, maintenant, estOrdi, sansAccents, ouvrirFeuille, champ,
-  erreurBloc, montrerErreur,
+  erreurBloc, montrerErreur, titreOnglet,
 } from './ui.js';
 import { lire, envoyer } from './api.js';
 import { invalider, versionDonnees } from './donnees.js';
@@ -157,7 +157,7 @@ function construire(zone, r, { versReponse = false, garder = false, vivant }) {
       redessiner(zone, () => construire(zone, n, { garder: true, vivant }), actif);
     }).catch(e => annoncer(e.message, { erreur: true }));
   };
-  document.title = `${c.nom} · ${(etat.compte && etat.compte.entreprise) || 'Espace client'}`;
+  titreOnglet(c.nom);
 
   // ─── En-tête ───
   // Les coordonnées ne sont écrites qu'ici (le courriel et l'adresse s'ouvrent d'un toucher) ; trois gestes :

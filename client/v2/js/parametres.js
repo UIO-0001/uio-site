@@ -9,7 +9,7 @@ import { etat } from './etat.js';
 import {
   annoncerCopie,
   el, vider, icone, carte, enteteEcran, squelette, erreurEcran, annoncer, copier, confirmer, heure, quand, boutonOccupe,
-  enCarre, estOrdi, surIos, dansLApp, lienRetour, retourPlus,
+  enCarre, estOrdi, surIos, dansLApp, lienRetour, retourPlus, titreOnglet,
 } from './ui.js';
 import { sonsActifs, reglerSons, vibrationsActives, reglerVibrations } from './retour.js';
 import { ordreModifie, retablirOrdre, ongletsDuMenu, deplacerOnglet } from './menu.js';
@@ -154,8 +154,7 @@ function construire(zone, p, vivant, section = '') {
     const c = x && x.carte();
     if (c) {
       sessionStorage.removeItem('fusion.cible');
-      const entreprise = (etat.compte && etat.compte.entreprise) || '';
-      document.title = entreprise ? `${x.titre} · ${entreprise}` : x.titre;
+      titreOnglet(x.titre);
       vider(zone, lienRetour('#parametres', 'Paramètres'), enteteEcran(x.titre), el('div', { class: 'reg reg-seul reg-section' }, c));
       viser(cible);
       return;

@@ -5,7 +5,7 @@
 import { etat } from './etat.js';
 import {
   el, vider, carte, enteteEcran, squelette, erreurEcran, argent, nombre, pluriel, moisTitre, cleMois, maintenant, icone,
-  jourMois, versDate, duree, SOURCES, MOIS, retourPlus,
+  jourMois, versDate, duree, SOURCES, MOIS, retourPlus, majuscule, titreOnglet,
 } from './ui.js';
 import { lire } from './api.js';
 import { chargerCentre, demandes30Jours, chargerAccueil } from './donnees.js';
@@ -35,9 +35,8 @@ export async function afficher(zone, args, vivant) {
     if (!vivant()) return;
   }
   const courant = onglet(args);
-  const entreprise = (etat.compte && etat.compte.entreprise) || '';
   const titre = ONGLETS.find(x => x[0] === courant)[2];
-  document.title = entreprise ? `${titre} · ${entreprise}` : titre;
+  titreOnglet(titre);
   const offerts = ONGLETS.filter(x => x[3]());
   const ent = (sous, actions) => {
     const f = document.createDocumentFragment();
@@ -95,7 +94,7 @@ function moisAvant(cle) {
 function comparaison(n, cle, enCours) {
   if (typeof n !== 'number') return null;
   const nom = nomMois(moisAvant(cle));
-  return enCours ? `${nom.charAt(0).toUpperCase()}${nom.slice(1)} au complet\u00a0:\u00a0${nombre(n)}` : `contre ${nombre(n)} en ${nom}`;
+  return enCours ? `${majuscule(nom)} au complet\u00a0:\u00a0${nombre(n)}` : `contre ${nombre(n)} en ${nom}`;
 }
 
 function ligneChiffre(n, titre, sous = null, moyen = false) {

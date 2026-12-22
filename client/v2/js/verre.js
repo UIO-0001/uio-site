@@ -11,10 +11,10 @@
 // pastille est décorative (aria-hidden). « Réduire les animations » : elle saute sans glisser. Sans ce module, les
 // onglets gardent leur fond habituel (la classe a-verre n'est jamais posée).
 import { vibrer } from './retour.js';
+import { MOUVEMENT_REDUIT } from './ui.js';
 
 const HOTES = '#onglets, #cote .nav, .puces[role="group"], .seg';
 const MES_CLASSES = new Set(['a-verre', 'glissable', 'tient']);
-const MOUVEMENT_REDUIT = window.matchMedia('(prefers-reduced-motion: reduce)');
 
 // [raideur, amortissement] du bord de devant (tete) et de derrière (queue) ; gonfle : la goutte grossit un peu en
 // voyageant ; ecrase : elle s'amincit quand elle s'étire ; leve : sa taille quand on la tient.
