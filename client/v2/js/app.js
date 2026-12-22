@@ -2,7 +2,7 @@
 // Écrans : #tableau, #clients[/filtre], #client/pe_…[/repondre], #paiements[/vue], #agenda,
 // #rapport[/AAAA-MM], #parametres[/section], #plus, #aide.
 import { etat, NOMS_ECRANS } from './etat.js';
-import { $, el, vider, icone, initiales, initialiserFeuille, annoncer, enteteEcran, squelette, titreOnglet } from './ui.js';
+import { $, el, vider, icone, initiales, initialiserFeuille, annoncer, enteteEcran, retourPlus, squelette, titreOnglet } from './ui.js';
 import * as session from './session.js';
 import { requetesEnCours } from './api.js';
 import { chargerAccueil, accueilConnu, lireCopie } from './donnees.js';
@@ -43,15 +43,16 @@ try {
   }
 } catch (e) { /* navigateur sans Trusted Types */ }
 
+// drapeaux : l'écran suit ce que le commerce a (textos, site, chatbot…) et les mots de son métier
 const ECRANS = {
   tableau: { titre: 'Tableau de bord', module: tableau },
-  clients: { titre: 'Dossiers', module: clients },          // « Clients » avant le 11 déc. : un client et ses travaux
-  client: { titre: 'Dossier', module: fiche },
+  clients: { titre: 'Dossiers', module: clients },          // « Clients » avant le 11 déc. : un client et ses travaux
+  client: { titre: 'Dossier', module: fiche, drapeaux: true },
   paiements: { titre: 'Paiements', module: paiements },
-  employes: { titre: 'Employés', module: employes },
+  employes: { titre: 'Employés', module: employes, drapeaux: true },
   agenda: { titre: 'Agenda', module: agenda, si: avecAgenda },
-  rapport: { titre: 'Rapport', module: rapport },
-  parametres: { titre: 'Paramètres', module: parametres },
+  rapport: { titre: 'Rapport', module: rapport, drapeaux: true },
+  parametres: { titre: 'Paramètres', module: parametres, drapeaux: true },
   plus: { titre: 'Plus', module: plus },
   aide: { titre: 'Aide', module: { afficher: plus.afficherAide } },
 };
@@ -197,15 +198,17 @@ async function router() {
   const zone = $('#ecran');
   const d = $('#feuille');
   if (d.open) d.close();
-  // L'Agenda : ce commerce en a-t-il un ? Son titre et un squelette le temps de l'apprendre (1re ouverture sur
-  // cet appareil) ; sans agenda, le Tableau de bord. Les autres écrans n'attendent rien.
-  if (def.si && !def.si()) {
-    vider(zone, enteteEcran(def.titre), el('div', { class: 'pile' }, squelette(3), squelette(2)));
-    const lectures = [chargerFusion(), chargerAccueil().catch(() => { /* l'écran dira l'erreur */ })];
+  // 1re ouverture sur cet appareil, par un lien vers cet écran : son titre et un squelette le temps d'apprendre ce que ce
+  // commerce a. Sans agenda, l'Agenda mène au Tableau de bord.
+  const absent = () => def.si && !def.si();
+  if (absent() || (def.drapeaux && !Object.keys(etat.drapeaux).length)) {
+    vider(zone, retourPlus(route.nom), enteteEcran(def.titre), el('div', { class: 'pile' }, squelette(3), squelette(2)));
+    const lectures = [chargerAccueil().catch(() => { /* l'écran dira l'erreur */ })];
+    if (def.si) lectures.push(chargerFusion());
     await Promise.race(lectures);
-    if (!def.si()) await Promise.all(lectures);
+    if (absent()) await Promise.all(lectures);
     if (!vivant()) return;
-    if (!def.si()) { history.replaceState(null, '', location.pathname + location.search + '#tableau'); route.nom = 'tableau'; route.args = []; }
+    if (absent()) { history.replaceState(null, '', location.pathname + location.search + '#tableau'); route.nom = 'tableau'; route.args = []; }
   }
   // D'une liste à une fiche, puis « ‹ Dossiers » : la liste se retrouve à la même hauteur, la ligne sous le doigt
   const adresse = r => '#' + [r.nom, ...r.args].join('/');

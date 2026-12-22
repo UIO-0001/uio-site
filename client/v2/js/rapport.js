@@ -8,7 +8,7 @@ import {
   jourMois, versDate, duree, SOURCES, MOIS, retourPlus, majuscule, titreOnglet,
 } from './ui.js';
 import { lire } from './api.js';
-import { chargerCentre, demandes30Jours, chargerAccueil } from './donnees.js';
+import { chargerCentre, demandes30Jours } from './donnees.js';
 import { siteOffert, EVENEMENTS, afficher as afficherSite } from './site.js';
 import { chatbotOffert, afficher as afficherChatbot } from './chatbot.js';
 
@@ -28,12 +28,6 @@ export function onglet(args) {
 }
 
 export async function afficher(zone, args, vivant) {
-  // Les onglets offerts viennent des drapeaux du commerce : à attendre seulement à la 1re ouverture sur cet appareil
-  if (!Object.keys(etat.drapeaux).length) {
-    vider(zone, retourPlus('rapport'), enteteEcran('Rapport'), el('div', { class: 'pile' }, squelette(5)));
-    try { await chargerAccueil(); } catch (e) { /* l'écran dira l'erreur */ }
-    if (!vivant()) return;
-  }
   const courant = onglet(args);
   const titre = ONGLETS.find(x => x[0] === courant)[2];
   titreOnglet(titre);
