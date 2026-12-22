@@ -1,14 +1,14 @@
-// « À faire aujourd'hui » (tableau de bord) : ce qui demande une action, du plus pressé au moins
-// pressé, et chaque ligne s'ouvre d'un toucher. Trois marqueurs : Urgent (rouge), Aujourd'hui
-// (orange), Bientôt (bleu). Tout vient de ce que le CRM a déjà lu (tableau de bord, argent, équipe,
-// prospects) : aucune requête de plus. « Fait » sur un appel ou une demande ne vaut que sur cet
-// appareil (7 jours) ; une tâche cochée l'est pour de bon.
-import { $, $$, icone, vider, nombre, pluriel, majuscule, date, relatif, heure, ymd, compteARebours, lienTel, lienCourriel,
-  urlSure, lire, ecrire, toast, signal, normal } from './outils.js';
+// « À régler » (accueil) : ce qui demande une action hors des décisions, du plus pressé au moins pressé, et
+// chaque ligne s'ouvre d'un toucher : une facture en retard, un rappel, une demande du chatbot, une tâche,
+// un prospect à relancer, un crédit bas. Tout vient de ce que le CRM a déjà lu (activité, argent, équipe,
+// prospects) : aucune requête de plus. Rien à régler : le bloc disparaît. « Fait » sur un appel ou une
+// demande ne vaut que sur cet appareil (7 jours) ; une tâche cochée l'est pour de bon.
+import { $, $$, vider, nombre, pluriel, majuscule, date, relatif, heure, ymd, compteARebours, lienTel, lienCourriel,
+  urlSure, lire, ecrire, toast, normal } from './outils.js';
 import { E } from './etat.js';
 import { sessionActuelle, api } from './api.js';
 import { montrer } from './navigation.js';
-import { el } from './formes.js';
+import { el, rang } from './formes.js';
 import { montrerCarte } from './ui.js';
 import { source, etatServeur, reveiller, prenom } from './tableau.js';
 import { argent as montant, ouvrirPaiement, ouvrirAbonnement } from './argent.js';
@@ -16,8 +16,8 @@ import { mesTaches, finirTache, ouvrirTache } from './equipe.js';
 import { voirProspects, ouvrirProspect } from './prospects.js';
 import { ouvrirFiche } from './fiche.js';
 
-const PRIOS = { urgent: ['Urgent', 0], aujourdhui: ['Aujourd’hui', 1], bientot: ['Bientôt', 2] };
-const MONTRES = 6;                                   // au-delà : « Voir les 3 autres »
+const PRIOS = { urgent: ['Urgent', 0], aujourdhui: ['', 1], bientot: ['', 2], sansdate: ['', 3] };
+const MONTRES = 4;                                   // au-delà : « Voir les 3 autres »
 const CLE_FAITS = 'uio-crm-afaire-faits';            // { « ap:call_x » : quand } sur cet appareil
 const OUVERTES = ['a_contacter', 'contacte', 'rendez_vous'];
 const RECHARGER = {
@@ -54,7 +54,7 @@ function marquerFait(cle) {
 }
 
 // Va à une carte d'un onglet (et à une ligne dedans), la montre et y met le focus
-function allerA(vue, carteId, dedans = '') {
+export function allerA(vue, carteId, dedans = '') {
   if (E.vue !== vue) montrer(vue);
   requestAnimationFrame(() => {
     const carte = document.getElementById(carteId);
@@ -74,9 +74,9 @@ function allerA(vue, carteId, dedans = '') {
   });
 }
 
-const puceLien = (texte, href, icon = '') => href ? el('a', { class: 'puce', href, ...(/^https:/.test(href) ? { target: '_blank', rel: 'noopener' } : {}) },
-  icon ? icone(icon) : null, texte) : null;
-const puceBouton = (texte, onclick, focus) => el('button', { class: 'puce', type: 'button', 'data-focus': focus, onclick }, texte);
+const puceLien = (texte, href) => (href ? el('a', { class: 'btn btn--contour btn--petit', href,
+  ...(/^https:/.test(href) ? { target: '_blank', rel: 'noopener' } : {}) }, texte) : null);
+const puceBouton = (texte, onclick, focus) => el('button', { class: 'btn btn--contour btn--petit', type: 'button', 'data-focus': focus, onclick }, texte);
 // « Fait » sur un rappel : rangé sur le serveur, donc disparu aussi chez l'autre associé (et l'assistant peut le faire)
 const puceRappelFait = (r, cle) => puceBouton('Fait', async () => {
   marquerFait(cle); rendreAFaire(true);
@@ -91,7 +91,7 @@ const puceFait = (cle, quoi) => puceBouton('Fait', () => { marquerFait(cle); toa
 // ─── Ce qui presse, source par source ──────────────────────────────────────
 function deServeur(L) {
   if (etatServeur() !== 'panne' && !E.reveil) return;
-  L.push({ cle: 'serveur', prio: 'urgent', icone: 'i-alerte',
+  L.push({ cle: 'serveur', prio: 'urgent',
     titre: E.reveil ? 'Réveil du serveur en cours…' : 'Le serveur ne répond pas',
     meta: E.reveil ? 'Ça prend jusqu’à une minute.' : 'Il dort peut-être : les chatbots et le CRM l’attendent.',
     ouvrir: E.reveil ? null : () => reveiller(), titreAction: 'Réveiller le serveur' });
@@ -104,30 +104,30 @@ function deCredits(L) {
   const vers = () => allerA('argent', 'carte-credits');
   const retellEpuise = rt.etat === 'epuise' || /crédit retell épuisé/i.test(alerteAppels);
   if (retellEpuise) {
-    L.push({ cle: 'cr:retell', prio: 'urgent', icone: 'i-alerte', titre: 'Crédit Retell épuisé', meta: 'Les appels ne passent plus : recharge le compte Retell.',
-      ouvrir: vers, actions: [puceLien('Recharger', RECHARGER.retell, 'i-sortie')] });
+    L.push({ cle: 'cr:retell', prio: 'urgent', titre: 'Crédit Retell épuisé', meta: 'Les appels ne passent plus : recharge le compte Retell.',
+      ouvrir: vers, actions: [puceLien('Recharger', RECHARGER.retell)] });
   } else if (rt.alerte) {
-    L.push({ cle: 'cr:retell', prio: 'aujourdhui', icone: 'i-argent', titre: 'Crédit Retell bas',
-      meta: [rt.estime_usd != null ? `Environ ${usd(rt.estime_usd)}` : '', rt.minutes_restantes != null ? `environ ${nombre(rt.minutes_restantes)} min d’appels` : ''].filter(Boolean).join(' · ') || 'Recharge-le avant les prochains appels.',
-      ouvrir: vers, actions: [puceLien('Recharger', RECHARGER.retell, 'i-sortie')] });
+    L.push({ cle: 'cr:retell', prio: 'aujourdhui', titre: 'Crédit Retell bas',
+      meta: [rt.estime_usd != null ? `Environ ${usd(rt.estime_usd)}` : '', rt.minutes_restantes != null ? `environ ${nombre(rt.minutes_restantes)} min d’appels` : ''].filter(Boolean).join(', ') || 'Recharge-le avant les prochains appels.',
+      ouvrir: vers, actions: [puceLien('Recharger', RECHARGER.retell)] });
   }
   if (alerteAppels && !/crédit retell/i.test(alerteAppels)) {
-    L.push({ cle: 'cr:appels', prio: 'aujourdhui', icone: 'i-telephone', titre: 'Un appel n’a pas pu être pris', meta: alerteAppels,
-      ouvrir: () => allerA('tableau', 'carte-appels'), actions: [puceLien('Retell', urlSure(appels.lien_retell) || RECHARGER.retell, 'i-sortie')] });
+    L.push({ cle: 'cr:appels', prio: 'aujourdhui', titre: 'Un appel n’a pas pu être pris', meta: alerteAppels,
+      ouvrir: () => allerA('tableau', 'carte-appels'), actions: [puceLien('Retell', urlSure(appels.lien_retell) || RECHARGER.retell)] });
   }
   if (tw.alerte) {
     const vide = tw.solde_usd != null && Number(tw.solde_usd) <= 0;
-    L.push({ cle: 'cr:twilio', prio: vide ? 'urgent' : 'aujourdhui', icone: vide ? 'i-alerte' : 'i-argent', titre: vide ? 'Crédit Twilio épuisé' : 'Crédit Twilio bas',
+    L.push({ cle: 'cr:twilio', prio: vide ? 'urgent' : 'aujourdhui', titre: vide ? 'Crédit Twilio épuisé' : 'Crédit Twilio bas',
       meta: vide ? 'Les appels et les textos ne passent plus : recharge le compte Twilio.'
         : `${tw.solde_usd != null ? `${usd(tw.solde_usd)} : ` : ''}sans recharge, les appels et les textos s’arrêtent.`,
-      ouvrir: vers, actions: [puceLien('Recharger', RECHARGER.twilio, 'i-sortie')] });
+      ouvrir: vers, actions: [puceLien('Recharger', RECHARGER.twilio)] });
   }
   if (oa.etat === 'epuise') {
-    L.push({ cle: 'cr:openai', prio: 'urgent', icone: 'i-alerte', titre: 'Crédit OpenAI épuisé', meta: 'Le chatbot ne répond plus.',
-      ouvrir: vers, actions: [puceLien('Recharger', RECHARGER.openai, 'i-sortie')] });
+    L.push({ cle: 'cr:openai', prio: 'urgent', titre: 'Crédit OpenAI épuisé', meta: 'Le chatbot ne répond plus.',
+      ouvrir: vers, actions: [puceLien('Recharger', RECHARGER.openai)] });
   } else if (oa.etat === 'cle_refusee') {
-    L.push({ cle: 'cr:openai', prio: 'urgent', icone: 'i-alerte', titre: 'Clé OpenAI refusée', meta: 'Le chatbot ne répond plus : remplace la clé dans Render.',
-      ouvrir: vers, actions: [puceLien('Render', RECHARGER.render, 'i-sortie')] });
+    L.push({ cle: 'cr:openai', prio: 'urgent', titre: 'Clé OpenAI refusée', meta: 'Le chatbot ne répond plus : remplace la clé dans Render.',
+      ouvrir: vers, actions: [puceLien('Render', RECHARGER.render)] });
   }
 }
 
@@ -140,8 +140,8 @@ function deFactures(L) {
     const c = ab && ab.client ? E.clients.find(x => String(x.client_id) === String(ab.client)) : null;
     const retard = f.etat === 'en_retard';
     const quand = retard ? `en retard de ${-f.jours} j` : f.jours === 0 ? 'due aujourd’hui' : `due depuis ${-f.jours} j`;
-    L.push({ cle: `fa:${f.abonnement}:${f.numero}`, prio: retard ? 'urgent' : 'aujourdhui', icone: 'i-argent',
-      titre: `${f.nom || (ab && ab.nom) || 'Un client'} · facture ${f.numero}`, meta: `${montant(f.reste)} ${quand}`,
+    L.push({ cle: `fa:${f.abonnement}:${f.numero}`, prio: retard ? 'urgent' : 'aujourdhui',
+      titre: `Facture ${f.numero} de ${f.nom || (ab && ab.nom) || 'un client'}`, meta: `${montant(f.reste)} ${quand}`,
       ouvrir: () => (c ? ouvrirFiche(c, { section: 'factures' }) : ouvrirAbonnement(f.abonnement)),
       titreAction: c ? 'Ouvrir sa fiche' : 'Ouvrir l’abonnement',
       actions: [puceBouton('Payée', () => ouvrirPaiement({ abonnement: f.abonnement, facture: f.numero }), `afp:${f.abonnement}:${f.numero}`)] });
@@ -160,34 +160,27 @@ function deRappels(L, F) {
     let quoi = String(r.quoi || '').trim();
     if (r.prenom && normal(quoi).startsWith(normal(r.prenom))) quoi = majuscule(quoi.slice(String(r.prenom).length).replace(/^[\s,:;–-]+/u, ''));
     const moment = r.moment && !normal(quoi).includes(normal(r.moment)) ? `rappel souhaité : ${r.moment}` : '';
-    L.push({ cle, prio: r.urgent ? 'urgent' : 'aujourdhui', icone: 'i-telephone',
+    L.push({ cle, prio: r.urgent ? 'urgent' : 'aujourdhui',
       titre: `Rappeler ${r.prenom || r.de || 'l’appelant'}`,
-      meta: [quoi, moment, r.prenom ? String(r.de || '').replace(/ /g, '\u00a0') : '', quand ? `appel ${relatif(quand)}` : ''].filter(Boolean).join(' · '),
+      meta: [quoi, moment, r.prenom ? String(r.de || '').replace(/ /g, '\u00a0') : '', quand ? `appel ${relatif(quand)}` : ''].filter(Boolean).join(', '),
       ouvrir: urlSure(r.lien) ? { href: urlSure(r.lien) } : null, titreAction: 'Écouter l’appel dans Retell',
-      actions: [puceLien('Appeler', lienTel(r.de), 'i-telephone'), puceRappelFait(r, cle)] });
+      actions: [puceLien('Appeler', lienTel(r.de)), puceRappelFait(r, cle)] });
   }
 }
 
-// Mes tâches qui pressent (urgentes, en retard, pour aujourd'hui ou les 2 prochains jours) ; le reste est compté
+// Mes tâches : celles qui pressent d'abord, celles sans date proche à la fin
 function deTaches(L) {
-  if (!E.equipe) return 0;
+  if (!E.equipe) return;
   const moi = moiId();
-  let autres = 0;
   for (const t of mesTaches()) {
     const n = t.echeance ? ecart(t.echeance) : null;
-    let prio = '';
-    if (t.priorite === 'urgente' || t.en_retard > 0 || (n != null && n < 0)) prio = 'urgent';
-    else if (n === 0) prio = 'aujourdhui';
-    else if (n != null && n <= 2) prio = 'bientot';
-    if (!prio) { autres++; continue; }
-    // La pastille dit déjà « Urgent » : la ligne dit pourquoi (en retard, pour quand, de qui)
-    const meta = [t.en_retard > 0 ? `en retard de ${t.en_retard} j` : n != null ? pourJour(n) : '',
-      t.pour === 'tous' ? 'pour tout le monde' : '', t.de && t.de !== moi ? `de ${prenom(t.de_nom) || t.de}` : ''].filter(Boolean);
-    if (!meta.length) meta.push(t.priorite === 'urgente' ? 'marquée urgente' : 'ta tâche');
-    L.push({ cle: `ta:${t.id}`, prio, titre: t.titre, coche: () => finirTache(t.id), meta: majuscule(meta.join(' · ')),
+    const prio = t.priorite === 'urgente' || t.en_retard > 0 || (n != null && n < 0) ? 'urgent'
+      : n === 0 ? 'aujourdhui' : n != null && n <= 2 ? 'bientot' : 'sansdate';
+    const meta = [t.en_retard > 0 ? `en retard de ${t.en_retard} j` : n != null ? pourJour(n) : '',
+      t.pour === 'tous' ? 'pour vous deux' : '', t.de && t.de !== moi ? `demandée par ${prenom(t.de_nom) || t.de}` : ''].filter(Boolean);
+    L.push({ cle: `ta:${t.id}`, prio, titre: t.titre, coche: () => finirTache(t.id), meta: majuscule(meta.join(', ')) || 'Ta tâche',
       ouvrir: () => ouvrirTache(t.id), titreAction: 'Ouvrir la tâche' });
   }
-  return autres;
 }
 
 function deAudits(L) {
@@ -198,9 +191,9 @@ function deAudits(L) {
   for (const a of s.prochains || []) {
     const d = date(a.debut);
     if (!d || ymd(d) !== auj || d.getTime() < m.getTime() - 60 * 60e3) continue;
-    L.push({ cle: `au:${a.debut}`, prio: 'aujourdhui', icone: 'i-horloge', titre: `Audit avec ${a.nom || 'un client potentiel'} à ${heure(d)}`,
+    L.push({ cle: `au:${a.debut}`, prio: 'aujourdhui', titre: `Audit avec ${a.nom || 'un client potentiel'} à ${heure(d)}`,
       meta: d <= m ? 'En cours' : compteARebours(d, m), ouvrir: { href: agenda }, titreAction: 'Ouvrir l’agenda',
-      actions: [puceLien('Écrire', lienCourriel(a.courriel), 'i-courriel')] });
+      actions: [puceLien('Écrire', lienCourriel(a.courriel))] });
   }
 }
 
@@ -221,10 +214,10 @@ function deDemandes(L, F) {
     if (!quand || quand.getTime() < limite) continue;
     const cle = `dm:${d.id || d.date + d.nom}`;
     if (F[cle] || dejaProspect(d, prospects)) continue;
-    L.push({ cle, prio: 'aujourdhui', icone: 'i-mot', titre: `Répondre à ${d.nom || 'un visiteur'}`,
-      meta: [d.entreprise, d.besoin, d.moment_rappel ? `rappel souhaité : ${d.moment_rappel}` : '', `demande au chatbot ${relatif(quand)}`].filter(Boolean).join(' · '),
+    L.push({ cle, prio: 'aujourdhui', titre: `Répondre à ${d.nom || 'un visiteur'}`,
+      meta: [d.entreprise, d.besoin, d.moment_rappel ? `rappel souhaité : ${d.moment_rappel}` : '', `demande au chatbot ${relatif(quand)}`].filter(Boolean).join(', '),
       ouvrir: () => allerA('tableau', 'carte-demandes', d.id ? `[data-demande="${CSS.escape(d.id)}"]` : ''), titreAction: 'Voir la demande',
-      actions: [puceLien('Appeler', lienTel(d.telephone), 'i-telephone'), puceLien('Écrire', lienCourriel(d.courriel), 'i-courriel'), puceFait(cle, 'Demande')] });
+      actions: [puceLien('Appeler', lienTel(d.telephone)), puceLien('Écrire', lienCourriel(d.courriel)), puceFait(cle, 'Demande')] });
   }
 }
 
@@ -236,26 +229,14 @@ function deProspects(L) {
   const liste = P.prospects.filter(p => p.jours_retard != null && p.jours_retard >= 0 && !p.ne_pas_contacter
     && OUVERTES.includes(p.etape) && (!p.responsable || p.responsable === moi)).sort((a, b) => b.jours_retard - a.jours_retard);
   for (const p of liste.slice(0, 3)) {
-    L.push({ cle: `pr:${p.id}`, prio: 'aujourdhui', icone: 'i-clients', titre: `Relancer ${p.entreprise}`,
-      meta: [p.prochaine_action, p.jours_retard === 0 ? 'prévu aujourd’hui' : p.jours_retard === 1 ? 'prévu hier' : `prévu il y a ${p.jours_retard} jours`].filter(Boolean).join(' · '),
+    L.push({ cle: `pr:${p.id}`, prio: 'aujourdhui', titre: `Relancer ${p.entreprise}`,
+      meta: [p.prochaine_action, p.jours_retard === 0 ? 'prévu aujourd’hui' : p.jours_retard === 1 ? 'prévu hier' : `prévu il y a ${p.jours_retard} jours`].filter(Boolean).join(', '),
       ouvrir: () => ouvrirProspect(p.id), titreAction: 'Noter un contact',
-      actions: [puceLien('Appeler', lienTel(p.telephone), 'i-telephone')] });
+      actions: [puceLien('Appeler', lienTel(p.telephone))] });
   }
   if (liste.length > 3) {
-    L.push({ cle: 'pr:autres', prio: 'aujourdhui', icone: 'i-clients', titre: `${pluriel(liste.length - 3, 'autre prospect', 'autres prospects')} à relancer`,
+    L.push({ cle: 'pr:autres', prio: 'aujourdhui', titre: `${pluriel(liste.length - 3, 'autre prospect', 'autres prospects')} à relancer`,
       meta: 'La liste des relances, la plus en retard d’abord', ouvrir: () => voirProspects({ filtre: 'relancer' }), titreAction: 'Voir les relances' });
-  }
-}
-
-// Le partage 50/50 : ce que j'ai à envoyer
-function dePartage(L) {
-  const a = E.argent, p = a && a.partage;
-  if (!p || !Array.isArray(p.suggestions)) return;
-  const nomDe = id => (id === 'agence' ? 'l’agence' : prenom((a.noms || {})[id]) || id);
-  for (const s of p.suggestions) {
-    if (s.de !== a.moi) continue;
-    L.push({ cle: `vi:${s.a}:${s.montant}`, prio: 'bientot', icone: 'i-argent', titre: `Envoyer ${montant(s.montant)} à ${nomDe(s.a)}`,
-      meta: 'Le partage 50/50, par virement Interac', ouvrir: () => allerA('argent', 'carte-partage'), titreAction: 'Voir le partage' });
   }
 }
 
@@ -270,97 +251,57 @@ function deMinutes(L) {
     if (!f || f.jours == null || f.jours > 3) continue;
     const deja = (f.ajouts || []).find(x => /^minutes en plus/i.test(x.quoi));
     if (deja && Math.abs(deja.montant - c.a_facturer) < 0.005) continue;
-    L.push({ cle: `mi:${c.abonnement}`, prio: 'bientot', icone: 'i-horloge', titre: `Facturer ${pluriel(c.minutes_en_plus, 'minute', 'minutes')} en plus à ${c.nom}`,
+    L.push({ cle: `mi:${c.abonnement}`, prio: 'bientot', titre: `Facturer ${pluriel(c.minutes_en_plus, 'minute', 'minutes')} en plus à ${c.nom}`,
       meta: `${montant(c.a_facturer)} à ajouter à la facture ${f.numero}`, ouvrir: () => allerA('argent', 'carte-minutes'), titreAction: 'Voir les minutes' });
   }
 }
 
 // ─── Le dessin ─────────────────────────────────────────────────────────────
 async function cocher(bouton, x) {
-  if (bouton.getAttribute('aria-busy')) return;
+  if (bouton.disabled) return;
   const li = bouton.closest('li');
-  bouton.setAttribute('aria-busy', 'true');
-  bouton.setAttribute('aria-checked', 'true');
-  if (li) li.classList.add('afaire__ligne--faite');
-  try {
-    await x.coche();
-    toast('Tâche faite.');
-  } catch (e) {
-    bouton.removeAttribute('aria-busy');
-    bouton.setAttribute('aria-checked', 'false');
-    if (li) li.classList.remove('afaire__ligne--faite');
+  bouton.disabled = true;
+  if (li) li.classList.add('rang--fait');
+  try { await x.coche(); toast('Tâche faite.'); }
+  catch (e) {
+    bouton.disabled = false;
+    if (li) li.classList.remove('rang--fait');
     if (e.statut !== 401) toast(e.message || 'Ça n’a pas marché. Réessaie.', true);
   }
 }
 
 function ligne(x) {
-  const contenu = [
-    el('span', { class: 'afaire__texte' }, el('span', { class: 'afaire__titre' }, x.titre), x.meta ? el('span', { class: 'afaire__meta' }, x.meta) : null),
-    el('span', { class: 'afaire__prio' }, PRIOS[x.prio][0])];
-  const focus = `af:${x.cle}`;
-  let ouvrir;
-  if (x.ouvrir && x.ouvrir.href) {
-    const dehors = /^https:/.test(x.ouvrir.href);
-    ouvrir = el('a', { class: 'afaire__ouvrir', href: x.ouvrir.href, title: x.titreAction || null, 'data-focus': focus, ...(dehors ? { target: '_blank', rel: 'noopener' } : {}) }, contenu);
-  } else if (typeof x.ouvrir === 'function') {
-    ouvrir = el('button', { class: 'afaire__ouvrir', type: 'button', title: x.titreAction || null, 'data-focus': focus, onclick: x.ouvrir }, contenu);
-  } else ouvrir = el('div', { class: 'afaire__ouvrir afaire__ouvrir--fixe' }, contenu);
-  const tete = x.coche
-    ? el('button', { class: 'tache__case afaire__case', type: 'button', role: 'checkbox', 'aria-checked': 'false', 'aria-label': `Faite : ${x.titre}`,
-      'data-focus': `afc:${x.cle}`, onclick: ev => cocher(ev.currentTarget, x) }, icone('i-ok'))
-    : el('span', { class: 'afaire__icone', 'aria-hidden': 'true' }, icone(x.icone || 'i-ok'));
-  const actions = (x.actions || []).filter(Boolean);
-  return el('li', { class: 'afaire__ligne', 'data-prio': x.prio }, tete,
-    el('div', { class: 'afaire__corps' }, ouvrir, actions.length ? el('div', { class: 'afaire__actions' }, actions) : null));
+  const attrs = { class: 'rang__ouvrir', title: x.titreAction || null, 'data-focus': `af:${x.cle}` };
+  const titre = x.ouvrir && x.ouvrir.href
+    ? el('a', { ...attrs, href: x.ouvrir.href, ...(/^https:/.test(x.ouvrir.href) ? { target: '_blank', rel: 'noopener' } : {}) }, x.titre)
+    : typeof x.ouvrir === 'function' ? el('button', { ...attrs, type: 'button', onclick: x.ouvrir }, x.titre) : x.titre;
+  const mot = PRIOS[x.prio][0];
+  return rang([el('h3', null, titre), x.meta ? el('p', null, mot ? el('b', { class: 'presse' }, `${mot}. `) : null, x.meta) : null],
+    [...(x.actions || []), x.coche ? puceBouton('Fait', ev => cocher(ev.currentTarget, x), `afc:${x.cle}`) : null]);
 }
 
 export function rendreAFaire(force = false) {
-  const boite = $('#afaire');
+  const boite = $('#afaire'), carte = $('#carte-afaire');
   if (!boite || !sessionActuelle()) return;
   const F = faits();
   const L = [];
-  deServeur(L); deCredits(L); deFactures(L); deRappels(L, F);
-  const autres = deTaches(L);
-  deAudits(L); deDemandes(L, F); deProspects(L); dePartage(L); deMinutes(L);
+  deServeur(L); deCredits(L); deFactures(L); deRappels(L, F); deTaches(L); deAudits(L); deDemandes(L, F); deProspects(L); deMinutes(L);
   L.forEach((x, i) => { x.i = i; });
   L.sort((a, b) => PRIOS[a.prio][1] - PRIOS[b.prio][1] || a.i - b.i);
 
-  const urgents = L.filter(x => x.prio === 'urgent').length;
-  signal('carte-afaire', urgents ? 'alerte' : L.some(x => x.prio === 'aujourdhui') ? 'attente' : '');
-  const compte = $('#afaire-compte');
-  if (compte) {
-    compte.hidden = !L.length;
-    compte.textContent = urgents && urgents < L.length ? `${L.length} · ${urgents} urgent${urgents > 1 ? 's' : ''}` : String(L.length);
-  }
-  const enLecture = [!E.tableau && !E.tableauErreur, !E.argent && !E.argentErreur, !E.equipe && !E.equipeErreur, !E.prospects && !E.prospectsErreur].some(Boolean);
-
   // Redessinée toutes les 15 s : rien ne bouge si rien n'a changé (un clic en cours n'est jamais perdu)
-  const signature = JSON.stringify([L.map(x => [x.cle, x.prio, x.titre, x.meta]), autres, enLecture, ui.tout]);
-  if (!force && signature === ui.signature && boite.childElementCount) return;
+  const signature = JSON.stringify([L.map(x => [x.cle, x.prio, x.titre, x.meta]), ui.tout]);
+  if (!force && signature === ui.signature) return;
   ui.signature = signature;
+  carte.hidden = !L.length;
 
   const a = document.activeElement;
   const cleFocus = a && a.dataset && boite.contains(a) ? a.dataset.focus || '' : '';
-  const blocs = [];
-  if (!L.length) {
-    blocs.push(enLecture ? el('p', { class: 'vide' }, 'Lecture en cours…')
-      : el('p', { class: 'afaire__rien' }, icone('i-ok'), el('span', null, el('b', null, 'Rien qui presse aujourd’hui.'), ' Les tâches, les factures, les rappels et les relances arrivent ici quand c’est le moment.')));
-  } else {
-    const montres = ui.tout || L.length <= MONTRES + 1 ? L : L.slice(0, MONTRES);
-    blocs.push(el('ul', { class: 'afaire', 'aria-label': 'À faire, du plus pressé au moins pressé' }, montres.map(ligne)));
-    if (montres.length < L.length || ui.tout && L.length > MONTRES + 1) {
-      blocs.push(el('button', { class: 'lien-texte afaire__plus', type: 'button', 'data-focus': 'af:plus', 'aria-expanded': String(ui.tout),
-        onclick: () => { ui.tout = !ui.tout; rendreAFaire(true); } }, ui.tout ? 'Voir moins' : `Voir ${L.length - MONTRES === 1 ? 'l’autre' : `les ${L.length - MONTRES} autres`}`));
-    }
-  }
-  const pied = [];
-  if (autres) {
-    pied.push(L.length ? 'Et ' : '', pluriel(autres, 'tâche sans date proche', 'tâches sans date proche'), ' pour toi : ',
-      el('button', { class: 'lien-texte', type: 'button', 'data-focus': 'af:equipe', onclick: () => montrer('equipe') }, 'voir l’équipe'), '.');
-  }
-  if (L.length && enLecture) pied.push(pied.length ? ' ' : '', 'Lecture du reste…');
-  if (pied.length) blocs.push(el('p', { class: 'note' }, pied));
-  vider(boite, blocs);
+  const montres = ui.tout || L.length <= MONTRES + 1 ? L : L.slice(0, MONTRES);
+  vider(boite, L.length ? el('ul', { class: 'ac-groupe' }, montres.map(ligne)) : null,
+    montres.length < L.length || (ui.tout && L.length > MONTRES + 1)
+      ? el('p', { class: 'ac-pied' }, el('button', { class: 'ac-lien', type: 'button', 'data-focus': 'af:plus', 'aria-expanded': String(ui.tout),
+        onclick: () => { ui.tout = !ui.tout; rendreAFaire(true); } }, ui.tout ? 'Voir moins' : `Voir les ${L.length - MONTRES} autres`)) : null);
   if (cleFocus) {
     const n = $$('[data-focus]', boite).find(b => b.dataset.focus === cleFocus);
     if (n) n.focus({ preventScroll: true });

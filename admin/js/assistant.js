@@ -200,7 +200,7 @@ function rendrePied() {
   bouton.disabled = bloque || !!ui.job || ui.envoi;
   champ.placeholder = bloque ? 'L’assistant n’est pas encore prêt' : 'Écris ta demande…';
   if (x && !x.erreur && !x.pret) {
-    vider(note, 'L’assistant attend sa clé : ajoute ', el('code', null, 'ANTHROPIC_API_KEY'), ' dans Render (service uio-backend → Environment).');
+    vider(note, 'L’assistant attend sa clé : ajoute ', el('code', null, 'ANTHROPIC_API_KEY'), ' dans Render (service uio-backend, page Environment).');
     note.hidden = false;
   } else note.hidden = true;
 }
@@ -329,7 +329,7 @@ export function rendreReglagesAssistant() {
   vider(boite,
     el('p', { class: 'claude__intro' }, x.pret
       ? 'La bulle en bas à droite (ou la touche A). Elle lit le CRM avec tes droits et propose les changements : rien ne bouge avant ton « Confirmer ». Une seule clé d’API, celle de l’agence, pour vous deux.'
-      : 'La bulle est prête, mais elle attend sa clé : ajoute ANTHROPIC_API_KEY dans Render (service uio-backend → Environment). Le serveur redémarre tout seul.'),
+      : 'La bulle est prête, mais elle attend sa clé : ajoute ANTHROPIC_API_KEY dans Render (service uio-backend, page Environment). Le serveur redémarre tout seul.'),
     el('div', { class: 'assistant-jauge', role: 'img', 'aria-label': `${dollarsUS(x.depense_usd)} dépensés sur ${dollarsUS(x.plafond_usd, 0)} ce mois` },
       el('div', { class: 'assistant-jauge__barre' }, el('i', { style: `width:${part}%` })),
       el('p', null, el('b', null, dollarsUS(x.depense_usd)), ` sur ${dollarsUS(x.plafond_usd, 0)} ce mois`)),

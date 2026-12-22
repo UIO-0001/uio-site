@@ -8,7 +8,7 @@
 <meta name="uio-backend" content="https://uio-backend.onrender.com">
 <meta name="robots" content="noindex, nofollow">
 <meta name="referrer" content="no-referrer">
-<meta name="theme-color" content="#F4F5F8">
+<meta name="theme-color" content="#F3F6FA">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="UIO CRM">
@@ -39,7 +39,7 @@
 <!--
   Le CRM d'Agence UIO (l'ancien « admin ») : une application installable (iPhone, Android, ordinateur).
   Sécurité : chaque associé a son compte (mot de passe + code de vérification, puis
-  Face ID ou l'empreinte), sessions de 12 h, verrouillage après 15 minutes en arrière-plan.
+  Face ID ou l'empreinte), session de six mois par appareil, prolongée à chaque visite.
   Aucun script dans la page (règles de sécurité CSP + Trusted Types ci-dessus) ; tout
   texte venu du serveur est inséré avec textContent, jamais comme du HTML.
   Le dépôt est public : rien de secret ici, et aucun nom des associés (ils viennent du
@@ -57,6 +57,7 @@
   <symbol id="i-bas" viewBox="0 0 20 20"><path d="M5 7.5l5 5 5-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
   <symbol id="i-poignee" viewBox="0 0 14 14"><g fill="currentColor"><circle cx="4.5" cy="3" r="1.3"/><circle cx="9.5" cy="3" r="1.3"/><circle cx="4.5" cy="7" r="1.3"/><circle cx="9.5" cy="7" r="1.3"/><circle cx="4.5" cy="11" r="1.3"/><circle cx="9.5" cy="11" r="1.3"/></g></symbol>
   <symbol id="i-sortie" viewBox="0 0 20 20"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4H5.5A1.5 1.5 0 0 0 4 5.5v9A1.5 1.5 0 0 0 5.5 16h9a1.5 1.5 0 0 0 1.5-1.5V12"/><path d="M11 4h5v5M16 4l-7 7"/></g></symbol>
+  <symbol id="i-accueil" viewBox="0 0 20 20"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3.4 8.7 10 3.2l6.6 5.5v6.6a1.6 1.6 0 0 1-1.6 1.6H5a1.6 1.6 0 0 1-1.6-1.6z"/><path d="M7.9 16.7v-4.4h4.2v4.4"/></g></symbol>
   <symbol id="i-tableau" viewBox="0 0 20 20"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="3" y="3" width="6" height="7.5" rx="1.8"/><rect x="11" y="3" width="6" height="4.5" rx="1.8"/><rect x="3" y="12.5" width="6" height="4.5" rx="1.8"/><rect x="11" y="9.5" width="6" height="7.5" rx="1.8"/></g></symbol>
   <symbol id="i-clients" viewBox="0 0 20 20"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="7.5" cy="7" r="2.9"/><path d="M2.4 16.6c.6-2.8 2.6-4.4 5.1-4.4s4.5 1.6 5.1 4.4"/><path d="M13.2 4.4a2.6 2.6 0 0 1 0 5.2M14.4 12.4c1.7.3 2.9 1.7 3.3 4.2"/></g></symbol>
   <symbol id="i-compte" viewBox="0 0 20 20"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 2.6l6 2.3v4.6c0 3.8-2.5 6.6-6 7.9-3.5-1.3-6-4.1-6-7.9V4.9z"/><path d="M7.4 10l1.8 1.8 3.4-3.5"/></g></symbol>
@@ -121,11 +122,10 @@
       <div class="nav__centre">
         <div class="onglets" role="tablist" aria-label="Sections">
           <span class="lentille" aria-hidden="true"></span>
-          <button type="button" role="tab" id="onglet-tableau" aria-controls="vue-tableau" aria-selected="true" data-vue="tableau"><svg class="onglet__icone" aria-hidden="true"><use href="#i-tableau"/></svg><span>Tableau<span class="onglet__suite"> de bord</span></span></button>
+          <button type="button" role="tab" id="onglet-accueil" aria-controls="vue-accueil" aria-selected="true" data-vue="accueil"><svg class="onglet__icone" aria-hidden="true"><use href="#i-accueil"/></svg><span>Accueil</span><b class="onglet__n" id="onglet-accueil-n" hidden></b></button>
           <button type="button" role="tab" id="onglet-clients" aria-controls="vue-clients" aria-selected="false" tabindex="-1" data-vue="clients"><svg class="onglet__icone" aria-hidden="true"><use href="#i-clients"/></svg><span>Clients</span></button>
+          <button type="button" role="tab" id="onglet-prospects" aria-controls="vue-clients" aria-selected="false" tabindex="-1" data-vue="prospects"><svg class="onglet__icone" aria-hidden="true"><use href="#i-appel"/></svg><span>Prospects</span></button>
           <button type="button" role="tab" id="onglet-argent" aria-controls="vue-argent" aria-selected="false" tabindex="-1" data-vue="argent"><svg class="onglet__icone" aria-hidden="true"><use href="#i-argent"/></svg><span>Argent</span></button>
-          <button type="button" role="tab" id="onglet-equipe" aria-controls="vue-equipe" aria-selected="false" tabindex="-1" data-vue="equipe"><svg class="onglet__icone" aria-hidden="true"><use href="#i-equipe"/></svg><span>Équipe</span></button>
-          <button type="button" role="tab" id="onglet-appels" aria-controls="vue-appels" aria-selected="false" tabindex="-1" data-vue="appels"><svg class="onglet__icone" aria-hidden="true"><use href="#i-appel"/></svg><span>Appels</span></button>
         </div>
         <button class="rond nav__chercher" type="button" id="chercher-ouvrir" aria-label="Chercher partout (/)" title="Chercher partout (/ ou ⌘K)" aria-keyshortcuts="/ Meta+K Control+K"><svg aria-hidden="true"><use href="#i-chercher"/></svg></button>
       </div>
@@ -139,38 +139,48 @@
   </header>
 
   <main class="contenu" id="contenu">
-    <!-- Tableau de bord -->
-    <section id="vue-tableau" role="tabpanel" aria-labelledby="onglet-tableau">
-      <aside class="bandeau-installer" id="bandeau-installer" hidden>
-        <svg aria-hidden="true"><use href="#i-plus-carre"/></svg>
-        <p><b>Installe le CRM sur ton téléphone.</b> Une icône sur l’écran d’accueil, Face ID ou l’empreinte pour entrer, et les notifications.</p>
-        <button class="btn btn--petit" type="button" id="bandeau-installer-oui">Comment ?</button>
-        <button class="rond" type="button" id="bandeau-installer-non" aria-label="Ne plus afficher"><svg aria-hidden="true"><use href="#i-fermer"/></svg></button>
-      </aside>
+    <!-- Accueil : ce qui attend une réponse, l'argent entre associés, ce qui a changé, qui travaille sur quoi (accueil.js) -->
+    <section id="vue-accueil" class="accueil" role="tabpanel" aria-labelledby="onglet-accueil">
+      <div class="ac-tete">
+        <div><h1 id="ac-titre">Lecture de l’accueil…</h1><p id="ac-date"></p></div>
+        <button class="btn btn--contour btn--petit" type="button" id="ac-poser">Poser une décision</button>
+      </div>
+      <div class="ac-colonnes">
+        <div class="ac-case ac-case--ligne" id="ac-dette-ligne"></div>
+        <div class="ac-colonne">
+          <div class="ac-case" id="ac-claude"></div>
+          <div class="ac-case" id="ac-confirmer"></div>
+          <div class="ac-case" id="ac-mots"></div>
+          <div class="ac-case" id="ac-decisions"><div class="ac-attente" aria-hidden="true"><i></i><i></i><i></i></div></div>
+          <aside class="bandeau-installer" id="bandeau-installer" hidden>
+            <svg aria-hidden="true"><use href="#i-plus-carre"/></svg>
+            <p><b>Installe le CRM sur ton téléphone.</b> Une icône sur l’écran d’accueil, Face ID ou l’empreinte pour entrer, et les notifications.</p>
+            <button class="btn btn--petit" type="button" id="bandeau-installer-oui">Comment ?</button>
+            <button class="rond" type="button" id="bandeau-installer-non" aria-label="Ne plus afficher"><svg aria-hidden="true"><use href="#i-fermer"/></svg></button>
+          </aside>
+          <section class="ac-bloc" id="carte-afaire" aria-labelledby="t-afaire" hidden>
+            <header><h2 id="t-afaire">À régler</h2></header>
+            <div id="afaire"></div>
+          </section>
+          <div class="ac-case" id="ac-depuis"></div>
+        </div>
+        <div class="ac-colonne">
+          <div class="ac-case ac-case--large" id="ac-dette"></div>
+          <div class="ac-case" id="ac-moment"></div>
+          <div class="ac-case" id="ac-dates"></div>
+          <div class="ac-case" id="ac-mene"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Demandes et activité (l'ancien tableau de bord) : ouvert depuis Réglages → Autres écrans, « À régler » ou la recherche -->
+    <section id="vue-tableau" role="region" aria-labelledby="bonjour-titre" hidden>
       <div class="grille">
         <div class="bonjour pleine-largeur">
           <div class="bonjour__texte">
-            <h1 id="bonjour-titre">Bonjour.</h1>
-            <p class="bonjour__phrase" id="bonjour-phrase">On lit ce qui se passe en ce moment…</p>
-            <p class="bonjour__date" id="bonjour-date"></p>
+            <h1 id="bonjour-titre">Demandes et activité</h1>
+            <p class="bonjour__phrase" id="bonjour-phrase">Lecture en cours…</p>
           </div>
-        </div>
-
-        <!-- Ce qui demande une action, du plus pressé au moins pressé -->
-        <article class="carte carte--afaire l7" id="carte-afaire" aria-labelledby="t-afaire">
-          <div class="carte__tete"><h2 id="t-afaire">À faire aujourd’hui</h2><span class="compteur" id="afaire-compte" hidden></span></div>
-          <div class="carte__corps" id="afaire"></div>
-        </article>
-
-        <div class="pile l5">
-          <article class="carte carte--audits" id="carte-audits" aria-labelledby="t-audits">
-            <div class="carte__tete"><h2 id="t-audits">Prochains audits</h2><a class="lien" href="https://calendar.google.com/" target="_blank" rel="noopener">Agenda</a></div>
-            <div class="carte__corps" id="audits"></div>
-          </article>
-          <article class="carte carte--portail" id="carte-portail" aria-labelledby="t-portail">
-            <div class="carte__tete"><h2 id="t-portail">Clients</h2><button class="lien" type="button" data-vers="clients">Tous les clients</button></div>
-            <div class="carte__corps" id="portail"></div>
-          </article>
         </div>
 
         <article class="carte carte--appels l7" id="carte-appels" aria-labelledby="t-appels">
@@ -182,11 +192,20 @@
           <div class="carte__tete"><h2 id="t-demandes">Demandes du chatbot</h2></div>
           <div class="carte__corps" id="demandes"></div>
         </article>
+
+        <article class="carte carte--portail l7" id="carte-portail" aria-labelledby="t-portail">
+          <div class="carte__tete"><h2 id="t-portail">Clients</h2><button class="lien" type="button" data-vers="clients">Tous les clients</button></div>
+          <div class="carte__corps" id="portail"></div>
+        </article>
+        <article class="carte carte--audits l5" id="carte-audits" aria-labelledby="t-audits">
+          <div class="carte__tete"><h2 id="t-audits">Prochains audits</h2><a class="lien" href="https://calendar.google.com/" target="_blank" rel="noopener">Agenda</a></div>
+          <div class="carte__corps" id="audits"></div>
+        </article>
       </div>
     </section>
 
     <!-- Appels : une conversation par client (appels de l'agent, textos, photos, rendez-vous), et y répondre -->
-    <section id="vue-appels" class="vue-appels" role="tabpanel" aria-labelledby="onglet-appels" hidden></section>
+    <section id="vue-appels" class="vue-appels" role="region" aria-label="Appels et textos" hidden></section>
 
     <!-- Clients -->
     <section id="vue-clients" role="tabpanel" aria-labelledby="onglet-clients" hidden>
@@ -198,11 +217,6 @@
         </div>
         <button class="btn btn--petit" type="button" id="nouveau-client">Nouveau client</button>
       </div>
-      <!-- Les clients (leur espace client) ou les prospects (ceux qu'on aimerait comme clients) -->
-      <div class="filtres sous-vues" role="group" aria-label="Montrer">
-        <button class="filtre" type="button" id="voir-clients" aria-pressed="true">Clients <span class="filtre__n" id="n-clients"></span></button>
-        <button class="filtre" type="button" id="voir-prospects" aria-pressed="false">Prospects <span class="filtre__n" id="n-prospects"></span></button>
-      </div>
       <div class="clients__liste" id="clients-liste"></div>
       <div class="prospects" id="prospects" hidden></div>
     </section>
@@ -211,7 +225,7 @@
     <section id="vue-argent" role="tabpanel" aria-labelledby="onglet-argent" hidden></section>
 
     <!-- Équipe : tâches, récaps « Qui a fait quoi », heures, documents, clés pour Claude -->
-    <section id="vue-equipe" role="tabpanel" aria-labelledby="onglet-equipe" hidden></section>
+    <section id="vue-equipe" role="region" aria-label="Tâches, heures et documents" hidden></section>
 
     <!-- Réglages (la roue de la barre) : le compte et sa sécurité, les notifications, Claude,
          l'historique de tout ce qui change, le système (serveur, site, offre) et l'affichage -->
@@ -228,6 +242,7 @@
           <button type="button" data-page="historique"><svg aria-hidden="true"><use href="#i-horloge"/></svg><span>Historique</span></button>
           <button type="button" data-page="systeme"><svg aria-hidden="true"><use href="#i-ordinateur"/></svg><span>Système</span></button>
           <button type="button" data-page="affichage"><svg aria-hidden="true"><use href="#i-soleil"/></svg><span>Affichage et app</span></button>
+          <button type="button" data-page="ecrans"><svg aria-hidden="true"><use href="#i-tableau"/></svg><span>Autres écrans</span></button>
         </nav>
         <div class="reglages__pages">
           <div class="reglages__page" id="reglages-securite" data-page="securite">
@@ -247,13 +262,13 @@
             </article>
           </div>
           <div class="reglages__page" id="reglages-claude" data-page="claude" hidden>
-            <article class="carte carte--assistant" id="carte-assistant" aria-labelledby="t-assistant">
-              <div class="carte__tete"><h2 id="t-assistant">Assistant du CRM</h2><a class="lien" href="https://platform.claude.com/" target="_blank" rel="noopener">Console d’Anthropic</a></div>
-              <div class="carte__corps" id="assistant-reglages"></div>
-            </article>
             <article class="carte carte--claude" id="carte-claude" aria-labelledby="t-claude">
               <div class="carte__tete"><h2 id="t-claude">Brancher mon Claude</h2></div>
               <div class="carte__corps" id="equipe-claude"></div>
+            </article>
+            <article class="carte carte--assistant" id="carte-assistant" aria-labelledby="t-assistant">
+              <div class="carte__tete"><h2 id="t-assistant">Assistant du CRM</h2><a class="lien" href="https://platform.claude.com/" target="_blank" rel="noopener">Console d’Anthropic</a></div>
+              <div class="carte__corps" id="assistant-reglages"></div>
             </article>
           </div>
           <div class="reglages__page" id="reglages-historique" data-page="historique" hidden>
@@ -299,7 +314,7 @@
                 <label class="interrupteur"><span><b>Mode sombre</b><span>Sur cet appareil. Touche T au clavier.</span></span><input type="checkbox" role="switch" id="theme"></label>
                 <div class="rangee">
                   <span class="rangee__icone" aria-hidden="true"><svg><use href="#i-ordinateur"/></svg></span>
-                  <span class="rangee__texte"><span class="rangee__titre">Raccourcis clavier</span><span class="rangee__meta">1 à 5 pour les onglets, / pour chercher, N pour un nouveau client.</span></span>
+                  <span class="rangee__texte"><span class="rangee__titre">Raccourcis clavier</span><span class="rangee__meta">1 à 4 pour les onglets, / pour chercher, N pour un nouveau client ou prospect.</span></span>
                   <span class="rangee__action"><button class="btn btn--contour btn--petit" type="button" data-aide>Voir tout</button></span>
                 </div>
               </div>
@@ -307,6 +322,17 @@
             <article class="carte carte--appli" id="carte-appli" aria-labelledby="t-appli">
               <div class="carte__tete"><h2 id="t-appli">L’app sur cet appareil</h2></div>
               <div class="carte__corps" id="compte-appli"></div>
+            </article>
+          </div>
+          <!-- Les écrans qu'on ouvre rarement : la recherche et « À régler » y mènent aussi -->
+          <div class="reglages__page" id="reglages-ecrans" data-page="ecrans" hidden>
+            <article class="carte" id="carte-ecrans" aria-labelledby="t-ecrans">
+              <div class="carte__tete"><h2 id="t-ecrans">Autres écrans</h2></div>
+              <div class="carte__corps ecrans">
+                <button class="ecrans__ligne" type="button" data-vers="appels"><b>Appels et textos</b><span>Les conversations de l’agent répondeur, et y répondre.</span></button>
+                <button class="ecrans__ligne" type="button" data-vers="tableau"><b>Demandes et activité</b><span>Les demandes du chatbot, les audits réservés et l’état des clients.</span></button>
+                <button class="ecrans__ligne" type="button" data-vers="equipe"><b>Tâches, heures et documents</b><span>Les tâches, les récaps complets, les heures, les documents et les mots envoyés.</span></button>
+              </div>
             </article>
           </div>
         </div>
@@ -351,7 +377,7 @@
   <div class="aide__carte" role="dialog" aria-modal="true" aria-labelledby="aide-titre">
     <h2 id="aide-titre">Raccourcis clavier</h2>
     <dl>
-      <dt><kbd>1</kbd><kbd>2</kbd><kbd>3</kbd><kbd>4</kbd><kbd>5</kbd></dt><dd>Tableau de bord, Clients, Argent, Équipe, Appels</dd>
+      <dt><kbd>1</kbd><kbd>2</kbd><kbd>3</kbd><kbd>4</kbd></dt><dd>Accueil, Clients, Prospects, Argent</dd>
       <dt><kbd>,</kbd></dt><dd>Réglages : compte, notifications, Claude, historique, système</dd>
       <dt><kbd>/</kbd><kbd>⌘</kbd><kbd>K</kbd></dt><dd>Chercher partout : clients, prospects, tâches, récaps, documents, argent (Ctrl+K sur Windows)</dd>
       <dt><kbd>A</kbd></dt><dd>L’assistant : poser une question ou demander un changement</dd>

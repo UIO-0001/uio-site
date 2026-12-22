@@ -6,11 +6,11 @@
 // Le réseau seulement pour un fichier qui manque. Changer VERSION à chaque mise en ligne du CRM
 // (toujours « admin-… » : le ménage des anciennes versions cherche ce début) :
 // la nouvelle version s'installe à côté et l'app propose « Mettre à jour ».
-const VERSION = 'admin-2026-12-21-1';
+const VERSION = 'admin-2026-12-22-1';
 const BASE = new URL('./', self.location.href).pathname;           // /admin/
 const COQUILLE = [
   './', 'app.css', 'theme.js', 'manifest.webmanifest',
-  'js/afaire.js', 'js/app.js', 'js/api.js', 'js/appareil.js', 'js/appels.js', 'js/assistant.js', 'js/argent.js', 'js/cles.js', 'js/clients.js', 'js/compte.js', 'js/confiance.js',
+  'js/accueil.js', 'js/afaire.js', 'js/app.js', 'js/api.js', 'js/appareil.js', 'js/appels.js', 'js/assistant.js', 'js/argent.js', 'js/brancher.js', 'js/cles.js', 'js/clients.js', 'js/compte.js', 'js/confiance.js',
   'js/connexion.js', 'js/encours.js', 'js/equipe.js', 'js/etat.js', 'js/fiche.js', 'js/formes.js', 'js/installer.js', 'js/mots.js', 'js/navigation.js', 'js/notifications.js', 'js/outils.js', 'js/panneau.js', 'js/prospects.js', 'js/rapport.js', 'js/recherche.js',
   'js/qr.js', 'js/tableau.js', 'js/ui.js', 'js/vague.js', 'js/vendor/qrcode.mjs',
   'icones/icone-192.png', 'icones/apple-touch-icon.png', 'icones/icone-admin.svg', 'icones/icone-admin-32.png', 'icones/icone-admin-192.png', 'icones/badge-96.png',
@@ -65,7 +65,7 @@ self.addEventListener('push', e => {
   e.waitUntil(self.registration.showNotification(String(avis.titre || 'UIO CRM').slice(0, 90), {
     body: String(avis.corps || '').slice(0, 400), tag, renotify: true, icon: ICONE, badge: BADGE,
     timestamp: Number(avis.quand) || Date.now(), requireInteraction: !!avis.urgent,
-    data: { lien: LIEN_RE.test(avis.url || '') ? avis.url : '#tableau' }
+    data: { lien: LIEN_RE.test(avis.url || '') ? avis.url : '#accueil' }
   }));
 });
 
@@ -73,7 +73,7 @@ self.addEventListener('push', e => {
 self.addEventListener('notificationclick', e => {
   e.notification.close();
   const d = e.notification.data || {};
-  const lien = LIEN_RE.test(d.lien || '') ? d.lien : '#tableau';
+  const lien = LIEN_RE.test(d.lien || '') ? d.lien : '#accueil';
   e.waitUntil((async () => {
     const fenetres = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
     const admin = fenetres.find(f => new URL(f.url).pathname.startsWith(BASE));

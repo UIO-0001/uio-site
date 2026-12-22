@@ -5,6 +5,8 @@ import { E, DELAIS, TITRE } from './etat.js';
 import { sessionActuelle, relireSession, oublierSession, quandSessionPerdue, fermerSession, renouvelerSession } from './api.js';
 import { adresseScript } from './confiance.js';
 import { ONGLETS, montrer, montrerPage, allerAuLien, placerLentille, quandVue, quandPage } from './navigation.js';
+import { chargerAccueil, rendreAccueil, reprendreCopie, viderAccueil, effacerCopie, ouvrirPoserDecision } from './accueil.js';
+import { retenirDemande, reprendreDemande } from './brancher.js';
 import { chargerTableau, chargerPings, ping, chargerGithub, chargerOffre, rendreTableau, rendreSite, rendreOffre,
   rendrePouls, rendreBonjour, rendreDirect, rendreAudits, brancherAFaire } from './tableau.js';
 import { rendreAFaire } from './afaire.js';
@@ -15,12 +17,12 @@ import { chargerArgent, rendreArgent, viderArgent } from './argent.js';
 import { chargerAppels, rendreAppels, viderAppels, appelsLus } from './appels.js';
 import { chargerEquipe, rendreEquipe, viderEquipe, rendreChrono, rendreClaude } from './equipe.js';
 import { chargerEnCours, DELAI_EN_COURS } from './encours.js';
-import { chargerProspects, viderProspects, rendreProspects, choisirSousVue, reprendreSousVue, sousVue, ouvrirNouveauProspect } from './prospects.js';
+import { chargerProspects, viderProspects, rendreProspects, sousVue, ouvrirNouveauProspect } from './prospects.js';
 import { preparerConnexion, demarrerConnexion } from './connexion.js';
 import { installer, quandInstallChange } from './installer.js';
 import { ouvrirRecherche, viderRecherche, rechercheOuverte } from './recherche.js';
 import { reprendreNotifications, brancherNotifications } from './notifications.js';
-import { chargerMots, viderMots, motOuvert, ouvrirMots } from './mots.js';
+import { chargerMots, viderMots, motOuvert } from './mots.js';
 import { ouvrirAssistant, fermerAssistant, viderAssistant, assistantOuvert, brancherAssistant, chargerReglagesAssistant } from './assistant.js';
 
 const CACHE_DEPUIS = 'uio-admin-cache-depuis';     // l'ancienne app y notait son passage en arrière-plan : effacé
@@ -34,19 +36,18 @@ function entrer() {
   renouveler();
   $('#connexion').hidden = true;
   $('#appli').hidden = false;
-  // Clients ou Prospects : celui d'avant (même onglet du navigateur), ou #prospects (raccourci de l'app)
-  if (location.hash === '#prospects') choisirSousVue('prospects'); else reprendreSousVue();
+  // L'accueil gardé sur l'appareil s'affiche avant toute réponse du serveur
+  reprendreCopie();
   allerAuLien();
   rendreTout();
   chargerTout();
   planifier();
-  // Les mots de l'autre associé : ils s'ouvrent par-dessus le CRM dès l'entrée
-  E.minuteries.push(setTimeout(() => { if (sessionActuelle()) chargerMots({ forcer: location.hash === '#mots' }); }, 900));
-  // L'argent se lit un peu après l'entrée : le tableau de bord peut alors signaler une facture en retard ou un crédit bas
+  reprendreDemande();                                  // un Claude attend « Autoriser »
+  // Le reste se lit un peu après, pour « À régler » : une facture en retard, un crédit bas…
   E.minuteries.push(setTimeout(() => { if (sessionActuelle() && !E.argent) chargerArgent(); }, 1500));
-  // L'équipe aussi : « 2 tâches pour toi » et le chrono qui tourne, dès le tableau de bord
+  // … mes tâches…
   E.minuteries.push(setTimeout(() => { if (sessionActuelle() && !E.equipe) chargerEquipe(); }, 2500));
-  // Les prospects : « 3 prospects à relancer » sur le tableau de bord
+  // … et les prospects à relancer
   E.minuteries.push(setTimeout(() => { if (sessionActuelle() && !E.prospects) chargerProspects(); }, 3500));
   // Les notifications : redire au serveur l'abonnement de cet appareil (il reprend après une reconnexion)
   E.minuteries.push(setTimeout(() => { if (sessionActuelle()) reprendreNotifications(); }, 4500));
@@ -66,6 +67,7 @@ function verrouiller(message = '', { serveur = true, raison = '' } = {}) {
   oublierSession();
   $('#toast').classList.remove('vu');
   if (serveur && s) fermerSession(s, raison);
+  effacerCopie();
   remettreAZero();
   rendreTout();
   $('#appli').hidden = true;
@@ -81,6 +83,7 @@ function remettreAZero() {
   Object.assign(E, { tableau: null, tableauErreur: '', majTableau: 0, clients: [], tousClients: [], retires: [], fonctionnalites: [], clientsErreur: '',
     clientsLus: false, fiches: null, fichesErreur: '', recherche: '', neufs: new Map(), nonVus: 0 });
   $('#recherche').value = '';
+  viderAccueil();
   viderRecherche();                                     // la recherche partout oublie tout, elle aussi
   viderCompte();
   viderArgent();
@@ -98,12 +101,12 @@ function verifierExpiration() {
 }
 
 // ─── Chargements et minuteries ─────────────────────────────────────────────
-function rendreTout() { rendreTableau(); rendreSite(); rendreOffre(); rendreClients(); rendreProspects(); rendrePortail(); rendrePouls(); rendreArgent(); rendreAppels(); rendreEquipe(); rendreCompte(); }
+function rendreTout() { rendreAccueil(); rendreTableau(); rendreSite(); rendreOffre(); rendreClients(); rendreProspects(); rendrePortail(); rendrePouls(); rendreArgent(); rendreAppels(); rendreEquipe(); rendreCompte(); }
 
 // Les réglages ne se lisent que s'ils sont ouverts : le compte, et la page affichée (historique, système)
 const surPage = page => E.vue === 'reglages' && E.page === page;
 function chargerTout(frais = false) {
-  const travaux = [chargerTableau(frais), chargerClients(), ping()];
+  const travaux = [chargerAccueil(), chargerTableau(frais), chargerClients(), ping()];
   if (E.vue === 'reglages') travaux.push(chargerCompte());
   if (surPage('historique')) travaux.push(chargerJournal());
   if (surPage('systeme')) travaux.push(chargerGithub(frais), chargerOffre());
@@ -123,23 +126,24 @@ function planifier() {
   E.minuteries.push(setInterval(() => {
     if (document.visibilityState === 'visible' || Date.now() - E.majTableau > 290e3) chargerTableau();
   }, DELAIS.tableau));
+  boucle(() => { if (E.vue === 'accueil' && !(E.panneau && E.panneau.modifie())) chargerAccueil(); }, DELAIS.accueil);
   boucle(() => chargerClients(true), DELAIS.clients);
   boucle(() => ping(), DELAIS.ping);
   boucle(() => { if (surPage('systeme')) chargerGithub(); }, DELAIS.github);
   boucle(() => { if (surPage('systeme')) chargerOffre(); }, DELAIS.offre);
-  boucle(() => { rendreBonjour(); rendreDirect(); rendreAudits(); rendreChrono(); verifierExpiration(); verifierMaj(); }, DELAIS.horloge);
+  boucle(() => { rendreAccueil(); rendreBonjour(); rendreDirect(); rendreAudits(); rendreChrono(); verifierExpiration(); verifierMaj(); }, DELAIS.horloge);
   boucle(() => { if (E.vue === 'reglages') chargerCompte(); if (surPage('historique')) chargerJournal(); }, DELAIS.compte);
   boucle(() => { if (E.vue === 'argent') chargerArgent({ auto: true }); }, DELAIS.argent || 120e3);   // jamais pendant qu'on écrit
   boucle(() => { if (E.vue === 'equipe') chargerEquipe({ auto: true }); }, DELAIS.equipe || 60e3);
   boucle(() => { if (E.vue === 'equipe') chargerEnCours({ auto: true }); }, DELAI_EN_COURS);   // « En cours » : en direct
   boucle(() => { if (E.vue === 'appels') chargerAppels({ auto: true }); }, DELAIS.appels || 45e3);   // un client qui écrit : vu en moins d'une minute
-  // « À faire aujourd'hui » reste juste : l'argent et l'équipe relus toutes les 5 min sur le tableau de bord
+  // « À régler » reste juste : l'argent et l'équipe relus toutes les 5 min sur l'accueil
   boucle(() => {
-    if (E.vue !== 'tableau') return;
+    if (E.vue !== 'accueil') return;
     if (E.argent && Date.now() - E.argentLu > 5 * 60e3) chargerArgent({ auto: true });
     if (E.equipe && Date.now() - E.equipeLu > 5 * 60e3) chargerEquipe({ auto: true });
   }, 60e3);
-  // Les prospects : relus souvent quand on les regarde, sinon toutes les 15 min (relances du tableau de bord)
+  // Les prospects : relus souvent quand on les regarde, sinon toutes les 15 min (les relances de l'accueil)
   boucle(() => {
     if (E.prospectsErreur === 'pas-encore') return;                  // un serveur plus ancien : rien à relire
     if ((E.vue === 'clients' && sousVue() === 'prospects') || Date.now() - (E.prospectsLu || 0) > 15 * 60e3) chargerProspects({ auto: true });
@@ -161,6 +165,7 @@ function actualiser() {
   return actualisation;
 }
 
+quandVue('accueil', () => { rendreAccueil(); if (Date.now() - E.accueilLu > 30e3) chargerAccueil(); });
 quandVue('reglages', () => { rendreCompte(); chargerCompte(); });
 quandPage('historique', () => chargerJournal());
 quandPage('claude', () => { chargerReglagesAssistant(); rendreClaude(); if (!E.equipe || Date.now() - E.equipeLu > 30e3) chargerEquipe(); });
@@ -170,10 +175,10 @@ quandPage('systeme', () => {
   if (!E.offre || Date.now() - E.offre.lu > 10 * 60e3) chargerOffre();
 });
 quandVue('argent', () => { rendreArgent(); if (!E.argent || Date.now() - E.argentLu > 60e3) chargerArgent(); });
-quandVue('equipe', () => { rendreEquipe(); chargerEnCours(); if (!E.equipe || Date.now() - E.equipeLu > 30e3) chargerEquipe(); });
+quandVue('equipe', () => { rendreEquipe(); chargerEnCours(); if (!E.mots) chargerMots(); if (!E.equipe || Date.now() - E.equipeLu > 30e3) chargerEquipe(); });
 quandVue('appels', () => { rendreAppels(); if (Date.now() - appelsLus() > 20e3) chargerAppels(); });
 quandVue('clients', () => { rendreClients(); if (sousVue() === 'prospects' && (!E.prospects || Date.now() - (E.prospectsLu || 0) > 30e3)) chargerProspects(); });
-// « À faire aujourd'hui » se redessine avec la phrase du tableau de bord (toutes les 15 s, et après chaque lecture)
+// « À régler » se redessine toutes les 15 s, et après chaque lecture
 brancherAFaire(rendreAFaire);
 
 // ─── Retour au premier plan : tout se relit (plus de verrou automatique) ──
@@ -184,6 +189,7 @@ function revenir() {
   if (!sessionActuelle()) return;
   if (E.nonVus) { E.nonVus = 0; document.title = TITRE; }
   if (Date.now() - E.majTableau > 60e3) chargerTout();
+  else if (E.vue === 'accueil' && Date.now() - E.accueilLu > 20e3) chargerAccueil();
   verifierMaj();
 }
 document.addEventListener('visibilitychange', () => {
@@ -202,7 +208,7 @@ function majTheme() {
   const sombre = document.documentElement.getAttribute('data-theme') === 'sombre';
   $('#theme').checked = sombre;
   const meta = $('meta[name="theme-color"]');
-  if (meta) meta.setAttribute('content', sombre ? '#0E1420' : '#F4F5F8');
+  if (meta) meta.setAttribute('content', sombre ? '#0E1013' : '#F3F6FA');
 }
 
 // ─── Aide clavier ──────────────────────────────────────────────────────────
@@ -239,12 +245,12 @@ document.addEventListener('keydown', e => {
   if (e.target.closest('input, textarea, select, [contenteditable]') || e.metaKey || e.ctrlKey || e.altKey || E.panneau || !$('#aide').hidden || rechercheOuverte()) return;
   const k = e.key;
   if (k === '/') { e.preventDefault(); ouvrirRecherche(); }
-  else if (k === 'n' || k === 'N') { e.preventDefault(); montrer('clients'); nouveau(); }
+  else if (k === 'n' || k === 'N') { e.preventDefault(); if (E.vue !== 'clients') montrer('clients'); nouveau(); }
   else if (k === 'r' || k === 'R') { e.preventDefault(); actualiser(); }
   else if (k === 'a' || k === 'A') { e.preventDefault(); ouvrirAssistant(); }
   else if (k === 't' || k === 'T') basculerTheme();
   else if (k === 'l' || k === 'L') { e.preventDefault(); verrouiller(); }
-  else if (['1', '2', '3', '4', '5'].includes(k)) montrer(ONGLETS[Number(k) - 1]);
+  else if (['1', '2', '3', '4'].includes(k)) montrer(ONGLETS[Number(k) - 1]);
   else if (k === ',') { e.preventDefault(); montrer('reglages'); }
   else if (k === '?') ouvrirAide();
 });
@@ -252,7 +258,7 @@ document.addEventListener('keydown', e => {
 // Onglets au clavier : flèches, Début et Fin
 $('.onglets').addEventListener('keydown', e => {
   const tab = e.target.closest('[role=tab]');
-  const i = Math.max(0, ONGLETS.indexOf(tab ? tab.dataset.vue : E.vue)), n = ONGLETS.length;
+  const i = Math.max(0, ONGLETS.indexOf(tab ? tab.dataset.vue : E.onglet)), n = ONGLETS.length;
   const j = { ArrowRight: (i + 1) % n, ArrowLeft: (i - 1 + n) % n, Home: 0, End: n - 1 }[e.key];
   if (j == null) return;
   e.preventDefault();
@@ -260,7 +266,7 @@ $('.onglets').addEventListener('keydown', e => {
 });
 
 // La roue ⚙ : ouvre les réglages ; touchée encore (ou Échap), elle ramène à l'onglet d'avant
-function fermerReglages() { montrer(E.onglet || 'tableau'); const r = $('#reglages-ouvrir'); if (r) r.focus({ preventScroll: true }); }
+function fermerReglages() { montrer(E.onglet || 'accueil'); const r = $('#reglages-ouvrir'); if (r) r.focus({ preventScroll: true }); }
 $('#reglages-ouvrir').addEventListener('click', () => (E.vue === 'reglages' ? fermerReglages() : montrer('reglages')));
 $$('.reglages__menu [data-page]').forEach(b => b.addEventListener('click', () => {
   montrerPage(b.dataset.page, true);
@@ -326,8 +332,7 @@ $('#panneau-fermer').addEventListener('click', () => fermerPanneau());
 // Clients ou Prospects : le bouton « Nouveau », la recherche et Entrée suivent ce qui est affiché
 const nouveau = () => (sousVue() === 'prospects' ? ouvrirNouveauProspect() : ouvrirNouveau());
 $('#nouveau-client').addEventListener('click', () => nouveau());
-$('#voir-clients').addEventListener('click', () => choisirSousVue('clients'));
-$('#voir-prospects').addEventListener('click', () => choisirSousVue('prospects'));
+$('#ac-poser').addEventListener('click', () => ouvrirPoserDecision());
 $('#recherche').addEventListener('input', e => {
   if (sousVue() === 'prospects') { E.rechercheProspects = e.target.value; rendreProspects(); }
   else { E.recherche = e.target.value; rendreClients(); }
@@ -340,6 +345,8 @@ $('#recherche').addEventListener('keydown', e => {
 document.addEventListener('uio:reveil', () => { if (sessionActuelle()) chargerClients(); });
 // Un changement confirmé dans l'assistant : tout se relit (l'argent, l'équipe, les clients…)
 document.addEventListener('uio:assistant', () => { if (sessionActuelle()) chargerTout(true); });
+// « Autoriser Claude » demande une connexion récente : l'écran de connexion, puis la demande reprend
+document.addEventListener('uio:reconnecter', e => verrouiller(e.detail, { raison: 'verrou' }));
 brancherAssistant();
 window.addEventListener('resize', () => { placerLentille(); if (sessionActuelle() && surPage('systeme')) rendrePouls(); });
 window.addEventListener('beforeunload', e => { if (E.panneau && E.panneau.modifie && E.panneau.modifie()) { e.preventDefault(); e.returnValue = ''; } });
@@ -356,10 +363,9 @@ function demarrer() {
   brancherNotifications(lien => {
     if (history.replaceState) history.replaceState(null, '', lien);
     if (!sessionActuelle() || $('#appli').hidden) return;
-    if (lien === '#prospects') choisirSousVue('prospects');
-    if (lien === '#mots') { chargerMots({ forcer: true }); return; }
     allerAuLien();
   });
+  retenirDemande();                                    // #brancher=… : un Claude demande l'accès
   const s = relireSession();
   if (s) entrer();
   else demarrerConnexion();
@@ -367,6 +373,3 @@ function demarrer() {
 }
 
 if (!document.documentElement.classList.contains('encadre')) demarrer();
-
-// Le lien d'une notification « Un mot de … » (#mots) : la fenêtre s'ouvre, même déjà dans le CRM
-window.addEventListener('hashchange', () => { if (location.hash === '#mots' && sessionActuelle() && !$('#appli').hidden) chargerMots({ forcer: true }); });

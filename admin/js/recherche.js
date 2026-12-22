@@ -9,7 +9,7 @@ import { E } from './etat.js';
 import { montrer } from './navigation.js';
 import { chargerClients, ouvrirClient } from './clients.js';
 import { ficheDe, abonnementDe, aEncaisser, nomStatut } from './fiche.js';
-import { chargerProspects, voirProspects, choisirSousVue } from './prospects.js';
+import { chargerProspects, voirProspects } from './prospects.js';
 import { chargerEquipe, ouvrirTache, ouvrirDocument, voirRecap } from './equipe.js';
 import { chargerArgent, ouvrirAbonnement, ouvrirDepense, argent, leJour } from './argent.js';
 import { prenom } from './tableau.js';
@@ -48,7 +48,7 @@ function deClients() {
       meta: [nomStatut(f.statut), f.contact || (c.username ? `@${c.username}` : ''), ab ? ab.forfait_nom : '',
         dues.some(x => x.etat === 'en_retard') ? 'facture en retard' : dues.length ? 'facture due' : ''],
       champs: [c.client_id, c.username, c.notes, c.demo_url, f.contact, f.courriel, f.telephone, chiffres(f.telephone), f.metier, f.site, f.adresse, f.notes_internes],
-      poids: 1, ouvrir: () => { choisirSousVue('clients'); ouvrirClient(c.client_id); } });
+      poids: 1, ouvrir: () => { montrer('clients'); ouvrirClient(c.client_id); } });
   });
 }
 

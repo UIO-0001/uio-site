@@ -423,7 +423,19 @@ const ACTIONS = {
   'equipe.document.modifie': ['Document changé', 'equipe'],
   'equipe.document.retire': ['Document retiré', 'equipe'],
   'equipe.cle.creee': ['Clé pour Claude créée', 'comptes'],
-  'equipe.cle.retiree': ['Clé pour Claude retirée', 'comptes']
+  'equipe.cle.retiree': ['Clé pour Claude retirée', 'comptes'],
+  'connecteur.autorise': ['Claude branché au CRM', 'comptes'],
+  'decisions.posee': ['Décision posée', 'equipe'],
+  'decisions.reponse': ['Réponse à une décision', 'equipe'],
+  'decisions.decidee': ['Décision prise', 'equipe'],
+  'decisions.rouverte': ['Décision rouverte', 'equipe'],
+  'decisions.retiree': ['Décision retirée', 'equipe'],
+  'accueil.date.ajoutee': ['Date ajoutée', 'equipe'],
+  'accueil.date.retiree': ['Date retirée', 'equipe'],
+  'accueil.mene': ['Qui mène quoi changé', 'equipe'],
+  'accueil.prepare': ['Montant préparé, à confirmer', 'argent'],
+  'accueil.confirme': ['Montant confirmé', 'argent'],
+  'accueil.refuse': ['Montant refusé', 'argent']
 };
 
 function rendreJournal() {

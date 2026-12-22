@@ -1,6 +1,6 @@
 // Notifications sur le téléphone (Réglages → Notifications) : les activer sur cet
-// appareil, choisir ce qu'on reçoit (une tâche pour moi, une facture en retard, un crédit bas ou
-// épuisé), s'envoyer un essai, et couper un autre appareil. Sur iPhone : seulement dans l'app
+// appareil, choisir ce qu'on reçoit (une réponse attendue, une mise en ligne, une facture en retard, un
+// crédit bas ou épuisé), s'envoyer un essai, et couper un autre appareil. Sur iPhone : seulement dans l'app
 // installée sur l'écran d'accueil (iOS 16.4 ou plus). Le service worker montre l'avis (sw.js).
 import { $, vider, icone, toast, relatif, date, estIOS, estAndroid, estInstallee } from './outils.js';
 import { api, ErreurApi, sessionActuelle } from './api.js';
@@ -10,11 +10,12 @@ import { occuper } from './ui.js';
 import { montrer } from './navigation.js';
 
 const DETAILS = {
-  tache: 'Quand un associé, ou son Claude, t’en donne une.',
-  facture: 'Plus de 7 jours après son échéance, une seule fois par facture.',
+  tache: 'Une décision à prendre, un montant à confirmer, un mot ou une tâche pour toi.',
+  en_ligne: 'Un changement que l’autre associé, ou son Claude, vient de mettre en ligne. Un seul avis pour plusieurs changements.',
+  facture: 'Une facture plus de 7 jours après son échéance, et le partage le dernier soir du mois.',
   credit: 'Retell, Twilio ou OpenAI : avant que les appels ou les chatbots s’arrêtent.'
 };
-const COURTS = { tache: 'tâches', facture: 'factures', credit: 'crédits' };
+const COURTS = { tache: 'ce qu’on attend de toi', en_ligne: 'mises en ligne', facture: 'factures', credit: 'crédits' };
 const SERVICES = { Apple: 'Apple', Google: 'Google', Mozilla: 'Mozilla', Microsoft: 'Microsoft' };
 
 const etat = { donnees: null, erreur: '', lu: 0, ici: null, confirmer: '', occupe: false, repris: 0 };
@@ -239,7 +240,7 @@ function blocIci() {
       badges: [pause ? badge('En pause', 'attente') : refaire ? badge('À réactiver', 'attente') : badge('Pas activées', 'neutre')],
       meta: [pause ? 'En pause depuis une déconnexion de tous les appareils ou un nouveau mot de passe.'
         : refaire ? 'Ce navigateur a oublié son abonnement aux notifications (données effacées, ou nouvelle clé du serveur) : touche « Réactiver ».'
-          : 'Reçois ici les tâches pour toi, les factures en retard et les crédits bas, même quand le CRM est fermé.'],
+          : 'Reçois ici ce qu’on attend de toi, les mises en ligne de l’autre et les alertes d’argent, même quand le CRM est fermé.'],
       action: bouton })];
   }
   const blocs = [rangee({ icon: 'i-cloche', titre: nom, badges: [badge('Activées')],
@@ -275,7 +276,7 @@ function blocAutres() {
   })))];
 }
 
-const ICONES_SORTES = { tache: 'i-equipe', facture: 'i-argent', credit: 'i-actualiser', essai: 'i-cloche' };
+const ICONES_SORTES = { tache: 'i-equipe', en_ligne: 'i-ordinateur', facture: 'i-argent', credit: 'i-actualiser', essai: 'i-cloche' };
 function blocDerniers() {
   const derniers = (etat.donnees.derniers || []).slice(0, 6);
   if (!derniers.length) return [el('p', { class: 'vide' }, 'Aucun avis pour l’instant.')];

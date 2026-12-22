@@ -27,6 +27,11 @@ export const badge = (texte, genre = '') => el('span', { class: `badge${genre ? 
 export const grand = (texte, libelle, ...phrase) => el('div', { class: 'gros' },
   el('p', { class: 'gros__ligne' }, el('b', null, texte), libelle ? el('span', null, libelle) : null),
   phrase.length ? el('p', null, phrase.map(m => Array.isArray(m) ? el('b', null, m[0]) : m)) : null);
+// Une ligne de l'accueil : le texte, puis ses boutons (à droite, ou dessous quand la place manque)
+export function rang(texte, gestes = []) {
+  const boutons = gestes.filter(Boolean);
+  return el('li', { class: 'rang' }, el('div', { class: 'rang__texte' }, texte), boutons.length ? el('div', { class: 'rang__gestes' }, boutons) : null);
+}
 export function rangee({ icon, lettre, titre, badges = [], meta = [], action = null, classe = '' }) {
   return el('div', { class: `rangee${classe ? ` ${classe}` : ''}` },
     el('span', { class: 'rangee__icone', 'aria-hidden': 'true' }, lettre ? el('b', null, lettre) : icone(icon)),
