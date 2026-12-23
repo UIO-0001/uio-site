@@ -8,6 +8,7 @@ import {
   annoncerCopie,
   el, vider, icone, ouvrirFeuille, annoncer, argent, lireMontant, telephone, hex, attendre, estOrdi,
   quand, jourMois, copier, ouvrirLien, STATUTS, prenom, boutonOccupe, champ, segment, valeurSeg, erreurBloc, montrerErreur,
+  sansAccents,
 } from './ui.js';
 import { lire, envoyer } from './api.js';
 import { chargerParametres, invalider } from './donnees.js';
@@ -548,32 +549,46 @@ export function modifierStatut({ client, apres = null }) {
   });
 }
 
-// ─── Coordonnées d'un client (écrire ou corriger son téléphone et son courriel) ─────────
-export function modifierCoordonnees({ client, apres = null }) {
+// ─── Modifier la fiche (2026-12-23) : nom, coordonnées et détails de la demande, en un seul « Enregistrer » ───
+// demande : l'événement « demande » montré dans la fiche (sa liste [libellé, valeur]) ; le patron corrige les
+// valeurs (une adresse mal écrite), jamais les libellés. Rien n'est envoyé au client.
+export function modifierFiche({ client, demande = null, apres = null, focus = '' }) {
   let resultat = null;
   ouvrirFeuille({
-    titre: 'Coordonnées', fermer: 'Annuler',
-    sous: client.nom,
+    titre: 'Modifier la fiche', fermer: 'Annuler', sous: client.nom, focusChamp: false,
     apres: () => { if (resultat && apres) apres(resultat); },
     construire(corps, f) {
-      const tel = el('input', { class: 'entree', id: 'co-tel', type: 'tel', maxlength: '40', autocomplete: 'off', inputmode: 'tel', value: client.tel || '' });
-      const courriel = el('input', { class: 'entree', id: 'co-courriel', type: 'email', maxlength: '254', autocomplete: 'off', inputmode: 'email', autocapitalize: 'none', spellcheck: 'false', value: client.courriel || '' });
+      const nom = el('input', { class: 'entree', id: 'mf-nom', maxlength: '120', autocomplete: 'off', autocapitalize: 'words', dir: 'auto', value: client.nom || '' });
+      const tel = el('input', { class: 'entree', id: 'mf-tel', type: 'tel', maxlength: '40', autocomplete: 'off', inputmode: 'tel', value: client.tel || '' });
+      const courriel = el('input', { class: 'entree', id: 'mf-courriel', type: 'email', maxlength: '254', autocomplete: 'off', inputmode: 'email', autocapitalize: 'none', spellcheck: 'false', value: client.courriel || '' });
+      const details = demande && demande.sorte === 'demande' ? (demande.details || []) : [];
+      const entrees = details.map(([l, v], i) => el(/message|description|commentaire|precision/.test(sansAccents(l)) || String(v || '').length > 80 ? 'textarea' : 'input', {
+        class: 'entree', id: 'mf-d' + i, maxlength: '300', autocomplete: 'off', dir: 'auto', rows: '2', value: v === '—' ? '' : (v || ''),
+      }));
+      entrees.forEach((t, i) => { if (t.tagName === 'TEXTAREA') t.value = details[i][1] === '—' ? '' : (details[i][1] || ''); });
       const err = erreurBloc();
       const bouton = el('button', { type: 'submit', class: 'bt p plein' }, 'Enregistrer');
       const form = el('form', { class: 'pile', novalidate: true },
-        champ('co-tel', 'Téléphone', tel),
-        champ('co-courriel', 'Courriel', courriel),
+        champ('mf-nom', 'Nom du client', nom),
+        champ('mf-tel', 'Téléphone', tel),
+        champ('mf-courriel', 'Courriel', courriel),
+        details.length ? el('fieldset', { class: 'pile mf-demande' },
+          el('legend', { class: 'lb' }, 'Demande'),
+          el('p', { class: 'aide-champ' }, 'Corrigez ce qui est mal écrit. Le client ne reçoit rien.'),
+          details.map(([l], i) => champ('mf-d' + i, l, entrees[i]))) : null,
         err, bouton);
       form.addEventListener('submit', async e => {
         e.preventDefault();
-        if (!tel.value.trim() && !courriel.value.trim()) { montrerErreur(err, 'Écrivez un numéro de téléphone ou un courriel.'); tel.focus(); return; }
+        for (const x of [nom, tel]) x.removeAttribute('aria-invalid');
+        if (!nom.value.trim()) { nom.setAttribute('aria-invalid', 'true'); montrerErreur(err, 'Écrivez le nom du client.'); nom.focus(); return; }
+        if (!tel.value.trim() && !courriel.value.trim()) { tel.setAttribute('aria-invalid', 'true'); montrerErreur(err, 'Écrivez un numéro de téléphone ou un courriel.'); tel.focus(); return; }
+        const envoi = { id: client.id, nom: nom.value.trim(), telephone: tel.value.trim(), courriel: courriel.value.trim() };
+        if (details.length) Object.assign(envoi, { demande: demande.id, details: details.map(([l], i) => [l, entrees[i].value.trim()]) });
         boutonOccupe(bouton, true);
         try {
-          resultat = await envoyer('/portal/espace/client/coordonnees', {
-            id: client.id, telephone: tel.value.trim(), courriel: courriel.value.trim(),
-          });
+          resultat = await envoyer('/portal/espace/client/modifier', envoi);
           invalider();
-          annoncer('Coordonnées enregistrées.');
+          annoncer('Fiche enregistrée.');
           f.fermer();
         } catch (x) {
           montrerErreur(err, x.message);
@@ -581,6 +596,8 @@ export function modifierCoordonnees({ client, apres = null }) {
         }
       });
       corps.append(form);
+      const cible = (focus && corps.querySelector('#' + focus)) || nom;
+      setTimeout(() => cible.focus({ preventScroll: false }), 60);
     },
   });
 }

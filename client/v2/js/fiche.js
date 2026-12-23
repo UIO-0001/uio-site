@@ -14,7 +14,7 @@ import { lire, envoyer } from './api.js';
 import { invalider, versionDonnees } from './donnees.js';
 import { boutonAppeler, appeleTexte, traiter } from './actions.js';
 import { boutonPaiementBloque, boutonRendezVous } from './fusion.js';
-import { demandePaiement, marquerPaye, noterPaiement, virementInterac, modifierStatut, relanceManuelle, avisManuel, modifierCoordonnees } from './feuilles.js';
+import { demandePaiement, marquerPaye, noterPaiement, virementInterac, modifierStatut, relanceManuelle, avisManuel, modifierFiche } from './feuilles.js';
 import { ouvrirConversation } from './chatbot.js';
 import { carteSoumissions, evenementSoumission } from './soumission.js';
 import { ligneEquipeFiche } from './demenagements.js';
@@ -166,13 +166,17 @@ function construire(zone, r, { versReponse = false, garder = false, vivant }) {
   const ligneSt = el('div', { class: 'ligne-st' },
     pastilleStatut(c.statut),
     el('button', { type: 'button', class: 'lien', dataset: { garde: 'statut' }, on: { click: () => modifierStatut({ client: c, apres: recharger }) } }, 'Modifier le statut'));
+  // « Modifier la fiche » : nom, coordonnées, détails de la demande (l'id change si un numéro s'ajoute)
+  const apresModif = n => { if (n && n.id && n.id !== c.id) location.hash = '#client/' + n.id; else recharger(); };
+  const ouvrirModifier = (focus = '') => modifierFiche({ client: c, demande: demandeCourante(r.fil), apres: apresModif, focus });
   const coord = el('div', { class: 'coord' },
     c.tel ? el('span', { class: 'f-tel' }, icone('tel'), c.tel) : null,
     c.courriel ? (peut.courriel ? el('a', { href: 'mailto:' + c.courriel }, icone('courriel'), c.courriel) : el('span', null, icone('courriel'), c.courriel)) : null,
     c.adresse ? (peut.itineraire
       ? el('a', { href: itineraire(c.adresse), target: '_blank', rel: 'noopener noreferrer' }, icone('itineraire'), c.adresse)
       : el('span', null, icone('itineraire'), c.adresse)) : null,
-    c.langue === 'en' ? el('span', null, 'Anglophone') : null);
+    c.langue === 'en' ? el('span', null, 'Anglophone') : null,
+    el('button', { type: 'button', class: 'lien f-modifier', dataset: { garde: 'modifier' }, on: { click: () => ouvrirModifier() } }, 'Modifier la fiche'));
   const actions = el('div', { class: 'f-actions' });
   if (peut.appeler && c.numero) {
     actions.append(boutonAppeler(c, { classe: 'bt p', surAppel: iso => { c.appele_le = iso; appele.hidden = false; vider(appele, icone('tel-sortant'), appeleTexte(iso)); } }));
@@ -192,7 +196,7 @@ function construire(zone, r, { versReponse = false, garder = false, vivant }) {
     // Sans fil de textos du commerce : le texto part du téléphone du patron (application Messages)
     actions.append(el('a', { class: 'bt', href: 'sms:' + c.numero }, icone('sms'), 'Texto'));
   }
-  actions.append(boutonPlus('Autres actions', () => menuFiche(c, recharger), 'plus'));
+  actions.append(boutonPlus('Autres actions', () => menuFiche(c, recharger, () => ouvrirModifier()), 'plus'));
   const attente = c.attend
     ? el('div', { class: 'f-attente' + (c.raison === 'Urgence' ? ' urg' : '') },
       el('div', { class: 'f-attente__t' },
@@ -213,14 +217,14 @@ function construire(zone, r, { versReponse = false, garder = false, vivant }) {
   const tete = el('div', { class: 'f-tete' },
     el('div', { class: 'f-tete__g' },
       el('div', { class: 'titre' }, el('h1', null, c.nom)),
-      ligneSt, coord.children.length ? coord : null),
+      ligneSt, coord),
     actions);
 
   // ─── Colonnes ───
   // Ordinateur : Demande et Historique à gauche, le panneau à droite. Téléphone : une seule colonne,
   // dans l'ordre de lecture (le DOM suit l'ordre affiché ; l'écran se redessine au changement de largeur).
   const courante = demandeCourante(r.fil);
-  const dem = carteDemande(r, courante);
+  const dem = carteDemande(r, courante, () => ouvrirModifier('mf-d0'));
   const histo = carteHistorique(zone, r, recharger, courante);
   const paie = cartePaiement(r, recharger);
   const soum = carteSoumissions(r, recharger);
@@ -264,15 +268,14 @@ function menuGestes({ titre, sous = '', gestes }) {
   });
 }
 
-function menuFiche(c, recharger) {
+function menuFiche(c, recharger, modifier) {
   const rv = boutonRendezVous(c, { classe: 'bt plein', apres: recharger });     // fusion : l'agenda Google du commerce
   if (rv) rv.replaceChildren('Planifier un rendez-vous');
   menuGestes({
     titre: c.nom,
     gestes: [
       rv,
-      [c.tel && c.courriel ? 'Modifier les coordonnées' : (c.tel ? 'Ajouter un courriel' : 'Ajouter un téléphone'),
-        () => modifierCoordonnees({ client: c, apres: r => { if (r.id && r.id !== c.id) location.hash = '#client/' + r.id; else recharger(); } })],
+      ['Modifier la fiche', modifier],
       [c.retiree ? 'Remettre dans la liste' : 'Retirer de la liste', () => retirerDossier(c, recharger)],
     ],
   });
@@ -308,7 +311,7 @@ function demandeCourante(fil) {
 }
 const cleEvenement = e => (e ? `${e.sorte}|${e.quand}` : '');
 
-function carteDemande(r, derniere) {
+function carteDemande(r, derniere, modifier = null) {
   const client = r.client;
   if (!derniere) return null;
   const lignes = [];                                  // [libellé, valeur, en gras]
@@ -332,7 +335,12 @@ function carteDemande(r, derniere) {
     type: 'button', class: 'lien dl-voir tel-seul', 'aria-expanded': 'false',
     on: { click: e => { const o = dl.classList.toggle('dl-replie'); e.currentTarget.setAttribute('aria-expanded', String(!o)); e.currentTarget.textContent = o ? `Voir tous les détails (${lignes.length - VISIBLES} de plus)` : 'Moins de détails'; } },
   }, `Voir tous les détails (${lignes.length - VISIBLES} de plus)`) : null;
-  const c = carte('Demande', { id: 'f-demande', classe: 'f-dem' }, dl, voir, blocTrajet(client, derniere), message);
+  // « Modifier » : corriger un détail mal écrit (une adresse, une date) ; « Corrigée » le dit ensuite
+  const droite = derniere.sorte === 'demande' && lignes.length && modifier
+    ? el('button', { type: 'button', class: 'lien', dataset: { garde: 'modifier-demande' }, on: { click: modifier } }, 'Modifier')
+    : null;
+  const corrigee = derniere.corrigee ? el('div', { class: 'bloc' }, el('p', { class: 'aide-champ f-corrigee' }, 'Corrigée par votre équipe.')) : null;
+  const c = carte('Demande', { id: 'f-demande', classe: 'f-dem', droite }, dl, voir, corrigee, blocTrajet(client, derniere), message);
   if (derniere.sorte === 'demande') ligneEquipeFiche(c, client, derniere.details);
   return c;
 }

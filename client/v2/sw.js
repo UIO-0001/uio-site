@@ -2,7 +2,7 @@
 // notifications de notifs_clients.py. Le détail est dans coquille.js.
 // VERSION change à CHAQUE mise en ligne qui touche client/v2 (jamais une valeur déjà servie), ici et partout dans
 // index.html (« ?v= ») : sans elle, un appareil qui a déjà l'app garde l'ancienne.
-const VERSION = 'clientv2-2026-12-21-1';
+const VERSION = 'clientv2-2026-12-23-2';
 importScripts('coquille.js?v=' + VERSION);
 /* global garderCoquille, recevoirAvis */
 
