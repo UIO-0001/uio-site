@@ -415,7 +415,8 @@ const prenomDe = nom => String(nom || '').split(' ')[0];
 
 // Les temps de trajet de la démonstration. Les trajets des fiches de la démo reçoivent les vrais chiffres de Google
 // (GET /carte/demo/trajets, au démarrage de la démo : retenirTrajetsGoogle), car la carte Google de la fiche montre
-// aussi les siens ; toute autre paire d'adresses, ou un serveur muet : un exemple stable (comme le cache du serveur).
+// aussi les siens ; une adresse corrigée par le visiteur n'a pas de temps (la carte le donne) ; un serveur muet : un
+// exemple stable (comme le cache du serveur).
 const normaleTrajet = t => sansAccents(t).replace(/[^a-z0-9]+/g, ' ').trim();     // comme trajets.cle_paire
 // Où Google doit chercher une adresse de la démo : les quartiers de Montréal et les villes autour, au Québec
 // (sans cela, « Rosemont » peut tomber en Ontario) ; les adresses sans ville sont à Sainte-Julie. Les paires
@@ -427,7 +428,11 @@ export function lieuCarte(t) {
   const n = normaleTrajet(t);
   if (LIEUX_CARTE[n]) return LIEUX_CARTE[n];
   if (QUARTIERS_MTL.has(n)) return `${t}, Montréal, QC`;
-  if (/^\d/.test(n)) return String(t).split(',').length > 2 ? `${t}, QC` : `${t}, Sainte-Julie, QC`;   // « 48, chemin du Lac-Vert, Val-des-Monts » a sa ville
+  // « 48, chemin du Lac-Vert, Val-des-Monts » ou « 45 rue Principale, Maniwaki » (écrite dans « Modifier la fiche ») a
+  // sa ville : une partie de plus que la rue, l'appartement mis à part
+  if (/^\d/.test(n) && String(t).replace(/^\s*\d+\w?\s*,?/, '').split(',').filter(x => x.trim() && !/^\s*(app|bureau|unit|#)/i.test(x)).length < 2) {
+    return `${t}, Sainte-Julie, QC`;
+  }
   return /\b(qc|quebec)\b/.test(n) ? t : `${t}, QC`;
 }
 const trajetsGoogle = new Map();
@@ -443,6 +448,7 @@ export function trajetExemple(a, b) {
   let h = 7;
   for (const ch of normale(a) + '|' + normale(b)) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
   const google = trajetsGoogle.get(clePaire(lieuCarte(a), lieuCarte(b)));
+  if (!google && trajetsGoogle.size) return null;       // une adresse écrite par le visiteur : la carte donne le vrai temps
   const minutes = google ? google.minutes : 11 + (h % 32);
   const km = google ? google.km : Math.round((minutes * 0.68 + ((h >>> 6) % 5)) * 10) / 10;
   return { minutes, km };
