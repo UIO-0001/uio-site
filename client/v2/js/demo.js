@@ -1066,6 +1066,34 @@ function ecrire(methode, chemin, corps, q) {
       if (v.courriel) p.courriel = v.courriel;
       return { ok: true, id: p.id, client: clientComplet(p).client };
     }
+    case '/portal/espace/client/modifier': {       // « Modifier la fiche » : seulement ce qui change (espace_client.espace_modifier)
+      if (!p) return erreur(404, 'Introuvable.', 'introuvable');
+      const propre = v => String(v == null ? '' : v).replace(/\s+/g, ' ').trim();
+      if ('nom' in c && !propre(c.nom)) return erreur(400, 'Écrivez le nom du client.', 'refus');
+      let v = null;
+      if ('telephone' in c || 'courriel' in c) {
+        const [tel, courriel] = ['telephone' in c ? c.telephone : p.tel, 'courriel' in c ? c.courriel : p.courriel].map(propre);
+        if (!tel && !courriel) return erreur(400, 'Gardez au moins un numéro de téléphone ou un courriel.', 'refus');
+        v = coordonneesDemo(tel, courriel);
+        if (v.__erreur) return v;
+      }
+      const lignes = c.details || [];              // [rang, libellé, valeur]
+      const dem = lignes.length ? p.ev.find(e => e.sorte === 'demande' && e.id === c.demande) : null;
+      if (lignes.length && (!dem || lignes.some(([i, l]) => !dem.details[i] || dem.details[i][0] !== l))) {
+        return erreur(400, 'La demande a changé entre-temps. Rechargez la fiche.', 'refus');
+      }
+      if ('nom' in c) p.nom = propre(c.nom);
+      if (v) { p.numero = v.num ? e164(v.num) : ''; p.tel = v.num ? telDe(v.num) : ''; p.courriel = v.courriel.toLowerCase(); }
+      for (const [i, , valeur] of lignes) {
+        const avant = dem.details[i][1];
+        if (p.adresse && p.adresse === avant) p.adresse = propre(valeur);
+        dem.anciennes = [...(dem.anciennes || []), avant];
+        dem.details = dem.details.map((d, j) => (j === i ? [d[0], propre(valeur)] : d));
+        dem.corrigee = true;
+      }
+      const equipes = lignes.some(([, l]) => /date|jour|demenagement/.test(sansAccents(l))) ? employesDemo.equipesUnAutreJour(p.id, dem.details) : [];
+      return { ok: true, id: p.id, client: clientComplet(p).client, equipes };
+    }
     case '/portal/espace/client/ajouter': return deja(c.cle, () => {
       const nom = String(c.nom || '').trim().slice(0, 120);
       const contact = String(c.contact || '').trim();

@@ -548,33 +548,72 @@ export function modifierStatut({ client, apres = null }) {
   });
 }
 
-// ─── Coordonnées d'un client (écrire ou corriger son téléphone et son courriel) ─────────
-export function modifierCoordonnees({ client, apres = null }) {
+// ─── Modifier la fiche (2026-12-23) : nom, coordonnées et détails de la demande, en un seul « Enregistrer » ───
+// demande : l'événement « demande » de la fiche (sa liste [libellé, valeur]) ; le patron corrige les valeurs (une
+// adresse mal écrite), jamais les libellés. Seul ce qui a changé part au serveur : une fiche restée ouverte sur un autre
+// appareil ne défait rien. Rien n'est envoyé au client. versDemande : ouverte par « Modifier » de la carte Demande.
+const DETAIL_MAX = 500;
+function entreeDetail(id, valeur) {
+  const v = valeur === '—' ? '' : String(valeur || '');
+  const commun = { class: 'entree', id, autocomplete: 'off', value: v };
+  if (/^\d{4}-\d{2}-\d{2}$/.test(v)) return el('input', { type: 'date', ...commun });      // la date du formulaire : le calendrier
+  return v.length > 60 ? el('textarea', { ...commun, maxlength: DETAIL_MAX, rows: '3', dir: 'auto' })
+    : el('input', { ...commun, maxlength: DETAIL_MAX, dir: 'auto' });
+}
+export function modifierFiche({ client, demande = null, apres = null, versDemande = false }) {
   let resultat = null;
-  ouvrirFeuille({
-    titre: 'Coordonnées', fermer: 'Annuler',
-    sous: client.nom,
+  const f = ouvrirFeuille({
+    titre: 'Modifier la fiche', fermer: 'Annuler', sous: client.nom, focusChamp: false,
     apres: () => { if (resultat && apres) apres(resultat); },
-    construire(corps, f) {
-      const tel = el('input', { class: 'entree', id: 'co-tel', type: 'tel', maxlength: '40', autocomplete: 'off', inputmode: 'tel', value: client.tel || '' });
-      const courriel = el('input', { class: 'entree', id: 'co-courriel', type: 'email', maxlength: '254', autocomplete: 'off', inputmode: 'email', autocapitalize: 'none', spellcheck: 'false', value: client.courriel || '' });
+    construire(corps, feuille) {
+      // Un client sans nom porte son numéro, son courriel ou « Client » : ce n'est pas un nom à corriger
+      const nomConnu = [client.tel, client.courriel, 'Client'].includes(client.nom) ? '' : client.nom || '';
+      const nom = el('input', { class: 'entree', id: 'mf-nom', maxlength: '120', autocomplete: 'off', autocapitalize: 'words', dir: 'auto', value: nomConnu });
+      const tel = el('input', { class: 'entree', id: 'mf-tel', type: 'tel', maxlength: '40', autocomplete: 'off', inputmode: 'tel', value: client.tel || '' });
+      const courriel = el('input', { class: 'entree', id: 'mf-courriel', type: 'email', maxlength: '254', autocomplete: 'off', inputmode: 'email', autocapitalize: 'none', spellcheck: 'false', value: client.courriel || '' });
+      const details = (demande && demande.details) || [];
+      const entrees = details.map(([, v], i) => entreeDetail('mf-d' + i, v));
+      const avant = new Map([nom, tel, courriel, ...entrees].map(x => [x, x.value.trim()]));
+      const change = x => x.value.trim() !== avant.get(x);
       const err = erreurBloc();
       const bouton = el('button', { type: 'submit', class: 'bt p plein' }, 'Enregistrer');
       const form = el('form', { class: 'pile', novalidate: true },
-        champ('co-tel', 'Téléphone', tel),
-        champ('co-courriel', 'Courriel', courriel),
+        champ('mf-nom', 'Nom du client', nom),
+        champ('mf-tel', 'Téléphone', tel),
+        champ('mf-courriel', 'Courriel', courriel),
+        details.length ? el('fieldset', { class: 'pile mf-demande' },
+          el('legend', { class: 'lb', tabindex: '-1', autofocus: versDemande }, 'Demande'),
+          el('p', { class: 'aide-champ' }, 'Corrigez ce qui est mal écrit. Le client ne reçoit rien.'),
+          details.map(([l], i) => champ('mf-d' + i, l, entrees[i]))) : null,
         err, bouton);
+      const refuser = (x, message) => { x.setAttribute('aria-invalid', 'true'); montrerErreur(err, message); x.focus(); };
       form.addEventListener('submit', async e => {
         e.preventDefault();
-        if (!tel.value.trim() && !courriel.value.trim()) { montrerErreur(err, 'Écrivez un numéro de téléphone ou un courriel.'); tel.focus(); return; }
+        montrerErreur(err, '');
+        for (const x of [nom, tel, courriel]) x.removeAttribute('aria-invalid');
+        if (nomConnu && !nom.value.trim()) { refuser(nom, 'Écrivez le nom du client.'); return; }
+        if ((change(tel) || change(courriel)) && !tel.value.trim() && !courriel.value.trim()) {
+          refuser(change(tel) ? tel : courriel, 'Gardez au moins un numéro de téléphone ou un courriel.');
+          return;
+        }
+        const envoi = {};
+        if (change(nom)) envoi.nom = nom.value.trim();
+        if (change(tel)) envoi.telephone = tel.value.trim();
+        if (change(courriel)) envoi.courriel = courriel.value.trim();
+        const lignes = details.map(([l], i) => [i, l, entrees[i].value.trim()]).filter(([i]) => change(entrees[i]));
+        if (lignes.length) Object.assign(envoi, { demande: demande.id, details: lignes });
+        if (!Object.keys(envoi).length) { feuille.fermer(); return; }           // rien n'a changé
         boutonOccupe(bouton, true);
         try {
-          resultat = await envoyer('/portal/espace/client/coordonnees', {
-            id: client.id, telephone: tel.value.trim(), courriel: courriel.value.trim(),
-          });
+          resultat = await envoyer('/portal/espace/client/modifier', { id: client.id, ...envoi });
           invalider();
-          annoncer('Coordonnées enregistrées.');
-          f.fermer();
+          // La date du travail a changé et des employés restent placés l'ancien jour : le dire, avec le chemin pour y aller
+          const [jour] = resultat.equipes || [];
+          if (jour) {
+            annoncer(`Fiche enregistrée. Le ${jourMois(jour)}, une équipe est encore placée chez ce client.`, {
+              duree: 12000, action: { libelle: 'Voir', fn: () => { location.hash = '#employes/demenagements/' + jour; } } });
+          } else annoncer('Fiche enregistrée.');
+          feuille.fermer();
         } catch (x) {
           montrerErreur(err, x.message);
           boutonOccupe(bouton, false);
@@ -583,6 +622,8 @@ export function modifierCoordonnees({ client, apres = null }) {
       corps.append(form);
     },
   });
+  const legende = versDemande && f.corps.querySelector('.mf-demande');
+  if (legende) legende.scrollIntoView({ block: 'start' });
 }
 
 // ─── Nouveau dossier (un client et ses travaux) ────────────────────────────
