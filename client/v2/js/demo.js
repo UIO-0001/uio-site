@@ -1066,32 +1066,33 @@ function ecrire(methode, chemin, corps, q) {
       if (v.courriel) p.courriel = v.courriel;
       return { ok: true, id: p.id, client: clientComplet(p).client };
     }
-    case '/portal/espace/client/modifier': {       // « Modifier la fiche » : nom, coordonnées, détails de la demande
+    case '/portal/espace/client/modifier': {       // « Modifier la fiche » : seulement ce qui change (espace_client.espace_modifier)
       if (!p) return erreur(404, 'Introuvable.', 'introuvable');
       const propre = v => String(v == null ? '' : v).replace(/\s+/g, ' ').trim();
       if ('nom' in c && !propre(c.nom)) return erreur(400, 'Écrivez le nom du client.', 'refus');
-      if ('nom' in c && propre(c.nom).length > 120) return erreur(400, 'Le nom est trop long : 120 caractères au plus.', 'refus');
       let v = null;
-      if ('telephone' in c || 'courriel' in c) { v = coordonneesDemo(c.telephone, c.courriel); if (v.__erreur) return v; }
-      let dem = null;
-      if (Array.isArray(c.details)) {
-        dem = p.ev.find(e => e.sorte === 'demande' && e.id === c.demande);
-        if (!dem) return erreur(400, 'Cette demande n’est plus dans la fiche. Rechargez la fiche.', 'refus');
-        if (c.details.map(d => d[0]).join('|') !== (dem.details || []).map(d => d[0]).join('|')) return erreur(400, 'La demande a changé entre-temps. Rechargez la fiche.', 'refus');
-        if (c.details.some(d => propre(d[1]).length > 300)) return erreur(400, 'Un détail est trop long : 300 caractères au plus.', 'refus');
+      if ('telephone' in c || 'courriel' in c) {
+        const [tel, courriel] = ['telephone' in c ? c.telephone : p.tel, 'courriel' in c ? c.courriel : p.courriel].map(propre);
+        if (!tel && !courriel) return erreur(400, 'Gardez au moins un numéro de téléphone ou un courriel.', 'refus');
+        v = coordonneesDemo(tel, courriel);
+        if (v.__erreur) return v;
+      }
+      const lignes = c.details || [];              // [rang, libellé, valeur]
+      const dem = lignes.length ? p.ev.find(e => e.sorte === 'demande' && e.id === c.demande) : null;
+      if (lignes.length && (!dem || lignes.some(([i, l]) => !dem.details[i] || dem.details[i][0] !== l))) {
+        return erreur(400, 'La demande a changé entre-temps. Rechargez la fiche.', 'refus');
       }
       if ('nom' in c) p.nom = propre(c.nom);
-      if (v) { p.numero = v.num ? e164(v.num) : p.numero; p.tel = v.num ? telDe(v.num) : p.tel; if (v.courriel) p.courriel = v.courriel; }
-      if (dem) {
-        const avant = JSON.stringify(dem.details);
-        dem.details = c.details.map(([l, x]) => [l, propre(x)]);
-        if (JSON.stringify(dem.details) !== avant) {
-          dem.corrigee = true;
-          const adr = dem.details.find(([l, x]) => /adresse|address/i.test(l) && x);
-          if (adr) p.adresse = adr[1];
-        }
+      if (v) { p.numero = v.num ? e164(v.num) : ''; p.tel = v.num ? telDe(v.num) : ''; p.courriel = v.courriel.toLowerCase(); }
+      for (const [i, , valeur] of lignes) {
+        const avant = dem.details[i][1];
+        if (p.adresse && p.adresse === avant) p.adresse = propre(valeur);
+        dem.anciennes = [...(dem.anciennes || []), avant];
+        dem.details = dem.details.map((d, j) => (j === i ? [d[0], propre(valeur)] : d));
+        dem.corrigee = true;
       }
-      return { ok: true, id: p.id, client: clientComplet(p).client };
+      const equipes = lignes.some(([, l]) => /date|jour|demenagement/.test(sansAccents(l))) ? employesDemo.equipesUnAutreJour(p.id, dem.details) : [];
+      return { ok: true, id: p.id, client: clientComplet(p).client, equipes };
     }
     case '/portal/espace/client/ajouter': return deja(c.cle, () => {
       const nom = String(c.nom || '').trim().slice(0, 120);
