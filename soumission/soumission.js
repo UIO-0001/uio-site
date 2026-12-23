@@ -43,6 +43,7 @@
       contratTitre: 'Contrat', contratLire: 'Lire le contrat (PDF)', contratLu: 'J’ai lu et j’accepte le contrat.',
       errContrat: 'Lisez et acceptez le contrat.', payerDepot: 'Payer le dépôt de {montant}',
       depotContact: 'Le commerce vous contactera pour le dépôt.',
+      depotLimite: 'Payez le dépôt au plus tard le {quand}. Sinon, la réservation est annulée.',
       reservee: 'Réservé pour le {jour} à {heure}', reserveeAide: 'Dépôt de {montant} reçu. L’entreprise a été avisée.',
       demoPayer: 'Démonstration : touchez le bouton pour simuler le paiement du dépôt.'
     },
@@ -72,6 +73,7 @@
       contratTitre: 'Contract', contratLire: 'Read the contract (PDF)', contratLu: 'I have read and accept the contract.',
       errContrat: 'Read and accept the contract.', payerDepot: 'Pay the {montant} deposit',
       depotContact: 'The business will contact you about the deposit.',
+      depotLimite: 'Pay the deposit by {quand}. Otherwise, the booking is cancelled.',
       reservee: 'Booked for {jour} at {heure}', reserveeAide: 'Deposit of {montant} received. The business has been notified.',
       demoPayer: 'Demo: tap the button to simulate the deposit payment.'
     }
@@ -126,6 +128,17 @@
       var texte = new Intl.DateTimeFormat(locale(), o).format(d);
       return locale().indexOf('fr') === 0 ? texte.replace(/ 1 /, ' 1er ') : texte;
     } catch (e) { return cle; }
+  }
+  // « vendredi 11 décembre à 8 h » (heure du Québec) ; en anglais « Friday, December 11 at 8:00 a.m. »
+  function limiteTexte(iso) {
+    var d = new Date(iso || '');
+    if (isNaN(d.getTime())) return '';
+    try {
+      var j = new Intl.DateTimeFormat(locale(), { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'America/Toronto' }).format(d);
+      var hm = new Intl.DateTimeFormat('en-CA', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: 'America/Toronto' }).format(d);
+      if (locale().indexOf('fr') === 0) j = j.replace(/ 1 /, ' 1er ');
+      return j + (etat.langue === 'en' ? ' at ' : ' à ') + heureTexte(hm);
+    } catch (e) { return ''; }
   }
   // « 8 h », « 8 h 30 » ; en anglais « 8:00 a.m. »
   function heureTexte(hm) {
@@ -279,6 +292,11 @@
         lien.textContent = modele(x.payerDepot, { montant: argent(dep.montant_cents) });
         lien.hidden = false;
       }
+      // La limite du dépôt (2026-12-23) : passé ce moment, la réservation s'annule toute seule
+      var limite = $('depot-limite');
+      var quandLim = !paye && dep.limite ? limiteTexte(dep.limite) : '';
+      limite.textContent = quandLim ? modele(x.depotLimite, { quand: quandLim }) : '';
+      limite.hidden = !quandLim;
     }
 
     $('note-bloc').hidden = !d.note;

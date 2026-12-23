@@ -233,7 +233,7 @@ function demanderDepot({ soumission, personne, apres }) {
 }
 
 // ─── Préparer la soumission depuis un rendez-vous de l'agenda ─────────────
-// travail : { date, heure, duree, evenement } ; la feuille s'ouvre déjà remplie.
+// travail : { date, heure, duree, evenement, forfait } ; la feuille s'ouvre déjà remplie.
 export async function preparerSoumission({ personneId, travail = null, apres = null }) {
   try {
     const [r, d] = await Promise.all([
@@ -499,6 +499,8 @@ async function nouvelleSoumission({ personne, donnees, apres, travail = null }) 
         if (choisi) verifierAgenda();                    // la durée du forfait ; le lien avec le rendez-vous reste
       };
       const selecteur = selecteurForfait({ forfaits: fo && fo.forfaits, surChoix: choisirForfait, libreTexte: 'Prix sur mesure', id: 'so-forfait' });
+      // Ouverte depuis « Nouveau dossier » avec un forfait déjà choisi : la feuille arrive remplie
+      const fDepart = travail && travail.forfait && fo && (fo.forfaits || []).find(x => x.id === travail.forfait);
 
       const termine = (r, mode) => {
         fait = true;
@@ -570,6 +572,7 @@ async function nouvelleSoumission({ personne, donnees, apres, travail = null }) 
         plus,
         err, zoneBouton].filter(Boolean));
       ajouterLigne();
+      if (fDepart && selecteur) selecteur.choisir(fDepart);
       choixTaxes.addEventListener('change', maj);
       choixEnvoi.addEventListener('change', majEnvoi);
       for (const x of [depot, validite, note, courriel]) x.addEventListener('input', majApercu);

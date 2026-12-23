@@ -3,11 +3,12 @@
 // téléphone du patron envoie lui-même (relance et demande d'avis d'un commerce sans textos).
 // Chaque feuille : un seul bouton principal (le geste) ; en haut, « Annuler » tant que rien n'est fait,
 // « Fermer » une fois le geste fait.
-import { etat } from './etat.js';
+import { etat, demenageur } from './etat.js';
 import {
   annoncerCopie,
   el, vider, icone, ouvrirFeuille, annoncer, argent, lireMontant, telephone, hex, attendre, estOrdi,
   quand, jourMois, copier, ouvrirLien, STATUTS, prenom, boutonOccupe, champ, segment, valeurSeg, erreurBloc, montrerErreur,
+  sansAccents,
 } from './ui.js';
 import { lire, envoyer } from './api.js';
 import { chargerParametres, invalider } from './donnees.js';
@@ -548,32 +549,46 @@ export function modifierStatut({ client, apres = null }) {
   });
 }
 
-// ─── Coordonnées d'un client (écrire ou corriger son téléphone et son courriel) ─────────
-export function modifierCoordonnees({ client, apres = null }) {
+// ─── Modifier la fiche (2026-12-23) : nom, coordonnées et détails de la demande, en un seul « Enregistrer » ───
+// demande : l'événement « demande » montré dans la fiche (sa liste [libellé, valeur]) ; le patron corrige les
+// valeurs (une adresse mal écrite), jamais les libellés. Rien n'est envoyé au client.
+export function modifierFiche({ client, demande = null, apres = null, focus = '' }) {
   let resultat = null;
   ouvrirFeuille({
-    titre: 'Coordonnées', fermer: 'Annuler',
-    sous: client.nom,
+    titre: 'Modifier la fiche', fermer: 'Annuler', sous: client.nom, focusChamp: false,
     apres: () => { if (resultat && apres) apres(resultat); },
     construire(corps, f) {
-      const tel = el('input', { class: 'entree', id: 'co-tel', type: 'tel', maxlength: '40', autocomplete: 'off', inputmode: 'tel', value: client.tel || '' });
-      const courriel = el('input', { class: 'entree', id: 'co-courriel', type: 'email', maxlength: '254', autocomplete: 'off', inputmode: 'email', autocapitalize: 'none', spellcheck: 'false', value: client.courriel || '' });
+      const nom = el('input', { class: 'entree', id: 'mf-nom', maxlength: '120', autocomplete: 'off', autocapitalize: 'words', dir: 'auto', value: client.nom || '' });
+      const tel = el('input', { class: 'entree', id: 'mf-tel', type: 'tel', maxlength: '40', autocomplete: 'off', inputmode: 'tel', value: client.tel || '' });
+      const courriel = el('input', { class: 'entree', id: 'mf-courriel', type: 'email', maxlength: '254', autocomplete: 'off', inputmode: 'email', autocapitalize: 'none', spellcheck: 'false', value: client.courriel || '' });
+      const details = demande && demande.sorte === 'demande' ? (demande.details || []) : [];
+      const entrees = details.map(([l, v], i) => el(/message|description|commentaire|precision/.test(sansAccents(l)) || String(v || '').length > 80 ? 'textarea' : 'input', {
+        class: 'entree', id: 'mf-d' + i, maxlength: '300', autocomplete: 'off', dir: 'auto', rows: '2', value: v === '—' ? '' : (v || ''),
+      }));
+      entrees.forEach((t, i) => { if (t.tagName === 'TEXTAREA') t.value = details[i][1] === '—' ? '' : (details[i][1] || ''); });
       const err = erreurBloc();
       const bouton = el('button', { type: 'submit', class: 'bt p plein' }, 'Enregistrer');
       const form = el('form', { class: 'pile', novalidate: true },
-        champ('co-tel', 'Téléphone', tel),
-        champ('co-courriel', 'Courriel', courriel),
+        champ('mf-nom', 'Nom du client', nom),
+        champ('mf-tel', 'Téléphone', tel),
+        champ('mf-courriel', 'Courriel', courriel),
+        details.length ? el('fieldset', { class: 'pile mf-demande' },
+          el('legend', { class: 'lb' }, 'Demande'),
+          el('p', { class: 'aide-champ' }, 'Corrigez ce qui est mal écrit. Le client ne reçoit rien.'),
+          details.map(([l], i) => champ('mf-d' + i, l, entrees[i]))) : null,
         err, bouton);
       form.addEventListener('submit', async e => {
         e.preventDefault();
-        if (!tel.value.trim() && !courriel.value.trim()) { montrerErreur(err, 'Écrivez un numéro de téléphone ou un courriel.'); tel.focus(); return; }
+        for (const x of [nom, tel]) x.removeAttribute('aria-invalid');
+        if (!nom.value.trim()) { nom.setAttribute('aria-invalid', 'true'); montrerErreur(err, 'Écrivez le nom du client.'); nom.focus(); return; }
+        if (!tel.value.trim() && !courriel.value.trim()) { tel.setAttribute('aria-invalid', 'true'); montrerErreur(err, 'Écrivez un numéro de téléphone ou un courriel.'); tel.focus(); return; }
+        const envoi = { id: client.id, nom: nom.value.trim(), telephone: tel.value.trim(), courriel: courriel.value.trim() };
+        if (details.length) Object.assign(envoi, { demande: demande.id, details: details.map(([l], i) => [l, entrees[i].value.trim()]) });
         boutonOccupe(bouton, true);
         try {
-          resultat = await envoyer('/portal/espace/client/coordonnees', {
-            id: client.id, telephone: tel.value.trim(), courriel: courriel.value.trim(),
-          });
+          resultat = await envoyer('/portal/espace/client/modifier', envoi);
           invalider();
-          annoncer('Coordonnées enregistrées.');
+          annoncer('Fiche enregistrée.');
           f.fermer();
         } catch (x) {
           montrerErreur(err, x.message);
@@ -581,29 +596,65 @@ export function modifierCoordonnees({ client, apres = null }) {
         }
       });
       corps.append(form);
+      const cible = (focus && corps.querySelector('#' + focus)) || nom;
+      setTimeout(() => cible.focus({ preventScroll: false }), 60);
     },
   });
 }
 
 // ─── Nouveau dossier (un client et ses travaux) ────────────────────────────
+// Avec des forfaits (Paramètres › Soumissions) : on en choisit un, avec la date du travail, et « Créer et préparer
+// la soumission » ouvre la soumission déjà remplie. Le travail n'entre dans l'horaire qu'au dépôt payé.
 export function nouveauClient({ apres = null }) {
   const cle = 'aj_' + hex(8);
   let resultat = null;
+  let suite = null;                                     // la soumission à ouvrir une fois la feuille fermée
   ouvrirFeuille({
     titre: 'Nouveau dossier', fermer: 'Annuler',
-    apres: () => { if (resultat && apres) apres(resultat); },
+    apres: () => {
+      if (resultat && suite) { suite(resultat); return; }
+      if (resultat && apres) apres(resultat);
+    },
     construire(corps, f) {
       const nom = el('input', { class: 'entree', id: 'nc-nom', maxlength: '120', autocomplete: 'off', required: true, autocapitalize: 'words', dir: 'auto' });
       const tel = el('input', { class: 'entree', id: 'nc-tel', type: 'tel', maxlength: '40', autocomplete: 'off', inputmode: 'tel' });
       const courriel = el('input', { class: 'entree', id: 'nc-courriel', type: 'email', maxlength: '254', autocomplete: 'off', inputmode: 'email', autocapitalize: 'none', spellcheck: 'false' });
       const besoin = el('input', { class: 'entree', id: 'nc-besoin', maxlength: '120', autocomplete: 'off' });
+      const deux = demenageur();
+      const adresse = (id, ph) => el('input', { class: 'entree', id, maxlength: '200', autocomplete: 'off', placeholder: ph });
+      const ram = adresse('nc-ramassage', 'Facultatif');
+      const dep = deux ? adresse('nc-depot', 'Facultatif') : null;
+      // Les forfaits du commerce (chargés en arrière-plan ; sans forfaits, la feuille reste comme avant)
+      let forfait = null;
+      const zoneForfait = el('div', { class: 'pile' });
+      const tDate = el('input', { class: 'entree', id: 'nc-t-date', type: 'date', min: new Date().toISOString().slice(0, 10), 'aria-label': 'Jour du travail' });
+      const tHeure = el('input', { class: 'entree', id: 'nc-t-heure', type: 'time', step: '900', 'aria-label': 'Heure du travail' });
+      const blocDate = el('fieldset', { class: 'champ so-travail', hidden: true }, el('legend', { class: 'lb' }, 'Date du travail'),
+        el('div', { class: 'so-quand' }, tDate, tHeure),
+        el('p', { class: 'aide-champ' }, 'Le travail entre dans l’horaire quand le dépôt est payé.'));
       const err = erreurBloc();
       const bouton = el('button', { type: 'submit', class: 'bt p plein' }, 'Créer le dossier');
+      const majBouton = () => {
+        blocDate.hidden = !forfait;
+        bouton.textContent = forfait ? 'Créer et préparer la soumission' : 'Créer le dossier';
+        if (forfait && !besoin.value.trim()) besoin.placeholder = forfait.nom;
+        else besoin.placeholder = '';
+      };
+      chargerForfaits().then(fo => {
+        const sel = fo && selecteurForfait({ forfaits: fo.forfaits, libreTexte: 'Sans forfait', id: 'nc-forfait', surChoix: ({ forfait: x }, choisi) => { if (choisi) { forfait = x; majBouton(); } } });
+        if (!sel || !zoneForfait.isConnected) return;
+        const pas = sel.noeud.querySelector('.so-pas');      // les heures en plus se règlent dans la soumission
+        if (pas) pas.remove();
+        zoneForfait.append(sel.noeud, blocDate);
+      }).catch(() => { /* sans forfaits : rien de plus */ });
       const form = el('form', { class: 'pile', novalidate: true },
         champ('nc-nom', 'Nom du client', nom),
         champ('nc-tel', 'Téléphone', tel),
         champ('nc-courriel', 'Courriel', courriel, el('p', { class: 'aide-champ' }, 'Au moins un des deux.')),
+        zoneForfait,
         champ('nc-besoin', 'Travaux (facultatif)', besoin),
+        deux ? [champ('nc-ramassage', 'Adresse de départ', ram), champ('nc-depot', 'Adresse d’arrivée', dep)]
+          : champ('nc-ramassage', 'Adresse des travaux', ram),
         err, bouton);
       form.addEventListener('submit', async e => {
         e.preventDefault();
@@ -611,13 +662,28 @@ export function nouveauClient({ apres = null }) {
         tel.removeAttribute('aria-invalid');
         if (!nom.value.trim()) { nom.setAttribute('aria-invalid', 'true'); montrerErreur(err, 'Écrivez le nom du client.'); nom.focus(); return; }
         if (!tel.value.trim() && !courriel.value.trim()) { tel.setAttribute('aria-invalid', 'true'); montrerErreur(err, 'Écrivez un numéro de téléphone ou un courriel.'); tel.focus(); return; }
+        if (forfait && tHeure.value && !tDate.value) { montrerErreur(err, 'Choisissez le jour du travail.'); tDate.focus(); return; }
+        if (forfait && tDate.value && !tHeure.value) { montrerErreur(err, 'Choisissez l’heure du travail.'); tHeure.focus(); return; }
         boutonOccupe(bouton, true);
         try {
           resultat = await envoyer('/portal/espace/client/ajouter', {
-            nom: nom.value.trim(), telephone: tel.value.trim(), courriel: courriel.value.trim(), besoin: besoin.value.trim(), cle,
+            nom: nom.value.trim(), telephone: tel.value.trim(), courriel: courriel.value.trim(),
+            besoin: besoin.value.trim() || (forfait ? forfait.nom : ''), cle,
           });
+          const [r1, r2] = [ram.value.trim(), dep ? dep.value.trim() : ''];
+          if ((r1 || r2) && !resultat.deja) {
+            try { await envoyer('/portal/espace/client/adresses', { id: resultat.id, ramassage: r1, depot: r2 }); }
+            catch (x) { annoncer('Dossier créé, mais les adresses n’ont pas été enregistrées : ' + x.message, { erreur: true }); }
+          }
           invalider();
           annoncer(resultat.deja ? 'Ce client a déjà un dossier.' : 'Dossier créé.');
+          if (forfait) {
+            const travail = { forfait: forfait.id, date: tDate.value, heure: tHeure.value, duree: forfait.duree_min || 60 };
+            suite = r => {
+              if (apres) apres(r);
+              import('./soumission.js').then(m => m.preparerSoumission({ personneId: r.id, travail }));
+            };
+          }
           f.fermer();
         } catch (x) {
           montrerErreur(err, x.message);

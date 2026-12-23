@@ -107,7 +107,7 @@ function carteDemenagement(d, charger) {
       etat),
     el('div', { class: 'dm-corps' },
       el('a', { class: 'dm-nom', href: '#client/' + d.personne }, d.nom),
-      d.service ? el('span', { class: 'dm-service' }, d.service) : null,
+      d.service || d.confirme ? el('span', { class: 'dm-service' }, [d.service, d.confirme ? 'dépôt payé' : ''].filter(Boolean).join(', ')) : null,
       d.depart || d.arrivee ? el('span', { class: 'dm-trajet' }, el('span', null, fleche(d.depart, d.arrivee)), trajet ? pastilleTrajet(trajet) : null) : null),
     d.equipe.length || d.a_combler ? el('div', { class: 'dm-equipe' },
       d.equipe.length ? el('ul', { class: 'dm-pastilles', 'aria-label': 'Équipe' }, d.equipe.map(pastilleEmploye)) : null,

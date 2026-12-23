@@ -23,7 +23,7 @@ const FORFAITS_DEPART = [
   forfait('Désencombrement', 'Remorque pleine', 95000, '', 0, 180),
 ];
 const vueContrat = () => (CONTRAT ? { id: CONTRAT.id, nom: CONTRAT.nom, taille: CONTRAT.taille, quand: CONTRAT.quand } : null);
-const vueReglages = () => ({ ...REG, forfaits: REG.forfaits.map(f => ({ ...f })), contrat: vueContrat() });
+const vueReglages = () => ({ ...REG, forfaits: REG.forfaits.map(f => ({ ...f })), delais_depot_h: [0, 24, 48, 72, 168], contrat: vueContrat() });
 const NBSP = ' ';
 const JOUR = 864e5;
 const erreur = (statut, error, code) => ({ __erreur: true, statut, error, code });
@@ -67,7 +67,7 @@ function fabriquer(p, { quand, vue, decide, etat, lignes, taxes = 'en_sus', depo
 export function initialiser(contexte) {
   C = contexte;
   LISTE = [];
-  REG = { forfaits: FORFAITS_DEPART.map(f => ({ ...f })), depot_pourcent: 30, taxes: 'en_sus', source: 'fiche' };
+  REG = { forfaits: FORFAITS_DEPART.map(f => ({ ...f })), depot_pourcent: 30, taxes: 'en_sus', delai_depot_h: 24, source: 'fiche' };
   CONTRAT = { id: 'ct_demo0001', nom: 'Contrat de service.pdf', taille: 888, quand: C.t(-20, '09:00'), base64: '' };
   const amelie = C.personnes().find(p => p.nom === 'Amélie Côté');
   const simon = C.personnes().find(p => p.nom === 'Simon Lévesque');
@@ -178,11 +178,13 @@ function reglages(methode, chemin, c) {
       if (!Number.isInteger(f.prix_cents) || f.prix_cents < 100 || f.prix_cents > 100000000) return erreur(400, 'Le prix d’un forfait doit être entre 1,00 $ et 1 000 000,00 $.', 'refus');
     }
     const pct = c.depot_pourcent === undefined ? REG.depot_pourcent : Number(c.depot_pourcent);
+    const delai = c.delai_depot_h == null ? REG.delai_depot_h : c.delai_depot_h;
+    if (![0, 24, 48, 72, 168].includes(delai)) return erreur(400, 'Choisissez quand une soumission sans dépôt s’annule.', 'refus');
     if (!Number.isInteger(pct) || pct < 0 || pct > 100) return erreur(400, 'Le dépôt est un pourcentage entier de 0 à 100.', 'refus');
     REG = {
       forfaits: fs.map(f => ({ id: /^fo_[0-9a-f]{8}$/.test(f.id || '') ? f.id : C.nouvelId('fo_').slice(0, 11), categorie: String(f.categorie).trim().slice(0, 40), nom: String(f.nom).trim().slice(0, 60),
         prix_cents: f.prix_cents, inclus: String(f.inclus || '').trim().slice(0, 80), heure_sup_cents: Math.max(0, Number(f.heure_sup_cents) || 0), duree_min: Math.min(720, Math.max(15, Number(f.duree_min) || 60)) })),
-      depot_pourcent: pct, taxes: ['aucune', 'en_sus', 'incluses'].includes(c.taxes) ? c.taxes : REG.taxes, source: 'app',
+      depot_pourcent: pct, taxes: ['aucune', 'en_sus', 'incluses'].includes(c.taxes) ? c.taxes : REG.taxes, delai_depot_h: delai, source: 'app',
     };
     return vueReglages();
   }
