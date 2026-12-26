@@ -23,6 +23,7 @@ import { carteCompte, fermerMenuCompte } from './compte.js';
 import { demarrerVerre } from './verre.js';
 import { preparerRaccourcis, fermerRaccourcis, transitionCarte } from './navigation.js';
 import { tenirAJour } from './version.js';
+import { annoncerNouveaute } from './nouveautes.js';
 
 document.documentElement.dataset.pret = '';            // les modules sont là : theme.js n'a pas à réparer
 
@@ -239,7 +240,7 @@ async function router() {
     if (!vivant()) return;
     console.warn('[espace] écran', e);
   }
-  if (vivant() && !surPlace && !d.open) zone.focus({ preventScroll: true });
+  if (vivant() && !surPlace && !d.open && !$('.nv-bulle')) zone.focus({ preventScroll: true });
 }
 
 // Rafraîchit l'écran courant sans squelette (après une écriture, ou en revenant sur l'app)
@@ -265,7 +266,7 @@ function entrer() {
   reprendreFusion();
   coquille();
   if (!etat.demo) session.renouveler().catch(() => { /* le jeton actuel reste bon */ });
-  router();
+  router().then(() => setTimeout(() => { if (entre) annoncerNouveaute(); }, 700));   // le tableau d'abord, puis l'annonce
   chargerAccueil().catch(() => { /* les pastilles attendront */ });
   suivreFusion();
   finirGoogle(() => { if (entre) { coquille(); aller('#agenda'); } });   // retour de Google (agenda)

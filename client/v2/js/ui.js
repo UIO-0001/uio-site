@@ -403,6 +403,7 @@ export function ouvrirFeuille({ titre, sous = '', fermer = 'Fermer', construire,
     retour = avant.retour || null;
     avant.retour = null;
   }
+  d.classList.remove('nouveaute');    // la classe de l'annonce (nouveautes.js) ne passe pas à la feuille suivante
   const rec = { apres, retour };
   courante = rec;
   const corps = el('div', { class: 'feuille__corps' });
