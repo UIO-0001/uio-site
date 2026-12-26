@@ -137,7 +137,7 @@ function dessiner(corps, r) {
   delai.addEventListener('change', () => sauver(cache.r, { delai_depot_h: Number(delai.value) }, etatD));
   const blocDelai = r.delai_depot_h === undefined ? null : el('div', { class: 'reg-l' }, el('div', { class: 'champ' },
     el('label', { for: 'pr-delai-depot' }, 'Sans dépôt, annuler le travail'), delai,
-    el('p', { class: 'aide-champ', id: 'pr-delai-depot-aide' }, 'Le travail s’annule tout seul si le dépôt n’est pas payé à temps. Vous êtes averti la veille. Vaut pour les prochaines soumissions.'), etatD));
+    el('p', { class: 'aide-champ', id: 'pr-delai-depot-aide' }, 'Si le dépôt n’est pas payé à temps, le travail s’annule. Vous êtes averti la veille, et le client a toujours au moins 24 h pour payer. Vaut pour les prochaines soumissions.'), etatD));
 
   vider(corps,
     el('div', { class: 'reg-l' }, el('span', { class: 'lb' }, 'Forfaits'), source, liste, el('div', null, ajouter), etatF),

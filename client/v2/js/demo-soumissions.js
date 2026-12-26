@@ -27,7 +27,8 @@ const FORFAITS_DEPART = [
   forfait('Désencombrement', 'Remorque pleine', 95000, '', 0, 180),
 ];
 const vueContrat = () => (CONTRAT ? { id: CONTRAT.id, nom: CONTRAT.nom, taille: CONTRAT.taille, quand: CONTRAT.quand } : null);
-const vueReglages = () => ({ ...REG, forfaits: REG.forfaits.map(f => ({ ...f })), delais_depot_h: [0, 24, 48, 72, 168], contrat: vueContrat() });
+const DELAIS = [0, 24, 48, 72, 168];
+const vueReglages = () => ({ ...REG, forfaits: REG.forfaits.map(f => ({ ...f })), delais_depot_h: DELAIS, contrat: vueContrat() });
 const NBSP = ' ';
 const JOUR = 864e5;
 const erreur = (statut, error, code) => ({ __erreur: true, statut, error, code });
@@ -119,10 +120,12 @@ export const estDepot = id => LISTE.some(s => s.dp === id);
 const ouverteDe = so => ['envoyee', 'vue'].includes(etatDe(so));
 const paye = so => { const dp = depotDe(so); return !!dp && dp.etat === 'paye'; };
 const confirmee = so => so.etat === 'acceptee' && !!so.travail && (!so.depot_cents || paye(so));
-// Le délai gardé avec la soumission : 0 sans date, sans dépôt, ou quand il resterait moins de 24 h au client pour payer
+// Le délai gardé avec la soumission : celui des réglages, ou le plus long qui laisse 24 h au client pour payer ; 0 sans
+// date, sans dépôt, ou quand le travail est trop proche
 function delaiDe(so) {
-  if (!so.travail || !so.depot_cents || !REG.delai_depot_h) return 0;
-  return debutDe(so) - REG.delai_depot_h * 36e5 >= C.maintenant() + JOUR ? REG.delai_depot_h : 0;
+  if (!so.travail || !so.depot_cents) return 0;
+  const reste = (debutDe(so) - C.maintenant() - JOUR) / 36e5;
+  return Math.max(0, ...DELAIS.filter(h => h <= REG.delai_depot_h && h <= reste));
 }
 const limiteDe = so => (so.travail && so.depot_cents && so.delai_h && !so.reserve_le ? C.iso(debutDe(so) - so.delai_h * 36e5) : null);
 function confirmable(so) {
@@ -320,7 +323,7 @@ function reglages(methode, chemin, c) {
     }
     const pct = c.depot_pourcent === undefined ? REG.depot_pourcent : Number(c.depot_pourcent);
     const delai = c.delai_depot_h == null ? REG.delai_depot_h : c.delai_depot_h;
-    if (![0, 24, 48, 72, 168].includes(delai)) return erreur(400, 'Choisissez quand une soumission sans dépôt s’annule.', 'refus');
+    if (!DELAIS.includes(delai)) return erreur(400, 'Choisissez quand une soumission sans dépôt s’annule.', 'refus');
     if (!Number.isInteger(pct) || pct < 0 || pct > 100) return erreur(400, 'Le dépôt est un pourcentage entier de 0 à 100.', 'refus');
     REG = {
       forfaits: fs.map(f => ({ id: /^fo_[0-9a-f]{8}$/.test(f.id || '') ? f.id : C.nouvelId('fo_').slice(0, 11), categorie: String(f.categorie).trim().slice(0, 40), nom: String(f.nom).trim().slice(0, 60),
