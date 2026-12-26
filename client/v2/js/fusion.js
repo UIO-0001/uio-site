@@ -8,7 +8,8 @@ import {
   el, vider, icone, carte, ouvrirFeuille, annoncer, hex, maintenant, cleJour, confirmer, attendre, heure, jourSemaine, champ, erreurBloc, montrerErreur,
   boutonOccupe, occupant, surIos, dansLApp,
 } from './ui.js';
-import { conflitsTexte, lireLibre, preparerSoumission } from './soumission.js';
+import { preparerSoumission } from './soumission.js';
+import { conflitsTexte, lireLibre } from './travail.js';
 import { lire, envoyer } from './api.js';
 import { invalider, garderCopie, lireCopie } from './donnees.js';
 import { NOTIFS_ICI } from './notifs.js';

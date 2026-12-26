@@ -185,6 +185,9 @@ export function jourMois(d) {
   return `${jourNum(p.j)}${ESP}${MOIS_C[p.m - 1]}` + (p.a !== now.a ? ` ${p.a}` : '');
 }
 
+// La fin d'une phrase qui se termine par une date : « déc. » a déjà son point, « mai » n'en a pas
+export const point = t => t.replace(/\.?$/, '.');
+
 // « lundi 7 décembre »
 export function jourLong(d) {
   const p = morceaux(d);

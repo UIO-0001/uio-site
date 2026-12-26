@@ -1017,6 +1017,16 @@ dialog.feuille[open] { animation: monte .22s cubic-bezier(.16, 1, .3, 1); }
   .feuille .bt { min-height: 44px; font-size: 15px; }
 }
 @keyframes apparait { from { transform: scale(.98); opacity: 0; } }
+/* Longue feuille (nouveau dossier, soumission, équipe) : le bouton principal et son message d'erreur restent visibles
+   pendant qu'on fait défiler ; pas sur un écran très bas, où ils prendraient la place du formulaire */
+.pied-colle { display: flex; flex-direction: column; gap: 10px; }
+@media (min-height: 520px) {
+  .feuille__corps:has(.pied-colle) { scroll-padding-bottom: 90px; }
+  .pied-colle { position: sticky; bottom: calc(-22px - var(--bas)); z-index: 2; margin: 2px -18px calc(-22px - var(--bas)); padding: 12px 18px calc(14px + var(--bas)); background: var(--surf); border-top: 1px solid var(--trait); }
+}
+@media (min-width: 1024px) and (min-height: 520px) {
+  .pied-colle { bottom: -22px; margin: 2px -22px -22px; padding: 14px 22px 18px; }
+}
 .apercu-sms {
   border: 1px solid var(--trait2); border-radius: 10px; padding: 12px 14px; font-size: 15px; line-height: 1.45; white-space: pre-line;
   background: var(--surf-2); overflow-wrap: anywhere; min-height: 96px;
@@ -1567,6 +1577,22 @@ span.av.g { width: 54px; height: 54px; font-size: 20px; }
   .dm-vide .dm-assigner { display: none; }
 }
 
+/* À l'horaire sans être confirmé (une équipe déjà placée) : ce qu'on attend encore */
+.dm-attend { margin-top: 2px; font-size: 14px; font-weight: 600; color: var(--att); overflow-wrap: anywhere; }
+/* « Pas encore confirmés », sous la semaine : une ligne par client, plus calme que les cartes de l'horaire */
+.dm-attente { display: flex; flex-direction: column; gap: 4px; margin-top: 26px; container-type: inline-size; }
+.dm-attente > .aide-champ { margin: 0 2px 6px; }
+.dm-attente > .carte { overflow: hidden; }
+.dm-att { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 56px; padding: 12px 14px 12px 16px; border-top: 1px solid var(--trait); color: var(--encre); text-decoration: none; }
+.dm-att:first-child { border-top: 0; }
+.dm-att:hover { background: var(--survol); }
+.dm-att:focus-visible { outline-offset: -3px; border-radius: 12px; }
+.dm-att .tx { display: flex; flex: 1; flex-direction: column; gap: 2px; min-width: 0; font-size: 14px; color: var(--t2); overflow-wrap: anywhere; }
+.dm-att b { font-size: 16px; font-weight: 600; color: var(--encre); }
+.dm-att .dm-att-e { color: var(--att); }
+.dm-att svg.i { flex: none; width: 18px; height: 18px; color: var(--t4); }
+@container (min-width: 760px) { .dm-att .tx { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr) minmax(0, 1.6fr); align-items: baseline; gap: 6px 22px; } }
+
 /* Feuille « Équipe du déménagement » */
 .dm-info { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 14px; margin: 0 0 14px; font-size: 15px; }
 .dm-info dt { color: var(--t2); }
@@ -1601,6 +1627,8 @@ span.av.g { width: 54px; height: 54px; font-size: 20px; }
 
 /* Fiche du client et tableau de bord */
 .dm-fiche { display: flex; align-items: center; justify-content: space-between; gap: 10px 14px; flex-wrap: wrap; padding: 12px 16px; border-top: 1px solid var(--trait); }
+.dm-fiche[hidden] { display: none; }
+.so-ligne .dm-fiche { margin-top: 14px; padding: 12px 0 0; }
 .dm-fiche-t { display: flex; flex-wrap: wrap; gap: 4px 8px; font-size: 15px; font-weight: 400; min-width: 0; }
 .dm-fiche-l { color: var(--t2); }
 .dm-fiche .dm-fiche-n { flex-basis: 100%; margin: 0; font-size: 14px; color: var(--encre); }
@@ -1619,6 +1647,14 @@ span.av.g { width: 54px; height: 54px; font-size: 20px; }
 }
 .crochet svg { width: 13px; height: 13px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
 .toast.ok { gap: 10px; padding-left: 12px; }
+/* Petit téléphone : un message trop long pour tenir à côté de son bouton prend toute la largeur, et le bouton passe dessous */
+@media (max-width: 359.98px) {
+  .toast.avec-action { flex-wrap: wrap; row-gap: 8px; }
+  .toast.avec-action > span { flex: 1 1 auto; }
+  .toast.avec-action > span:not(.crochet) { max-width: calc(100% - 30px); }
+  .toast.avec-action > .crochet { flex: none; }
+  .toast.avec-action > button { margin-left: auto; }
+}
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
@@ -1919,9 +1955,6 @@ dialog.feuille::backdrop { -webkit-backdrop-filter: blur(6px) saturate(120%); ba
 .so-ap-t { margin: 0 0 12px auto; max-width: 260px; }
 .so-ap-t > div { display: flex; justify-content: space-between; gap: 12px; padding: 2px 0; }
 .so-ap-t .so-ap-g { border-top: 2px solid #111827; margin-top: 4px; padding-top: 6px; font-weight: 700; font-size: 16px; }
-@media (min-width: 560px) {
-  .so-ligne-f { grid-template-columns: minmax(0, 1fr) 80px 120px 110px 44px; grid-template-areas: "d q p t x"; }
-}
 @media (max-width: 360px) {
   .so-ligne-f { grid-template-columns: 64px minmax(0, 1fr) auto; grid-template-areas: "d d d" "q p x" "t t t"; }
   .so-t .so-l-total { text-align: left; line-height: 24px; min-height: 24px; }
@@ -1943,9 +1976,10 @@ dialog.feuille::backdrop { -webkit-backdrop-filter: blur(6px) saturate(120%); ba
   .em-raccourcis .em-r-att { color: var(--att); font-weight: 600; }
 
   /* Déménagements : la semaine et « + » sur une ligne, seulement les nombres qui demandent un geste */
-  .em-barre { flex-wrap: nowrap; }
-  .em-sem { flex: 0 1 auto; min-width: 0; }
-  .em-sem b { min-width: 0; padding: 0 6px; white-space: nowrap; }
+  .em-barre { flex-wrap: nowrap; align-items: flex-start; }
+  .em-sem { flex: 0 1 auto; min-width: 0; flex-wrap: wrap; }          /* « Cette semaine » passe dessous au besoin */
+  .em-sem b { min-width: 0; padding: 0 2px; white-space: nowrap; }
+  .em-sem .bt:not(.ic) { padding: 0 6px; }
   .em-act { width: auto; display: flex; flex-wrap: nowrap; flex: none; gap: 8px; }
   .em-act .bt:last-child { order: 0; }
   .dm-ajout { width: 44px; height: 44px; min-height: 44px; padding: 0; border-radius: 50%; flex: none; justify-content: center; }
@@ -1990,7 +2024,7 @@ dialog.feuille::backdrop { -webkit-backdrop-filter: blur(6px) saturate(120%); ba
   .dl.dl-replie .dl-plus { display: none; }
   .dl-voir { align-self: flex-start; min-height: 44px; margin: -6px 16px 4px; font-weight: 600; }
 
-  /* Feuille de l'équipe : les heures en une ligne, les boutons toujours visibles en bas */
+  /* Feuille de l'équipe : les heures en une ligne */
   .dm-info { grid-template-columns: minmax(0, 1fr); gap: 2px; margin: -4px 0 0; font-size: 15px; }
   .dm-info dt { display: none; }
   .dm-info dd { color: var(--t2); font-weight: 400; }
@@ -1999,7 +2033,6 @@ dialog.feuille::backdrop { -webkit-backdrop-filter: blur(6px) saturate(120%); ba
   .dm-hres .lien { color: var(--action); font-size: 15px; flex: none; }
   .dm-hbloc.replie .dm-heures { display: none; }
   .dm-heures { margin-bottom: 0; }
-  .dmf-pied { position: sticky; bottom: calc(-22px - var(--bas)); z-index: 2; margin: 4px -18px calc(-22px - var(--bas)); padding: 12px 18px calc(14px + var(--bas)); background: var(--surf); border-top: 1px solid var(--trait); }
   .dmf-pied .bt:not(.p) { border: 0; background: none; box-shadow: none; min-height: 44px; color: var(--action); font-weight: 600; }
 }
 /* Petits téléphones (320 px) : les trois onglets tiennent encore sur une ligne */
@@ -2401,6 +2434,7 @@ details.reg-avance > .reg { margin-top: 12px; }
 .so-avert { margin: 0; padding: 10px 12px; border-radius: 10px; background: var(--att-t); color: var(--att); font-size: 14px; font-weight: 600; overflow-wrap: anywhere; }
 .so-avert[hidden] { display: none; }
 .so-avert p + p { margin-top: 4px; }
+.so-ligne .so-avert { margin-top: 10px; }
 .rv-forcer { display: grid; gap: 8px; }
 .rv-forcer p { margin: 0; }
 .rv-forcer .bt { background: var(--surf); }
@@ -2449,7 +2483,7 @@ details.reg-avance > .reg { margin-top: 12px; }
 .so-forfait { display: grid; gap: 8px; }
 .so-fo-ancre { position: relative; }
 .so-fo-bouton {
-  width: 100%; min-height: 52px; display: flex; align-items: center; gap: 12px; padding: 0 14px;
+  width: 100%; min-height: 52px; display: flex; align-items: center; gap: 12px; padding: 8px 14px;
   border: 1px solid var(--trait2); border-radius: 12px; background: var(--surf); color: var(--encre);
   font: inherit; font-size: 16px; text-align: left; cursor: pointer; transition: background .15s, border-color .15s;
 }
@@ -2457,11 +2491,11 @@ details.reg-avance > .reg { margin-top: 12px; }
 .so-fo-bouton:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .so-fo-bouton[aria-expanded="true"] { border-color: var(--action); box-shadow: var(--anneau); }
 .so-fo-lb { font-weight: 600; }
-.so-fo-val { margin-left: auto; min-width: 0; color: var(--lien); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.so-fo-val { margin-left: auto; min-width: 0; color: var(--lien); line-height: 1.3; text-align: right; overflow-wrap: anywhere; }
 .so-fo-val.choisi { color: var(--t2); }
 .so-fo-bouton .i { flex: none; width: 16px; height: 16px; color: var(--t3); }
 .so-menu {
-  position: absolute; z-index: 30; top: calc(100% + 6px); right: 0; width: min(340px, 100%);
+  position: absolute; z-index: 30; top: calc(100% + 6px); right: 0; width: 100%;
   max-height: min(60vh, 440px); overflow-y: auto; overscroll-behavior: contain; padding: 6px;
   border-radius: 14px; border: 1px solid var(--carte-bord); box-shadow: var(--ombre-f);
   background: color-mix(in srgb, var(--surf) 84%, transparent);
@@ -2470,21 +2504,23 @@ details.reg-avance > .reg { margin-top: 12px; }
   transition: opacity .18s ease-out, transform .26s cubic-bezier(.2, .9, .25, 1);
 }
 .so-menu.ouvert { opacity: 1; transform: none; }
+.so-menu { scroll-margin-bottom: 14px; }
+.so-menu.suite::after { content: ""; display: block; position: sticky; bottom: -6px; height: 34px; margin: -34px -6px -6px; background: linear-gradient(to bottom, transparent, var(--surf)); pointer-events: none; }
 .so-menu-g + .so-menu-g { margin-top: 4px; padding-top: 4px; border-top: 1px solid var(--trait); }
 .so-menu-cat { padding: 8px 10px 4px 36px; font-size: 13px; font-weight: 600; color: var(--t3); }
 .so-menu-o {
   width: 100%; min-height: 44px; display: grid; grid-template-columns: 18px minmax(0, 1fr) auto; align-items: center; gap: 8px;
-  padding: 0 10px; border: 0; border-radius: 9px; background: none; color: var(--encre); font: inherit; font-size: 16px; text-align: left; cursor: pointer;
+  padding: 8px 10px; border: 0; border-radius: 9px; background: none; color: var(--encre); font: inherit; font-size: 16px; text-align: left; cursor: pointer;
 }
 .so-menu-o:hover, .so-menu-o:focus-visible { background: var(--action-t); outline: none; }
 .so-menu-coche .i { width: 16px; height: 16px; color: var(--action); visibility: hidden; }
 .so-menu-o[aria-selected="true"] .so-menu-coche .i { visibility: visible; }
 .so-menu-o[aria-selected="true"] .so-menu-nom { font-weight: 600; }
-.so-menu-nom { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.so-menu-nom { line-height: 1.3; overflow-wrap: anywhere; }
 .so-menu-prix { color: var(--t2); font-size: 15px; }
 .so-menu-prix .i { width: 14px; height: 14px; color: var(--t3); }
 .so-menu-libre .so-menu-nom { color: var(--lien); }
-.so-pas { display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 0 6px 0 14px; border-radius: 12px; background: var(--surf-2); }
+.so-pas { display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 6px 6px 6px 14px; border-radius: 12px; background: var(--surf-2); }
 .so-pas-lb { display: grid; min-width: 0; font-size: 15px; }
 .so-pas-lb small { color: var(--t2); font-size: 13px; }
 .so-pas-c { margin-left: auto; display: flex; align-items: center; border-radius: 10px; background: var(--piste); }
@@ -2641,6 +2677,26 @@ button.em-etiq { min-height: 24px; }
   .ag-d { flex-wrap: wrap; }
   .em-co .em-co-ouvrir { min-width: 0; max-width: calc(100% + 16px); }
   .em-co .tx { min-width: 0; }
+
+  /* Employés : la semaine sur sa ligne, « + » dessous. Soumissions : une chose par ligne, le prix sous le nom du forfait */
+  .em-barre { flex-wrap: wrap; }
+  .em-sem { flex: 1 1 100%; }
+  .em-sem b { flex: 1 1 0; padding: 0; white-space: normal; }
+  .so-quand, .fo-duo, .feuille .duo { grid-template-columns: minmax(0, 1fr); }
+  .so-fo-bouton { flex-wrap: wrap; gap: 0 12px; }
+  .so-fo-val { order: 3; flex: 1 1 100%; text-align: left; }
+  .so-fo-bouton .i { margin-left: auto; }
+  .so-menu-cat, .so-menu-o { padding-left: 8px; }
+  .so-menu-o { grid-template-columns: 16px minmax(0, 1fr); gap: 0 6px; }
+  .so-menu-prix { grid-column: 2; }
+  .so-pas { flex-wrap: wrap; padding: 10px 12px; }
+  .so-ligne-f { grid-template-columns: minmax(0, 1fr) 44px; grid-template-areas: "d d" "q x" "p p" "t t"; }
+  .fo-l { grid-template-columns: minmax(0, 1fr); }
+  .fo-l .fo-prix, .fo-l .bt.q { grid-column: 1; grid-row: auto; justify-self: start; }
+  .fo-l .bt.q { margin: 0 0 0 -10px; }
+  .choix-liste .choix { flex-wrap: wrap; padding-block: 8px; }
+  .choix-liste .choix > small { order: 3; flex-basis: 100%; margin-left: 0; text-align: left; }
+  .choix-liste .choix > svg.i { margin-left: auto; }
 }
 /* Zoom 200 % (moins de 250 px) : les icônes décoratives des listes laissent la place aux mots */
 @media (max-width: 249.98px) {

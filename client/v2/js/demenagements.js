@@ -1,5 +1,6 @@
 // Déménagements : l'équipe assignée par déménagement (un client et une date), au lieu d'un quart par employé.
-// - L'onglet « Déménagements » d'Employés : la semaine, un déménagement par carte, son équipe et ses places à combler.
+// - L'onglet « Déménagements » d'Employés : la semaine, un déménagement par carte, son équipe et ses places à combler ;
+//   dessous, « Pas encore confirmés » : ceux qui attendent une réponse ou un dépôt.
 // - La feuille « Équipe » : heures communes (Début, Fin, Pause, Camion), les employés pour cette date
 //   avec leur état (Libre, Pas disponible, Congé, Déjà placé), « Ajuster » les heures d'un employé, places à combler.
 //   Jour passé (avant aujourd'hui) : « Heures réelles » (les quarts publiés changent sur place, sans avis).
@@ -9,7 +10,7 @@
 // Les heures de chaque quart se déduisent des heures communes ; l'horaire (grille) reste pour tout ajuster à la main.
 import {
   el, vider, squelette, erreurEcran, ouvrirFeuille, annoncer, boutonOccupe, hex, icone, pluriel, nombre, prenom, avatar,
-  maintenant, MOIS, champ, erreurBloc, montrerErreur,
+  maintenant, MOIS, champ, erreurBloc, montrerErreur, argent, jourSemaine,
 } from './ui.js';
 import { demenageur } from './etat.js';
 import { lire, envoyer } from './api.js';
@@ -81,7 +82,9 @@ const actionEquipe = d => (d.passe ? 'Heures réelles' : d.equipe.length ? 'Modi
 
 const pastille = (texte, sorte) => el('span', { class: 'pst ' + sorte }, el('i', { 'aria-hidden': 'true' }), texte);
 
+const annule = d => !!d.attente && d.attente.etat === 'annulee';
 function etatDe(d) {
+  if (annule(d)) return pastille('Annulé', 'att');
   if (!d.equipe.length && !d.a_combler) return null;
   if (d.a_envoyer) return pastille('À publier', 'att');
   if (!d.equipe.length) return null;
@@ -96,6 +99,16 @@ function pastilleEmploye(x) {
   }, prenom(x.nom), x.confirme_le && x.etat !== 'brouillon' ? el('span', { class: 'em-ok', 'aria-hidden': 'true' }, icone('check')) : null);
 }
 
+// Où en est un travail pas encore confirmé : ce qu'on attend, et jusqu'à quand (sans dépôt à temps, il s'annule)
+function attenteTexte({ etat, montant_cents, limite }) {
+  const m = montant_cents ? ` de ${argent(montant_cents)}` : '', avant = limite ? ` avant le ${jourSemaine(limite, true)}` : '';
+  return {
+    envoyee: 'Soumission pas encore acceptée' + (avant && `, dépôt attendu${avant}`), depot: `Dépôt${m} à recevoir${avant}`,
+    a_confirmer: 'Paiement reçu, dépôt à confirmer', paiement: `Paiement${m} à recevoir`, sans_soumission: 'Aucune soumission envoyée',
+    expiree: 'Soumission expirée', annulee: 'Travail annulé. Retirez l’équipe.',
+  }[etat] || '';
+}
+
 function carteDemenagement(d, charger) {
   const heureTxt = d.heure ? h(d.heure) : d.debut ? plage(d) : 'Heure à fixer';
   const action = actionEquipe(d);
@@ -108,7 +121,8 @@ function carteDemenagement(d, charger) {
     el('div', { class: 'dm-corps' },
       el('a', { class: 'dm-nom', href: '#client/' + d.personne }, d.nom),
       d.service ? el('span', { class: 'dm-service' }, d.service) : null,
-      d.depart || d.arrivee ? el('span', { class: 'dm-trajet' }, el('span', null, fleche(d.depart, d.arrivee)), trajet ? pastilleTrajet(trajet) : null) : null),
+      d.depart || d.arrivee ? el('span', { class: 'dm-trajet' }, el('span', null, fleche(d.depart, d.arrivee)), trajet ? pastilleTrajet(trajet) : null) : null,
+      d.attente ? el('span', { class: 'dm-attend' }, attenteTexte(d.attente)) : null),
     d.equipe.length || d.a_combler ? el('div', { class: 'dm-equipe' },
       d.equipe.length ? el('ul', { class: 'dm-pastilles', 'aria-label': 'Équipe' }, d.equipe.map(pastilleEmploye)) : null,
       d.a_combler ? el('span', { class: 'dm-combler' }, pluriel(d.a_combler, 'place à combler', 'places à combler')) : null)
@@ -132,12 +146,28 @@ function dessiner(zone, s, charger) {
     sans ? el('span', { class: 'em-t-att' }, el('b', { class: 'num' }, nombre(sans)), ' sans équipe') : null,
     places ? el('span', { class: 'em-t-att' }, el('b', { class: 'num' }, nombre(places)), places > 1 ? ' places à combler' : ' place à combler') : null,
     envoyer_ ? el('span', null, el('b', { class: 'num' }, nombre(envoyer_)), ' à publier') : null) : null;
+  const attente = s.en_attente || [];
   vider(zone, barre(s, charger), resume,
     liste.length
       ? el('div', { class: 'dm-jours' }, jours.map(iso => el('section', { class: 'dm-jour', 'aria-labelledby': 'dm-j-' + iso },
         el('h2', { id: 'dm-j-' + iso, class: 'dm-jour-t' + (iso === aujourdHui() ? ' auj' : '') }, titreJour(iso)),
         el('div', { class: 'dm-liste' }, liste.filter(d => d.date === iso).map(d => carteDemenagement(d, charger))))))
-      : el('div', { class: 'carte' }, el('p', { class: 'vide' }, `Aucun ${mots().un} cette semaine.`)));
+      : el('div', { class: 'carte' }, el('p', { class: 'vide' }, `Aucun ${mots().un}${attente.length ? ' confirmé' : ''} cette semaine.`)),
+    attente.length ? pasEncore(attente) : null);
+}
+
+// Sous les travaux de la semaine : ceux qui n'y sont pas encore, avec ce qu'on attend. Toucher la ligne ouvre le client.
+function pasEncore(liste) {
+  const sansDepot = liste.every(x => !x.montant_cents && x.etat !== 'sans_soumission');
+  return el('section', { class: 'dm-attente', 'aria-labelledby': 'dm-attente-t' },
+    el('h2', { id: 'dm-attente-t', class: 'dm-jour-t' }, 'Pas encore confirmés'),
+    el('p', { class: 'aide-champ' }, `Ils entrent à l’horaire quand le ${sansDepot ? 'client accepte' : 'dépôt est payé'}`
+      + `${liste.some(x => x.limite) ? ', et s’annulent s’il ne l’est pas à temps' : ''}.`),
+    el('div', { class: 'carte' }, liste.map(d => el('a', { class: 'dm-att', href: '#client/' + d.personne },
+      el('span', { class: 'tx' }, el('b', null, d.nom),
+        el('span', { class: 'num' }, [jourCourt(d.date), d.heure ? h(d.heure) : '', d.service].filter(Boolean).join(', ')),
+        el('span', { class: 'dm-att-e' }, attenteTexte(d))),
+      icone('chev')))));
 }
 
 // ─── Ajouter un déménagement : un client et une date, puis la même feuille ──
@@ -182,7 +212,7 @@ export function feuilleEquipe({ dem, apres }) {
     apres: () => { if (change && apres) apres(); },
     construire(corps, f) {
       const debut0 = dem.debut || dem.heure || '08:00';
-      const fin0 = dem.fin || hhmm(Math.min(minutes(debut0) + 240, 1425));
+      const fin0 = dem.fin || hhmm(Math.min(minutes(debut0) + (dem.duree || 240), 1425));     // la durée de la soumission, sinon 4 h
       const debut = selectHeure('dm-debut', debut0, { label: 'Début' });
       const fin = selectHeure('dm-fin', fin0, { label: 'Fin' });
       const pause = el('select', { class: 'entree', id: 'dm-pause' }, PAUSES.map(m => el('option', { value: String(m) }, m ? `${m}${NB}min` : 'Aucune')));
@@ -375,9 +405,7 @@ export function feuilleEquipe({ dem, apres }) {
         passe ? null : el('div', { class: 'dm-places' },
           el('div', null, el('b', null, 'Places à combler'), el('small', null, 'Quarts sans employé, offerts aux employés')),
           el('div', { class: 'dm-pas' }, moins, nbPlaces, plus)),
-        err,
-        passe ? el('div', { class: 'rangee-bt dmf-pied' }, heuresBt)
-          : el('div', { class: 'rangee-bt dmf-pied' }, envoyerBt, sansEnvoi));
+        el('div', { class: 'rangee-bt pied-colle dmf-pied' }, err, ...(passe ? [heuresBt] : [envoyerBt, sansEnvoi])));
       maj();
       lireJournee();
     },
@@ -389,7 +417,7 @@ const MOIS_NOMS = Object.fromEntries(MOIS.map((m, i) => [m.normalize('NFD').repl
 const sansAccents = t => String(t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 
 // La date d'un détail de demande (« 2026-12-10 », « 10/12/2026 », « 10 décembre [2026] »), sinon ''
-export function dateDeDetail(valeur) {
+function dateDeDetail(valeur) {
   const s = sansAccents(valeur);
   let m = s.match(/(\d{4})-(\d{2})-(\d{2})/);
   if (m) return `${m[1]}-${m[2]}-${m[3]}`;
@@ -409,39 +437,46 @@ export function dateDeDetail(valeur) {
   return '';
 }
 
-export function dateDeDemenagement(details) {
+// Le travail écrit dans une demande : son jour, et son heure si le client l'a écrite (« 10 décembre à 8 h »), sinon null
+const HEURE_RE = /(?:^|[^\d:])([01]?\d|2[0-3])\s*(?:h(?:eures?)?(?![a-z])|:)\s*([0-5]\d)?(?!\d)/;
+export function travailDemande(details) {
   for (const [libelle, valeur] of details || []) {
     if (!/(date|jour|demenagement)/.test(sansAccents(libelle))) continue;
-    const d = dateDeDetail(valeur);
-    if (d) return d;
+    const date = dateDeDetail(valeur);
+    if (!date) continue;
+    const reste = sansAccents(valeur).replace(/\d{4}-\d{2}-\d{2}t?/, ' ');
+    const m = /[ap]\.?m\b/.test(reste) ? null : reste.match(HEURE_RE);      // « 8 pm » : au patron de l'écrire
+    return { date, heure: m ? hhmm(Number(m[1]) * 60 + Number(m[2] || 0)) : '' };
   }
-  return '';
+  return null;
 }
 
-async function trouver(personne, date) {
-  const s = await lire('/portal/espace/demenagements?semaine=' + lundiDe(date));
-  return (s.demenagements || []).find(d => d.personne === personne && d.date === date) || null;
+// Les travaux d'un client à l'horaire, lus une fois pour toute sa fiche (relire : une équipe vient de changer)
+export function travauxDuClient(id) {
+  let lecture = null;
+  return (relire = false) => {
+    if (!lecture || relire) lecture = lire('/portal/espace/demenagements?personne=' + encodeURIComponent(id));
+    return lecture;
+  };
 }
 
-// Fiche du client : sous la demande, « Équipe : Samuel, Olivier » et « Assigner l'équipe » ou « Modifier l'équipe »
-export function ligneEquipeFiche(carteEl, client, details) {
-  const date = dateDeDemenagement(details);
-  if (!carteEl || !date || date < plusJours(aujourdHui(), -14)) return;
-  const zone = el('div', { class: 'dm-fiche' });
-  carteEl.append(zone);
-  const dessiner = async () => {
+// Fiche du client : sous la demande ou la soumission, « Équipe : Samuel, Olivier » et « Assigner l'équipe » ou « Modifier
+// l'équipe » pour le travail de ce jour. Rien tant qu'il n'est pas à l'horaire.
+export function ligneEquipeFiche(hote, date, travaux) {
+  if (!hote || !date || date < plusJours(aujourdHui(), -14)) return;
+  const zone = el('div', { class: 'dm-fiche', hidden: true });
+  hote.append(zone);
+  const dessiner = async relire => {
     try {
-      const dem = await trouver(client.id, date);
-      const d = dem || {
-        personne: client.id, nom: client.nom, date, heure: null, service: '', depart: client.adresse || '', arrivee: '', equipe: [], a_combler: 0,
-        debut: null, fin: null, camion: null, travail: '', pause: null, passe: date < aujourdHui(),
-      };
+      const d = ((await travaux(relire)).demenagements || []).find(x => x.date === date);
+      zone.hidden = !d;
+      if (!d) return;
       const noms = d.equipe.map(x => prenom(x.nom)).join(', ');
       vider(zone,
         el('div', { class: 'dm-fiche-t' }, el('span', { class: 'dm-fiche-l' }, `Équipe${NB}:`), el('span', null, noms || 'À assigner',
           d.a_combler ? `, ${pluriel(d.a_combler, 'place à combler', 'places à combler')}` : '')),
         el('button', {
-          type: 'button', class: 'bt', on: { click: () => feuilleEquipe({ dem: d, apres: dessiner }) },
+          type: 'button', class: 'bt', on: { click: () => feuilleEquipe({ dem: d, apres: () => dessiner(true) }) },
         }, actionEquipe(d)),
         // L'adresse a été corrigée après que l'équipe a été placée : ses quarts portent encore l'ancienne
         d.adresse_a_publier ? el('p', { class: 'aide-champ dm-fiche-n' },

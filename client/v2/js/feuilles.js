@@ -3,11 +3,12 @@
 // téléphone du patron envoie lui-même (relance et demande d'avis d'un commerce sans textos).
 // Chaque feuille : un seul bouton principal (le geste) ; en haut, « Annuler » tant que rien n'est fait,
 // « Fermer » une fois le geste fait.
-import { etat } from './etat.js';
+import { etat, demenageur } from './etat.js';
 import {
   annoncerCopie,
   el, vider, icone, ouvrirFeuille, annoncer, argent, lireMontant, telephone, hex, attendre, estOrdi,
-  quand, jourMois, copier, ouvrirLien, STATUTS, prenom, boutonOccupe, champ, segment, valeurSeg, erreurBloc, montrerErreur,
+  quand, jourMois, point, copier, ouvrirLien, STATUTS, prenom, boutonOccupe, champ, segment, valeurSeg, erreurBloc, montrerErreur,
+  sansAccents, cleJour, maintenant,
 } from './ui.js';
 import { lire, envoyer } from './api.js';
 import { chargerParametres, invalider } from './donnees.js';
@@ -327,7 +328,7 @@ export async function demandePaiement({ personne, apres = null }) {
 }
 
 // ─── Marquer comme payé (un toucher) ───────────────────────────────────────
-const CHOIX_PAYE = [['comptant', 'Comptant'], ['cheque', 'Chèque'], ['interac', 'Virement Interac'], ['carte', 'Carte'], ['autre', 'Autre']];
+export const CHOIX_PAYE = [['comptant', 'Comptant'], ['cheque', 'Chèque'], ['interac', 'Virement Interac'], ['carte', 'Carte'], ['autre', 'Autre']];
 const MOYEN_TEXTE = { comptant: 'comptant', cheque: 'chèque', interac: 'virement Interac', carte: 'carte', debit: 'débit bancaire', autre: 'autre moyen' };
 
 export function marquerPaye({ dp, nom = '', apres = null }) {
@@ -552,6 +553,7 @@ export function modifierStatut({ client, apres = null }) {
 // demande : l'événement « demande » de la fiche (sa liste [libellé, valeur]) ; le patron corrige les valeurs (une
 // adresse mal écrite), jamais les libellés. Seul ce qui a changé part au serveur : une fiche restée ouverte sur un autre
 // appareil ne défait rien. Rien n'est envoyé au client. versDemande : ouverte par « Modifier » de la carte Demande.
+// deplacer(soumission, détails corrigés) : la date a changé, mais la soumission garde la sienne, qui décide de l'horaire.
 const DETAIL_MAX = 500;
 function entreeDetail(id, valeur) {
   const v = valeur === '—' ? '' : String(valeur || '');
@@ -560,7 +562,7 @@ function entreeDetail(id, valeur) {
   return v.length > 60 ? el('textarea', { ...commun, maxlength: DETAIL_MAX, rows: '3', dir: 'auto' })
     : el('input', { ...commun, maxlength: DETAIL_MAX, dir: 'auto' });
 }
-export function modifierFiche({ client, demande = null, apres = null, versDemande = false }) {
+export function modifierFiche({ client, demande = null, apres = null, versDemande = false, deplacer = null }) {
   let resultat = null;
   const f = ouvrirFeuille({
     titre: 'Modifier la fiche', fermer: 'Annuler', sous: client.nom, focusChamp: false,
@@ -607,9 +609,13 @@ export function modifierFiche({ client, demande = null, apres = null, versDemand
         try {
           resultat = await envoyer('/portal/espace/client/modifier', { id: client.id, ...envoi });
           invalider();
-          // La date du travail a changé et des employés restent placés l'ancien jour : le dire, avec le chemin pour y aller
-          const [jour] = resultat.equipes || [];
-          if (jour) {
+          // La date du travail a changé, mais la soumission ou des employés gardent l'ancienne : le dire, avec le chemin pour y aller
+          const [jour] = resultat.equipes || [], s = resultat.soumission;
+          if (s && deplacer) {
+            const corrigee = details.map(([l], i) => [l, entrees[i].value]);
+            annoncer(point(`Fiche enregistrée. La soumission garde le ${jourMois(s.travail.date)}`), {
+              duree: 12000, action: { libelle: 'Changer la date', fn: () => deplacer(s, corrigee) } });
+          } else if (jour) {
             annoncer(`Fiche enregistrée. Le ${jourMois(jour)}, une équipe est encore placée chez ce client.`, {
               duree: 12000, action: { libelle: 'Voir', fn: () => { location.hash = '#employes/demenagements/' + jour; } } });
           } else annoncer('Fiche enregistrée.');
@@ -627,38 +633,87 @@ export function modifierFiche({ client, demande = null, apres = null, versDemand
 }
 
 // ─── Nouveau dossier (un client et ses travaux) ────────────────────────────
+// Avec des forfaits (Paramètres › Soumissions) : on en choisit un, avec la date du travail, et « Créer et préparer
+// la soumission » ouvre la soumission déjà remplie. Le travail n'entre dans l'horaire qu'au dépôt payé.
 export function nouveauClient({ apres = null }) {
   const cle = 'aj_' + hex(8);
   let resultat = null;
+  let suite = null;                                     // la soumission à ouvrir une fois la feuille fermée
   ouvrirFeuille({
     titre: 'Nouveau dossier', fermer: 'Annuler',
-    apres: () => { if (resultat && apres) apres(resultat); },
+    apres: () => {
+      if (resultat && suite) { suite(resultat); return; }
+      if (resultat && apres) apres(resultat);
+    },
     construire(corps, f) {
       const nom = el('input', { class: 'entree', id: 'nc-nom', maxlength: '120', autocomplete: 'off', required: true, autocapitalize: 'words', dir: 'auto' });
       const tel = el('input', { class: 'entree', id: 'nc-tel', type: 'tel', maxlength: '40', autocomplete: 'off', inputmode: 'tel' });
       const courriel = el('input', { class: 'entree', id: 'nc-courriel', type: 'email', maxlength: '254', autocomplete: 'off', inputmode: 'email', autocapitalize: 'none', spellcheck: 'false' });
       const besoin = el('input', { class: 'entree', id: 'nc-besoin', maxlength: '120', autocomplete: 'off' });
+      const deux = demenageur();
+      const adresse = (id, ph) => el('input', { class: 'entree', id, maxlength: '200', autocomplete: 'off', placeholder: ph });
+      const ram = adresse('nc-ramassage', 'Facultatif');
+      const dep = deux ? adresse('nc-depot', 'Facultatif') : null;
+      // Les forfaits du commerce (chargés en arrière-plan ; sans forfaits, la feuille reste comme avant)
+      let forfait = null;
+      const zoneForfait = el('div', { class: 'pile' });
+      const tDate = el('input', { class: 'entree', id: 'nc-t-date', type: 'date', min: cleJour(maintenant()), 'aria-label': 'Jour du travail' });
+      const tHeure = el('input', { class: 'entree', id: 'nc-t-heure', type: 'time', step: '900', 'aria-label': 'Heure du travail' });
+      const blocDate = el('fieldset', { class: 'champ so-travail', hidden: true }, el('legend', { class: 'lb' }, 'Date du travail'),
+        el('div', { class: 'so-quand' }, tDate, tHeure),
+        el('p', { class: 'aide-champ' }, 'Le travail entre dans l’horaire quand le dépôt est payé.'));
       const err = erreurBloc();
       const bouton = el('button', { type: 'submit', class: 'bt p plein' }, 'Créer le dossier');
+      const majBouton = () => {
+        blocDate.hidden = !forfait;
+        bouton.textContent = forfait ? 'Créer et préparer la soumission' : 'Créer le dossier';
+        if (forfait && !besoin.value.trim()) besoin.placeholder = forfait.nom;
+        else besoin.placeholder = '';
+      };
+      chargerForfaits().then(fo => {
+        const sel = fo && selecteurForfait({ forfaits: fo.forfaits, libreTexte: 'Sans forfait', id: 'nc-forfait', surChoix: ({ forfait: x }, choisi) => { if (choisi) { forfait = x; majBouton(); } } });
+        if (!sel || !zoneForfait.isConnected) return;
+        const pas = sel.noeud.querySelector('.so-pas');      // les heures en plus se règlent dans la soumission
+        if (pas) pas.remove();
+        zoneForfait.append(sel.noeud, blocDate);
+      }).catch(() => { /* sans forfaits : rien de plus */ });
       const form = el('form', { class: 'pile', novalidate: true },
         champ('nc-nom', 'Nom du client', nom),
         champ('nc-tel', 'Téléphone', tel),
         champ('nc-courriel', 'Courriel', courriel, el('p', { class: 'aide-champ' }, 'Au moins un des deux.')),
+        zoneForfait,
         champ('nc-besoin', 'Travaux (facultatif)', besoin),
-        err, bouton);
+        deux ? [champ('nc-ramassage', 'Adresse de départ', ram), champ('nc-depot', 'Adresse d’arrivée', dep)]
+          : champ('nc-ramassage', 'Adresse des travaux', ram),
+        el('div', { class: 'pied-colle' }, err, bouton));
       form.addEventListener('submit', async e => {
         e.preventDefault();
         nom.removeAttribute('aria-invalid');
         tel.removeAttribute('aria-invalid');
         if (!nom.value.trim()) { nom.setAttribute('aria-invalid', 'true'); montrerErreur(err, 'Écrivez le nom du client.'); nom.focus(); return; }
         if (!tel.value.trim() && !courriel.value.trim()) { tel.setAttribute('aria-invalid', 'true'); montrerErreur(err, 'Écrivez un numéro de téléphone ou un courriel.'); tel.focus(); return; }
+        if (forfait && tHeure.value && !tDate.value) { montrerErreur(err, 'Choisissez le jour du travail.'); tDate.focus(); return; }
+        if (forfait && tDate.value && !tHeure.value) { montrerErreur(err, 'Choisissez l’heure du travail.'); tHeure.focus(); return; }
         boutonOccupe(bouton, true);
         try {
           resultat = await envoyer('/portal/espace/client/ajouter', {
-            nom: nom.value.trim(), telephone: tel.value.trim(), courriel: courriel.value.trim(), besoin: besoin.value.trim(), cle,
+            nom: nom.value.trim(), telephone: tel.value.trim(), courriel: courriel.value.trim(),
+            besoin: besoin.value.trim() || (forfait ? forfait.nom : ''), cle,
           });
+          const [r1, r2] = [ram.value.trim(), dep ? dep.value.trim() : ''];
+          if ((r1 || r2) && !resultat.deja) {
+            try { await envoyer('/portal/espace/client/adresses', { id: resultat.id, ramassage: r1, depot: r2 }); }
+            catch (x) { annoncer('Dossier créé, mais les adresses n’ont pas été enregistrées : ' + x.message, { erreur: true }); }
+          }
           invalider();
           annoncer(resultat.deja ? 'Ce client a déjà un dossier.' : 'Dossier créé.');
+          if (forfait) {
+            const travail = { forfait: forfait.id, date: tDate.value, heure: tHeure.value, duree: forfait.duree_min || 60 };
+            suite = r => {
+              if (apres) apres(r);
+              import('./soumission.js').then(m => m.preparerSoumission({ personneId: r.id, travail, apres: () => etat.rafraichirEcran() }));
+            };
+          }
           f.fermer();
         } catch (x) {
           montrerErreur(err, x.message);
@@ -671,7 +726,7 @@ export function nouveauClient({ apres = null }) {
 }
 
 // ─── Messages envoyés par le téléphone du patron (commerce sans textos) ────
-function feuilleMessage({ titre, sous, texte, numero, courriel, sujet, id = '', sorte = '' }) {
+export function feuilleMessage({ titre, sous, texte, numero, courriel, sujet, id = '', sorte = '' }) {
   ouvrirFeuille({
     titre, sous, fermer: 'Annuler',
     construire(corps, f) {
