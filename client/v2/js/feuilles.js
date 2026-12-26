@@ -685,7 +685,7 @@ export function nouveauClient({ apres = null }) {
         champ('nc-besoin', 'Travaux (facultatif)', besoin),
         deux ? [champ('nc-ramassage', 'Adresse de départ', ram), champ('nc-depot', 'Adresse d’arrivée', dep)]
           : champ('nc-ramassage', 'Adresse des travaux', ram),
-        err, bouton);
+        el('div', { class: 'pied-colle' }, err, bouton));
       form.addEventListener('submit', async e => {
         e.preventDefault();
         nom.removeAttribute('aria-invalid');

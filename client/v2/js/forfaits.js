@@ -351,8 +351,15 @@ export function selecteurForfait({ forfaits, surChoix, libreTexte = 'Montant lib
     menu.style.maxHeight = '';
     const corps = menu.closest('.feuille__corps');
     const pied = corps && [...corps.querySelectorAll('.bt.p')].filter(x => x.getClientRects().length).pop();
+    const bas = pied && (pied.closest('.pied-colle') || pied);
+    const colle = !!bas && getComputedStyle(bas).position === 'sticky';
+    const place = () => bas.getBoundingClientRect().top - bouton.getBoundingClientRect().bottom - 14;
     let haut = parseFloat(getComputedStyle(menu).maxHeight) || 440;
-    if (pied) haut = Math.min(haut, Math.max(190, pied.getBoundingClientRect().top - bouton.getBoundingClientRect().bottom - 14));
+    if (bas) {
+      const manque = Math.min(haut, menu.scrollHeight) - place();
+      if (colle && manque > 0) corps.scrollTop += Math.min(manque, bouton.getBoundingClientRect().top - corps.getBoundingClientRect().top - 8);   // « Forfait » monte pour laisser la place
+      haut = Math.min(haut, Math.max(190, place()));
+    }
     if (menu.scrollHeight > haut) {
       const milieux = options().map(o => o.offsetTop + o.offsetHeight / 2).filter(y => y <= haut);
       if (milieux.length) haut = milieux[milieux.length - 1];
@@ -360,7 +367,7 @@ export function selecteurForfait({ forfaits, surChoix, libreTexte = 'Montant lib
     menu.style.maxHeight = `${Math.round(haut)}px`;
     menu.scrollTop = 0;
     suite();
-    menu.scrollIntoView({ block: 'nearest' });
+    if (!colle) menu.scrollIntoView({ block: 'nearest' });
   }
   function ouvrir() {
     menu.hidden = false;
@@ -386,5 +393,5 @@ export function selecteurForfait({ forfaits, surChoix, libreTexte = 'Montant lib
     else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); const n = os[(i + (e.key === 'ArrowDown' ? 1 : -1) + os.length) % os.length]; if (n) n.focus(); }
     else if (e.key === 'Tab') fermer(false);
   });
-  return { noeud: el('div', { class: 'champ so-forfait' }, el('div', { class: 'so-fo-ancre' }, bouton, menu), blocPas), montrerHeures, choisir };
+  return { noeud: el('div', { class: 'champ so-forfait' }, el('div', { class: 'so-fo-ancre' }, bouton, menu), blocPas), bouton, montrerHeures, choisir };
 }

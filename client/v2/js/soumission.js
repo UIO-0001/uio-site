@@ -329,7 +329,7 @@ async function nouvelleSoumission({ personne, donnees, apres, travail = null }) 
       const cadre = el('div', { class: 'ac-cadre' });
       const apercu = el('div', { class: 'apercu-courriel', hidden: true }, sujet,
         el('details', { class: 'ac-voir' }, el('summary', null, 'Voir le courriel', icone('chev')), cadre));
-      const zoneBouton = el('div', { class: 'rangee-bt' });
+      const zoneBouton = el('div', { class: 'rangee-bt pied-colle' }, err);
 
       const lireDepot = () => { const v = depot.value.trim(); return v ? lireMontant(v) : 0; };
       // Une ligne facultative (l'heure supplémentaire d'un forfait) à 0 n'est pas envoyée
@@ -370,19 +370,26 @@ async function nouvelleSoumission({ personne, donnees, apres, travail = null }) 
           joindre_contrat: joindre ? joindre.checked : false,
         };
       };
+      let fautif = null;                                 // le champ en cause : le curseur y va
       const verifier = () => {
-        const v = lignesValides();
-        if (!v.length || v.some(l => !l.description)) return 'Ajoutez une description à chaque ligne.';
-        if (v.some(l => l.quantite === null)) return 'La quantité doit être entre 0,01 et 9 999.';
-        if (v.some(l => l.prix_cents === null || l.prix_cents < 0)) return 'Indiquez un prix par ligne, avec deux décimales au maximum. Séparez les milliers par un espace.';
+        const dire = (champ, message) => { fautif = champ || null; return message; };
+        const v = lignesValides(), rangs = lignes.filter(l => !aZero(l));
+        const ligne = (test, quoi) => { const i = v.findIndex(test); return i < 0 ? null : rangs[i][quoi]; };
+        const sansNom = ligne(l => !l.description, 'description');
+        if (selecteur && !plus.open && (!v.length || sansNom)) return dire(selecteur.bouton, 'Choisissez un forfait.');     // les lignes sont repliées
+        if (!v.length || sansNom) return dire(sansNom, 'Ajoutez une description à chaque ligne.');
+        const qte = ligne(l => l.quantite === null, 'qte');
+        if (qte) return dire(qte, 'La quantité doit être entre 0,01 et 9 999.');
+        const prix = ligne(l => l.prix_cents === null || l.prix_cents < 0, 'prix');
+        if (prix) return dire(prix, 'Indiquez un prix par ligne, avec deux décimales au maximum. Séparez les milliers par un espace.');
         const t = calcul();
-        if (t.total_cents < 100) return 'Le total doit être d’au moins 1,00 $.';
+        if (t.total_cents < 100) return dire(rangs[0].prix, 'Le total doit être d’au moins 1,00 $.');
         const d = lireDepot();
-        if (d === null || (d && (d < 100 || d > t.total_cents))) return 'Le dépôt doit être d’au moins 1,00 $ et ne peut dépasser le total.';
-        if (!validite.value) return 'Choisissez la date de validité.';
-        if (tDate.value && !tHeure.value) return 'Choisissez l’heure du travail.';
-        if (tHeure.value && !tDate.value) return 'Choisissez le jour du travail.';
-        if (valeurSeg(corps, 'so-envoi') === 'courriel' && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(courriel.value.trim())) return 'Écrivez le courriel du client.';
+        if (d === null || (d && (d < 100 || d > t.total_cents))) return dire(depot, 'Le dépôt doit être d’au moins 1,00 $ et ne peut dépasser le total.');
+        if (!validite.value) return dire(validite, 'Choisissez la date de validité.');
+        if (tDate.value && !tHeure.value) return dire(tHeure, 'Choisissez l’heure du travail.');
+        if (tHeure.value && !tDate.value) return dire(tDate, 'Choisissez le jour du travail.');
+        if (valeurSeg(corps, 'so-envoi') === 'courriel' && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(courriel.value.trim())) return dire(courriel, 'Écrivez le courriel du client.');
         return '';
       };
 
@@ -524,7 +531,11 @@ async function nouvelleSoumission({ personne, donnees, apres, travail = null }) 
 
       const envoyerSoumission = async e => {
         const probleme = verifier();
-        if (probleme) { montrerErreur(err, probleme); return; }
+        if (probleme) {
+          montrerErreur(err, probleme);
+          if (fautif) { if (plus.contains(fautif)) plus.open = true; fautif.focus(); }
+          return;
+        }
         const b = e.currentTarget;
         boutonOccupe(b, true);
         montrerErreur(err, '');
@@ -572,8 +583,7 @@ async function nouvelleSoumission({ personne, donnees, apres, travail = null }) 
         blocTravail,
         el('div', { class: 'so-resume', 'aria-live': 'polite' }, grille),
         choixEnvoi, champCourriel,
-        plus,
-        err, zoneBouton].filter(Boolean));
+        plus, zoneBouton].filter(Boolean));
       ajouterLigne();
       if (fDepart && selecteur) selecteur.choisir(fDepart);
       choixTaxes.addEventListener('change', maj);
