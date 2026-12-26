@@ -315,7 +315,7 @@ function ecranProposerCle(s, { inscription = false } = {}) {
   prechargerOptions();
 }
 
-// ─── Premier compte (une seule fois, avec l'ancien mot de passe de l'admin) ─
+// ─── Premier compte (une seule fois, avec ADMIN_PASSWORD de Render) ─────────
 const versIdentifiant = p => normal(p).replace(/[^a-z0-9]/g, '').replace(/^[0-9]+/, '').slice(0, 30);
 
 function ecranPremierCompte() {
@@ -325,8 +325,8 @@ function ecranPremierCompte() {
     type: 'text', name: 'username', autocomplete: 'username', autocapitalize: 'none', autocorrect: 'off', spellcheck: 'false', required: true, maxlength: 30 });
   const contexte = () => ({ prenom: prenomC.input.value, identifiant: ident.input.value });
   const mdp = champMotDePasse({ etiquette: 'Ton mot de passe', autocomplete: 'new-password', regles: true, contexte });
-  const ancien = champMotDePasse({ etiquette: 'Ancien mot de passe du CRM', autocomplete: 'off',
-    aide: 'Celui que l’équipe utilisait jusqu’ici. Il sert une dernière fois, pour prouver que c’est toi.' });
+  const ancien = champMotDePasse({ etiquette: 'Phrase mise dans Render', autocomplete: 'off',
+    aide: 'ADMIN_PASSWORD, 20 caractères au moins. Supprime-la de Render une fois ton compte créé.' });
   let identTouche = false;
   prenomC.input.addEventListener('input', () => { if (!identTouche) ident.input.value = versIdentifiant(prenomC.input.value); mdp.verifier(); });
   ident.input.addEventListener('input', () => { identTouche = true; mdp.verifier(); });
@@ -340,7 +340,7 @@ function ecranPremierCompte() {
     if (!nom) { erreur.textContent = 'Écris ton prénom.'; return prenomC.input.focus(); }
     if (!IDENTIFIANT_RE.test(id)) { erreur.textContent = 'Identifiant : lettres minuscules et chiffres, de 2 à 30 caractères, en commençant par une lettre.'; return ident.input.focus(); }
     if (!mdp.valide()) { erreur.textContent = 'Le mot de passe ne suit pas encore les règles sous le champ.'; return mdp.input.focus(); }
-    if (!ancien.valeur()) { erreur.textContent = 'Écris l’ancien mot de passe du CRM.'; return ancien.input.focus(); }
+    if (!ancien.valeur()) { erreur.textContent = 'Écris la phrase mise dans Render.'; return ancien.input.focus(); }
     const liberer = occuper(creerBtn, 'Création du compte…');
     try {
       const r = await api('/portal/admin/compte/creer', { methode: 'POST', auth: false, delai: 90000,
@@ -479,22 +479,23 @@ function ecranAjoutCode(ins, { inscription = false } = {}) {
 }
 
 // ─── Dépannage ─────────────────────────────────────────────────────────────
+const boutonRender = () => el('a', { class: 'btn btn--contour btn--petit', href: 'https://dashboard.render.com/', target: '_blank', rel: 'noopener' }, 'Ouvrir Render');
+
 function ecranDepannage() {
   const erreur = erreurZone();
   const ident = champ({ etiquette: 'Ton identifiant', type: 'text', name: 'username', autocomplete: 'username', autocapitalize: 'none',
     autocorrect: 'off', spellcheck: 'false', required: true, maxlength: 30, value: lire('localStorage', IDENTIFIANT) || '' });
-  const ancien = champMotDePasse({ etiquette: 'Ancien mot de passe du CRM', autocomplete: 'off', aide: 'Celui de Render (ADMIN_PASSWORD), que l’équipe utilisait avant les comptes.' });
-  const nouveau = champMotDePasse({ etiquette: 'Nouveau mot de passe', facultatif: 'seulement si tu l’as oublié', autocomplete: 'new-password',
+  const ancien = champMotDePasse({ etiquette: 'Phrase mise dans Render', autocomplete: 'off' });
+  const nouveau = champMotDePasse({ etiquette: 'Nouveau mot de passe', facultatif: 'si tu as oublié l’ancien', autocomplete: 'new-password',
     regles: true, contexte: () => ({ identifiant: ident.input.value }) });
-  focusSiOrdinateur(ident.input.value ? ancien.input : ident.input);
-  const remettre = el('button', { class: 'btn btn--sombre btn--plein', type: 'submit' }, 'Remettre mon compte à zéro');
-  const form = el('form', { novalidate: true }, ident.boite, ancien.boite, nouveau.boite, remettre);
+  const remettre = el('button', { class: 'btn btn--sombre btn--plein', type: 'submit' }, 'Remettre mes accès à zéro');
+  const form = el('form', { novalidate: true }, ident.boite, ancien.boite, nouveau.boite, erreur, remettre);
   form.addEventListener('submit', async ev => {
     ev.preventDefault();
     erreur.textContent = '';
     const id = ident.input.value.trim().toLowerCase();
     if (!id) { erreur.textContent = 'Écris ton identifiant.'; return ident.input.focus(); }
-    if (!ancien.valeur()) { erreur.textContent = 'Écris l’ancien mot de passe du CRM.'; return ancien.input.focus(); }
+    if (!ancien.valeur()) { erreur.textContent = 'Écris la phrase mise dans Render.'; return ancien.input.focus(); }
     if (nouveau.valeur() && !nouveau.valide()) { erreur.textContent = 'Le nouveau mot de passe ne suit pas encore les règles.'; return nouveau.input.focus(); }
     const liberer = occuper(remettre, 'Remise à zéro…');
     try {
@@ -503,16 +504,25 @@ function ecranDepannage() {
       const ici = cleIci();
       if (ici && ici.identifiant === id) oublierCleIci();
       ecrire('localStorage', IDENTIFIANT, id);
-      afficher(el('div', { class: 'grand-icone grand-icone--ok' }, icone('i-ok')), titre('Compte remis à zéro'),
-        phrase('Ton code de vérification et tes clés d’accès sont effacés, et toutes tes sessions sont fermées. Un courriel est parti à la boîte de l’agence.'),
-        phrase('Connecte-toi avec ton mot de passe : le CRM te fera ajouter un nouveau code, puis Face ID ou l’empreinte.'),
+      afficher(el('div', { class: 'grand-icone grand-icone--ok' }, icone('i-ok')), titre('Accès remis à zéro'),
+        phrase('Un courriel est parti à la boîte de l’agence.'),
+        el('div', { class: 'info info--attention' }, el('b', null, 'Supprime maintenant ADMIN_PASSWORD dans Render'),
+          el('span', null, 'Puis touche «\u00a0Save, rebuild, and deploy\u00a0» : sinon, cette phrase ouvre encore tous les comptes.'), boutonRender()),
+        phrase(`Ensuite, connecte-toi avec ton ${nouveau.valeur() ? 'nouveau mot de passe' : 'mot de passe habituel'} : le CRM te fera ajouter un nouveau code, puis Face ID ou l’empreinte.`),
         el('button', { class: 'btn btn--plein', type: 'button', 'data-focus': '', onclick: () => ecranConnexion() }, 'Se connecter'));
     } catch (e) { liberer(); erreur.textContent = e.message; }
   });
   afficher(titre('Problème pour entrer ?'),
-    el('div', { class: 'info' }, el('b', null, 'Compte bloqué après 5 essais ratés'),
-      el('span', null, 'Attends 15 minutes. Face ID et l’empreinte marchent encore pendant ce temps.')),
-    el('div', { class: 'info info--attention' }, el('b', null, 'Téléphone perdu ou mot de passe oublié'),
-      el('span', null, 'Remets ton compte à zéro avec l’ancien mot de passe du CRM : le code de vérification et les clés d’accès sont effacés, toutes tes sessions se ferment, et un courriel part à la boîte de l’agence.')),
-    erreur, form, liens(lien('Retour', revenir(() => ecranConnexion()))));
+    phrase('Essaie d’abord Face ID ou une clé d’accès, sur tous tes appareils : ça suffit pour entrer, même si ton compte est bloqué.'),
+    el('div', { class: 'info' }, el('b', null, 'Compte bloqué après 5 essais ratés'), el('span', null, 'Attends 15 minutes.')),
+    el('div', { class: 'info' }, el('b', null, 'Téléphone perdu ou mot de passe oublié'),
+      el('span', null, 'Entré par un autre appareil ? Déconnecte le téléphone perdu dans Réglages, Compte et sécurité.'),
+      el('span', null, 'Sinon, remets tes accès à zéro : ton code, Face ID, l’empreinte et tes clés Claude sont effacés, et tes sessions se ferment partout. Il te faudra un téléphone pour ajouter un nouveau code.')),
+    el('ol', { class: 'etapes-installer etapes-code' },
+      el('li', null, el('div', null,
+        el('p', null, 'Dans Render (service uio-backend, page Environment), ajoute ADMIN_PASSWORD : une phrase inventée, 20 caractères au moins. Copie-la, puis touche «\u00a0Save, rebuild, and deploy\u00a0».'),
+        boutonRender(),
+        el('p', null, 'Pas d’accès ? Ton associé peut le faire et te donner la phrase.'))),
+      el('li', null, el('div', null, el('p', null, 'Quand Render affiche «\u00a0Live\u00a0» (2 à 7 minutes), colle la phrase plus bas.')))),
+    form, liens(lien('Retour', revenir(() => ecranConnexion()))));
 }
