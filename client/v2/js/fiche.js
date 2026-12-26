@@ -166,9 +166,10 @@ function construire(zone, r, { versReponse = false, garder = false, vivant }) {
   const ligneSt = el('div', { class: 'ligne-st' },
     pastilleStatut(c.statut),
     el('button', { type: 'button', class: 'lien', dataset: { garde: 'statut' }, on: { click: () => modifierStatut({ client: c, apres: recharger }) } }, 'Modifier le statut'));
-  // « Modifier la fiche » : nom, coordonnées, détails de la demande (l'id change si un numéro s'ajoute)
-  const apresModif = n => { if (n && n.id && n.id !== c.id) location.hash = '#client/' + n.id; else recharger(); };
-  const ouvrirModifier = (focus = '') => modifierFiche({ client: c, demande: demandeCourante(r.fil), apres: apresModif, focus });
+  // « Modifier la fiche » : nom, coordonnées, détails de la dernière demande écrite (même quand un appel est venu après)
+  const ouvrirModifier = (versDemande = false) => modifierFiche({
+    client: c, demande: [...(r.fil || [])].reverse().find(e => e.sorte === 'demande') || null, apres: recharger, versDemande,
+  });
   const coord = el('div', { class: 'coord' },
     c.tel ? el('span', { class: 'f-tel' }, icone('tel'), c.tel) : null,
     c.courriel ? (peut.courriel ? el('a', { href: 'mailto:' + c.courriel }, icone('courriel'), c.courriel) : el('span', null, icone('courriel'), c.courriel)) : null,
@@ -224,7 +225,7 @@ function construire(zone, r, { versReponse = false, garder = false, vivant }) {
   // Ordinateur : Demande et Historique à gauche, le panneau à droite. Téléphone : une seule colonne,
   // dans l'ordre de lecture (le DOM suit l'ordre affiché ; l'écran se redessine au changement de largeur).
   const courante = demandeCourante(r.fil);
-  const dem = carteDemande(r, courante, () => ouvrirModifier('mf-d0'));
+  const dem = carteDemande(r, courante, () => ouvrirModifier(true));
   const histo = carteHistorique(zone, r, recharger, courante);
   const paie = cartePaiement(r, recharger);
   const soum = carteSoumissions(r, recharger);
@@ -360,7 +361,7 @@ const carteGoogle = (src, titre) => el('div', { class: 'f-carte' },
 // bloc, sans nouvelle demande et sans que la page saute.
 let trajet = { cle: '', zone: null };
 function blocTrajet(client, demande = null) {
-  const cle = JSON.stringify([client.id, client.ramassage, client.depot, cleEvenement(demande)]);
+  const cle = JSON.stringify([client.id, client.ramassage, client.depot, cleEvenement(demande), demande && demande.details]);
   if (trajet.cle === cle) return trajet.zone;
   const zone = el('div', { class: 'f-trajet', hidden: true });
   trajet = { cle, zone };

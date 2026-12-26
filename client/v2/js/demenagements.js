@@ -442,7 +442,10 @@ export function ligneEquipeFiche(carteEl, client, details) {
           d.a_combler ? `, ${pluriel(d.a_combler, 'place à combler', 'places à combler')}` : '')),
         el('button', {
           type: 'button', class: 'bt', on: { click: () => feuilleEquipe({ dem: d, apres: dessiner }) },
-        }, actionEquipe(d)));
+        }, actionEquipe(d)),
+        // L'adresse a été corrigée après que l'équipe a été placée : ses quarts portent encore l'ancienne
+        d.adresse_a_publier ? el('p', { class: 'aide-champ dm-fiche-n' },
+          `L’équipe a encore l’ancienne adresse. Ouvrez «\u00a0${actionEquipe(d)}\u00a0» et publiez de nouveau.`) : null);
     } catch (e) { zone.remove(); }
   };
   dessiner();

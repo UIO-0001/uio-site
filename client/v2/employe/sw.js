@@ -2,7 +2,7 @@
 // notifications de l'employé (employes_avis.py : horaire publié, quart modifié ou annulé, congé, rappel la veille).
 // Le détail est dans ../coquille.js. VERSION change à CHAQUE mise en ligne qui touche client/v2 (jamais une valeur
 // déjà servie), ici et partout dans index.html (« ?v= ») : sans elle, un téléphone qui a déjà l'app garde l'ancienne.
-const VERSION = 'employe-2026-12-23-1';
+const VERSION = 'employe-2026-12-23-3';
 importScripts('../coquille.js?v=' + VERSION);
 /* global garderCoquille, recevoirAvis */
 

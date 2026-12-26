@@ -367,7 +367,7 @@ function groupesDemenagements(isos) {
         if (!date || !isos.includes(date) || groupes.has(p.id + '|' + date)) continue;
         const det = Object.fromEntries((dem.details || []).map(([k, v]) => [sansAccents(k), v]));
         const adr = adressesDemande(dem.details);
-        groupes.set(p.id + '|' + date, { personne: p.id, nom: p.nom, date, heure, service: det.service || '', depart: adr.depart || p.adresse || '', arrivee: adr.arrivee || '' });
+        groupes.set(p.id + '|' + date, { personne: p.id, nom: p.nom, date, heure, service: det.service || '', depart: adr.depart || p.adresse || '', arrivee: adr.arrivee || '', anciennes: dem.anciennes || [] });
       }
     }
   }
@@ -384,17 +384,26 @@ function vueDemenagement(g) {
   const avec = qs.filter(q => q.employe), sans = qs.filter(q => !q.employe);
   const base = avec.length ? avec : sans;
   const plage = frequent(base.map(q => q.debut + '|' + q.fin));
+  // L'adresse corrigée dans la fiche après que l'équipe a été placée (employes._adresse_perimee) : l'écran montre la bonne
+  const vieille = (v, bonne) => !!v && v !== bonne && (g.anciennes || []).includes(v);
+  const perimes = g.date < isoJour(horloge()) ? [] : qs.filter(q => vieille(q.adresse, g.depart) || vieille(q.arrivee, g.arrivee));
+  const justes = qs.filter(q => !perimes.includes(q));
   const equipe = avec.map(q => ({
     quart: q.id, employe: q.employe, nom: (D.emp.find(e => e.id === q.employe) || {}).nom || '', debut: q.debut, fin: q.fin, pause: q.pause,
     etat: q.etat, confirme_le: q.confirme_le, modifie: !!q.remplace, actif: !!(D.emp.find(e => e.id === q.employe) || {}).actif,
   }));
   return {
     id: 'mv_' + (g.personne + g.date).replace(/\W/g, '').slice(-10), personne: g.personne, nom: g.nom, date: g.date, heure: g.heure, service: g.service,
-    depart: frequent(qs.map(q => q.adresse)) || g.depart, arrivee: frequent(qs.map(q => q.arrivee)) || g.arrivee, statut: 'acceptee', equipe, a_combler: sans.length,
+    depart: frequent(justes.map(q => q.adresse)) || g.depart, arrivee: frequent(justes.map(q => q.arrivee)) || g.arrivee, statut: 'acceptee', equipe, a_combler: sans.length,
     debut: plage ? plage.split('|')[0] : null, fin: plage ? plage.split('|')[1] : null, camion: frequent(qs.map(q => q.camion)),
     travail: frequent(qs.map(q => q.travail)) || '', pause: base.length ? base[0].pause : null, pause_payee: false,
-    a_envoyer: qs.some(q => q.etat === 'brouillon'), passe: g.date < isoJour(horloge()),
+    a_envoyer: qs.some(q => q.etat === 'brouillon'), adresse_a_publier: perimes.length > 0, passe: g.date < isoJour(horloge()),
   };
+}
+// Les jours, dès aujourd'hui, où une équipe reste placée chez ce client sans que ce soit la date de sa demande
+export function equipesUnAutreJour(personne, details) {
+  const dates = (details || []).filter(([l]) => /(date|jour|demenagement)/.test(sansAccents(l))).map(([, v]) => dateEtHeure(v)[0]);
+  return [...new Set(visibles().filter(q => q.client === personne && q.employe && q.date >= isoJour(horloge()) && !dates.includes(q.date)).map(q => q.date))].sort();
 }
 function semaineDemenagements(L) {
   const isos = Array.from({ length: 7 }, (_, i) => plusJours(L, i));
@@ -406,7 +415,8 @@ const prenomDe = nom => String(nom || '').split(' ')[0];
 
 // Les temps de trajet de la démonstration. Les trajets des fiches de la démo reçoivent les vrais chiffres de Google
 // (GET /carte/demo/trajets, au démarrage de la démo : retenirTrajetsGoogle), car la carte Google de la fiche montre
-// aussi les siens ; toute autre paire d'adresses, ou un serveur muet : un exemple stable (comme le cache du serveur).
+// aussi les siens ; une adresse corrigée par le visiteur n'a pas de temps (la carte le donne) ; un serveur muet : un
+// exemple stable (comme le cache du serveur).
 const normaleTrajet = t => sansAccents(t).replace(/[^a-z0-9]+/g, ' ').trim();     // comme trajets.cle_paire
 // Où Google doit chercher une adresse de la démo : les quartiers de Montréal et les villes autour, au Québec
 // (sans cela, « Rosemont » peut tomber en Ontario) ; les adresses sans ville sont à Sainte-Julie. Les paires
@@ -418,7 +428,11 @@ export function lieuCarte(t) {
   const n = normaleTrajet(t);
   if (LIEUX_CARTE[n]) return LIEUX_CARTE[n];
   if (QUARTIERS_MTL.has(n)) return `${t}, Montréal, QC`;
-  if (/^\d/.test(n)) return String(t).split(',').length > 2 ? `${t}, QC` : `${t}, Sainte-Julie, QC`;   // « 48, chemin du Lac-Vert, Val-des-Monts » a sa ville
+  // « 48, chemin du Lac-Vert, Val-des-Monts » ou « 45 rue Principale, Maniwaki » (écrite dans « Modifier la fiche ») a
+  // sa ville : une partie de plus que la rue, l'appartement mis à part
+  if (/^\d/.test(n) && String(t).replace(/^\s*\d+\w?\s*,?/, '').split(',').filter(x => x.trim() && !/^\s*(app|bureau|unit|#)/i.test(x)).length < 2) {
+    return `${t}, Sainte-Julie, QC`;
+  }
   return /\b(qc|quebec)\b/.test(n) ? t : `${t}, QC`;
 }
 const trajetsGoogle = new Map();
@@ -434,6 +448,7 @@ export function trajetExemple(a, b) {
   let h = 7;
   for (const ch of normale(a) + '|' + normale(b)) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
   const google = trajetsGoogle.get(clePaire(lieuCarte(a), lieuCarte(b)));
+  if (!google && trajetsGoogle.size) return null;       // une adresse écrite par le visiteur : la carte donne le vrai temps
   const minutes = google ? google.minutes : 11 + (h % 32);
   const km = google ? google.km : Math.round((minutes * 0.68 + ((h >>> 6) % 5)) * 10) / 10;
   return { minutes, km };
