@@ -129,15 +129,15 @@ function dessiner(corps, r) {
   const etatT = el('p', { class: 'etat-champ', 'aria-live': 'polite' });
   seg.addEventListener('change', e => sauver(cache.r, { taxes: e.target.value }, etatT));
 
-  // Dépôt pas payé à temps : la soumission datée s'annule toute seule (24 h hors saison, 1 semaine en haute saison)
+  // Dépôt pas payé à temps : le travail s'annule tout seul (24 h avant hors saison, 1 semaine en haute saison)
   const DELAIS = { 0: 'Jamais', 24: '24 h avant', 48: '48 h avant', 72: '3 jours avant', 168: '1 semaine avant' };
   const delai = el('select', { class: 'entree', id: 'pr-delai-depot', 'aria-describedby': 'pr-delai-depot-aide' },
     (r.delais_depot_h || [0, 24, 48, 72, 168]).map(h => el('option', { value: String(h), selected: h === (r.delai_depot_h ?? 24) }, DELAIS[h] || `${h} h avant`)));
   const etatD = el('p', { class: 'etat-champ', 'aria-live': 'polite' });
   delai.addEventListener('change', () => sauver(cache.r, { delai_depot_h: Number(delai.value) }, etatD));
   const blocDelai = r.delai_depot_h === undefined ? null : el('div', { class: 'reg-l' }, el('div', { class: 'champ' },
-    el('label', { for: 'pr-delai-depot' }, 'Sans dépôt, annuler la soumission'), delai,
-    el('p', { class: 'aide-champ', id: 'pr-delai-depot-aide' }, 'Une soumission datée dont le dépôt n’est pas payé à temps s’annule toute seule, et vous êtes averti. Un virement Interac reçu mais pas encore confirmé n’annule rien.'), etatD));
+    el('label', { for: 'pr-delai-depot' }, 'Sans dépôt, annuler le travail'), delai,
+    el('p', { class: 'aide-champ', id: 'pr-delai-depot-aide' }, 'Le travail s’annule tout seul si le dépôt n’est pas payé à temps. Vous êtes averti la veille. Vaut pour les prochaines soumissions.'), etatD));
 
   vider(corps,
     el('div', { class: 'reg-l' }, el('span', { class: 'lb' }, 'Forfaits'), source, liste, el('div', null, ajouter), etatF),
@@ -343,8 +343,28 @@ export function selecteurForfait({ forfaits, surChoix, libreTexte = 'Montant lib
     el('div', { class: 'so-menu-g' }, option(null, [el('span', { class: 'so-menu-coche' }, icone('check')), el('span', { class: 'so-menu-nom' }, libreTexte)])));
   const options = () => [...menu.querySelectorAll('.so-menu-o')];
   const dehors = e => { if (!menu.contains(e.target) && !bouton.contains(e.target)) fermer(false); };
+  // Le menu s'arrête avant le bouton principal de la feuille, jamais par-dessus. S'il défile, sa dernière ligne s'estompe.
+  const suite = () => menu.classList.toggle('suite', menu.scrollTop + menu.clientHeight < menu.scrollHeight - 4);
+  menu.addEventListener('scroll', suite, { passive: true });
+  function placer() {
+    menu.classList.remove('suite');
+    menu.style.maxHeight = '';
+    const corps = menu.closest('.feuille__corps');
+    const pied = corps && [...corps.querySelectorAll('.bt.p')].filter(x => x.getClientRects().length).pop();
+    let haut = parseFloat(getComputedStyle(menu).maxHeight) || 440;
+    if (pied) haut = Math.min(haut, Math.max(190, pied.getBoundingClientRect().top - bouton.getBoundingClientRect().bottom - 14));
+    if (menu.scrollHeight > haut) {
+      const milieux = options().map(o => o.offsetTop + o.offsetHeight / 2).filter(y => y <= haut);
+      if (milieux.length) haut = milieux[milieux.length - 1];
+    }
+    menu.style.maxHeight = `${Math.round(haut)}px`;
+    menu.scrollTop = 0;
+    suite();
+    menu.scrollIntoView({ block: 'nearest' });
+  }
   function ouvrir() {
     menu.hidden = false;
+    placer();
     bouton.setAttribute('aria-expanded', 'true');
     requestAnimationFrame(() => menu.classList.add('ouvert'));
     const o = options().find(x => x.getAttribute('aria-selected') === 'true') || options()[0];

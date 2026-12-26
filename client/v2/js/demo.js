@@ -87,14 +87,14 @@ const envoye = (quand, texte, auto = false) => ({ sorte: 'texto_envoye', quand, 
 const suivi = (quand, type, etat, du, raison = '') => ({ sorte: 'suivi', quand, id: idDe('sv_', quand + type + du), type, etat, du, raison });
 const rdv = (quand, debut, fin, motif, adresse, rappel = null) => ({ sorte: 'rendez_vous', quand, debut, fin, motif, adresse, etat: 'a_venir', rappel });
 
-function paiement(p, quand, cents, { description = '', envoi = 'messages_patron', paye = null, moyen = '', par = 'espace client', relances = [] } = {}) {
+function paiement(p, quand, cents, { description = '', envoi = 'messages_patron', paye = null, moyen = '', par = 'espace client', relances = [], depot = false } = {}) {
   const fin4 = (p.numero || '').slice(-4) || p.id.slice(3, 7).toUpperCase();
   const dp = {
-    id: idDe('dp_', p.id + quand), client: 'demo', personne: p.id, numero: p.numero, courriel: p.courriel, nom: p.nom, quand,
+    id: depot ? nouvelId('dp_') : idDe('dp_', p.id + quand), client: 'demo', personne: p.id, numero: p.numero, courriel: p.courriel, nom: p.nom, quand,
     montant_cents: cents, description, reference: `${fin4}-${quand.slice(8, 10)}${quand.slice(5, 7)}`, langue: p.langue,
     etat: paye ? 'paye' : 'demande', moyen: paye ? moyen : '', paye_le: paye || '', envoi, par, jeton: idDe('', 'jeton' + p.id + quand) + 'Qm7x', relances: [],
   };
-  p.ev.push({ sorte: 'paiement_demande', quand, id: dp.id, montant_cents: cents, description, reference: dp.reference, envoi });
+  p.ev.push({ sorte: 'paiement_demande', quand, id: dp.id, montant_cents: cents, description, reference: dp.reference, envoi: depot && envoi !== 'aucun' ? 'soumission' : envoi });
   for (const [q, du, etatS] of relances) {
     p.ev.push({ ...suivi(q, 'paiement_rappel', etatS, du), lien: dp.id });
   }
@@ -183,9 +183,9 @@ function demenageur() {
     statut(t(-13, '09:00'), 'acceptee'),
   ]);
   d('Geneviève Poirier', '5145550121', 'genevieve.poirier@exemple.ca', '', [
-    demande(t(-11, '21:02'), 'chatbot', [['Service', 'Déménagement 6 ½'], ['Date souhaitée', '9 janvier 2027'], ['Départ', 'Outremont'], ['Arrivée', 'Mont-Royal']],
+    demande(t(-11, '21:02'), 'chatbot', [['Service', 'Déménagement 6 ½'], ['Date souhaitée', '12 décembre 2026'], ['Départ', 'Outremont'], ['Arrivée', 'Mont-Royal']],
       'Maison de 6 ½ avec sous-sol fini, deux lits king et un piano à queue.'),
-    traite(t(-10, '09:15')), statut(t(-10, '15:40'), 'soumission'),
+    traite(t(-10, '09:15')),
   ]);
   d('Patrick Ouellet', '4505550193', '', '', [
     demande(t(-41, '15:00'), 'formulaire', [['Service', 'Déménagement 4 ½'], ['Date du déménagement', '15 novembre 2026'], ['Départ', 'Repentigny'], ['Arrivée', 'Joliette']]),
@@ -352,6 +352,7 @@ function plombier() {
 export function initialiser(mode) {
   T0 = Date.now();
   employesDemo.fournirPersonnes(() => D.personnes);
+  employesDemo.fournirTravaux(soumissionsDemo.travauxDe);
   const agent = mode === 'agent';
   employesDemo.initialiser(horloge, nom => idDe('pe_', nom), agent);
   D = {
@@ -383,7 +384,13 @@ export function initialiser(mode) {
   }
   soumissionsDemo.initialiser({
     personnes: () => D.personnes, maintenant, iso, nouvelId, parametres: () => D.parametres, commerce: () => D.commerce, t,
+    statut: p => analyser(p).statut, equipes: (id, jours) => employesDemo.equipesPlacees(id).filter(j => jours.includes(j)),
     libre: conflitsDemo, reserver: reserverDemo,
+    liberer: evenement => { const i = RDV_APP.findIndex(x => x.evenement === evenement); if (i >= 0) RDV_APP.splice(i, 1); },
+    paiements: () => D.dp, paiement: id => D.dp.find(x => x.id === id), virements: () => D.ip,
+    demander: (p, cents, quand, paye = null) => paiement(p, quand, cents, { description: 'Dépôt - soumission', depot: true, paye, moyen: 'carte', par: paye ? 'stripe' : 'soumission' }),
+    noter: (p, cents, moyen) => paiement(p, maintenantIso(), cents, { description: 'Dépôt - soumission', envoi: 'aucun', depot: true, paye: maintenantIso(), moyen }),
+    payer: (dp, moyen) => payer(dp, moyen, moyen === 'carte' ? 'stripe' : 'espace client'), annulerPaiement,
   });
 }
 
@@ -400,7 +407,7 @@ const parQuand = (a, b) => ms(a.quand) - ms(b.quand);
 const ouvreDossier = e => e.sorte === 'demande' || (e.sorte === 'appel' && (e.besoin || e.urgence));
 const entrant = e => ouvreDossier(e) || e.sorte === 'appel_manque' || e.sorte === 'texto_recu' || soumissionsDemo.estEntrant(e);
 const reponse = e => (e.sorte === 'texto_envoye' && !e.auto) || (e.sorte === 'appel' && (e.suite === 'transfert' || e.suite === 'rendez_vous'))
-  || e.sorte === 'rendez_vous' || (e.sorte === 'suivi' && e.type === 'relance') || e.sorte === 'paiement_demande' || e.sorte === 'paiement_recu'
+  || e.sorte === 'rendez_vous' || (e.sorte === 'suivi' && e.type === 'relance') || (e.sorte === 'paiement_demande' && e.envoi !== 'soumission') || e.sorte === 'paiement_recu'
   || e.sorte === 'traite' || (e.sorte === 'statut' && !e.auto) || soumissionsDemo.estReponse(e);
 const RAISONS = { urgence: 'Urgence', appel_manque: 'Appel manqué', appel: 'Demande par appel', texto: 'Texto sans réponse', formulaire: 'Formulaire du site', chatbot: 'Assistant du site', manuel: 'Ajout manuel', ...soumissionsDemo.RAISONS };
 const SERVICE_RE = /service|besoin|type|travaux/i;
@@ -422,11 +429,13 @@ function court(texte, n = 90) {
   return (i > n * 0.6 ? c.slice(0, i) : c).replace(/[\s,;:.]+$/, '') + '…';
 }
 
+// « 2 040,81 $ », avec des espaces insécables
+const dollars = c => `${(c / 100).toFixed(2).replace('.', ',').replace(/\B(?=(\d{3})+(?!\d))/g, '\u00A0')}\u00A0$`;
 function apercuDe(e) {
   if (!e) return '';
   if (e.sorte === 'appel') return court(e.besoin || '');
   if (e.sorte === 'appel_manque') return '';
-  if (e.sorte === 'soumission_acceptee' || e.sorte === 'soumission_refusee') return `Soumission de ${String((e.montant_cents / 100).toFixed(2)).replace('.', ',')} $`;
+  if (soumissionsDemo.RAISONS[e.sorte]) return `Soumission de ${dollars(e.montant_cents)}`;
   if (e.sorte === 'texto_recu') return court(e.texte || ((e.photos || []).length ? 'Photo' : ''));
   if (e.sorte === 'demande') {
     const d = (e.details || []).find(([l]) => SERVICE_RE.test(l));
@@ -441,7 +450,7 @@ function analyser(p) {
   let debut = 0, ferme = false;
   ev.forEach((e, i) => {
     if (ouvreDossier(e) && ferme) { debut = i; ferme = false; }
-    if (e.sorte === 'paiement_recu' || (e.sorte === 'statut' && e.statut === 'refusee') || e.sorte === 'soumission_refusee') ferme = true;
+    if (e.sorte === 'paiement_recu' || (e.sorte === 'statut' && e.statut === 'refusee') || soumissionsDemo.statutDe(e) === 'refusee') ferme = true;
   });
   const dossier = ev.slice(debut);
   let st = 'nouvelle';
@@ -458,7 +467,7 @@ function analyser(p) {
     else if (soumissionsDemo.statutDe(e)) s = soumissionsDemo.statutDe(e);
     else if (['rendez_vous', 'paiement_demande', 'paiement_attente', 'paiement_recu'].includes(e.sorte)) s = 'acceptee';
     if (s && s !== stVie) { stVie = s; vie.push({ statut: s, quand: e.quand }); }
-    if (e.sorte === 'paiement_recu' || (e.sorte === 'statut' && e.statut === 'refusee') || e.sorte === 'soumission_refusee') fermeVie = true;
+    if (e.sorte === 'paiement_recu' || (e.sorte === 'statut' && e.statut === 'refusee') || soumissionsDemo.statutDe(e) === 'refusee') fermeVie = true;
   }
   for (const e of dossier) {
     if (e.sorte === 'suivi' && e.type === 'relance') noter('soumission', e.quand);
@@ -595,16 +604,14 @@ function accueil() {
     const dm = tous.filter(r => jourDe(r.debut) === demain);
     dem = { nombre: dm.length, premier: dm.length ? iso(ms(dm[0].debut)).slice(11, 16) : null };
   } else {
-    for (const [p, a] of analyses) {
-      if (a.statut === 'refusee') continue;
-      const dd = p.ev.filter(e => e.sorte === 'demande').map(e => e.details || []).flat().find(([l, v]) => /date|jour|déménagement/i.test(l) && dateDe(v, true));
-      if (!dd) continue;
-      const cle = dateDe(dd[1]);
-      if (cle === jour) {
-        const det = Object.fromEntries(p.ev.filter(e => e.sorte === 'demande').flatMap(e => e.details || []));
-        elements.push({ heure: null, id: p.id, nom: p.nom, quoi: [det.Service, det['Départ'] && det['Arrivée'] ? `${det['Départ']} → ${det['Arrivée']}` : ''].filter(Boolean).join(', '), adresse: p.adresse, itineraire: p.adresse ? itin(p.adresse) : null, source: 'demande' });
-      } else if (cle === demain) dem.nombre += 1;
+    const travaux = employesDemo.aLhoraire([jour, demain]);
+    for (const d of travaux.filter(x => x.date === jour)) {
+      const { adresse } = parId(d.personne) || {};
+      elements.push({ heure: d.heure, id: d.personne, nom: d.nom, quoi: [d.service, d.depart && d.arrivee ? `${d.depart} → ${d.arrivee}` : ''].filter(Boolean).join(', '),
+        adresse, itineraire: adresse ? itin(adresse) : null, source: 'demande' });
     }
+    const dm = travaux.filter(x => x.date === demain);
+    dem = { nombre: dm.length, premier: dm.map(x => x.heure).filter(Boolean).sort()[0] || null };
   }
   const ouvertes = D.dp.filter(ouverte);
   const somme = l => ({ nombre: l.length, total_cents: l.reduce((s, x) => s + x.montant_cents, 0) });
@@ -707,7 +714,7 @@ function clientComplet(p) {
   if (a.auto) fil.push(a.auto);
   fil.sort(parQuand);
   const dp = a.paiement;
-  const pai = dp ? dpPublic(dp) : null;
+  const pai = dp ? { ...dpPublic(dp), depot: soumissionsDemo.estDepot(dp.id) } : null;
   if (pai && pai.etat === 'a_confirmer') {
     const v = D.ip.find(x => x.etat === 'propose' && x.demande === dp.id);
     if (v) pai.virement = { id: v.id, de: v.de, montant_cents: v.montant_cents, quand: v.quand };
@@ -786,9 +793,10 @@ function agendaFusion(q) {
 }
 
 // Les événements qui chevauchent un moment (GET /portal/espace/fusion/libre, 409 « conflit » de /fusion/rdv)
-function conflitsDemo(date, hm, duree) {
+// sauf : le rendez-vous qu'on déplace ne se bloque pas lui-même
+function conflitsDemo(date, hm, duree, sauf = '') {
   const debut = ms(`${date}T${hm}:00-05:00`), fin = debut + (Number(duree) || 60) * 60e3;
-  const evs = RDV_APP.map(r => ({ titre: r.titre || `RDV — ${r.nom}`, debut: ms(r.debut), fin: ms(r.fin) }));
+  const evs = RDV_APP.filter(r => r.evenement !== sauf).map(r => ({ titre: r.titre || `RDV — ${r.nom}`, debut: ms(r.debut), fin: ms(r.fin) }));
   if (D.drapeaux.agenda) for (const r of rendezVous()) evs.push({ titre: r.motif ? `${r.nom} (${r.motif})` : r.nom, debut: ms(r.debut), fin: ms(r.fin || r.debut) + (r.fin ? 0 : 3600e3) });
   if (GOOGLE_DEMO) {
     const j = plusJours(aujourdhui(), 2);
@@ -798,16 +806,14 @@ function conflitsDemo(date, hm, duree) {
     .map(e => ({ titre: e.titre, heure: iso(e.debut).slice(11, 16), fin: iso(e.fin).slice(11, 16), journee: false }));
 }
 
-// Dépôt payé (démo de reservations.py) : l'événement lié est mis à jour, sinon un nouveau est créé
+// Un travail confirmé (démo de reservations.py) : son événement est créé, ou suit sa date et sa durée
 function reserverDemo(so, nomForfait) {
   const p = parId(so.personne);
-  const nom = p ? p.nom : 'Client';
-  const titre = `Réservé — ${nom}` + (nomForfait ? ` (${nomForfait})` : '');
-  const r = so.evenement && RDV_APP.find(x => x.evenement === so.evenement);
-  if (r) { r.titre = titre; return r.evenement; }
   const debut = `${so.travail.date}T${so.travail.heure}:00-05:00`;
-  const n = { evenement: nouvelId('ev_'), debut, fin: iso(ms(debut) + (so.travail.duree || 60) * 60e3), personne: so.personne, nom, titre,
-    motif: nomForfait || 'Travail réservé', adresse: (p && p.adresse) || '', rappel: '' };
+  const vue = { debut, fin: iso(ms(debut) + (so.travail.duree || 60) * 60e3), titre: `Réservé — ${p.nom}` + (nomForfait ? ` (${nomForfait})` : '') };
+  const r = so.evenement && RDV_APP.find(x => x.evenement === so.evenement);
+  if (r) return Object.assign(r, vue).evenement;
+  const n = { evenement: nouvelId('ev_'), ...vue, personne: so.personne, nom: p.nom, motif: nomForfait || 'Travail réservé', adresse: p.adresse || '', rappel: '' };
   RDV_APP.push(n);
   return n.evenement;
 }
@@ -1091,8 +1097,9 @@ function ecrire(methode, chemin, corps, q) {
         dem.details = dem.details.map((d, j) => (j === i ? [d[0], propre(valeur)] : d));
         dem.corrigee = true;
       }
-      const equipes = lignes.some(([, l]) => /date|jour|demenagement/.test(sansAccents(l))) ? employesDemo.equipesUnAutreJour(p.id, dem.details) : [];
-      return { ok: true, id: p.id, client: clientComplet(p).client, equipes };
+      const jours = employesDemo.joursDemandes(dem && dem.details), change = lignes.some(([, l]) => /date|jour|demenagement/.test(sansAccents(l)));
+      return { ok: true, id: p.id, client: clientComplet(p).client, equipes: change ? employesDemo.equipesPlacees(p.id).filter(j => !jours.includes(j)) : [],
+        soumission: change && jours.length ? soumissionsDemo.autreJour(p.id, jours) : null };
     }
     case '/portal/espace/client/ajouter': return deja(c.cle, () => {
       const nom = String(c.nom || '').trim().slice(0, 120);
@@ -1171,7 +1178,7 @@ function ecrire(methode, chemin, corps, q) {
     });
     case '/portal/espace/fusion/paiement/courriel/apercu': {      // comme le serveur (parties du courriel)
       const p = D.personnes.find(x => x.id === c.id) || {};
-      const m = (c.montant_cents / 100).toFixed(2).replace('.', ',').replace(/\B(?=(\d{3})+(?!\d))/g, ' ') + ' $';
+      const m = dollars(c.montant_cents);
       const prenom = String(p.nom || '').split(' ')[0];
       const ix = D.parametres.courriel_interac;
       return { sujet: `Demande de paiement - ${D.commerce} : ${m}`, parties: {
@@ -1238,11 +1245,7 @@ function ecrire(methode, chemin, corps, q) {
     case '/portal/espace/paiement/annuler': return deja(c.cle, () => {
       const dp = D.dp.find(x => x.id === c.id);
       if (!dp) return erreur(404, 'Introuvable.', 'introuvable');
-      dp.etat = 'annule';
-      const pe = parId(dp.personne);
-      for (const e of pe.ev) if (e.sorte === 'suivi' && e.lien === dp.id && e.etat === 'prevu') { e.etat = 'annule'; e.raison = 'demande annulée'; }
-      pe.ev.push({ sorte: 'paiement_annule', quand: maintenantIso(), id: dp.id });
-      for (const v of D.ip) if (v.demande === dp.id && v.etat === 'propose') v.demande = '';
+      annulerPaiement(dp.id);
       return { ok: true, demande: dpPublic(dp) };
     });
     case '/portal/espace/paiement/relancer': return deja(c.cle, () => {
@@ -1302,7 +1305,16 @@ function ecrire(methode, chemin, corps, q) {
   }
 }
 
-// Paiement reçu : la ligne, ses relances annulées, la demande d'avis (textos) ou le bouton manuel
+function annulerPaiement(id) {
+  const dp = D.dp.find(x => x.id === id), pe = parId(dp.personne);
+  dp.etat = 'annule';
+  for (const e of pe.ev) if (e.sorte === 'suivi' && e.lien === dp.id && e.etat === 'prevu') { e.etat = 'annule'; e.raison = 'demande annulée'; }
+  pe.ev.push({ sorte: 'paiement_annule', quand: maintenantIso(), id: dp.id });
+  for (const v of D.ip) if (v.demande === dp.id && v.etat === 'propose') v.demande = '';
+}
+
+// Paiement reçu : la ligne, ses relances annulées, le travail d'une soumission confirmé si c'est son dépôt, sinon la
+// demande d'avis (textos) ou le bouton manuel
 function payer(dp, moyen, par) {
   const pe = parId(dp.personne);
   const quand = maintenantIso();
@@ -1311,7 +1323,7 @@ function payer(dp, moyen, par) {
   pe.ev.push({ sorte: 'paiement_recu', quand, id: dp.id, montant_cents: dp.montant_cents, moyen, par });
   for (const v of D.ip) if (v.demande === dp.id && v.etat === 'propose' && moyen === 'interac') v.etat = 'confirme';
   let avis = null;
-  if (D.parametres.avis_apres_paiement && D.drapeaux.avis) {
+  if (!soumissionsDemo.apresPaiement(dp) && D.parametres.avis_apres_paiement && D.drapeaux.avis) {
     if (peutTexter(pe)) {
       const recent = pe.ev.some(e => e.sorte === 'suivi' && e.type === 'avis' && e.etat !== 'annule' && maintenant() - ms(e.quand) < 90 * JOUR);
       if (!recent) { pe.ev.push(suivi(quand, 'avis', 'envoye', quand)); avis = 'envoye'; }
@@ -1376,7 +1388,7 @@ export function repondre(methode, adresse, corps) {
     case '/portal/espace/fusion/agenda': return agendaFusion(q);
     case '/portal/espace/fusion/libre': {
       if (!/^\d{4}-\d{2}-\d{2}$/.test(q.get('date') || '') || !/^\d{2}:\d{2}$/.test(q.get('heure') || '')) return erreur(400, 'Choisissez le jour et l’heure.', 'refus');
-      const conflits = conflitsDemo(q.get('date'), q.get('heure'), q.get('duree'));
+      const conflits = conflitsDemo(q.get('date'), q.get('heure'), q.get('duree'), q.get('sauf') || '');
       return { libre: !conflits.length, conflits };
     }
     case '/portal/espace/mois': return mois(q);

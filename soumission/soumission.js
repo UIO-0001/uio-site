@@ -1,7 +1,8 @@
 // Page publique de soumission : agenceuio.ca/soumission/#<jeton>.
 // Le jeton est après « # » : il n'est jamais envoyé au serveur du site, seulement au serveur de l'agence
 // (GET /soumission/<jeton>, puis POST …/accepter ou …/refuser). textContent seulement (CSP
-// « require-trusted-types-for 'script' »). « #demo » et « #demo-acceptee » montrent la page sans serveur.
+// « require-trusted-types-for 'script' »). « #demo », « #demo-acceptee », « #demo-reservee » et « #demo-annulee »
+// montrent la page sans serveur.
 (function () {
   'use strict';
   var racine = document.documentElement;
@@ -28,10 +29,11 @@
       engagement: 'En confirmant, vous acceptez cette soumission au montant de {total}.',
       depotTitre: 'Dépôt à l’acceptation : {montant}', depotAide: 'Le dépôt réserve la date. Il est déduit du total.',
       depotPaye: 'Dépôt de {montant} payé', depotLien: 'Payer le dépôt', depotAttente: 'L’entreprise vous enverra la demande de dépôt.',
-      acceptee: 'Soumission acceptée', accepteeAide: 'Acceptée le {date} par {nom}. L’entreprise a été avisée.', accepteeSans: 'Acceptée le {date}. L’entreprise a été avisée.',
+      acceptee: 'Soumission acceptée', accepteeAide: 'Acceptée le {date} par {nom}. L’entreprise a été avisée.', accepteeDepot: 'Acceptée le {date} par {nom}. Il reste à payer le dépôt.', accepteeSans: 'Confirmée par l’entreprise le {date}.',
       refusee: 'Soumission refusée', refuseeAide: 'Refusée le {date}. L’entreprise a été avisée.',
       expiree: 'Cette soumission est expirée.', expireeAide: 'Communiquez avec l’entreprise pour obtenir une nouvelle soumission.',
       annulee: 'Cette soumission a été annulée.', annuleeAide: 'Communiquez avec l’entreprise pour toute question.',
+      travailAnnule: 'Réservation du {jour} annulée', depotManque: 'Le dépôt n’a pas été payé à temps. Pour choisir une autre date, communiquez avec l’entreprise.',
       invalide: 'Lien invalide.', invalideAide: 'Vérifiez le lien reçu, ou communiquez avec l’entreprise.',
       panne: 'La soumission ne répond pas pour le moment.', panneAide: 'Réessayez dans un instant.',
       limite: 'Trop de demandes.', limiteAide: 'Réessayez dans quelques minutes.',
@@ -44,7 +46,7 @@
       errContrat: 'Lisez et acceptez le contrat.', payerDepot: 'Payer le dépôt de {montant}',
       depotContact: 'Le commerce vous contactera pour le dépôt.',
       depotLimite: 'Payez le dépôt au plus tard le {quand}. Sinon, la réservation est annulée.',
-      reservee: 'Réservé pour le {jour} à {heure}', reserveeAide: 'Dépôt de {montant} reçu. L’entreprise a été avisée.',
+      reservee: 'Réservé pour le {jour} à {heure}', reserveeAide: 'Dépôt de {montant} reçu. L’entreprise a été avisée.', reserveeSans: 'Dépôt de {montant} reçu.',
       demoPayer: 'Démonstration : touchez le bouton pour simuler le paiement du dépôt.'
     },
     en: {
@@ -58,10 +60,11 @@
       engagement: 'By confirming, you accept this quote for a total of {total}.',
       depotTitre: 'Deposit on acceptance: {montant}', depotAide: 'The deposit secures the date. It is deducted from the total.',
       depotPaye: 'Deposit of {montant} paid', depotLien: 'Pay the deposit', depotAttente: 'The business will send you the deposit request.',
-      acceptee: 'Quote accepted', accepteeAide: 'Accepted on {date} by {nom}. The business has been notified.', accepteeSans: 'Accepted on {date}. The business has been notified.',
+      acceptee: 'Quote accepted', accepteeAide: 'Accepted on {date} by {nom}. The business has been notified.', accepteeDepot: 'Accepted on {date} by {nom}. The deposit is still to be paid.', accepteeSans: 'Confirmed by the business on {date}.',
       refusee: 'Quote declined', refuseeAide: 'Declined on {date}. The business has been notified.',
       expiree: 'This quote has expired.', expireeAide: 'Contact the business to get a new quote.',
       annulee: 'This quote was cancelled.', annuleeAide: 'Contact the business for any question.',
+      travailAnnule: 'Booking for {jour} cancelled', depotManque: 'The deposit was not paid in time. To choose another date, contact the business.',
       invalide: 'Invalid link.', invalideAide: 'Check the link you received, or contact the business.',
       panne: 'The quote is not responding right now.', panneAide: 'Try again in a moment.',
       limite: 'Too many requests.', limiteAide: 'Try again in a few minutes.',
@@ -74,13 +77,13 @@
       errContrat: 'Read and accept the contract.', payerDepot: 'Pay the {montant} deposit',
       depotContact: 'The business will contact you about the deposit.',
       depotLimite: 'Pay the deposit by {quand}. Otherwise, the booking is cancelled.',
-      reservee: 'Booked for {jour} at {heure}', reserveeAide: 'Deposit of {montant} received. The business has been notified.',
+      reservee: 'Booked for {jour} at {heure}', reserveeAide: 'Deposit of {montant} received. The business has been notified.', reserveeSans: 'Deposit of {montant} received.',
       demoPayer: 'Demo: tap the button to simulate the deposit payment.'
     }
   };
 
   var morceau = (location.hash || '').slice(1);
-  var demo = /^demo(-acceptee|-reservee)?$/.test(morceau) ? morceau : '';
+  var demo = /^demo(-acceptee|-reservee|-annulee)?$/.test(morceau) ? morceau : '';
   var demoPaye = false;                        // démo : « Payer le dépôt » touché
   var jeton = /^[A-Za-z0-9_-]{26}$/.test(morceau) ? morceau : '';
 
@@ -95,7 +98,8 @@
   function t() { return TEXTES[etat.langue]; }
   function locale() { return etat.langue === 'en' ? 'en-CA' : 'fr-CA'; }
   function modele(texte, valeurs) {
-    return texte.replace(/\{(\w+)\}/g, function (m, k) { return valeurs[k] === undefined ? '' : valeurs[k]; });
+    return texte.replace(/\{(\w+)\}/g, function (m, k) { return valeurs[k] === undefined ? '' : valeurs[k]; })
+      .replace(/\.\.(\s|$)/g, '.$1');                  // « 8:00 a.m. » ou « déc. » en fin de phrase : un seul point
   }
 
   function argent(cents) {
@@ -215,6 +219,12 @@
     s.hidden = false;
   }
 
+  // Qui a accepté, et ce qui reste à faire. Sans nom : l'entreprise a confirmé elle-même (dépôt reçu autrement)
+  function accepteePar(d) {
+    var x = t(), reste = d.depot && !d.depot.paye;
+    return modele(!d.accepte_nom ? x.accepteeSans : reste ? x.accepteeDepot : x.accepteeAide, { date: date(d.decide_le), nom: d.accepte_nom });
+  }
+
   function rendre() {
     var d = etat.donnees, x = t();
     etat.erreur = null;
@@ -223,11 +233,12 @@
     if (d.client) meta.push(modele(x.preparee, { client: d.client }));
     if (d.date) meta.push(modele(x.date, { date: date(d.date) }));
     var m = $('meta');
-    m.textContent = meta.join(' ') + (d.validite ? (meta.length ? '. ' : '') + modele(x.valide, { date: date(d.validite, true) }) : '');
+    var valide = d.validite && (d.statut === 'a_decider' || d.statut === 'expiree');
+    m.textContent = meta.join(' ') + (valide ? (meta.length ? '. ' : '') + modele(x.valide, { date: date(d.validite, true) }) : '');
     m.hidden = !m.textContent;
 
-    var tr0 = d.travail;
-    $('travail').hidden = !(tr0 && tr0.date);
+    var tr0 = d.travail, annulee = d.statut === 'annulee';
+    $('travail').hidden = !(tr0 && tr0.date) || annulee;           // annulée : la date se lit dans le statut
     if (tr0 && tr0.date) {
       $('travail-quand').textContent = tr0.heure
         ? modele(tr0.fin ? x.travailDe : x.travailA, { jour: jour(tr0.date), debut: heureTexte(tr0.heure), fin: heureTexte(tr0.fin) })
@@ -265,7 +276,8 @@
 
     var dep = d.depot;
     var bloc = $('depot'), lien = $('depot-lien');
-    bloc.hidden = !dep;
+    // Refusée, expirée ou annulée : plus rien à payer ; un dépôt déjà payé se voit toujours
+    bloc.hidden = !dep || (!dep.paye && d.statut !== 'a_decider' && d.statut !== 'acceptee');
     lien.hidden = true;
     if (dep) {
       var paye = !!dep.paye;
@@ -313,14 +325,16 @@
     $('decision').hidden = d.statut !== 'a_decider';
     if (d.statut === 'acceptee' && d.reservee && d.travail && d.travail.date) {
       statut('ok', modele(x.reservee, { jour: jour(d.travail.date, true), heure: heureTexte(d.travail.heure) }),
-        dep ? modele(x.reserveeAide, { montant: argent(dep.montant_cents) }) : '');
+        dep && dep.paye ? modele(d.accepte_nom ? x.reserveeAide : x.reserveeSans, { montant: argent(dep.montant_cents) }) : accepteePar(d));
     } else if (d.statut === 'acceptee') {
-      statut('ok', x.acceptee, d.accepte_nom ? modele(x.accepteeAide, { date: date(d.decide_le), nom: d.accepte_nom }) : modele(x.accepteeSans, { date: date(d.decide_le) }));
+      statut('ok', x.acceptee, accepteePar(d));
     } else if (d.statut === 'refusee') {
       statut('annule', x.refusee, modele(x.refuseeAide, { date: date(d.decide_le) }));
     } else if (d.statut === 'expiree') {
       statut('attente', x.expiree, x.expireeAide);
-    } else if (d.statut === 'annulee') {
+    } else if (annulee && d.motif && tr0 && tr0.date) {
+      statut('annule', modele(x.travailAnnule, { jour: jour(tr0.date, true) }), d.motif === 'depot' ? x.depotManque : x.annuleeAide);
+    } else if (annulee) {
       statut('annule', x.annulee, x.annuleeAide);
     } else {
       $('choix').hidden = false;
@@ -351,18 +365,19 @@
       { description: 'Déplacement', quantite: 1, prix_cents: 7500, total_cents: 7500 }
     ];
     var sous = 110000, tps = 5500, tvq = 10973;
+    var paye = demo === 'demo-reservee' || demoPaye, annulee = demo === 'demo-annulee';
     return {
       commerce: 'Déménagements Exemple', telephone: '514 555-0100', courriel: 'info@exemple.ca', couleur: '#1D4ED8', langue: 'fr',
       client: 'Amélie C.', date: '2026-12-01T10:40:00-05:00', validite: '2026-12-31',
-      statut: demo !== 'demo' ? 'acceptee' : 'a_decider', lignes: lignes, taxes: 'en_sus',
+      statut: annulee ? 'annulee' : demo !== 'demo' ? 'acceptee' : 'a_decider', motif: annulee ? 'depot' : '', lignes: lignes, taxes: 'en_sus',
       sous_total_cents: sous, tps_cents: tps, tvq_cents: tvq, total_cents: sous + tps + tvq,
       no_tps: '123456789 RT 0001', no_tvq: '1234567890 TQ 0001',
       note: 'Prix valable pour un déménagement en semaine. Le camion est fourni avec ses sangles et ses couvertures.',
-      depot: { montant_cents: 37942, lien: null, paye: demo === 'demo-reservee' || demoPaye },
+      depot: { montant_cents: 37942, lien: null, paye: paye, limite: paye || annulee ? null : '2026-12-11T08:00:00-05:00' },
       travail: { date: '2026-12-12', heure: '08:00', fin: '12:00', duree: 240 },
       contrat: { nom: 'Contrat de service.pdf' },
-      reservee: demo === 'demo-reservee' || demoPaye, reserve_le: demo === 'demo-reservee' || demoPaye ? '2026-12-03T09:02:00-05:00' : '',
-      decide_le: demo !== 'demo' ? '2026-12-03T08:50:00-05:00' : '', accepte_nom: demo !== 'demo' ? 'Amélie Côté' : ''
+      reservee: paye, reserve_le: paye ? '2026-12-03T09:02:00-05:00' : '',
+      decide_le: demo !== 'demo' ? '2026-12-03T08:50:00-05:00' : '', accepte_nom: demo !== 'demo' && !annulee ? 'Amélie Côté' : ''
     };
   }
 
@@ -423,7 +438,14 @@
     return (code === 'limite' || rep.statut === 429) ? x.errLimite : x.errPanne;
   }
 
-  function decider(chemin, corps, ids, zoneErreur, apres) {
+  // La suite à l'écran : le dépôt à payer, sinon le statut en haut de la page
+  function montrerSuite() {
+    var lien = $('depot-lien'), cible = lien.hidden ? $('statut') : $('depot');
+    cible.scrollIntoView({ block: cible.offsetHeight < window.innerHeight ? 'center' : 'start' });
+    if (!lien.hidden) lien.focus({ preventScroll: true });
+  }
+
+  function decider(chemin, corps, ids, zoneErreur) {
     var champ = $(zoneErreur);
     champ.hidden = true;
     boutonsActifs(false, ids);
@@ -435,6 +457,7 @@
       d.accepte_nom = chemin === 'accepter' ? corps.nom : '';
       if (chemin === 'accepter') d.depot.lien = null;   // démo : aucun lien de paiement
       recevoir(d);
+      montrerSuite();
       annoncer(chemin === 'accepter' ? t().annonceAcceptee : t().annonceRefusee);
       return;
     }
@@ -445,6 +468,7 @@
     }).then(function (rep) {
       if (rep.statut === 200 && rep.json && rep.json.statut) {
         recevoir(rep.json);
+        montrerSuite();
         annoncer(chemin === 'accepter' ? t().annonceAcceptee : t().annonceRefusee);
         return;
       }

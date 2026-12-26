@@ -1,22 +1,23 @@
-// La soumission en ligne : la carte « Soumissions » de la fiche d'un client (ses soumissions, leur statut,
-// Demander le dépôt, Relancer, et « ⋯ » : Copier le lien, Annuler) et la feuille « Nouvelle soumission » (lignes,
-// taxes, dépôt, validité, note, envoi par courriel, par Messages ou par lien copié). Le serveur
-// (soumissions.py) écrit, envoie et suit ; le client décide sur agenceuio.ca/soumission/#<jeton>.
+// La soumission en ligne : la carte « Soumissions » de la fiche d'un client (ses soumissions, leur statut, où en sont le
+// dépôt et le travail, le geste suivant, et « ⋯ » pour les autres) et la feuille « Nouvelle soumission » (lignes, taxes,
+// dépôt, validité, note, envoi par courriel, par Messages ou par lien copié). Le serveur (soumissions.py) écrit, envoie
+// et suit ; le client décide sur agenceuio.ca/soumission/#<jeton>.
 // Forfaits (forfaits.js) : un geste remplit la ligne principale et l'heure supplémentaire ; date et heure du
-// travail (vérifiées dans l'agenda) ; dépôt au pourcentage des réglages ; contrat joint. Dépôt payé : le serveur
-// (reservations.py) réserve le travail dans l'agenda et la carte le dit (« Réservé à l'agenda »).
+// travail (vérifiées dans l'agenda) ; dépôt au pourcentage des réglages ; contrat joint. Dépôt payé : le travail entre
+// à l'horaire (reservations.py). « Dépôt reçu », « Changer la date » et « Annuler le travail » : travail.js.
 import {
   el, vider, icone, carte, ouvrirFeuille, annoncer, argent, lireMontant, hex, attendre, copier, annoncerCopie,
-  ouvrirLien, confirmer, boutonOccupe, occupant, jourMois, heure, quandHeure, jourSemaine, cleJour, maintenant,
+  ouvrirLien, boutonOccupe, occupant, jourMois, point, quandHeure, jourSemaine, cleJour, maintenant,
   champ, segment, valeurSeg, erreurBloc, montrerErreur,
 } from './ui.js';
 import { lire, envoyer } from './api.js';
 import { invalider } from './donnees.js';
 import { etat } from './etat.js';
 import { chargerForfaits, selecteurForfait, montantAvecTaxes, arrondi, descriptionForfait, dureeTexte } from './forfaits.js';
+import { travailTexte, conflitsTexte, lireLibre, confirmerTravail, changerDate, annulerTravail } from './travail.js';
 
 const LIGNES_MAX = 20;
-const NBSP = ' ';
+const NBSP = '\u00A0';
 const ETATS = { envoyee: 'so', vue: 'nv', acceptee: 'ac', refusee: 're', annulee: 're', expiree: 'at' };
 const ENVOIS = { courriel: 'par courriel', messages: 'par Messages', lien: 'lien copié' };
 
@@ -31,32 +32,7 @@ const nombreQte = t => {
 };
 const qteTexte = q => String(q).replace('.', ',');
 
-// ─── Le travail : date, heure, durée ; les conflits de l'agenda ───────────
-const finDe = (hm, min) => {
-  const [h, m] = hm.split(':').map(Number);
-  const t = (h * 60 + m + Number(min || 0)) % 1440;
-  return `${String(Math.floor(t / 60)).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}`;
-};
-// « sam. 12 déc., 8 h à 11 h »
-export function travailTexte(t) {
-  if (!t || !t.date) return '';
-  const fin = t.fin || (t.heure && t.duree ? finDe(t.heure, t.duree) : '');
-  return `${jourSemaine(t.date)}` + (t.heure ? `, ${heure(t.heure)}` + (fin ? ` à ${heure(fin)}` : '') : '');
-}
-// « Déjà prévu : Déménagement Tremblay, 8 h à 11 h »
-export function conflitsTexte(conflits) {
-  if (!conflits || !conflits.length) return '';
-  return 'Déjà prévu' + NBSP + ': ' + conflits.map(c => `${c.titre || 'Rendez-vous'}, ` + (c.journee ? 'toute la journée' : `${heure(c.heure)}${c.fin ? ` à ${heure(c.fin)}` : ''}`)).join(' ; ');
-}
-// GET /portal/espace/fusion/libre : null si l'agenda n'est pas relié ou ne répond pas (jamais bloquant)
-export async function lireLibre(date, hh, duree) {
-  if (!(etat.fusion && etat.fusion.agenda) || !/^\d{4}-\d{2}-\d{2}$/.test(date || '') || !/^\d{2}:\d{2}$/.test(hh || '')) return null;
-  try {
-    return await lire(`/portal/espace/fusion/libre?date=${encodeURIComponent(date)}&heure=${encodeURIComponent(hh)}&duree=${encodeURIComponent(String(duree || 60))}`);
-  } catch (e) { return null; }
-}
-
-// ─── Le fil de la fiche : les cinq événements d'une soumission ─────────────
+// ─── Le fil de la fiche : les événements d'une soumission ──────────────────
 export function evenementSoumission(e) {
   let ic = 'formulaire', ton = '', titre = '', detail = null;
   switch (e.sorte) {
@@ -66,12 +42,13 @@ export function evenementSoumission(e) {
       ic = 'check'; titre = 'Soumission vue par le client'; break;
     case 'soumission_acceptee':
       ic = 'check'; ton = 'ok'; titre = `Soumission acceptée : ${argent(e.montant_cents)}`;
-      detail = [e.nom ? `Acceptée par ${e.nom}` : '', e.depot_cents ? `dépôt de ${argent(e.depot_cents)}` : ''].filter(Boolean).join(', ') || null;
+      detail = [e.nom ? `Acceptée par ${e.nom}` : 'Confirmée par vous', e.depot_cents ? `dépôt de ${argent(e.depot_cents)}` : ''].filter(Boolean).join(', ');
       break;
     case 'soumission_refusee':
       ic = 'annuler'; titre = `Soumission refusée : ${argent(e.montant_cents)}`; detail = e.raison || null; break;
     case 'soumission_annulee':
-      ic = 'annuler'; titre = 'Soumission annulée'; break;
+      ic = 'annuler'; titre = e.motif === 'travail' ? 'Travail annulé' : 'Soumission annulée';
+      detail = e.motif === 'depot' ? 'Dépôt non payé à temps' : null; break;
     default:
       return null;
   }
@@ -83,21 +60,26 @@ export function evenementSoumission(e) {
 }
 
 // ─── La carte de la fiche ──────────────────────────────────────────────────
-export function carteSoumissions(r, recharger) {
+// demande : { date, heure } du travail demandé par le client (la soumission s'ouvre avec) ; equipe(hôte, date) ajoute la
+// ligne « Équipe » d'un travail à l'horaire, quand la carte « Demande » ne la montre pas déjà.
+export function carteSoumissions(r, recharger, { demande = null, equipe = null } = {}) {
   const c = r.client;
   const corps = el('div', { class: 'so-corps' });
   const section = carte('Soumissions', { id: 'f-soumissions' }, corps);
   const dessiner = d => {
     const liste = d.soumissions || [];
-    const nouvelle = e => occupant(e.currentTarget, () => nouvelleSoumission({ personne: c, donnees: d, apres: recharger }));
+    // La date demandée, tant qu'aucune soumission n'y répond déjà
+    const auj = cleJour(maintenant());
+    const libre = demande && demande.date >= auj && !liste.some(s => s.confirmee && s.travail && s.travail.date >= auj) ? demande : null;
+    const nouvelle = e => occupant(e.currentTarget, () => nouvelleSoumission({ personne: c, donnees: d, apres: recharger, travail: libre }));
     const bouton = el('button', { type: 'button', class: 'bt', dataset: { garde: 'so' }, on: { click: nouvelle } },
       icone('formulaire'), 'Nouvelle soumission');
     vider(corps,
-      liste.map(s => ligneSoumission(s, c, d, recharger)),
+      liste.map(s => ligneSoumission(s, c, { recharger, equipe, voulue: libre })),
       el('div', { class: 'bloc' }, el('div', { class: 'boutons' }, bouton)));
     section.hidden = false;
-    // Un dépôt à demander est la suite : « Envoyer une demande de paiement » de la fiche cède le geste principal
-    if (liste.some(s => s.peut && s.peut.demander_depot)) {
+    // Le dépôt ou la date d'une soumission est la suite : « Envoyer une demande de paiement » de la fiche cède le geste principal
+    if (corps.querySelector('.so-ligne .bt.p')) {
       const grille = section.closest('.f-grille');
       const dp = grille && grille.querySelector('[data-garde="dp"].p');
       if (dp) dp.classList.remove('p');
@@ -120,72 +102,89 @@ export function carteSoumissions(r, recharger) {
   return section;
 }
 
-function ligneSoumission(s, c, d, recharger) {
-  const t = jourMois(s.quand);
-  const lignes = [
-    el('p', { class: 'paie-d' }, `${s.envoi === 'lien' ? 'Lien copié' : ['Envoyée', ENVOIS[s.envoi]].filter(Boolean).join(' ')} le ${t}, valide jusqu’au ${jourMois(s.validite + 'T12:00:00-05:00')}`),
-  ];
-  if (s.vue_le && s.etat !== 'envoyee') lignes.push(el('p', { class: 'paie-d' }, `Vue le ${jourMois(s.vue_le)}`));
-  if (s.etat === 'acceptee') lignes.push(el('p', { class: 'paie-d' }, `Acceptée le ${jourMois(s.decide_le)} par `, el('b', null, s.accepte_nom)));
-  if (s.etat === 'refusee') lignes.push(el('p', { class: 'paie-d' }, `Refusée le ${jourMois(s.decide_le)}` + (s.raison ? ` : ${s.raison}` : '')));
-  if (s.travail && s.travail.date) lignes.push(el('p', { class: 'paie-d' }, 'Travail' + NBSP + ': ', el('b', null, travailTexte(s.travail))));
-  if (s.depot_cents) {
-    const dp = s.depot;
-    lignes.push(el('p', { class: 'paie-d' }, dp && dp.etat === 'paye' ? `Dépôt reçu : ${argent(s.depot_cents)}`
-      : dp ? `Dépôt demandé : ${argent(s.depot_cents)}`
-        : s.etat === 'acceptee' ? `Dépôt à demander : ${argent(s.depot_cents)}` : `Dépôt à l’acceptation : ${argent(s.depot_cents)}`));
+const ouverte = s => s.etat === 'envoyee' || s.etat === 'vue';
+const depotPaye = s => !!s.depot && s.depot.etat === 'paye';
+// Acceptée et payée (ou sans dépôt), mais partie sans date : le travail ne peut pas entrer à l'horaire
+const sansDate = s => s.etat === 'acceptee' && !s.travail && (!s.depot_cents || depotPaye(s));
+
+// Ce qu'il faut savoir d'une soumission, une ligne par fait : son envoi, sa réponse, le travail, le dépôt
+function faits(s) {
+  const f = [];
+  const ouvre = ouverte(s), acceptee = s.etat === 'acceptee', annulee = s.etat === 'annulee';
+  f.push(`${s.envoi === 'lien' ? 'Lien copié' : ['Envoyée', ENVOIS[s.envoi]].filter(Boolean).join(' ')} le ${jourMois(s.quand)}`
+    + (ouvre || s.etat === 'expiree' ? `, valide jusqu’au ${jourMois(s.validite + 'T12:00:00-05:00')}` : ''));
+  if (s.etat === 'vue') f.push(`Vue le ${jourMois(s.vue_le)}`);
+  if (acceptee) f.push(s.accepte_nom ? [`Acceptée le ${jourMois(s.decide_le)} par `, el('b', null, s.accepte_nom)] : `Confirmée par vous le ${jourMois(s.decide_le)}`);
+  if (s.etat === 'refusee') f.push(`Refusée le ${jourMois(s.decide_le)}` + (s.raison ? ` : ${s.raison}` : ''));
+  if (annulee) f.push(`${s.motif === 'travail' ? 'Travail annulé' : 'Annulée'} le ${jourMois(s.decide_le)}` + (s.motif === 'depot' ? ' : dépôt non payé à temps' : ''));
+  if (s.travail && s.travail.date) f.push(['Travail' + NBSP + ': ', el('b', null, travailTexte(s.travail))]);
+  if (depotPaye(s)) f.push(`Dépôt reçu : ${argent(s.depot.montant_cents)}` + (annulee ? ', noté dans Paiements' : ''));
+  else if (s.depot_cents && (ouvre || acceptee)) {
+    const dp = s.depot && s.depot.etat;
+    f.push(`${ouvre ? 'Dépôt à l’acceptation' : dp === 'attente' ? 'Dépôt en cours de paiement' : dp ? 'Dépôt demandé' : 'Dépôt à recevoir'} : ${argent(s.depot_cents)}`);
+    if (s.limite) f.push(`Sans dépôt, le travail s’annule le ${jourSemaine(s.limite, true)}`);
   }
-  if (s.contrat && s.contrat.nom) lignes.push(el('p', { class: 'paie-d' }, `Contrat joint : ${s.contrat.nom}`));
-  if ((s.relances || []).length) lignes.push(el('p', { class: 'paie-d' }, `Relancée le ${s.relances.map(x => jourMois(x)).join(' et le ')}`));
-  const boutons = el('div', { class: 'boutons' });
-  const occupe = async (b, fn) => {
-    boutonOccupe(b, true);
-    try { await fn(); } catch (x) { annoncer(x.message, { erreur: true }); } finally { boutonOccupe(b, false); }
-  };
-  if (s.peut && s.peut.demander_depot) {
-    boutons.append(el('button', { type: 'button', class: 'bt p', on: { click: () => demanderDepot({ soumission: s, personne: c, apres: recharger }) } }, icone('argent'), 'Demander le dépôt'));
-  }
-  if (s.peut && s.peut.relancer) {
-    boutons.append(el('button', {
-      type: 'button', class: 'bt', on: {
-        click: e => occupe(e.currentTarget, async () => {
-          const x = await envoyer('/portal/espace/soumission/relancer', { id: s.id, cle: hex(8) });
-          invalider();
-          if (x.sms_url) { ouvrirLien(x.sms_url); annoncer('Relance prête dans Messages.'); } else annoncer('Relance envoyée par courriel.');
-          recharger();
-        }),
-      },
-    }, icone('envoyer'), 'Relancer'));
-  }
-  const plus = el('button', {
-    type: 'button', class: 'bt ic', 'aria-label': `Autres actions, soumission de ${argent(s.total_cents)}`, title: 'Autres actions', 'aria-haspopup': 'dialog',
-    on: { click: () => menuSoumission(s, c, recharger) },
-  }, icone('plus'));
-  return el('div', { class: 'bloc so-ligne' },
-    el('div', { class: 'so-tete' }, el('div', { class: 'paie-montant num' }, argent(s.total_cents)), plus),
-    el('div', { class: 'paie-l' }, el('span', { class: 'st ' + (ETATS[s.etat] || 'at') }, s.libelle),
-      s.reservee ? el('span', { class: 'st ac' }, 'Réservé à l’agenda') : null),
-    lignes, boutons.children.length ? boutons : null);
+  if (s.contrat && s.contrat.nom && (ouvre || acceptee)) f.push(`Contrat joint : ${s.contrat.nom}`);
+  if (ouvre && (s.relances || []).length) f.push(`Relancée le ${s.relances.map(x => jourMois(x)).join(' et le ')}`);
+  return f.map(x => el('p', { class: 'paie-d' }, x));
 }
 
-// « ⋯ » d'une soumission : Copier le lien, Annuler la soumission
-function menuSoumission(s, c, recharger) {
-  const annuler = async () => {
-    const oui = await confirmer({ titre: 'Annuler la soumission', texte: `${c.nom}, ${argent(s.total_cents)}. Le lien ne fonctionnera plus.`, oui: 'Annuler la soumission', non: 'Garder la soumission', danger: true });
-    if (!oui) return;
-    try { await envoyer('/portal/espace/soumission/annuler', { id: s.id, cle: hex(8) }); invalider(); annoncer('Soumission annulée.'); recharger(); } catch (x) { annoncer(x.message, { erreur: true }); }
+function ligneSoumission(s, c, { recharger, equipe, voulue = null }) {
+  const peut = s.peut || {}, recus = s.recus || [], geste = { soumission: s, personne: c, apres: recharger, voulue: s.travail ? null : voulue };
+  const bouton = (libelle, ic, fn, principal = false) => el('button', { type: 'button', class: 'bt' + (principal ? ' p' : ''), on: { click: fn } }, icone(ic), libelle);
+  const relancer = async e => {
+    const b = e.currentTarget;
+    boutonOccupe(b, true);
+    try {
+      const x = await envoyer('/portal/espace/soumission/relancer', { id: s.id, cle: hex(8) });
+      invalider();
+      if (x.sms_url) { ouvrirLien(x.sms_url); annoncer('Relance prête dans Messages.'); } else annoncer('Relance envoyée par courriel.');
+      recharger();
+    } catch (x) { annoncer(x.message, { erreur: true }); } finally { boutonOccupe(b, false); }
   };
+  // Un seul geste principal : la date qui manque, le dépôt arrivé, ou la demande de dépôt
+  const manque = sansDate(s) && peut.deplacer;
+  const boutons = [
+    manque ? bouton('Ajouter la date du travail', 'agenda', () => changerDate(geste), true) : null,
+    peut.demander_depot ? bouton('Demander le dépôt', 'argent', () => demanderDepot(geste), !recus.length) : null,
+    peut.confirmer ? bouton(s.depot_cents ? 'Dépôt reçu' : 'Confirmer le travail', 'check', () => confirmerTravail(geste), recus.length > 0) : null,
+    peut.relancer ? bouton('Relancer', 'envoyer', relancer) : null].filter(Boolean);
+  const arrive = !recus.length ? null : el('div', { class: 'so-avert' }, el('p', null,
+    recus.length > 1 ? 'Des paiements de ce client sont arrivés. Si l’un d’eux est le dépôt, touchez « Dépôt reçu ».'
+      : point(`Un paiement de ${argent(recus[0].montant_cents)} est arrivé le ${jourMois(recus[0].quand)}`) + ' Si c’est le dépôt, touchez « Dépôt reçu ».'));
+  const plus = el('button', {
+    type: 'button', class: 'bt ic', 'aria-label': `Autres actions, soumission de ${argent(s.total_cents)}`, title: 'Autres actions', 'aria-haspopup': 'dialog',
+    on: { click: () => menuSoumission(geste) },
+  }, icone('plus'));
+  const aVenir = s.confirmee && s.travail && s.travail.date >= cleJour(maintenant());
+  const bloc = el('div', { class: 'bloc so-ligne' },
+    el('div', { class: 'so-tete' }, el('div', { class: 'paie-montant num' }, argent(s.total_cents)), plus),
+    el('div', { class: 'paie-l' }, el('span', { class: 'st ' + (ETATS[s.etat] || 'at') }, s.libelle),
+      aVenir ? el('span', { class: 'st ac' }, 'À l’horaire') : null),
+    faits(s), arrive, boutons.length ? el('div', { class: 'boutons' }, boutons) : null);
+  if (s.confirmee && s.travail && equipe) equipe(bloc, s.travail.date);
+  return bloc;
+}
+
+// « ⋯ » d'une soumission : le lien, la date, annuler
+function menuSoumission(geste) {
+  const { soumission: s, personne: c, apres } = geste, peut = s.peut || {};
+  // Démonstration seulement : ce que fait le client sur sa page, ou ce qui arrive quand il ne paie pas à temps
+  const demo = (chemin, message) => async () => {
+    try { await envoyer('/portal/espace/soumission/' + chemin, { id: s.id }); invalider(); annoncer(message); apres(); } catch (x) { annoncer(x.message, { erreur: true }); }
+  };
+  const attendu = etat.demo && peut.annuler && !s.confirmee;
+  const gestes = [
+    ['Copier le lien', async () => annoncerCopie(await copier(s.lien), 'Lien copié.')],
+    peut.deplacer ? [s.travail ? 'Changer la date' : 'Ajouter la date du travail', () => changerDate(geste)] : null,
+    peut.annuler ? [s.etat === 'acceptee' && s.travail ? 'Annuler le travail' : 'Annuler la soumission', () => annulerTravail(geste), 'danger'] : null,
+    attendu && !depotPaye(s) ? ['Démonstration : le client accepte et paie le dépôt', demo('demo-client', 'Démonstration : le client a accepté et payé le dépôt.')] : null,
+    attendu && s.limite ? ['Démonstration : le dépôt n’est pas payé à temps', demo('demo-sans-depot', 'Démonstration : le dépôt n’a pas été payé à temps.')] : null].filter(Boolean);
   ouvrirFeuille({
     titre: 'Soumission', sous: `${c.nom}, ${argent(s.total_cents)}`, focusChamp: false,
     construire(corps, f) {
-      corps.append(el('div', { class: 'rangee-bt' },
-        el('button', { type: 'button', class: 'bt plein', on: { click: async () => { annoncerCopie(await copier(s.lien), 'Lien copié.'); f.fermer(); } } }, 'Copier le lien'),
-        s.peut && s.peut.annuler ? el('button', { type: 'button', class: 'bt plein danger', on: { click: () => { f.fermer(); annuler(); } } }, 'Annuler la soumission') : null,
-        // Démonstration seulement : ce que fait le client sur sa page (accepter, payer le dépôt)
-        etat.demo && s.peut && s.peut.annuler ? el('button', { type: 'button', class: 'bt plein', on: { click: async () => {
-          f.fermer();
-          try { await envoyer('/portal/espace/soumission/demo-client', { id: s.id }); invalider(); annoncer('Démonstration : le client a accepté et payé le dépôt.'); recharger(); } catch (x) { annoncer(x.message, { erreur: true }); }
-        } } }, 'Démonstration : le client accepte et paie le dépôt') : null));
+      corps.append(el('div', { class: 'rangee-bt' }, gestes.map(([libelle, fn, danger]) => el('button', {
+        type: 'button', class: 'bt plein' + (danger ? ' danger' : ''), on: { click: () => { f.fermer(); fn(); } } }, libelle))));
     },
   });
 }
@@ -405,7 +404,9 @@ async function nouvelleSoumission({ personne, donnees, apres, travail = null }) 
             x.taxes !== 'aucune' ? el('div', null, el('span', null, 'TVQ (9,975 %)'), el('span', { class: 'num' }, argent(x.tvq_cents))) : null,
             el('div', { class: 'so-ap-g' }, el('span', null, 'Total'), el('span', { class: 'num' }, argent(x.total_cents)))),
           x.note ? el('p', { class: 'ac-petit' }, x.note) : null,
+          x.travail ? el('p', null, el('b', null, x.travail)) : null,
           el('p', { class: 'ac-petit' }, x.valide, x.depot ? el('br') : null, x.depot || ''),
+          x.contrat ? el('p', { class: 'ac-petit' }, x.contrat) : null,
           el('div', { class: 'ac-centre' }, bt, el('div', { class: 'ac-petit' }, x.lien_note)),
           x.numeros ? el('p', { class: 'ac-petit' }, x.numeros) : null,
           el('p', { class: 'ac-question' }, x.question), el('p', null, x.merci, el('br'), el('b', null, x.signature)))));
@@ -513,7 +514,9 @@ async function nouvelleSoumission({ personne, donnees, apres, travail = null }) 
         const message = mode === 'courriel' ? `Soumission envoyée par courriel à ${r.courriel}.`
           : mode === 'messages' ? 'Soumission prête dans Messages.' : 'Soumission créée. Le lien est prêt à copier.';
         const av = (r.avertissements || []).filter(Boolean);
-        vider(corps, el('div', { class: 'fait', role: 'status' }, icone('check'), el('div', null, el('b', null, message), el('span', null, `${personne.nom}, ${argent(r.soumission.total_cents)}`))),
+        const n = r.soumission;
+        vider(corps, el('div', { class: 'fait', role: 'status' }, icone('check'), el('div', null, el('b', null, message), el('span', null, `${personne.nom}, ${argent(n.total_cents)}`))),
+          n.travail ? el('p', { class: 'aide-champ' }, `Le travail du ${jourSemaine(n.travail.date)} entre à l’horaire quand le ${n.depot_cents ? 'dépôt est payé' : 'client accepte'}.`) : null,
           av.length ? el('div', { class: 'so-avert' }, av.map(a => el('p', null, typeof a === 'string' ? a : conflitsTexte(a.conflits || [a])))) : null,
           r.texte ? el('div', { class: 'apercu-sms' }, r.texte) : null,
           el('div', { class: 'rangee-bt' }, ...suite));

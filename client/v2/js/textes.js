@@ -1,7 +1,8 @@
 // Les textes envoyés aux clients du commerce (contrat §6.2 et §6.3), écrits ici quand c'est le
 // téléphone du patron qui les envoie (Messages, courriel) : relance d'un commerce sans textos,
-// demande d'avis Google faite à la main. La démonstration s'en sert aussi pour l'aperçu exact.
-import { argent, morceaux, MOIS_C } from './ui.js';
+// demande d'avis Google faite à la main, date d'un travail changée ou travail annulé. La démonstration s'en sert
+// aussi pour l'aperçu exact.
+import { argent, morceaux, heure, jourLong, MOIS_C } from './ui.js';
 
 const MOIS_EN = ['Jan.', 'Feb.', 'Mar.', 'Apr.', 'May', 'June', 'July', 'Aug.', 'Sept.', 'Oct.', 'Nov.', 'Dec.'];
 
@@ -67,6 +68,23 @@ export function texteAvis({ prenom = '', lien, signature = '', langue = 'fr' }) 
     return `${prenom ? `Hello ${prenom}, t` : 'T'}hank you for your trust. If you have a moment, a Google review helps us a lot: ${lien}` + (signature ? `\n${signature}` : '');
   }
   return `${prenom ? `Bonjour ${prenom}, m` : 'M'}erci de votre confiance. Si vous avez un moment, votre avis sur Google nous aide beaucoup : ${lien}` + (signature ? `\n${signature}` : '');
+}
+
+// Le travail d'une soumission (travail.js) : sorte « prevu » (sa date vient d'être ajoutée), « date » (changée) ou « annule »
+const JOURS_EN = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+const MOIS_LONG_EN = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+export function texteTravail({ sorte, commerce, nom = '', travail, lien = '', langue = 'fr' }) {
+  const en = langue === 'en', p = morceaux(travail.date);
+  const [h, m] = travail.heure.split(':').map(Number);
+  const jour = en ? `${JOURS_EN[p.js]}, ${MOIS_LONG_EN[p.m - 1]} ${p.j}` : jourLong(travail.date);
+  if (sorte === 'annule') {
+    return en ? `${bonjour(nom, true)}your appointment on ${jour} with ${commerce} is cancelled. To choose another date, just reply to this message.`
+      : `${bonjour(nom, false)}votre rendez-vous du ${jour} avec ${commerce} est annulé. Pour choisir une autre date, répondez à ce message.`;
+  }
+  const quand = en ? `${jour} at ${h % 12 || 12}:${String(m).padStart(2, '0')} ${h < 12 ? 'a.m.' : 'p.m.'}` : `${jour} à ${heure(travail.heure).replace(/\u00A0/g, ' ')}`;
+  return (en ? `${bonjour(nom, true)}your appointment with ${commerce} is ${sorte === 'date' ? 'now ' : ''}set for ${quand}.`
+    : `${bonjour(nom, false)}votre rendez-vous avec ${commerce} est ${sorte === 'date' ? 'maintenant ' : ''}prévu le ${quand}.`)
+    + (lien ? (en ? ` Details: ${lien}` : ` Les détails : ${lien}`) : '');
 }
 
 // « sms:+15145550142?&body=… » (la forme qui marche sur iPhone et Android)

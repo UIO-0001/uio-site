@@ -7,8 +7,8 @@ import { etat, demenageur } from './etat.js';
 import {
   annoncerCopie,
   el, vider, icone, ouvrirFeuille, annoncer, argent, lireMontant, telephone, hex, attendre, estOrdi,
-  quand, jourMois, copier, ouvrirLien, STATUTS, prenom, boutonOccupe, champ, segment, valeurSeg, erreurBloc, montrerErreur,
-  sansAccents,
+  quand, jourMois, point, copier, ouvrirLien, STATUTS, prenom, boutonOccupe, champ, segment, valeurSeg, erreurBloc, montrerErreur,
+  sansAccents, cleJour, maintenant,
 } from './ui.js';
 import { lire, envoyer } from './api.js';
 import { chargerParametres, invalider } from './donnees.js';
@@ -328,7 +328,7 @@ export async function demandePaiement({ personne, apres = null }) {
 }
 
 // ─── Marquer comme payé (un toucher) ───────────────────────────────────────
-const CHOIX_PAYE = [['comptant', 'Comptant'], ['cheque', 'Chèque'], ['interac', 'Virement Interac'], ['carte', 'Carte'], ['autre', 'Autre']];
+export const CHOIX_PAYE = [['comptant', 'Comptant'], ['cheque', 'Chèque'], ['interac', 'Virement Interac'], ['carte', 'Carte'], ['autre', 'Autre']];
 const MOYEN_TEXTE = { comptant: 'comptant', cheque: 'chèque', interac: 'virement Interac', carte: 'carte', debit: 'débit bancaire', autre: 'autre moyen' };
 
 export function marquerPaye({ dp, nom = '', apres = null }) {
@@ -553,6 +553,7 @@ export function modifierStatut({ client, apres = null }) {
 // demande : l'événement « demande » de la fiche (sa liste [libellé, valeur]) ; le patron corrige les valeurs (une
 // adresse mal écrite), jamais les libellés. Seul ce qui a changé part au serveur : une fiche restée ouverte sur un autre
 // appareil ne défait rien. Rien n'est envoyé au client. versDemande : ouverte par « Modifier » de la carte Demande.
+// deplacer(soumission, détails corrigés) : la date a changé, mais la soumission garde la sienne, qui décide de l'horaire.
 const DETAIL_MAX = 500;
 function entreeDetail(id, valeur) {
   const v = valeur === '—' ? '' : String(valeur || '');
@@ -561,7 +562,7 @@ function entreeDetail(id, valeur) {
   return v.length > 60 ? el('textarea', { ...commun, maxlength: DETAIL_MAX, rows: '3', dir: 'auto' })
     : el('input', { ...commun, maxlength: DETAIL_MAX, dir: 'auto' });
 }
-export function modifierFiche({ client, demande = null, apres = null, versDemande = false }) {
+export function modifierFiche({ client, demande = null, apres = null, versDemande = false, deplacer = null }) {
   let resultat = null;
   const f = ouvrirFeuille({
     titre: 'Modifier la fiche', fermer: 'Annuler', sous: client.nom, focusChamp: false,
@@ -608,9 +609,13 @@ export function modifierFiche({ client, demande = null, apres = null, versDemand
         try {
           resultat = await envoyer('/portal/espace/client/modifier', { id: client.id, ...envoi });
           invalider();
-          // La date du travail a changé et des employés restent placés l'ancien jour : le dire, avec le chemin pour y aller
-          const [jour] = resultat.equipes || [];
-          if (jour) {
+          // La date du travail a changé, mais la soumission ou des employés gardent l'ancienne : le dire, avec le chemin pour y aller
+          const [jour] = resultat.equipes || [], s = resultat.soumission;
+          if (s && deplacer) {
+            const corrigee = details.map(([l], i) => [l, entrees[i].value]);
+            annoncer(point(`Fiche enregistrée. La soumission garde le ${jourMois(s.travail.date)}`), {
+              duree: 12000, action: { libelle: 'Changer la date', fn: () => deplacer(s, corrigee) } });
+          } else if (jour) {
             annoncer(`Fiche enregistrée. Le ${jourMois(jour)}, une équipe est encore placée chez ce client.`, {
               duree: 12000, action: { libelle: 'Voir', fn: () => { location.hash = '#employes/demenagements/' + jour; } } });
           } else annoncer('Fiche enregistrée.');
@@ -652,7 +657,7 @@ export function nouveauClient({ apres = null }) {
       // Les forfaits du commerce (chargés en arrière-plan ; sans forfaits, la feuille reste comme avant)
       let forfait = null;
       const zoneForfait = el('div', { class: 'pile' });
-      const tDate = el('input', { class: 'entree', id: 'nc-t-date', type: 'date', min: new Date().toISOString().slice(0, 10), 'aria-label': 'Jour du travail' });
+      const tDate = el('input', { class: 'entree', id: 'nc-t-date', type: 'date', min: cleJour(maintenant()), 'aria-label': 'Jour du travail' });
       const tHeure = el('input', { class: 'entree', id: 'nc-t-heure', type: 'time', step: '900', 'aria-label': 'Heure du travail' });
       const blocDate = el('fieldset', { class: 'champ so-travail', hidden: true }, el('legend', { class: 'lb' }, 'Date du travail'),
         el('div', { class: 'so-quand' }, tDate, tHeure),
@@ -706,7 +711,7 @@ export function nouveauClient({ apres = null }) {
             const travail = { forfait: forfait.id, date: tDate.value, heure: tHeure.value, duree: forfait.duree_min || 60 };
             suite = r => {
               if (apres) apres(r);
-              import('./soumission.js').then(m => m.preparerSoumission({ personneId: r.id, travail }));
+              import('./soumission.js').then(m => m.preparerSoumission({ personneId: r.id, travail, apres: () => etat.rafraichirEcran() }));
             };
           }
           f.fermer();
@@ -721,7 +726,7 @@ export function nouveauClient({ apres = null }) {
 }
 
 // ─── Messages envoyés par le téléphone du patron (commerce sans textos) ────
-function feuilleMessage({ titre, sous, texte, numero, courriel, sujet, id = '', sorte = '' }) {
+export function feuilleMessage({ titre, sous, texte, numero, courriel, sujet, id = '', sorte = '' }) {
   ouvrirFeuille({
     titre, sous, fermer: 'Annuler',
     construire(corps, f) {
