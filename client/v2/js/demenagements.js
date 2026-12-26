@@ -212,7 +212,7 @@ export function feuilleEquipe({ dem, apres }) {
     apres: () => { if (change && apres) apres(); },
     construire(corps, f) {
       const debut0 = dem.debut || dem.heure || '08:00';
-      const fin0 = dem.fin || hhmm(Math.min(minutes(debut0) + 240, 1425));
+      const fin0 = dem.fin || hhmm(Math.min(minutes(debut0) + (dem.duree || 240), 1425));     // la durée de la soumission, sinon 4 h
       const debut = selectHeure('dm-debut', debut0, { label: 'Début' });
       const fin = selectHeure('dm-fin', fin0, { label: 'Fin' });
       const pause = el('select', { class: 'entree', id: 'dm-pause' }, PAUSES.map(m => el('option', { value: String(m) }, m ? `${m}${NB}min` : 'Aucune')));
@@ -405,9 +405,7 @@ export function feuilleEquipe({ dem, apres }) {
         passe ? null : el('div', { class: 'dm-places' },
           el('div', null, el('b', null, 'Places à combler'), el('small', null, 'Quarts sans employé, offerts aux employés')),
           el('div', { class: 'dm-pas' }, moins, nbPlaces, plus)),
-        err,
-        passe ? el('div', { class: 'rangee-bt dmf-pied' }, heuresBt)
-          : el('div', { class: 'rangee-bt dmf-pied' }, envoyerBt, sansEnvoi));
+        el('div', { class: 'rangee-bt pied-colle dmf-pied' }, err, ...(passe ? [heuresBt] : [envoyerBt, sansEnvoi])));
       maj();
       lireJournee();
     },
