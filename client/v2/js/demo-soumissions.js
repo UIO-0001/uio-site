@@ -107,7 +107,7 @@ export function initialiser(contexte) {
   if (genevieve) {
     // Acceptée, dépôt demandé, pas encore payé : son travail attend sous l'horaire
     const so = fabriquer(genevieve, { quand: C.t(-10, '15:40'), vue: C.t(-9, '12:25'), decide: C.t(-2, '20:15'), etat: 'acceptee', lignes: LIGNES_GRAND, depot: 61224, nom: 'Geneviève Poirier',
-      travail: { date: C.t(5).slice(0, 10), heure: '13:00', duree: 420 }, forfait: FORFAITS_DEPART[2].id, contrat });
+      travail: { date: C.t(5).slice(0, 10), heure: '10:00', duree: 420 }, forfait: FORFAITS_DEPART[2].id, contrat });
     so.dp = C.demander(genevieve, so.depot_cents, C.t(-2, '20:15')).id;
   }
   if (simon) fabriquer(simon, { quand: C.t(-12, '14:20'), vue: C.t(-11, '18:02'), etat: 'vue', lignes: LIGNES_PET, depot: 19143, travail: { date: C.t(13).slice(0, 10), heure: '09:00', duree: 180 } });
