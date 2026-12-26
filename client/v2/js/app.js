@@ -266,7 +266,7 @@ function entrer() {
   reprendreFusion();
   coquille();
   if (!etat.demo) session.renouveler().catch(() => { /* le jeton actuel reste bon */ });
-  router().then(() => setTimeout(() => { if (entre) annoncerNouveaute(); }, 700));   // le tableau d'abord, puis l'annonce
+  router().then(() => setTimeout(() => { if (entre) annoncerNouveaute(); }, 300));   // une nouveauté à pointer
   chargerAccueil().catch(() => { /* les pastilles attendront */ });
   suivreFusion();
   finirGoogle(() => { if (entre) { coquille(); aller('#agenda'); } });   // retour de Google (agenda)

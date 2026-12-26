@@ -2788,30 +2788,12 @@ button.em-etiq { min-height: 24px; }
 .tab tfoot td:last-child { border-bottom-right-radius: 15px; }
 .em-total-l { border-radius: 0 0 15px 15px; }
 
-/* ═══ Nouveauté : la feuille d'annonce, puis la bulle qui pointe le vrai bouton (nouveautes.js) ═══ */
-.nouveaute .feuille__tete .bt { display: none; }
-.nouveaute .feuille__tete { padding-top: 14px; padding-right: 18px; }
-.nouveaute .feuille__tete h2 { font-size: 22px; text-wrap: balance; }
-.nv-image { flex: none; background: var(--action-t); border-radius: 14px; padding: 20px 20px 0; overflow: hidden; }
-.nv-carte { background: var(--surf); border-radius: 12px 12px 0 0; padding: 4px 16px 6px; max-width: 340px; margin: 0 auto; box-shadow: var(--palier-2); }
-.nv-l { display: flex; justify-content: space-between; gap: 12px; padding: 11px 0; border-bottom: 1px solid var(--trait); font-size: 15px; }
-.nv-l:last-child { border-bottom: 0; }
-.nv-l:last-child b { color: var(--ok); }
-.nv-l span { color: var(--t2); }
-.nv-l b { font-weight: 600; text-align: right; }
-.nv-texte { font-size: 16px; line-height: 1.5; color: var(--t2); }
+/* ═══ Nouveauté : la bulle qui pointe le vrai bouton (nouveautes.js) ═══ */
 .nv-lueur { position: fixed; z-index: 90; border-radius: 15px; pointer-events: none; box-shadow: 0 0 0 3px #FFFFFF, 0 0 0 200vmax rgba(10, 14, 22, .5); animation: nv-entre .22s ease-out; }
 .nv-bulle { position: fixed; z-index: 91; padding: 16px; border-radius: 16px; background: var(--surf); background: light-dark(#FFFFFF, #262C35); color: var(--encre); border: 1px solid var(--carte-bord); box-shadow: var(--palier-3); animation: nv-entre .22s ease-out; }
 .nv-bulle::before { content: ""; position: absolute; top: -7px; left: calc(var(--nv-x) - 8px); width: 16px; height: 16px; border-radius: 3px; background: inherit; transform: rotate(45deg); }
 .nv-bulle p { font-size: 16px; line-height: 1.45; font-weight: 600; margin-bottom: 12px; }
 .nv-bulle .bt { width: 100%; min-height: 46px; }
-@media (max-height: 640px) {
-  .nouveaute .feuille__tete h2 { font-size: 20px; }
-  .nv-image { padding: 12px 12px 0; }
-  .nv-l { padding: 6px 0; }
-  .nv-l:first-child { display: none; }
-  .nv-texte { font-size: 15px; }
-}
 @keyframes nv-entre { from { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .nv-lueur, .nv-bulle { animation: none; } }
 @media print { .nv-lueur, .nv-bulle { display: none !important; } }

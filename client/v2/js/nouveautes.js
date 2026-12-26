@@ -1,7 +1,7 @@
-// « Nouveauté » : après une grosse mise à jour, une feuille l'annonce à l'ouverture de l'app, une seule fois.
-// « Voir où c'est » mène à l'écran et pointe le vrai bouton ; « OK » ferme. Une seule annonce à la fois : la plus récente.
+// Après une grosse mise à jour, l'app s'ouvre une fois sur l'écran qui a changé et une bulle pointe le vrai bouton.
+// « OK » (ou toucher le bouton) la ferme pour de bon. Une seule annonce à la fois : la plus récente.
 import { etat } from './etat.js';
-import { $, el, ouvrirFeuille } from './ui.js';
+import { $, el } from './ui.js';
 
 const CLE = 'uio-v2-nouveaute';
 
@@ -9,10 +9,7 @@ const NOUVEAUTES = [
   {
     id: '2026-12-26-nouveau-dossier',
     si: () => (etat.drapeaux || {}).demenagement === true,      // le métier est su : jamais montrée au mauvais commerce
-    titre: 'Nouveau : créez vos déménagements vous-même',
-    texte: 'Choisissez un forfait, puis la date : la soumission se prépare automatiquement. Le déménagement s’ajoute à l’horaire une fois le dépôt payé.',
-    image: () => [['Client', 'Marie Exemple'], ['Forfait', '3 déménageurs'], ['Date', 'ven. 18 déc., 9 h'], ['Soumission', 'Prête à envoyer']],
-    ecran: '#clients', cible: 'nouveau-dossier', ici: 'Pour créer un déménagement, appuyez sur « Nouveau dossier ».',
+    ecran: '#clients', cible: 'nouveau-dossier', ici: 'Nouveau : pour créer un déménagement vous-même, appuyez sur « Nouveau dossier ».',
   },
 ];
 
@@ -25,22 +22,7 @@ export function annoncerNouveaute() {
   if (!n || !etat.accueil || !n.si() || vue() === n.id || etat.route.nom !== 'tableau') return;
   // Un geste déjà commencé (feuille, menu, recherche) passe avant : l'annonce attendra la prochaine ouverture
   if ($('#feuille').open || document.querySelector('[aria-expanded="true"], .rac-menu') || /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName)) return;
-  let montrer = false;
-  const f = ouvrirFeuille({
-    titre: n.titre, fermer: 'Fermer', focusChamp: false,
-    apres: () => { $('#feuille').classList.remove('nouveaute'); marquerVue(n.id); if (montrer) pointer(n); },
-    construire(corps, feuille) {
-      corps.append(
-        el('div', { class: 'nv-image', 'aria-hidden': 'true' },
-          el('div', { class: 'nv-carte' },
-            n.image().map(([l, v]) => el('div', { class: 'nv-l' }, el('span', null, l), el('b', null, v))))),
-        el('p', { class: 'nv-texte' }, n.texte),
-        el('div', { class: 'rangee-bt' },
-          el('button', { type: 'button', class: 'bt p plein', on: { click: () => { montrer = true; feuille.fermer(); } } }, 'Voir où c’est'),
-          el('button', { type: 'button', class: 'bt plein', on: { click: () => feuille.fermer() } }, 'OK')));
-    },
-  });
-  f.d.classList.add('nouveaute');
+  pointer(n);
 }
 
 // Le vrai bouton, éclairé, avec une bulle. Le toucher l'ouvre ; toucher ailleurs, Échap ou « OK » ferme la bulle.
@@ -80,6 +62,7 @@ async function pointer(n) {
     else if (e.key === 'Tab') { e.preventDefault(); ok.focus(); }                    // un seul bouton dans la bulle
   };
   function fermer() {
+    marquerVue(n.id);
     lueur.remove(); bulle.remove();
     window.removeEventListener('resize', placer);
     window.removeEventListener('scroll', placer, true);
