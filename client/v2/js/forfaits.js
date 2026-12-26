@@ -83,7 +83,8 @@ async function sauver(r, changement, etatC) {
   if (etatC) { etatC.className = 'etat-champ'; etatC.textContent = 'Enregistrement…'; }
   try {
     const n = await envoyer('/portal/espace/forfaits', {
-      forfaits: r.forfaits, depot_pourcent: r.depot_pourcent, taxes: r.taxes, ...changement, cle: hex(8),
+      forfaits: r.forfaits, depot_pourcent: r.depot_pourcent, taxes: r.taxes,
+      ...(r.delai_depot_h !== undefined ? { delai_depot_h: r.delai_depot_h } : {}), ...changement, cle: hex(8),
     });
     retenir({ ...r, ...n, contrat: n.contrat !== undefined ? n.contrat : r.contrat });
     if (etatC) { etatC.className = 'etat-champ ok'; etatC.textContent = 'Enregistré.'; }
@@ -128,11 +129,22 @@ function dessiner(corps, r) {
   const etatT = el('p', { class: 'etat-champ', 'aria-live': 'polite' });
   seg.addEventListener('change', e => sauver(cache.r, { taxes: e.target.value }, etatT));
 
+  // Dépôt pas payé à temps : le travail s'annule tout seul (24 h avant hors saison, 1 semaine en haute saison)
+  const DELAIS = { 0: 'Jamais', 24: '24 h avant', 48: '48 h avant', 72: '3 jours avant', 168: '1 semaine avant' };
+  const delai = el('select', { class: 'entree', id: 'pr-delai-depot', 'aria-describedby': 'pr-delai-depot-aide' },
+    (r.delais_depot_h || [0, 24, 48, 72, 168]).map(h => el('option', { value: String(h), selected: h === (r.delai_depot_h ?? 24) }, DELAIS[h] || `${h} h avant`)));
+  const etatD = el('p', { class: 'etat-champ', 'aria-live': 'polite' });
+  delai.addEventListener('change', () => sauver(cache.r, { delai_depot_h: Number(delai.value) }, etatD));
+  const blocDelai = r.delai_depot_h === undefined ? null : el('div', { class: 'reg-l' }, el('div', { class: 'champ' },
+    el('label', { for: 'pr-delai-depot' }, 'Sans dépôt, annuler le travail'), delai,
+    el('p', { class: 'aide-champ', id: 'pr-delai-depot-aide' }, 'Si le dépôt n’est pas payé à temps, le travail s’annule. Vous êtes averti la veille, et le client a toujours au moins 24 h pour payer. Vaut pour les prochaines soumissions.'), etatD));
+
   vider(corps,
     el('div', { class: 'reg-l' }, el('span', { class: 'lb' }, 'Forfaits'), source, liste, el('div', null, ajouter), etatF),
     el('div', { class: 'reg-l' }, el('div', { class: 'champ' }, el('label', { for: 'pr-depot-pct' }, 'Dépôt demandé'),
       el('div', { class: 'fo-pct-l' }, pct, el('span', { 'aria-hidden': 'true' }, '%')),
       el('p', { class: 'aide-champ', id: 'pr-depot-pct-aide' }, 'Du total de la soumission, taxes comprises. 0 : aucun dépôt.'), etatP)),
+    blocDelai,
     el('div', { class: 'reg-l' }, seg, etatT),
     blocContrat(r, refaire));
 }
@@ -331,8 +343,35 @@ export function selecteurForfait({ forfaits, surChoix, libreTexte = 'Montant lib
     el('div', { class: 'so-menu-g' }, option(null, [el('span', { class: 'so-menu-coche' }, icone('check')), el('span', { class: 'so-menu-nom' }, libreTexte)])));
   const options = () => [...menu.querySelectorAll('.so-menu-o')];
   const dehors = e => { if (!menu.contains(e.target) && !bouton.contains(e.target)) fermer(false); };
+  // Le menu s'arrête avant le bouton principal de la feuille, jamais par-dessus. S'il défile, sa dernière ligne s'estompe.
+  const suite = () => menu.classList.toggle('suite', menu.scrollTop + menu.clientHeight < menu.scrollHeight - 4);
+  menu.addEventListener('scroll', suite, { passive: true });
+  function placer() {
+    menu.classList.remove('suite');
+    menu.style.maxHeight = '';
+    const corps = menu.closest('.feuille__corps');
+    const pied = corps && [...corps.querySelectorAll('.bt.p')].filter(x => x.getClientRects().length).pop();
+    const bas = pied && (pied.closest('.pied-colle') || pied);
+    const colle = !!bas && getComputedStyle(bas).position === 'sticky';
+    const place = () => bas.getBoundingClientRect().top - bouton.getBoundingClientRect().bottom - 14;
+    let haut = parseFloat(getComputedStyle(menu).maxHeight) || 440;
+    if (bas) {
+      const manque = Math.min(haut, menu.scrollHeight) - place();
+      if (colle && manque > 0) corps.scrollTop += Math.min(manque, bouton.getBoundingClientRect().top - corps.getBoundingClientRect().top - 8);   // « Forfait » monte pour laisser la place
+      haut = Math.min(haut, Math.max(190, place()));
+    }
+    if (menu.scrollHeight > haut) {
+      const milieux = options().map(o => o.offsetTop + o.offsetHeight / 2).filter(y => y <= haut);
+      if (milieux.length) haut = milieux[milieux.length - 1];
+    }
+    menu.style.maxHeight = `${Math.round(haut)}px`;
+    menu.scrollTop = 0;
+    suite();
+    if (!colle) menu.scrollIntoView({ block: 'nearest' });
+  }
   function ouvrir() {
     menu.hidden = false;
+    placer();
     bouton.setAttribute('aria-expanded', 'true');
     requestAnimationFrame(() => menu.classList.add('ouvert'));
     const o = options().find(x => x.getAttribute('aria-selected') === 'true') || options()[0];
@@ -354,5 +393,5 @@ export function selecteurForfait({ forfaits, surChoix, libreTexte = 'Montant lib
     else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); const n = os[(i + (e.key === 'ArrowDown' ? 1 : -1) + os.length) % os.length]; if (n) n.focus(); }
     else if (e.key === 'Tab') fermer(false);
   });
-  return { noeud: el('div', { class: 'champ so-forfait' }, el('div', { class: 'so-fo-ancre' }, bouton, menu), blocPas), montrerHeures };
+  return { noeud: el('div', { class: 'champ so-forfait' }, el('div', { class: 'so-fo-ancre' }, bouton, menu), blocPas), bouton, montrerHeures, choisir };
 }

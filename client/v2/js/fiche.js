@@ -17,7 +17,8 @@ import { boutonPaiementBloque, boutonRendezVous } from './fusion.js';
 import { demandePaiement, marquerPaye, noterPaiement, virementInterac, modifierStatut, relanceManuelle, avisManuel, modifierFiche } from './feuilles.js';
 import { ouvrirConversation } from './chatbot.js';
 import { carteSoumissions, evenementSoumission } from './soumission.js';
-import { ligneEquipeFiche } from './demenagements.js';
+import { changerDate } from './travail.js';
+import { ligneEquipeFiche, travauxDuClient, travailDemande } from './demenagements.js';
 import { dureeRoute, kmRoute } from './horaires.js';
 
 const TEXTE_MAX = 600;
@@ -169,6 +170,7 @@ function construire(zone, r, { versReponse = false, garder = false, vivant }) {
   // « Modifier la fiche » : nom, coordonnées, détails de la dernière demande écrite (même quand un appel est venu après)
   const ouvrirModifier = (versDemande = false) => modifierFiche({
     client: c, demande: [...(r.fil || [])].reverse().find(e => e.sorte === 'demande') || null, apres: recharger, versDemande,
+    deplacer: (soumission, details) => changerDate({ soumission, personne: c, apres: recharger, voulue: travailDemande(details) }),
   });
   const coord = el('div', { class: 'coord' },
     c.tel ? el('span', { class: 'f-tel' }, icone('tel'), c.tel) : null,
@@ -225,10 +227,16 @@ function construire(zone, r, { versReponse = false, garder = false, vivant }) {
   // Ordinateur : Demande et Historique à gauche, le panneau à droite. Téléphone : une seule colonne,
   // dans l'ordre de lecture (le DOM suit l'ordre affiché ; l'écran se redessine au changement de largeur).
   const courante = demandeCourante(r.fil);
+  // Le travail demandé et l'équipe de chaque travail à l'horaire : sous la demande quand c'est son jour, sinon sous la soumission
+  const voulu = courante && courante.sorte === 'demande' ? travailDemande(courante.details) : null;
+  const travaux = travauxDuClient(c.id);
   const dem = carteDemande(r, courante, () => ouvrirModifier(true));
+  if (dem && voulu) ligneEquipeFiche(dem, voulu.date, travaux);
   const histo = carteHistorique(zone, r, recharger, courante);
   const paie = cartePaiement(r, recharger);
-  const soum = carteSoumissions(r, recharger);
+  const soum = carteSoumissions(r, recharger, {
+    demande: voulu, equipe: (hote, date) => { if (!dem || !voulu || voulu.date !== date) ligneEquipeFiche(hote, date, travaux); },
+  });
   const rel = carteRelances(r, recharger);
   const note = carteNote(c);
   const adr = carteAdresses(c, dem ? courante : null, !dem);
@@ -341,9 +349,7 @@ function carteDemande(r, derniere, modifier = null) {
     ? el('button', { type: 'button', class: 'lien', dataset: { garde: 'modifier-demande' }, on: { click: modifier } }, 'Modifier')
     : null;
   const corrigee = derniere.corrigee ? el('div', { class: 'bloc' }, el('p', { class: 'aide-champ f-corrigee' }, 'Corrigée par votre équipe.')) : null;
-  const c = carte('Demande', { id: 'f-demande', classe: 'f-dem', droite }, dl, voir, corrigee, blocTrajet(client, derniere), message);
-  if (derniere.sorte === 'demande') ligneEquipeFiche(c, client, derniere.details);
-  return c;
+  return carte('Demande', { id: 'f-demande', classe: 'f-dem', droite }, dl, voir, corrigee, blocTrajet(client, derniere), message);
 }
 
 // ─── Trajet (Google Maps) : la petite carte, le temps de route et l'itinéraire, sous les adresses ───
@@ -463,10 +469,12 @@ function evenement(e, dejaVu = false) {
     case 'note':
       ic = 'note'; titre = 'Note interne modifiée';
       break;
-    case 'paiement_demande':
-      ic = 'argent'; ton = 'so'; titre = `${e.envoi === 'messages_patron' || e.envoi === 'copie' ? 'Message de paiement préparé' : 'Demande de paiement envoyée'} : ${argent(e.montant_cents)}`;
-      detail = [ENVOIS[e.envoi], e.description, e.reference ? `référence ${e.reference}` : ''].filter(Boolean).join(', ');
+    case 'paiement_demande': {
+      const depot = e.envoi === 'soumission';                 // le dépôt d'une soumission acceptée : sa page le demande au client
+      ic = 'argent'; ton = 'so'; titre = `${depot ? 'Dépôt demandé' : e.envoi === 'messages_patron' || e.envoi === 'copie' ? 'Message de paiement préparé' : 'Demande de paiement envoyée'} : ${argent(e.montant_cents)}`;
+      detail = [ENVOIS[e.envoi], depot ? '' : e.description, e.reference ? `référence ${e.reference}` : ''].filter(Boolean).join(', ');
       break;
+    }
     case 'paiement_attente':
       ic = 'horloge'; titre = 'Paiement en attente de confirmation'; detail = argent(e.montant_cents);
       break;
@@ -656,12 +664,13 @@ function cartePaiement(r, recharger) {
     boutons.push(bouton('Marquer comme payé', marquer, { classe: 'bt p', ic: 'check', garde: 'paye' }), bouton('Relancer', relancer));
     menu.push(lien, annuler);
   } else if (p.etat === 'paye') {
-    if (peut.avis) {
+    // Un dépôt : le travail reste à faire, pas encore d'avis Google à demander
+    if (!p.depot && peut.avis) {
       boutons.push(bouton('Demander un avis Google', async b => {
         occupe(b, true);
         try { const x = await envoyer('/portal/espace/client/avis', { id: c.id, cle: hex(8) }); annoncer(x.phrase || 'Demande d’avis Google envoyée.'); recharger(); } catch (x) { annoncer(x.message, { erreur: true }); occupe(b, false); }
       }, { classe: 'bt p', ic: 'etoile' }));
-    } else if (!d.textos && d.avis && (c.numero || c.courriel)) {
+    } else if (!p.depot && !d.textos && d.avis && (c.numero || c.courriel)) {
       boutons.push(bouton('Demander un avis Google', b => occupant(b, () => avisManuel({ client: c })), { classe: 'bt p', ic: 'etoile' }));
     }
     if (peut.demander_paiement) boutons.push(bouton('Nouvelle demande', nouvelle, { garde: 'dp' }));

@@ -288,7 +288,11 @@ export function repondre(methode, chemin, corps, q) {
       const clients = clientsDemo().filter(x => !t || (x.nom + ' ' + x.service).toLowerCase().includes(t)).slice(0, 8);
       return { clients };
     }
-    if (chemin === '/portal/espace/demenagements') return semaineDemenagements(lundiDe(q.get('semaine') || isoJour(horloge())));
+    if (chemin === '/portal/espace/demenagements') {
+      const pe = q.get('personne') || '', auj = isoJour(horloge());                    // les travaux d'un client, pour sa fiche
+      if (pe) return { aujourdhui: auj, ...travauxDesJours(Array.from({ length: 384 }, (_, i) => plusJours(auj, i - 14)), pe) };
+      return semaineDemenagements(lundiDe(q.get('semaine') || auj));
+    }
     return erreur(404, 'Introuvable.', 'introuvable');
   }
   return repondrePost(chemin, corps || {});
@@ -356,61 +360,87 @@ function clientsDemo() {
     return { id: p.id, nom: p.nom, service: valeurDetail(p, /^service/), depart: valeurDetail(p, /depart/) || adr.depart, arrivee: valeurDetail(p, /arrivee|destination/) || adr.arrivee };
   });
 }
-function groupesDemenagements(isos) {
-  const groupes = new Map();
+// Les jours écrits dans une demande ([date, heure]), puis dans toutes celles d'un client, la plus récente d'abord
+const datesDe = details => (details || []).filter(([l]) => /(date|jour|demenagement)/.test(sansAccents(l))).map(([, v]) => dateEtHeure(v)).filter(([date]) => date);
+export const joursDemandes = details => datesDe(details).map(([date]) => date);
+function datesDemandees(p) {
+  const jours = [];
+  for (const dem of [...p.ev].reverse().filter(e => e.sorte === 'demande')) {
+    for (const [date, heure] of datesDe(dem.details)) if (!jours.some(x => x.date === date)) jours.push({ date, heure, quand: dem.quand, dem });
+  }
+  return jours;
+}
+// Les travaux datés d'un client ({ date → { heure, etat, service, limite, montant_cents } }) : les jours de ses demandes ;
+// l'espace client prête les règles des soumissions et des dépôts (demo-soumissions.travauxDe)
+const A_LHORAIRE = ['confirme', 'demande'];
+let travauxDe = (p, jours) => new Map(refuse(p) ? [] : jours.map(d => [d.date, { heure: d.heure, etat: 'demande' }]));
+export function fournirTravaux(f) { travauxDe = f; }
+
+// Comme employes._groupes_demenagements : les travaux à l'horaire (confirmés, ou une équipe déjà placée), et ceux qui
+// attendent encore ; personne : ceux d'un client seulement
+function groupesDemenagements(isos, personne = '') {
+  const groupes = new Map(), attente = new Map(), auj = isoJour(horloge());
+  const lies = visibles().filter(q => q.client && isos.includes(q.date) && (!personne || q.client === personne));
   for (const p of personnesDemo()) {
-    if (refuse(p)) continue;
-    for (const dem of [...p.ev].reverse().filter(e => e.sorte === 'demande')) {
-      for (const [libelle, valeur] of dem.details || []) {
-        if (!/(date|jour|demenagement)/.test(sansAccents(libelle))) continue;
-        const [date, heure] = dateEtHeure(valeur);
-        if (!date || !isos.includes(date) || groupes.has(p.id + '|' + date)) continue;
-        const det = Object.fromEntries((dem.details || []).map(([k, v]) => [sansAccents(k), v]));
-        const adr = adressesDemande(dem.details);
-        groupes.set(p.id + '|' + date, { personne: p.id, nom: p.nom, date, heure, service: det.service || '', depart: adr.depart || p.adresse || '', arrivee: adr.arrivee || '', anciennes: dem.anciennes || [] });
-      }
+    if (p.retiree || (personne && p.id !== personne)) continue;
+    const jours = datesDemandees(p);
+    for (const [date, t] of travauxDe(p, jours)) {
+      if (!isos.includes(date)) continue;
+      const dem = (jours.find(d => d.date === date) || jours[0] || { dem: p.ev.find(e => e.sorte === 'demande') || {} }).dem;
+      const det = Object.fromEntries((dem.details || []).map(([k, v]) => [sansAccents(k), v]));
+      const adr = adressesDemande(dem.details);
+      const g = { personne: p.id, nom: p.nom, date, heure: t.heure || null, service: t.service || det.service || '', depart: adr.depart || p.adresse || '', arrivee: adr.arrivee || '', anciennes: dem.anciennes || [], suite: t };
+      if (A_LHORAIRE.includes(t.etat) || lies.some(q => q.client === p.id && q.date === date)) groupes.set(p.id + '|' + date, g);
+      else if (t.etat !== 'annulee' && date >= auj) attente.set(p.id + '|' + date, g);
     }
   }
-  for (const q of visibles()) {
-    if (!q.client || !isos.includes(q.date) || groupes.has(q.client + '|' + q.date)) continue;
+  for (const q of lies) {
+    if (groupes.has(q.client + '|' + q.date)) continue;
     const p = personnesDemo().find(x => x.id === q.client);
     groupes.set(q.client + '|' + q.date, { personne: q.client, nom: p ? p.nom : 'Client', date: q.date, heure: null, service: p ? valeurDetail(p, /^service/) : '', depart: '', arrivee: '' });
   }
-  return groupes;
+  return { groupes, attente };
 }
+const idTravail = g => 'mv_' + (g.personne + g.date).replace(/\W/g, '').slice(-10);
+const enAttente = t => ({ etat: t.etat, montant_cents: t.montant_cents || 0, limite: t.limite || null });
 const frequent = l => { const v = l.filter(Boolean); return v.length ? v.sort((a, b) => v.filter(x => x === b).length - v.filter(x => x === a).length)[0] : null; };
 function vueDemenagement(g) {
   const qs = visibles().filter(q => q.client === g.personne && q.date === g.date).sort((a, b) => a.debut.localeCompare(b.debut));
   const avec = qs.filter(q => q.employe), sans = qs.filter(q => !q.employe);
   const base = avec.length ? avec : sans;
   const plage = frequent(base.map(q => q.debut + '|' + q.fin));
+  const passe = g.date < isoJour(horloge()), etat = (g.suite || {}).etat;
   // L'adresse corrigée dans la fiche après que l'équipe a été placée (employes._adresse_perimee) : l'écran montre la bonne
   const vieille = (v, bonne) => !!v && v !== bonne && (g.anciennes || []).includes(v);
-  const perimes = g.date < isoJour(horloge()) ? [] : qs.filter(q => vieille(q.adresse, g.depart) || vieille(q.arrivee, g.arrivee));
+  const perimes = passe ? [] : qs.filter(q => vieille(q.adresse, g.depart) || vieille(q.arrivee, g.arrivee));
   const justes = qs.filter(q => !perimes.includes(q));
   const equipe = avec.map(q => ({
     quart: q.id, employe: q.employe, nom: (D.emp.find(e => e.id === q.employe) || {}).nom || '', debut: q.debut, fin: q.fin, pause: q.pause,
     etat: q.etat, confirme_le: q.confirme_le, modifie: !!q.remplace, actif: !!(D.emp.find(e => e.id === q.employe) || {}).actif,
   }));
   return {
-    id: 'mv_' + (g.personne + g.date).replace(/\W/g, '').slice(-10), personne: g.personne, nom: g.nom, date: g.date, heure: g.heure, service: g.service,
+    id: idTravail(g), personne: g.personne, nom: g.nom, date: g.date, heure: g.heure, service: g.service,
+    confirme: etat === 'confirme', attente: etat && !A_LHORAIRE.includes(etat) && !passe ? enAttente(g.suite) : null,
     depart: frequent(justes.map(q => q.adresse)) || g.depart, arrivee: frequent(justes.map(q => q.arrivee)) || g.arrivee, statut: 'acceptee', equipe, a_combler: sans.length,
     debut: plage ? plage.split('|')[0] : null, fin: plage ? plage.split('|')[1] : null, camion: frequent(qs.map(q => q.camion)),
     travail: frequent(qs.map(q => q.travail)) || '', pause: base.length ? base[0].pause : null, pause_payee: false,
-    a_envoyer: qs.some(q => q.etat === 'brouillon'), adresse_a_publier: perimes.length > 0, passe: g.date < isoJour(horloge()),
+    a_envoyer: qs.some(q => q.etat === 'brouillon'), adresse_a_publier: perimes.length > 0, passe,
   };
 }
-// Les jours, dès aujourd'hui, où une équipe reste placée chez ce client sans que ce soit la date de sa demande
-export function equipesUnAutreJour(personne, details) {
-  const dates = (details || []).filter(([l]) => /(date|jour|demenagement)/.test(sansAccents(l))).map(([, v]) => dateEtHeure(v)[0]);
-  return [...new Set(visibles().filter(q => q.client === personne && q.employe && q.date >= isoJour(horloge()) && !dates.includes(q.date)).map(q => q.date))].sort();
+function travauxDesJours(isos, personne = '') {
+  const { groupes, attente } = groupesDemenagements(isos, personne);
+  const rang = d => d.date + (d.heure || d.debut || '99:99') + d.nom, trier = l => l.sort((a, b) => (rang(a) < rang(b) ? -1 : 1));
+  return {
+    demenagements: trier([...groupes.values()].map(vueDemenagement)),
+    en_attente: trier([...attente.values()].map(g => ({ id: idTravail(g), personne: g.personne, nom: g.nom, date: g.date, heure: g.heure, service: g.service, ...enAttente(g.suite) }))),
+  };
 }
 function semaineDemenagements(L) {
-  const isos = Array.from({ length: 7 }, (_, i) => plusJours(L, i));
-  const liste = [...groupesDemenagements(isos).values()].map(vueDemenagement)
-    .sort((a, b) => (a.date + (a.heure || a.debut || '99:99') + a.nom < b.date + (b.heure || b.debut || '99:99') + b.nom ? -1 : 1));
-  return { semaine: L, aujourdhui: isoJour(horloge()), demenagements: liste, conges_a_decider: D.C.filter(c => c.etat === 'demande').length };
+  return { semaine: L, aujourdhui: isoJour(horloge()), ...travauxDesJours(Array.from({ length: 7 }, (_, i) => plusJours(L, i))), conges_a_decider: D.C.filter(c => c.etat === 'demande').length };
 }
+// Les travaux à l'horaire ces jours-là, pour le tableau de bord ; et les jours, dès aujourd'hui, où une équipe est placée
+export const aLhoraire = isos => travauxDesJours(isos).demenagements;
+export const equipesPlacees = personne => [...new Set(visibles().filter(q => q.client === personne && q.employe && q.date >= isoJour(horloge())).map(q => q.date))].sort();
 const prenomDe = nom => String(nom || '').split(' ')[0];
 
 // Les temps de trajet de la démonstration. Les trajets des fiches de la démo reçoivent les vrais chiffres de Google
@@ -551,7 +581,7 @@ function equipeDemenagement(c) {
     if (e && congeDemande(e.id, iso)) avertissements.push(`${e.nom} a demandé un congé ce jour-là.`);
     for (const al of alertes(q)) avertissements.push(`${e.nom} : ${al.texte}`);
   }
-  const g = groupesDemenagements([iso]).get(pe + '|' + iso) || { personne: pe, nom: p.nom, date: iso, heure: null, service: valeurDetail(p, /^service/), depart: '', arrivee: '' };
+  const g = groupesDemenagements([iso], pe).groupes.get(pe + '|' + iso) || { personne: pe, nom: p.nom, date: iso, heure: null, service: valeurDetail(p, /^service/), depart: '', arrivee: '' };
   return { ok: true, demenagement: vueDemenagement(g), avertissements: [...new Set(avertissements)], envois, publies };
 }
 
