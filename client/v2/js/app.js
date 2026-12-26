@@ -23,7 +23,7 @@ import { carteCompte, fermerMenuCompte } from './compte.js';
 import { demarrerVerre } from './verre.js';
 import { preparerRaccourcis, fermerRaccourcis, transitionCarte } from './navigation.js';
 import { tenirAJour } from './version.js';
-import { annoncerNouveaute } from './nouveautes.js';
+import { annoncerNouveaute, suivreGestes } from './nouveautes.js';
 
 document.documentElement.dataset.pret = '';            // les modules sont là : theme.js n'a pas à réparer
 
@@ -266,8 +266,11 @@ function entrer() {
   reprendreFusion();
   coquille();
   if (!etat.demo) session.renouveler().catch(() => { /* le jeton actuel reste bon */ });
-  router().then(() => setTimeout(() => { if (entre) annoncerNouveaute(); }, 300));   // une nouveauté à pointer
-  chargerAccueil().catch(() => { /* les pastilles attendront */ });
+  const dessine = router();
+  const lu = chargerAccueil();
+  lu.catch(() => { /* les pastilles attendront */ });
+  suivreGestes();
+  Promise.all([dessine, lu]).then(() => { if (entre) annoncerNouveaute(); }, () => { /* à la prochaine ouverture */ });
   suivreFusion();
   finirGoogle(() => { if (entre) { coquille(); aller('#agenda'); } });   // retour de Google (agenda)
   dernierRafraichi = Date.now();

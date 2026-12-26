@@ -1009,6 +1009,7 @@ function ecrire(methode, chemin, corps, q) {
   const c = corps || {};
   const p = c.id && String(c.id).startsWith('pe_') ? parId(c.id) : null;
   switch (chemin) {
+    case '/portal/espace/nouveaute/vue': return { ok: true };
     case '/portal/espace/session': return { ok: true, jeton: 'demo', expire: iso(maintenant() + 30 * JOUR) };
     case '/portal/espace/fusion/rdv': return deja(c.cle, () => {
       if (!/^\d{4}-\d{2}-\d{2}$/.test(c.date || '') || !/^\d{2}:\d{2}$/.test(c.heure || '')) return erreur(400, 'Choisissez le jour et l’heure du rendez-vous.', 'refus');
@@ -1351,7 +1352,8 @@ export function repondre(methode, adresse, corps) {
   if (/^\/portal\/espace\/(soumission|forfaits|contrat)/.test(u.pathname)) return soumissionsDemo.repondre(methode, u.pathname, corps, q);
   if (methode !== 'GET') return ecrire(methode, u.pathname, corps, q);
   switch (u.pathname) {
-    case '/portal/espace/accueil': return accueil();
+    // ?demo=1&nouveaute=1 : la bulle d'une nouveauté ; la démo ordinaire ne l'annonce pas
+    case '/portal/espace/accueil': return { ...accueil(), ...(new URLSearchParams(location.search).has('nouveaute') ? { nouveautes_vues: [] } : {}) };
     case '/portal/espace/fusion/chatbot': {
       const convs = [];
       for (const p of D.personnes) for (const e of p.ev) if (e.sorte === 'demande' && e.conversation) {
