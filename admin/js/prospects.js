@@ -258,7 +258,7 @@ function blocContact(p) {
 // ─── Préparer un courriel de prospection (court, sans prix, conforme LCAP) ──
 // Le brouillon est écrit à partir de la fiche (entreprise, métier) ; on le relit, on le change si
 // besoin, puis on l'ouvre dans Gmail tout prêt. Rien ne part sans qu'on clique « Envoyer » dans Gmail.
-const ADRESSE_AGENCE = 'Agence UIO, 51, rue Conrad-Valéra, Gatineau (Québec) J9J 3L7';
+const adresseAgence = () => (E.prospects && E.prospects.adresse_agence) || '';
 const LIEUX = [
   [/plomb/, 'sous un évier'], [/chauff|clim|thermo|fournai|ventil|gaz/, 'chez un client'],
   [/electri/, 'sur un chantier'], [/toit|couvr/, 'sur un toit'], [/deneig|neige/, 'dans le tracteur'],
@@ -287,7 +287,7 @@ export function brouillonCourriel(p) {
     '',
     'L’équipe Agence UIO',
     'info@agenceuio.ca · agenceuio.ca',
-    ADRESSE_AGENCE,
+    adresseAgence(),
     'Vous recevez ce courriel parce que votre entreprise publie cette adresse. Pour ne plus recevoir nos courriels, répondez « désabonner » ou écrivez à info@agenceuio.ca : ce sera fait le jour même.'
   ].join('\n');
   return { objet, texte };
@@ -297,6 +297,7 @@ const HORS_QUEBEC = /ottawa|orl[eé]ans|rockland|clarence|embrun|nepean|kanata|v
 function blocComposeur(p, quandOuvert) {
   if (!p.courriel || p.ne_pas_contacter || !lienCourriel(p.courriel)) return null;
   if (HORS_QUEBEC.test(`${p.secteur || ''} ${p.ville || ''}`)) return el('p', { class: 'champ__aide' }, 'Hors Québec : pas de courriel de prospection pour l’instant.');
+  if (!adresseAgence()) return el('p', { class: 'champ__aide' }, 'Courriel impossible pour l’instant : il manque l’adresse postale de l’agence, obligatoire au bas du message. Ferme cette fiche et rouvre-la dans 2 minutes.');
   const b = brouillonCourriel(p);
   const objet = champTexte('Objet', { maxlength: 160, autocomplete: 'off' });
   objet.input.value = b.objet;

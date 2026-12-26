@@ -419,7 +419,7 @@ function vueDemenagement(g) {
     etat: q.etat, confirme_le: q.confirme_le, modifie: !!q.remplace, actif: !!(D.emp.find(e => e.id === q.employe) || {}).actif,
   }));
   return {
-    id: idTravail(g), personne: g.personne, nom: g.nom, date: g.date, heure: g.heure, service: g.service,
+    id: idTravail(g), personne: g.personne, nom: g.nom, date: g.date, heure: g.heure, duree: (g.suite || {}).duree || null, service: g.service,
     confirme: etat === 'confirme', attente: etat && !A_LHORAIRE.includes(etat) && !passe ? enAttente(g.suite) : null,
     depart: frequent(justes.map(q => q.adresse)) || g.depart, arrivee: frequent(justes.map(q => q.arrivee)) || g.arrivee, statut: 'acceptee', equipe, a_combler: sans.length,
     debut: plage ? plage.split('|')[0] : null, fin: plage ? plage.split('|')[1] : null, camion: frequent(qs.map(q => q.camion)),

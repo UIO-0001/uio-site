@@ -200,7 +200,7 @@ function editer(r0, f, refaire) {
       champ('fo-nom', 'Nom', nom),
       champ('fo-inclus', 'Inclus (facultatif)', inclus),
       el('div', { class: 'fo-duo' }, champ('fo-prix', 'Prix avant taxes', montant(prix)), champ('fo-sup', 'Heure supplémentaire', montant(sup))),
-      champ('fo-duree', 'Durée prévue', duree, el('p', { class: 'aide-champ' }, 'Sert à vérifier l’agenda quand vous choisissez ce forfait.')),
+      champ('fo-duree', 'Durée prévue', duree, el('p', { class: 'aide-champ' }, 'Sert à vérifier l’agenda et à proposer l’heure de fin de l’équipe.')),
       err,
       el('div', { class: 'rangee-bt' }, enregistrer,
         f ? el('button', { type: 'button', class: 'bt plein danger', on: { click: async e => {

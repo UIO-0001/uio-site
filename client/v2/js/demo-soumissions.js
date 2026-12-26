@@ -107,7 +107,7 @@ export function initialiser(contexte) {
   if (genevieve) {
     // Acceptée, dépôt demandé, pas encore payé : son travail attend sous l'horaire
     const so = fabriquer(genevieve, { quand: C.t(-10, '15:40'), vue: C.t(-9, '12:25'), decide: C.t(-2, '20:15'), etat: 'acceptee', lignes: LIGNES_GRAND, depot: 61224, nom: 'Geneviève Poirier',
-      travail: { date: C.t(5).slice(0, 10), heure: '13:00', duree: 420 }, forfait: FORFAITS_DEPART[2].id, contrat });
+      travail: { date: C.t(5).slice(0, 10), heure: '10:00', duree: 420 }, forfait: FORFAITS_DEPART[2].id, contrat });
     so.dp = C.demander(genevieve, so.depot_cents, C.t(-2, '20:15')).id;
   }
   if (simon) fabriquer(simon, { quand: C.t(-12, '14:20'), vue: C.t(-11, '18:02'), etat: 'vue', lignes: LIGNES_PET, depot: 19143, travail: { date: C.t(13).slice(0, 10), heure: '09:00', duree: 180 } });
@@ -198,6 +198,13 @@ export function autreJour(personne, jours) {
 // demandes : les jours écrits dans ses demandes, la plus récente d'abord ([{ date, heure, quand }])
 const RANGS = { annulee: 0, expiree: 1, confirme: 3 };       // (2 : les autres) deux du même jour : la plus avancée
 const rang = t => (!t || !t.etat ? -1 : RANGS[t.etat] ?? 2);
+const dureeDe = (s, f) => {                        // comme reservations.duree_de : la durée proposée pour l'équipe
+  const min = s.travail ? s.travail.duree : 0;
+  if (!s.forfait) return min > 60 ? min : null;
+  if (!f || (min && min !== f.duree_min)) return min || null;
+  const sup = s.lignes.filter(l => l.prix_cents && l.prix_cents === f.heure_sup_cents && /heure/i.test(l.description)).reduce((t, l) => t + l.quantite, 0);
+  return Math.min(720, f.duree_min + Math.round(sup * 4) * 15);
+};
 export function travauxDe(p, demandes) {
   const sortie = new Map(), jour = maintenantIso().slice(0, 10), refus = C.refus(p);
   // Passé « Refusée » après tout ce qui s'est passé pour ce travail ; tout seul (30 jours sans réponse), un travail confirmé reste
@@ -213,7 +220,7 @@ export function travauxDe(p, demandes) {
   };
   const vue = (s, etat, heure) => {
     const f = REG.forfaits.find(x => x.id === s.forfait);
-    return { heure, etat, service: f ? `${f.categorie}, ${f.nom}` : '', montant_cents: s.depot_cents, limite: ['envoyee', 'depot'].includes(etat) ? limiteDe(s) : null };
+    return { heure, duree: dureeDe(s, f), etat, service: f ? `${f.categorie}, ${f.nom}` : '', montant_cents: s.depot_cents, limite: ['envoyee', 'depot'].includes(etat) ? limiteDe(s) : null };
   };
   for (const s of soums.filter(x => x.travail)) {
     const etat = refuse(etatTravail(s), ...datesDe(s)) ? 'annulee' : etatTravail(s);

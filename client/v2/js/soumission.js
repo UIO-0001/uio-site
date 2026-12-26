@@ -273,7 +273,7 @@ async function nouvelleSoumission({ personne, donnees, apres, travail = null }) 
       const choixTaxes = segment('so-taxes', [['aucune', 'Aucune'], ['en_sus', 'En sus'], ['incluses', 'Incluses']], taxesDefaut, 'Taxes');
       // Le travail : date, heure, durée (prérempli depuis un rendez-vous de l'agenda) et ses conflits
       let evenement = (travail && travail.evenement) || '';
-      let forfaitChoisi = null;
+      let forfaitChoisi = null, dureeMain = false;             // dureeMain : le patron a changé « Durée prévue » lui-même
       const tDate = el('input', { class: 'entree', id: 'so-t-date', type: 'date', value: (travail && travail.date) || '', min: cleJour(maintenant()) });
       const tHeure = el('input', { class: 'entree', id: 'so-t-heure', type: 'time', step: '900', value: (travail && travail.heure) || '' });
       const dureeInit = Number((travail && travail.duree) || 60);
@@ -300,7 +300,7 @@ async function nouvelleSoumission({ personne, donnees, apres, travail = null }) 
         verifierAgenda();
       };
       for (const x of [tDate, tHeure]) x.addEventListener('change', changerTravail);
-      tDuree.addEventListener('change', verifierAgenda);
+      tDuree.addEventListener('change', () => { dureeMain = true; verifierAgenda(); });
       tDate.setAttribute('aria-label', 'Jour du travail');
       tHeure.setAttribute('aria-label', 'Heure du travail');
       const blocTravail = el('fieldset', { class: 'champ so-travail' }, el('legend', { class: 'lb' }, 'Date du travail'),
@@ -441,7 +441,16 @@ async function nouvelleSoumission({ personne, donnees, apres, travail = null }) 
         }
       }, 400);
 
-      const maj = () => { dessinerTotaux(); majApercu(); };
+      // La durée prévue : celle du forfait et ses heures supplémentaires. L'heure de fin de l'équipe la suit.
+      const suivreDuree = () => {
+        if (dureeMain || !forfaitChoisi || !forfaitChoisi.duree_min) return;
+        const sup = ligneSup(), heures = sup ? Math.max(0, Number(sup.qte.value.replace(',', '.')) || 0) : 0;
+        const v = Math.min(720, forfaitChoisi.duree_min + Math.round(heures * 4) * 15);
+        if (v === Number(tDuree.value)) return;
+        optionsDuree(v);
+        verifierAgenda();
+      };
+      const maj = () => { suivreDuree(); dessinerTotaux(); majApercu(); };
 
       // Une ligne : description, quantité, prix, total, retirer
       const ajouterLigne = (valeurs = {}) => {
@@ -489,12 +498,12 @@ async function nouvelleSoumission({ personne, donnees, apres, travail = null }) 
       const choisirForfait = ({ forfait, heures }, choisi) => {
         if (choisi) {
           forfaitChoisi = forfait;
+          dureeMain = false;
           const principale = lignes.find(l => !l.optionnel) || ajouterLigne();
           if (!forfait) { plus.open = true; principale.description.focus(); return; }      // « Prix sur mesure » : les lignes restent, à modifier
           principale.description.value = descriptionForfait(forfait);
           principale.qte.value = '1';
           principale.prix.value = sansDollar(forfait.prix_cents);
-          if (forfait.duree_min) optionsDuree(Number(forfait.duree_min));
         }
         let sup = ligneSup();
         if (sup && !forfait.heure_sup_cents) retirerLigne(sup);

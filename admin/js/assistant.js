@@ -1,5 +1,5 @@
 // L'assistant Claude du CRM : la bulle en bas à droite (ou la touche A).
-// On lui écrit « Mobilo nous paie 60 $ par mois depuis septembre » : il lit le CRM avec tes droits
+// On lui écrit « Un client vient de payer sa facture » : il lit le CRM avec tes droits
 // et PROPOSE le changement sur une carte. Rien ne change avant « Confirmer » (le serveur l'impose),
 // et « Défaire » remet tout comme avant pendant 30 minutes.
 // La conversation reste sur cet appareil (localStorage, 7 jours) : le serveur ne garde que le coût.
@@ -13,7 +13,7 @@ const SUGGESTIONS = [
   'Quelles factures sont dues ou en retard ?',
   'Combien on a gagné ce mois-ci, et combien il reste à encaisser ?',
   'Ajoute-moi une tâche pour demain : rappeler le dernier appel manqué',
-  'Mobilo nous paie 60 $ par mois depuis septembre'
+  'Un client vient de payer sa facture'
 ];
 const LIBELLES = { mensuel: 'Prix par mois', depart: 'Frais de départ', debut: 'Début', fin: 'Fin', forfait: 'Forfait', nom: 'Nom',
   minutes: 'Minutes incluses', blocs: 'Blocs de 250 min', credit_depart: 'Frais crédités', agents: 'Agents', notes: 'Notes',
