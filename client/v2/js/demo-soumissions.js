@@ -7,7 +7,8 @@ import { totaux } from './soumission.js';
 
 // Ce que demo.js prête : personnes, maintenant, iso, nouvelId, parametres, commerce, t ; l'agenda (libre, reserver,
 // liberer) ; les paiements (paiements, paiement, virements, demander, noter, payer, annulerPaiement) ; statut (d'une
-// personne) et equipes (parmi des jours, ceux où une équipe est placée chez elle)
+// personne), refus (ses passages à « Refusée » qui tiennent encore) et equipes (parmi des jours, ceux où une équipe est
+// placée chez elle)
 let C = null;
 let LISTE = [];
 // Forfaits, dépôt et contrat (reservations.py) : les défauts de la fiche d'un déménageur, comme ceux de Mobilo
@@ -116,7 +117,8 @@ export function initialiser(contexte) {
 const maintenantIso = () => C.iso(C.maintenant());
 const debutDe = so => (so.travail ? Date.parse(`${so.travail.date}T${so.travail.heure}:00-05:00`) : 0);
 const depotDe = so => { const dp = so.dp && C.paiement(so.dp); return dp && dp.etat !== 'annule' ? dp : null; };
-export const estDepot = id => LISTE.some(s => s.dp === id);
+// Le dépôt d'un travail qui n'a pas commencé, ou qui n'aura pas lieu : pas encore d'avis Google à demander
+export const estDepot = id => LISTE.some(s => s.dp === id && !(s.etat === 'acceptee' && s.travail && debutDe(s) <= C.maintenant()));
 const ouverteDe = so => ['envoyee', 'vue'].includes(etatDe(so));
 const paye = so => { const dp = depotDe(so); return !!dp && dp.etat === 'paye'; };
 const confirmee = so => so.etat === 'acceptee' && !!so.travail && (!so.depot_cents || paye(so));
@@ -128,10 +130,12 @@ function delaiDe(so) {
   return Math.max(0, ...DELAIS.filter(h => h <= REG.delai_depot_h && h <= reste));
 }
 const limiteDe = so => (so.travail && so.depot_cents && so.delai_h && !so.reserve_le ? C.iso(debutDe(so) - so.delai_h * 36e5) : null);
+// Annulée faute de dépôt, et son jour n'est pas passé : un dépôt en retard la ramène
+const rattrapable = so => so.etat === 'annulee' && so.motif === 'depot' && !!so.travail && so.travail.date >= maintenantIso().slice(0, 10);
 function confirmable(so) {
   const dp = depotDe(so);
   if (dp && ['paye', 'attente'].includes(dp.etat)) return false;
-  if (so.etat === 'annulee') return so.motif === 'depot' && !!so.travail && so.travail.date >= maintenantIso().slice(0, 10);
+  if (so.etat === 'annulee') return rattrapable(so);
   if (so.etat === 'acceptee') return so.depot_cents > 0;
   return ouverteDe(so) && !!(so.depot_cents || so.travail);
 }
@@ -147,9 +151,11 @@ function recusDe(so) {
   return [...notes, ...vus].sort((a, b) => (a.quand < b.quand ? 1 : -1));
 }
 
-// Acceptée par le client (nom) ou confirmée par le patron ; un travail daté et payé entre à l'agenda
+// Acceptée par le client (nom), ou confirmée par le dépôt payé ou par le patron : elle ne s'annule alors plus toute seule.
+// Un travail daté et payé entre à l'agenda.
 function accepter(so, nom = '') {
   if (so.etat !== 'acceptee') Object.assign(so, { etat: 'acceptee', decide_le: maintenantIso(), accepte_nom: nom || so.accepte_nom, motif: '' });
+  if (!nom) so.delai_h = 0;
   reserverSiPret(so);
   ecrireFil(so);
 }
@@ -162,22 +168,23 @@ function reserverSiPret(so) {
 // Un paiement vient d'être noté (demo.js) : le dépôt de sa demande, ou le montant exact d'une soumission qui l'attend.
 // Vrai pour un dépôt : le travail reste à faire, donc pas de demande d'avis Google.
 export function apresPaiement(dp) {
-  const attend = s => s.personne === dp.personne && s.depot_cents > 0 && !paye(s) && (ouverteDe(s) || s.etat === 'acceptee' || (s.etat === 'annulee' && s.motif === 'depot'));
-  const so = LISTE.find(s => s.dp === dp.id) || LISTE.find(s => attend(s) && [s.depot_cents, s.total_cents].includes(dp.montant_cents));
+  const enCours = s => ouverteDe(s) || s.etat === 'acceptee';
+  const reglees = LISTE.filter(s => s.personne === dp.personne && s.depot_cents > 0 && !paye(s) && (enCours(s) || rattrapable(s))
+    && [s.depot_cents, s.total_cents].includes(dp.montant_cents));
+  const so = LISTE.find(s => s.dp === dp.id) || reglees.find(enCours) || reglees[0];
   if (!so) return false;
-  if (so.etat === 'refusee' || (so.etat === 'annulee' && so.motif !== 'depot')) return true;
+  if (!enCours(so) && !rattrapable(so)) return true;
   const ancien = depotDe(so);
   if (ancien && ancien.id !== dp.id) C.annulerPaiement(ancien.id);
   so.dp = dp.id;
   accepter(so);
-  return true;
+  return estDepot(dp.id);
 }
 function annulerFaute(so, motif) {
   Object.assign(so, { etat: 'annulee', decide_le: maintenantIso(), motif });
   const dp = depotDe(so);
   if (dp && dp.etat === 'demande') C.annulerPaiement(dp.id);
-  if (so.evenement) C.liberer(so.evenement);
-  so.evenement = '';
+  if (so.evenement && so.reserve_le) { C.liberer(so.evenement); so.evenement = ''; }      // celui que l'app a mis
   ecrireFil(so);
 }
 
@@ -189,8 +196,13 @@ export function autreJour(personne, jours) {
 
 // Les travaux datés d'un client (reservations.travaux) : { date → { heure, etat, service, limite, montant_cents } }.
 // demandes : les jours écrits dans ses demandes, la plus récente d'abord ([{ date, heure, quand }])
+const RANGS = { annulee: 0, expiree: 1, confirme: 3 };       // (2 : les autres) deux du même jour : la plus avancée
+const rang = t => (!t || !t.etat ? -1 : RANGS[t.etat] ?? 2);
 export function travauxDe(p, demandes) {
-  const sortie = new Map(), jour = maintenantIso().slice(0, 10), refusee = C.statut(p) === 'refusee';
+  const sortie = new Map(), jour = maintenantIso().slice(0, 10), refus = C.refus(p);
+  // Passé « Refusée » après tout ce qui s'est passé pour ce travail ; tout seul (30 jours sans réponse), un travail confirmé reste
+  const refuse = (etat, ...dates) => { const d = dates.filter(Boolean).sort().pop() || ''; return refus.some(r => (!r.auto || etat !== 'confirme') && r.quand > d); };
+  const datesDe = s => { const dp = depotDe(s) || {}; return [s.quand, s.decide_le, dp.quand, dp.paye_le, ...(refus.length ? recusDe(s).map(x => x.quand) : [])]; };
   const soums = LISTE.filter(s => s.personne === p.id).sort((a, b) => (a.quand < b.quand ? -1 : 1));
   const etatTravail = s => {
     const etat = etatDe(s), dp = depotDe(s);
@@ -204,19 +216,28 @@ export function travauxDe(p, demandes) {
     return { heure, etat, service: f ? `${f.categorie}, ${f.nom}` : '', montant_cents: s.depot_cents, limite: ['envoyee', 'depot'].includes(etat) ? limiteDe(s) : null };
   };
   for (const s of soums.filter(x => x.travail)) {
-    const etat = refusee && etatTravail(s) !== 'confirme' ? 'annulee' : etatTravail(s);
-    if (etat === 'confirme' || (sortie.get(s.travail.date) || {}).etat !== 'confirme') sortie.set(s.travail.date, vue(s, etat, s.travail.heure));
+    const etat = refuse(etatTravail(s), ...datesDe(s)) ? 'annulee' : etatTravail(s);
+    if (rang({ etat }) >= rang(sortie.get(s.travail.date))) sortie.set(s.travail.date, vue(s, etat, s.travail.heure));
   }
-  for (const d of demandes) {
-    if (!['annulee', undefined].includes((sortie.get(d.date) || {}).etat)) continue;
-    const apres = soums.filter(s => !(s.etat === 'annulee' && !s.motif) && s.quand >= d.quand), derniere = apres[apres.length - 1];
+  // Un jour écrit dans une demande : sa soumission sans date (celle qui est confirmée d'abord), sinon la demande elle-même
+  const duJour = d => {
+    const apres = soums.filter(s => !(s.etat === 'annulee' && !s.motif) && s.quand >= d.quand);
+    const sure = [...apres].reverse().find(s => !s.travail && etatTravail(s) === 'confirme');
+    const annule = { heure: d.heure, etat: 'annulee', montant_cents: 0, limite: null };
+    if (apres.length) {
+      if (!sure && apres.some(s => s.travail)) return null;
+      const s = sure || apres[apres.length - 1];
+      return refuse(etatTravail(s), d.quand, ...datesDe(s)) ? annule : vue(s, etatTravail(s), d.heure);
+    }
     const depuis = C.paiements().filter(dp => dp.personne === p.id && dp.etat !== 'annule' && dp.quand >= d.quand);
     const parPatron = C.statut(p) === 'acceptee' && p.ev.some(e => e.sorte === 'statut' && e.statut === 'acceptee' && e.quand >= d.quand);
-    if (refusee) sortie.set(d.date, { heure: d.heure, etat: 'annulee', montant_cents: 0, limite: null });
-    else if (derniere) {
-      if (!apres.some(s => s.travail) && etatTravail(derniere) !== 'annulee') sortie.set(d.date, vue(derniere, etatTravail(derniere), d.heure));
-    } else if (!REG.depot_pourcent || d.date < jour || parPatron || depuis.some(dp => dp.etat === 'paye')) sortie.set(d.date, { heure: d.heure, etat: 'demande' });
-    else sortie.set(d.date, { heure: d.heure, etat: depuis.length ? 'paiement' : 'sans_soumission', montant_cents: depuis.length ? depuis[depuis.length - 1].montant_cents : 0, limite: null });
+    if (refuse('demande', d.quand, ...depuis.flatMap(dp => [dp.quand, dp.paye_le]))) return annule;
+    if (!REG.depot_pourcent || d.date < jour || parPatron || depuis.some(dp => dp.etat === 'paye')) return { heure: d.heure, etat: 'demande' };
+    return { heure: d.heure, etat: depuis.length ? 'paiement' : 'sans_soumission', montant_cents: depuis.length ? depuis[depuis.length - 1].montant_cents : 0, limite: null };
+  };
+  for (const d of demandes) {
+    const t = duJour(d);
+    if (rang(t) > rang(sortie.get(d.date))) sortie.set(d.date, t);
   }
   return sortie;
 }
@@ -384,9 +405,9 @@ export function repondre(methode, chemin, corps, q) {
   switch (chemin.slice('/portal/espace/soumission/'.length)) {
     case 'annuler': {
       if (!enJson(so).peut.annuler) return erreur(400, 'Cette soumission est déjà terminée.', 'refus');
-      const jour = so.etat === 'acceptee' && so.travail ? so.travail.date : '';
-      annulerFaute(so, so.etat === 'acceptee' ? 'travail' : '');
-      return reponse({ avertissements: [], equipes: jour ? C.equipes(p.id, [jour]) : [] });
+      const acceptee = so.etat === 'acceptee', jour = acceptee && so.travail ? so.travail.date : '';
+      annulerFaute(so, acceptee ? 'travail' : '');
+      return reponse({ avertissements: acceptee && so.evenement ? ['Retirez aussi le rendez-vous dans Google Agenda.'] : [], equipes: jour ? C.equipes(p.id, [jour]) : [] });
     }
     case 'relancer':
       if (!enJson(so).peut.relancer) return erreur(400, 'Une relance a déjà été envoyée il y a moins de 24 h, ou le maximum est atteint.', 'refus');
@@ -415,11 +436,11 @@ export function repondre(methode, chemin, corps, q) {
       if (Date.parse(`${c.travail_date}T${c.travail_heure}:00-05:00`) < C.maintenant()) return erreur(400, 'Choisissez une date à venir.', 'refus');
       const avant = so.travail, f = REG.forfaits.find(x => x.id === so.forfait);
       so.travail = { date: c.travail_date, heure: c.travail_heure, duree: (avant && avant.duree) || (f && f.duree_min) || 60 };
-      so.delai_h = delaiDe(so);
+      so.delai_h = paye(so) ? 0 : delaiDe(so);
       const conflits = C.libre(so.travail.date, so.travail.heure, so.travail.duree, so.evenement);
       if (so.reserve_le) reserver(so); else reserverSiPret(so);
       return reponse({ conflits, avertissements: conflits.map(x => `Déjà prévu : ${x.titre}, ${heureTxt(x.heure)} à ${heureTxt(x.fin)}`),
-        equipes: avant && avant.date !== so.travail.date ? C.equipes(p.id, [avant.date]) : [], assigner: confirmee(so) });
+        equipes: avant && (avant.date !== so.travail.date || avant.heure !== so.travail.heure) ? C.equipes(p.id, [avant.date]) : [], assigner: confirmee(so) });
     }
     case 'demo-client':               // démonstration : le client accepte, puis paie le dépôt par carte
       if (!ouverte && so.etat !== 'acceptee') return erreur(400, 'Cette soumission a déjà reçu une réponse.', 'refus');

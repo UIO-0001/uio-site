@@ -111,10 +111,11 @@ export async function confirmerTravail({ soumission: s, personne, apres }) {
 
 // ─── Ce qui reste à faire, une fois la date changée ou le travail annulé ───
 // r : la réponse du serveur ; equipe : le bouton quand des employés restent placés l'ancien jour ; assigner : le jour où
-// il manque une équipe ; message : celui du client
-function reste({ f, r, equipe, assigner = '', personne, message }) {
+// il manque une équipe ; memeJour : le jour du travail, quand seule son heure a changé ; message : celui du client
+function reste({ f, r, equipe, assigner = '', memeJour = '', personne, message }) {
   const [ancien] = r.equipes || [];
-  const avis = [...(r.avertissements || []), ancien ? `Le ${jourSemaine(ancien)}, l’équipe est encore placée.` : ''].filter(Boolean);
+  const avis = [...(r.avertissements || []), !ancien ? '' : ancien === memeJour ? 'L’équipe est encore placée à l’ancienne heure.'
+    : `Le ${jourSemaine(ancien)}, l’équipe est encore placée.`].filter(Boolean);
   const jour = ancien || assigner, joignable = personne.numero || personne.courriel;
   const bouton = (libelle, ic, principal, fn) => el('button', { type: 'button', class: 'bt plein' + (principal ? ' p' : ''), on: { click: () => { f.fermer(); fn(); } } }, icone(ic), libelle);
   return [
@@ -188,7 +189,7 @@ export function changerDate({ soumission: s, personne, apres, voulue = null }) {
                 : n.depot_cents ? `Il entre à l’horaire quand le dépôt est payé.${n.limite ? ` Sans dépôt, il s’annule le ${jourSemaine(n.limite, true)}.` : ''}`
                   : 'Il entre à l’horaire quand le client accepte.'))),
             ...reste({
-              f, r, personne, equipe: 'Voir l’équipe', assigner: r.assigner ? t.date : '',
+              f, r, personne, equipe: 'Voir l’équipe', assigner: r.assigner ? t.date : '', memeJour: t.date,
               message: messageTravail(n, personne, avant ? 'date' : 'prevu', `Le client n’est pas averti. Sa page montre déjà la ${avant ? 'nouvelle ' : ''}date.`) }));
         } catch (x) {
           montrerErreur(err, x.message);

@@ -384,7 +384,7 @@ export function initialiser(mode) {
   }
   soumissionsDemo.initialiser({
     personnes: () => D.personnes, maintenant, iso, nouvelId, parametres: () => D.parametres, commerce: () => D.commerce, t,
-    statut: p => analyser(p).statut, equipes: (id, jours) => employesDemo.equipesPlacees(id).filter(j => jours.includes(j)),
+    statut: p => analyser(p).statut, refus: refusDe, equipes: (id, jours) => employesDemo.equipesPlacees(id).filter(j => jours.includes(j)),
     libre: conflitsDemo, reserver: reserverDemo,
     liberer: evenement => { const i = RDV_APP.findIndex(x => x.evenement === evenement); if (i >= 0) RDV_APP.splice(i, 1); },
     paiements: () => D.dp, paiement: id => D.dp.find(x => x.id === id), virements: () => D.ip,
@@ -442,6 +442,17 @@ function apercuDe(e) {
     return court(d ? d[1] : (e.resume || ''));
   }
   return '';
+}
+
+// Les passages d'une personne à « Refusée » qui tiennent encore (reservations._refus) : ceux du patron, tant qu'il n'a pas
+// remis lui-même un autre statut ; ceux après 30 jours sans réponse, tant qu'elle l'est
+function refusDe(p) {
+  const a = analyser(p);
+  let refus = [];
+  for (const e of [...a.ev, a.auto].filter(x => x && x.sorte === 'statut').sort(parQuand)) {
+    if (e.statut === 'refusee') refus.push(e); else if (!e.auto) refus = [];
+  }
+  return refus.filter(e => !e.auto || a.statut === 'refusee').map(e => ({ quand: e.quand, auto: !!e.auto }));
 }
 
 // Statut, attente, raison, paiement : tout ce qu'une personne montre, recalculé à chaque lecture
@@ -604,7 +615,7 @@ function accueil() {
     const dm = tous.filter(r => jourDe(r.debut) === demain);
     dem = { nombre: dm.length, premier: dm.length ? iso(ms(dm[0].debut)).slice(11, 16) : null };
   } else {
-    const travaux = employesDemo.aLhoraire([jour, demain]);
+    const travaux = employesDemo.aLhoraire([jour, demain]).filter(x => !x.attente || x.attente.etat !== 'annulee');
     for (const d of travaux.filter(x => x.date === jour)) {
       const { adresse } = parId(d.personne) || {};
       elements.push({ heure: d.heure, id: d.personne, nom: d.nom, quoi: [d.service, d.depart && d.arrivee ? `${d.depart} → ${d.arrivee}` : ''].filter(Boolean).join(', '),
