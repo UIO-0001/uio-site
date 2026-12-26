@@ -31,7 +31,7 @@ export async function afficher(zone, args, vivant) {
   const resultats = el('div', { class: 'cl-zone' });
   const actions = [];
   if (ordi) actions.push(el('button', { type: 'button', class: 'bt', on: { click: e => exporter(e.currentTarget) } }, icone('export'), 'Exporter (Excel)'));
-  actions.push(el('button', { type: 'button', class: 'bt p', on: { click: () => nouveauClient({ apres: r => { location.hash = '#client/' + r.id; } }) } }, icone('ajout'), 'Nouveau dossier'));
+  actions.push(el('button', { type: 'button', class: 'bt p', dataset: { ici: 'nouveau-dossier' }, on: { click: () => nouveauClient({ apres: r => { location.hash = '#client/' + r.id; } }) } }, icone('ajout'), 'Nouveau dossier'));
   vider(zone,
     enteteEcran('Dossiers', { actions }),
     el('div', { class: 'outils' },

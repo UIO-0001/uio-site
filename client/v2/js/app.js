@@ -23,6 +23,7 @@ import { carteCompte, fermerMenuCompte } from './compte.js';
 import { demarrerVerre } from './verre.js';
 import { preparerRaccourcis, fermerRaccourcis, transitionCarte } from './navigation.js';
 import { tenirAJour } from './version.js';
+import { annoncerNouveaute, suivreGestes } from './nouveautes.js';
 
 document.documentElement.dataset.pret = '';            // les modules sont là : theme.js n'a pas à réparer
 
@@ -239,7 +240,7 @@ async function router() {
     if (!vivant()) return;
     console.warn('[espace] écran', e);
   }
-  if (vivant() && !surPlace && !d.open) zone.focus({ preventScroll: true });
+  if (vivant() && !surPlace && !d.open && !$('.nv-bulle')) zone.focus({ preventScroll: true });
 }
 
 // Rafraîchit l'écran courant sans squelette (après une écriture, ou en revenant sur l'app)
@@ -265,8 +266,11 @@ function entrer() {
   reprendreFusion();
   coquille();
   if (!etat.demo) session.renouveler().catch(() => { /* le jeton actuel reste bon */ });
-  router();
-  chargerAccueil().catch(() => { /* les pastilles attendront */ });
+  const dessine = router();
+  const lu = chargerAccueil();
+  lu.catch(() => { /* les pastilles attendront */ });
+  suivreGestes();
+  Promise.all([dessine, lu]).then(() => { if (entre) annoncerNouveaute(); }, () => { /* à la prochaine ouverture */ });
   suivreFusion();
   finirGoogle(() => { if (entre) { coquille(); aller('#agenda'); } });   // retour de Google (agenda)
   dernierRafraichi = Date.now();
