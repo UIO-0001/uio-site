@@ -13,7 +13,7 @@ let C = null;
 let LISTE = [];
 // Forfaits, dépôt et contrat (reservations.py) : les défauts de la fiche d'un déménageur, comme ceux de Mobilo
 let REG = null;               // { forfaits, depot_pourcent, taxes, source }
-let CONTRAT = null;           // { id, nom, taille, quand, base64 | null } ; base64 vide : le contrat factice du site
+let CONTRATS = [];            // [{ id, nom, taille, quand, categorie, base64 | '' }] ; base64 vide : le contrat factice du site
 const CONTRAT_DEMO = '../../soumission/contrat-demo.pdf';
 const forfait = (categorie, nom, prix, inclus, sup, duree) => ({ id: 'fo_' + (categorie + nom).split('').reduce((h, c) => (Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0), 2166136261).toString(16).padStart(8, '0').slice(0, 8),
   categorie, nom, prix_cents: prix, inclus, heure_sup_cents: sup, duree_min: duree });
@@ -27,9 +27,10 @@ const FORFAITS_DEPART = [
   forfait('Désencombrement', '3/4 de remorque', 75000, '', 0, 150),
   forfait('Désencombrement', 'Remorque pleine', 95000, '', 0, 180),
 ];
-const vueContrat = () => (CONTRAT ? { id: CONTRAT.id, nom: CONTRAT.nom, taille: CONTRAT.taille, quand: CONTRAT.quand } : null);
+const vueContrat = c => (c ? { id: c.id, nom: c.nom, taille: c.taille, quand: c.quand, categorie: c.categorie } : null);
+const contratDe = categorie => CONTRATS.find(c => c.categorie === (categorie || ''));
 const DELAIS = [0, 24, 48, 72, 168];
-const vueReglages = () => ({ ...REG, forfaits: REG.forfaits.map(f => ({ ...f })), delais_depot_h: DELAIS, contrat: vueContrat() });
+const vueReglages = () => ({ ...REG, forfaits: REG.forfaits.map(f => ({ ...f })), delais_depot_h: DELAIS, contrat: vueContrat(contratDe('')), contrats: CONTRATS.map(vueContrat) });
 const NBSP = ' ';
 const JOUR = 864e5;
 const erreur = (statut, error, code) => ({ __erreur: true, statut, error, code });
@@ -92,10 +93,11 @@ export function initialiser(contexte) {
   C = contexte;
   LISTE = [];
   REG = { forfaits: FORFAITS_DEPART.map(f => ({ ...f })), depot_pourcent: 30, taxes: 'en_sus', delai_depot_h: 24, source: 'fiche' };
-  CONTRAT = { id: 'ct_demo0001', nom: 'Contrat de service.pdf', taille: 888, quand: C.t(-20, '09:00'), base64: '' };
+  CONTRATS = [['ct_demo0001', 'Contrat de déménagement.pdf', 'Déménagement'], ['ct_demo0002', 'Contrat de désencombrement.pdf', 'Désencombrement']]
+    .map(([id, nom, categorie]) => ({ id, nom, categorie, taille: 888, quand: C.t(-20, '09:00'), base64: '' }));
   const de = nom => C.personnes().find(p => p.nom === nom);
   const amelie = de('Amélie Côté'), simon = de('Simon Lévesque'), genevieve = de('Geneviève Poirier');
-  const contrat = { id: CONTRAT.id, nom: CONTRAT.nom };
+  const contrat = vueContrat(CONTRATS[0]);
   if (amelie) {
     // Acceptée, dépôt payé par carte : son travail est à l'horaire (le parcours complet, déjà fait)
     const so = fabriquer(amelie, { quand: C.t(-5, '15:30'), vue: C.t(-5, '19:10'), decide: C.t(-4, '08:50'), etat: 'acceptee', lignes: LIGNES_DEM, depot: 37942, nom: 'Amélie Côté',
@@ -264,7 +266,7 @@ function enJson(so) {
     ...sortie, etat, etat_brut: so.etat, libelle: LIBELLES[etat], lien: lienDe(so),
     depot: dp ? { id: dp.id, etat: dp.etat, montant_cents: dp.montant_cents, lien: 'https://agenceuio.ca/payer/#' + dp.jeton } : null,
     travail: t ? { date: t.date, heure: t.heure, duree: t.duree, fin: finDe(t.heure, t.duree) } : null,
-    contrat: so.contrat ? { nom: so.contrat.nom } : null, reservee: !!so.reserve_le, reserve_le: so.reserve_le || null,
+    contrat: so.contrat ? { nom: so.contrat.nom, categorie: so.contrat.categorie } : null, reservee: !!so.reserve_le, reserve_le: so.reserve_le || null,
     confirmee: confirmee(so), limite: (ouverte || so.etat === 'acceptee') && !paye(so) ? limiteDe(so) : null, recus: confirmable(so) ? recusDe(so).slice(0, 3) : [],
     peut: {
       relancer: ouverte && so.relances.length < 2 && so.envoi !== 'lien' && C.maintenant() - Math.max(...envoyes) >= JOUR,
@@ -330,17 +332,18 @@ function lireCorps(c, p) {
     travail = { date: c.travail_date, heure: c.travail_heure, duree: Math.min(720, Math.max(15, Number(c.duree) || 60)) };
   }
   const fo = REG.forfaits.find(f => f.id === c.forfait);
-  const joindre = c.joindre_contrat === undefined ? !!CONTRAT : !!c.joindre_contrat;
+  const joint = c.joindre_contrat === false || !c.contrat ? null : CONTRATS.find(x => x.id === c.contrat);
+  if (c.contrat && !joint) return erreur(400, 'Ce contrat a été remplacé ou retiré. Fermez la soumission, puis rouvrez-la.', 'refus');
   return { lignes, taxes, depot_cents: depot, validite: c.validite, note: String(c.note || '').trim().slice(0, 500), envoi, courriel,
     travail, forfait: fo ? fo.id : '', evenement: travail && c.evenement ? String(c.evenement) : '',
-    contrat: joindre && CONTRAT ? { id: CONTRAT.id, nom: CONTRAT.nom } : null };
+    contrat: vueContrat(joint) };
 }
 
 const texteSms = (so, p) => `${C.commerce()} : votre soumission de ${argent(so.total_cents)}. Voir et accepter : ${lienDe(so)}`;
 const smsUrl = (so, p) => (p.numero ? `sms:${p.numero}?&body=${encodeURIComponent(texteSms(so, p))}` : '');
 
 // Forfaits et contrat (reservations.py) : mêmes formes que le serveur
-function reglages(methode, chemin, c) {
+function reglages(methode, chemin, c, q) {
   if (chemin === '/portal/espace/forfaits') {
     if (methode === 'GET') return vueReglages();
     const fs = Array.isArray(c.forfaits) ? c.forfaits : REG.forfaits;
@@ -361,8 +364,9 @@ function reglages(methode, chemin, c) {
     return vueReglages();
   }
   if (chemin === '/portal/espace/contrat' && methode === 'GET') {
-    if (!CONTRAT) return erreur(404, 'Aucun contrat n’est enregistré.', 'introuvable');
-    return CONTRAT.base64 ? { base64: CONTRAT.base64, type: 'application/pdf' } : { url: CONTRAT_DEMO };
+    const ct = CONTRATS.find(x => x.id === (q && q.get('id')));
+    if (!ct) return erreur(404, 'Aucun contrat n’est enregistré.', 'introuvable');
+    return ct.base64 ? { base64: ct.base64, type: 'application/pdf' } : { url: CONTRAT_DEMO };
   }
   if (chemin === '/portal/espace/contrat') {
     const m = /^data:application\/pdf;base64,([A-Za-z0-9+/=]+)$/.exec(String(c.pdf || ''));
@@ -370,16 +374,17 @@ function reglages(methode, chemin, c) {
     const taille = Math.floor(m[1].length * 3 / 4);
     if (taille > 3 * 1024 * 1024) return erreur(413, 'Le contrat doit faire 3 Mo au plus.', 'trop_long');
     if (!atob(m[1].slice(0, 8)).startsWith('%PDF-')) return erreur(400, 'Ce fichier n’est pas un PDF.', 'refus');
-    CONTRAT = { id: C.nouvelId('ct_'), nom: String(c.nom || 'contrat.pdf').slice(0, 120), taille, quand: C.iso(C.maintenant()), base64: m[1] };
-    return { ok: true, contrat: vueContrat() };
+    const ct = { id: C.nouvelId('ct_'), categorie: String(c.categorie || ''), nom: String(c.nom || 'contrat.pdf').slice(0, 120), taille, quand: C.iso(C.maintenant()), base64: m[1] };
+    CONTRATS = [...CONTRATS.filter(x => x.categorie !== ct.categorie), ct];
+    return { ok: true, contrat: vueContrat(ct) };
   }
-  if (chemin === '/portal/espace/contrat/retirer') { CONTRAT = null; return { ok: true, contrat: null }; }
+  if (chemin === '/portal/espace/contrat/retirer') { CONTRATS = CONTRATS.filter(x => x.categorie !== String(c.categorie || '')); return { ok: true, contrat: null }; }
   return erreur(404, 'Introuvable.', 'introuvable');
 }
 
 export function repondre(methode, chemin, corps, q) {
   const c = corps || {};
-  if (/^\/portal\/espace\/(forfaits|contrat)/.test(chemin)) return reglages(methode, chemin, c);
+  if (/^\/portal\/espace\/(forfaits|contrat)/.test(chemin)) return reglages(methode, chemin, c, q);
   if (methode === 'GET') {
     const p = parId(q.get('id'));
     if (!p) return erreur(404, 'Introuvable.', 'introuvable');
