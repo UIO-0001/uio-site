@@ -373,7 +373,7 @@
       sous_total_cents: sous, tps_cents: tps, tvq_cents: tvq, total_cents: sous + tps + tvq,
       no_tps: '123456789 RT 0001', no_tvq: '1234567890 TQ 0001',
       note: 'Prix valable pour un déménagement en semaine. Le camion est fourni avec ses sangles et ses couvertures.',
-      depot: { montant_cents: 37942, lien: null, paye: paye, limite: paye || annulee ? null : '2026-12-11T08:00:00-05:00' },
+      depot: { montant_cents: 33000, lien: null, paye: paye, limite: paye || annulee ? null : '2026-12-11T08:00:00-05:00' },
       travail: { date: '2026-12-12', heure: '08:00', fin: '12:00', duree: 240 },
       contrat: { nom: 'Contrat de service.pdf' },
       reservee: paye, reserve_le: paye ? '2026-12-03T09:02:00-05:00' : '',

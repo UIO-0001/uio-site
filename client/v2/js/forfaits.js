@@ -90,7 +90,7 @@ async function sauver(r, changement, etatC) {
   if (etatC) { etatC.className = 'etat-champ'; etatC.textContent = 'Enregistrement…'; }
   try {
     const n = await envoyer('/portal/espace/forfaits', {
-      forfaits: r.forfaits, depot_pourcent: r.depot_pourcent, taxes: r.taxes,
+      forfaits: r.forfaits, depot_pourcent: r.depot_pourcent, depot_base: r.depot_base, taxes: r.taxes,
       ...(r.delai_depot_h !== undefined ? { delai_depot_h: r.delai_depot_h } : {}), ...changement, cle: hex(8),
     });
     retenir({ ...r, ...n, contrats: contratsDe(n.contrats ? n : r) });
@@ -130,6 +130,13 @@ function dessiner(corps, r) {
     await sauver(cache.r, { depot_pourcent: v }, etatP);
   });
 
+  // Ce pourcentage se calcule avant les taxes, ou sur le total
+  const segBase = el('fieldset', { class: 'champ seg-champ' }, el('legend', { class: 'lb' }, 'Dépôt calculé'),
+    el('div', { class: 'seg' }, [['avant_taxes', 'Avant taxes'], ['total', 'Avec taxes']].map(([v, t]) => el('label', null,
+      el('input', { type: 'radio', name: 'pr-depot-base', value: v, checked: v === (r.depot_base || 'total') }), t))));
+  const etatB = el('p', { class: 'etat-champ', 'aria-live': 'polite' });
+  segBase.addEventListener('change', e => sauver(cache.r, { depot_base: e.target.value }, etatB));
+
   // Taxes par défaut
   const seg = el('fieldset', { class: 'champ seg-champ' }, el('legend', { class: 'lb' }, 'Taxes par défaut'),
     el('div', { class: 'seg' }, TAXES.map(([v, t]) => el('label', null, el('input', { type: 'radio', name: 'pr-taxes-so', value: v, checked: v === (r.taxes || 'aucune') }), t))));
@@ -150,7 +157,8 @@ function dessiner(corps, r) {
     el('div', { class: 'reg-l' }, el('span', { class: 'lb' }, 'Forfaits'), source, liste, el('div', null, ajouter), etatF),
     el('div', { class: 'reg-l' }, el('div', { class: 'champ' }, el('label', { for: 'pr-depot-pct' }, 'Dépôt demandé'),
       el('div', { class: 'fo-pct-l' }, pct, el('span', { 'aria-hidden': 'true' }, '%')),
-      el('p', { class: 'aide-champ', id: 'pr-depot-pct-aide' }, 'Du total de la soumission, taxes comprises. 0 : aucun dépôt.'), etatP)),
+      el('p', { class: 'aide-champ', id: 'pr-depot-pct-aide' }, '0 : aucun dépôt. Un changement vaut pour les prochaines soumissions.'), etatP),
+      r.depot_base ? [segBase, etatB] : null),
     blocDelai,
     el('div', { class: 'reg-l' }, seg, etatT),
     blocContrats(r, refaire));
@@ -315,6 +323,9 @@ export function badgeModeTest(cible) {
 
 // ─── Les montants (les mêmes arrondis que le serveur : TPS 5 %, TVQ 9,975 %, au cent) ───
 export const arrondi = (n, d) => Math.floor((2 * n + d) / (2 * d));
+// Le dépôt d'office : le pourcentage du commerce, avant taxes ou sur le total (même calcul que le serveur)
+export const depotAuto = (t, fo) => arrondi((fo.depot_base === 'avant_taxes' ? t.sous_total_cents : t.total_cents) * fo.depot_pourcent, 100);
+export const depotTexte = fo => `${fo.depot_pourcent}\u00a0%${fo.depot_base === 'avant_taxes' && fo.taxes !== 'aucune' ? ' avant taxes' : ''}`;
 export function montantAvecTaxes(cents, taxes) {
   if (taxes === 'aucune') return { sous_total_cents: cents, tps_cents: 0, tvq_cents: 0, total_cents: cents };
   const base = taxes === 'incluses' ? arrondi(cents * 100000, 114975) : cents;
@@ -327,7 +338,7 @@ export function montantAvecTaxes(cents, taxes) {
 // Le bouton « Forfait » qui déploie la liste, et le pas − / + des heures supplémentaires.
 // surChoix({ forfait, heures }, choisi) à chaque changement : forfait null = le choix libre ; choisi = pris dans la liste
 // (sinon, les heures seulement). montrerHeures(n) : les heures ont changé ailleurs, sans surChoix.
-export function selecteurForfait({ forfaits, surChoix, libreTexte = 'Montant libre', id = null }) {
+export function selecteurForfait({ forfaits, surChoix, libreTexte = 'Service sur mesure', id = null }) {
   const groupes = parCategorie(forfaits);
   if (!groupes.length) return null;
   let choisi = null, heures = 0;
@@ -364,11 +375,11 @@ export function selecteurForfait({ forfaits, surChoix, libreTexte = 'Montant lib
     return b;
   };
   const menu = el('div', { class: 'so-menu', role: 'listbox', 'aria-label': 'Forfaits', hidden: true },
+    el('div', { class: 'so-menu-g' }, option(null, [el('span', { class: 'so-menu-coche' }, icone('check')), el('span', { class: 'so-menu-nom' }, libreTexte)])),
     groupes.map(([cat, fs]) => el('div', { class: 'so-menu-g', role: 'group', 'aria-label': cat },
       el('div', { class: 'so-menu-cat', 'aria-hidden': 'true' }, cat),
       fs.map(f => option(f, [el('span', { class: 'so-menu-coche' }, icone('check')), el('span', { class: 'so-menu-nom' }, f.nom),
-        el('span', { class: 'so-menu-prix num' }, argent(f.prix_cents))])))),
-    el('div', { class: 'so-menu-g' }, option(null, [el('span', { class: 'so-menu-coche' }, icone('check')), el('span', { class: 'so-menu-nom' }, libreTexte)])));
+        el('span', { class: 'so-menu-prix num' }, argent(f.prix_cents))])))));
   const options = () => [...menu.querySelectorAll('.so-menu-o')];
   const dehors = e => { if (!menu.contains(e.target) && !bouton.contains(e.target)) fermer(false); };
   // Le menu s'arrête avant le bouton principal de la feuille, jamais par-dessus. S'il défile, sa dernière ligne s'estompe.
