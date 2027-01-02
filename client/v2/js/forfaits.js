@@ -280,6 +280,7 @@ function ligneContrat(r, categorie, refaire) {
     } catch (e) {
       etatC.className = 'etat-champ err';
       etatC.textContent = e.message;
+      if (!etatC.isConnected) annoncer(e.message, { erreur: true });      // un autre téléversement a redessiné la carte
       boutonOccupe(choisir, false);
     }
   });

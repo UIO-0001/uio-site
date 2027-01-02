@@ -255,7 +255,7 @@ async function nouvelleSoumission({ personne, donnees, apres, travail = null }) 
   const cle = hex(8);
   let fait = false;
   let fo = null;                               // forfaits, dépôt %, taxes, contrat
-  try { fo = await chargerForfaits(); } catch (e) { fo = null; }
+  try { fo = await chargerForfaits(true); } catch (e) { fo = null; }
   const pct = fo && fo.depot_pourcent > 0 ? fo.depot_pourcent : 0;
   const taxesDefaut = fo && fo.source && fo.source !== 'aucun' && fo.taxes ? fo.taxes : (reg.taxes || 'aucune');
   // Le client, sous le titre : le numéro ne se coupe jamais
@@ -313,6 +313,7 @@ async function nouvelleSoumission({ personne, donnees, apres, travail = null }) 
       const blocContrat = joindre ? el('label', { class: 'inter', for: 'so-contrat' },
         el('span', null, el('b', null, 'Joindre le contrat'), el('small', null, `${contrats[0].nom}. Le client l’accepte avant d’accepter la soumission.`)), joindre) : null;
       const A_CHOISIR = '?';
+      let contratMain = false;                                  // le patron a choisi le contrat lui-même
       const choixContrat = parService ? el('select', { class: 'entree', id: 'so-contrat', 'aria-describedby': 'so-contrat-aide' },
         el('option', { value: A_CHOISIR, selected: true }, 'Choisir'),
         contrats.map(c => el('option', { value: c.id }, c.categorie || AUTRES_SERVICES)),
@@ -321,14 +322,15 @@ async function nouvelleSoumission({ personne, donnees, apres, travail = null }) 
       const champContrat = choixContrat ? champ('so-contrat', 'Contrat joint', choixContrat, aideContrat) : null;
       const direContrat = (service = '') => {
         const c = contrats.find(x => x.id === choixContrat.value);
-        aideContrat.textContent = c ? c.nom : choixContrat.value === A_CHOISIR ? 'Choisissez un forfait, ou le contrat du service.'
-          : service ? `Aucun contrat pour « ${service} » dans Paramètres, Soumissions.` : 'La soumission part sans contrat.';
+        aideContrat.textContent = c ? c.nom : choixContrat.value === A_CHOISIR ? (service ? `Aucun contrat pour « ${service} » dans vos paramètres : choisissez.` : 'Choisissez un forfait, ou le contrat du service.')
+          : 'La soumission part sans contrat.';
       };
       const suivreContrat = f0 => {
-        if (!choixContrat || !f0) return;                // prix sur mesure : le contrat déjà choisi reste
-        const c = contratDuService(contrats, f0.categorie);
-        choixContrat.value = c ? c.id : '';
-        direContrat(f0.categorie);
+        if (!choixContrat || (!f0 && contratMain)) return;      // prix sur mesure : le contrat choisi par le patron reste
+        contratMain = false;
+        const c = f0 && contratDuService(contrats, f0.categorie);
+        choixContrat.value = c ? c.id : A_CHOISIR;
+        direContrat(f0 ? f0.categorie : '');
       };
       const contratChoisi = () => (choixContrat ? (choixContrat.value === A_CHOISIR ? '' : choixContrat.value) : joindre && joindre.checked ? contrats[0].id : '');
       // Des taxes sans numéros de TPS et de TVQ : le seul rappel de la feuille
@@ -623,7 +625,7 @@ async function nouvelleSoumission({ personne, donnees, apres, travail = null }) 
       depot.addEventListener('blur', () => { const c = lireDepot(); if (c) depot.value = argent(c).replace(/ \$$/, ''); });
       depot.addEventListener('input', () => { depotAuto = false; });
       if (joindre) joindre.addEventListener('change', majApercu);
-      if (choixContrat) { choixContrat.addEventListener('change', () => { direContrat(); majApercu(); }); if (!fDepart) direContrat(); }
+      if (choixContrat) { choixContrat.addEventListener('change', () => { contratMain = true; direContrat(); majApercu(); }); if (!fDepart) direContrat(); }
       dessinerTotaux();
       majEnvoi();
       verifierAgenda();
