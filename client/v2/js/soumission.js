@@ -13,7 +13,7 @@ import {
 import { lire, envoyer } from './api.js';
 import { invalider } from './donnees.js';
 import { etat } from './etat.js';
-import { chargerForfaits, contratsDe, contratDuService, AUTRES_SERVICES, selecteurForfait, montantAvecTaxes, arrondi, descriptionForfait, dureeTexte } from './forfaits.js';
+import { chargerForfaits, contratsDe, contratDuService, AUTRES_SERVICES, selecteurForfait, montantAvecTaxes, depotAuto, depotTexte, descriptionForfait, dureeTexte } from './forfaits.js';
 import { travailTexte, conflitsTexte, lireLibre, confirmerTravail, changerDate, annulerTravail } from './travail.js';
 
 const LIGNES_MAX = 20;
@@ -273,6 +273,7 @@ async function nouvelleSoumission({ personne, donnees, apres, travail = null }) 
       const choixTaxes = segment('so-taxes', [['aucune', 'Aucune'], ['en_sus', 'En sus'], ['incluses', 'Incluses']], taxesDefaut, 'Taxes');
       // Le travail : date, heure, durée (prérempli depuis un rendez-vous de l'agenda) et ses conflits
       let evenement = (travail && travail.evenement) || '';
+      let libre = false;                                       // « Service sur mesure » : son titre et son prix, sous le choix du forfait
       let forfaitChoisi = null, dureeMain = false;             // dureeMain : le patron a changé « Durée prévue » lui-même
       const tDate = el('input', { class: 'entree', id: 'so-t-date', type: 'date', value: (travail && travail.date) || '', min: cleJour(maintenant()) });
       const tHeure = el('input', { class: 'entree', id: 'so-t-heure', type: 'time', step: '900', value: (travail && travail.heure) || '' });
@@ -337,7 +338,7 @@ async function nouvelleSoumission({ personne, donnees, apres, travail = null }) 
       const aideNumeros = !reg.no_tps || !reg.no_tvq
         ? el('p', { class: 'aide-champ', hidden: true }, 'Ajoutez vos numéros de TPS et de TVQ dans ', el('a', { href: '#parametres/taxes', on: { click: () => { sessionStorage.setItem('fusion.cible', 'pa-no-tps'); f.fermer(); } } }, 'Paramètres'), '.')
         : null;
-      let depotAuto = pct > 0;
+      let depotSuit = pct > 0;                                  // le dépôt suit le pourcentage, tant que le patron ne l'écrit pas
       const depot = el('input', { class: 'entree', id: 'so-depot', inputmode: 'decimal', autocomplete: 'off', placeholder: '0,00', 'aria-describedby': peut.depot ? null : 'so-depot-aide' });
       const validite = el('input', { class: 'entree', id: 'so-validite', type: 'date', value: reg.validite || '' });
       const note = el('textarea', { class: 'entree', id: 'so-note', rows: '3', maxlength: '500' });
@@ -364,14 +365,15 @@ async function nouvelleSoumission({ personne, donnees, apres, travail = null }) 
       const dessinerTotaux = () => {
         const t = calcul();
         const taxes = valeurSeg(corps, 'so-taxes');
+        if (pct) plus.querySelector('label[for="so-depot"]').textContent = `Dépôt (${depotTexte({ ...fo, taxes })})`;
         if (aideNumeros) aideNumeros.hidden = taxes === 'aucune';
-        if (depotAuto) depot.value = t.total_cents >= 100 ? sansDollar(arrondi(t.total_cents * pct, 100)) : '';
+        if (depotSuit) { const d0 = depotAuto(t, fo); depot.value = d0 >= 100 ? sansDollar(d0) : ''; }
         const d = lireDepot();
         vider(grille,
           el('div', { class: 'so-total' }, el('dt', null, 'Total'), el('dd', { class: 'num' }, argent(t.total_cents))),
           el('div', { class: 'so-detail' }, el('dt', { class: 'sr' }, 'Taxes'), el('dd', { class: 'num' }, taxes === 'aucune' ? 'Aucune taxe'
             : `${argent(t.sous_total_cents)} + TPS ${argent(t.tps_cents)} + TVQ ${argent(t.tvq_cents)}`)),
-          d ? el('div', { class: 'so-detail so-depot-l' }, el('dt', null, `Dépôt à l’acceptation${pct && depotAuto ? ` (${pct}${NBSP}%)` : ''}`), el('dd', { class: 'num' }, argent(d))) : null);
+          d ? el('div', { class: 'so-detail so-depot-l' }, el('dt', null, `Dépôt à l’acceptation${depotSuit ? ` (${depotTexte({ ...fo, taxes })})` : ''}`), el('dd', { class: 'num' }, argent(d))) : null);
         for (const l of lignes) {
           const v = l.qte.value.trim() && l.prix.value.trim() ? nombreQte(l.qte.value) : null;
           const p = l.prix.value.trim() ? lireMontant(l.prix.value) : null;
@@ -397,8 +399,8 @@ async function nouvelleSoumission({ personne, donnees, apres, travail = null }) 
         const v = lignesValides(), rangs = lignes.filter(l => !aZero(l));
         const ligne = (test, quoi) => { const i = v.findIndex(test); return i < 0 ? null : rangs[i][quoi]; };
         const sansNom = ligne(l => !l.description, 'description');
-        if (selecteur && !plus.open && (!v.length || sansNom)) return dire(selecteur.bouton, 'Choisissez un forfait.');     // les lignes sont repliées
-        if (!v.length || sansNom) return dire(sansNom, 'Ajoutez une description à chaque ligne.');
+        if (selecteur && !libre && !plus.open && (!v.length || sansNom)) return dire(selecteur.bouton, 'Choisissez un forfait.');     // les lignes sont repliées
+        if (!v.length || sansNom) return dire(sansNom, libre ? 'Écrivez le titre du service.' : 'Ajoutez une description à chaque ligne.');
         const qte = ligne(l => l.quantite === null, 'qte');
         if (qte) return dire(qte, 'La quantité doit être entre 0,01 et 9 999.');
         const prix = ligne(l => l.prix_cents === null || l.prix_cents < 0, 'prix');
@@ -511,19 +513,43 @@ async function nouvelleSoumission({ personne, donnees, apres, travail = null }) 
       };
       const majLignes = () => {
         for (const l of lignes) l.noeud.querySelector('.so-retirer').hidden = lignes.length < 2;
+        for (const l of lignes) {
+          l.noeud.querySelector('.so-d .lb').textContent = libre ? 'Titre' : 'Description';
+          l.description.setAttribute('aria-label', libre ? 'Titre du service' : 'Description de la ligne');
+        }
         aideSup.hidden = !lignes.some(l => l.optionnel);
       };
       const aideSup = el('p', { class: 'aide-champ', hidden: true }, 'L’heure supplémentaire n’apparaît sur la soumission que si sa quantité dépasse 0.');
 
       // Les forfaits : un geste remplit la ligne principale (et l'heure supplémentaire, dont la quantité suit le pas − / +)
+      // Service sur mesure : les lignes et la durée sortent de « Plus d'options », sous les yeux
+      const placerLignes = oui => {
+        if (libre === oui) return;
+        libre = oui;
+        if (oui) { selecteur.noeud.after(blocLignes); blocTravail.after(champDuree); } else plus.querySelector('.so-plus-c').prepend(blocLignes, champDuree);
+        blocLignes.querySelector('.lb').textContent = oui ? 'Votre service' : 'Lignes de la soumission';
+        if (!oui && lignes.filter(l => !l.optionnel).length > 1) plus.open = true;      // ses autres lignes restent : elles se voient
+        majLignes();
+      };
       const ligneSup = () => lignes.find(l => l.optionnel);
       const choisirForfait = ({ forfait, heures }, choisi) => {
         if (choisi) {
+          const avant = forfaitChoisi;
           forfaitChoisi = forfait;
+          placerLignes(!forfait);
           dureeMain = false;
           suivreContrat(forfait);
           const principale = lignes.find(l => !l.optionnel) || ajouterLigne();
-          if (!forfait) { plus.open = true; principale.description.focus(); return; }      // « Prix sur mesure » : les lignes restent, à modifier
+          if (!forfait) {                                // le titre et le prix du forfait quitté ne restent pas ; ce que le patron a écrit, oui
+            if (avant && principale.description.value === descriptionForfait(avant)) principale.description.value = '';
+            if (avant && principale.prix.value === sansDollar(avant.prix_cents)) principale.prix.value = '';
+            if (ligneSup()) retirerLigne(ligneSup());
+            if (avant) optionsDuree(dureeInit);           // la durée du forfait quitté non plus
+            maj();
+            verifierAgenda();
+            principale.description.focus();
+            return;
+          }
           principale.description.value = descriptionForfait(forfait);
           principale.qte.value = '1';
           principale.prix.value = sansDollar(forfait.prix_cents);
@@ -538,7 +564,7 @@ async function nouvelleSoumission({ personne, donnees, apres, travail = null }) 
         maj();
         if (choisi) verifierAgenda();                    // la durée du forfait ; le lien avec le rendez-vous reste
       };
-      const selecteur = selecteurForfait({ forfaits: fo && fo.forfaits, surChoix: choisirForfait, libreTexte: 'Prix sur mesure', id: 'so-forfait' });
+      const selecteur = selecteurForfait({ forfaits: fo && fo.forfaits, surChoix: choisirForfait, id: 'so-forfait' });
       // Ouverte depuis « Nouveau dossier » avec un forfait déjà choisi : la feuille arrive remplie
       const fDepart = travail && travail.forfait && fo && (fo.forfaits || []).find(x => x.id === travail.forfait);
 
@@ -603,7 +629,7 @@ async function nouvelleSoumission({ personne, donnees, apres, travail = null }) 
           selecteur ? blocLignes : null,
           champDuree,
           choixTaxes, aideNumeros,
-          champ('so-depot', pct ? `Dépôt (${pct}${NBSP}%)` : 'Dépôt à l’acceptation', el('div', { class: 'montant-entree' }, depot, el('span', { 'aria-hidden': 'true' }, '$')),
+          champ('so-depot', pct ? `Dépôt (${depotTexte(fo)})` : 'Dépôt à l’acceptation', el('div', { class: 'montant-entree' }, depot, el('span', { 'aria-hidden': 'true' }, '$')),
             donnees.peut && donnees.peut.depot ? null : el('p', { class: 'aide-champ', id: 'so-depot-aide' }, 'Sans paiement en ligne : demandez le dépôt ensuite, depuis le dossier.')),
           blocContrat,
           champ('so-validite', 'Valide jusqu’au', validite),
@@ -623,7 +649,7 @@ async function nouvelleSoumission({ personne, donnees, apres, travail = null }) 
       choixEnvoi.addEventListener('change', majEnvoi);
       for (const x of [depot, validite, note, courriel]) x.addEventListener('input', majApercu);
       depot.addEventListener('blur', () => { const c = lireDepot(); if (c) depot.value = argent(c).replace(/ \$$/, ''); });
-      depot.addEventListener('input', () => { depotAuto = false; });
+      depot.addEventListener('input', () => { depotSuit = false; });
       if (joindre) joindre.addEventListener('change', majApercu);
       if (choixContrat) { choixContrat.addEventListener('change', () => { contratMain = true; direContrat(); majApercu(); }); if (!fDepart) direContrat(); }
       dessinerTotaux();

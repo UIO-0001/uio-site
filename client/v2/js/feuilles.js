@@ -13,7 +13,7 @@ import {
 import { lire, envoyer } from './api.js';
 import { chargerParametres, invalider } from './donnees.js';
 import { texteRelance, texteAvis, lienSms, lienCourriel } from './textes.js';
-import { chargerForfaits, selecteurForfait, montantAvecTaxes } from './forfaits.js';
+import { chargerForfaits, selecteurForfait, montantAvecTaxes, depotAuto, depotTexte } from './forfaits.js';
 
 // « 1,234 » ou « 12,5,0 » : on ne devine pas. Le patron réécrit le montant sans ambiguïté.
 const messageMontant = v => (String(v || '').trim() && lireMontant(v) === null
@@ -21,9 +21,6 @@ const messageMontant = v => (String(v || '').trim() && lireMontant(v) === null
   : 'Inscrivez un montant entre 1,00 $ et 100 000,00 $.');
 
 const commerce = () => (etat.compte && etat.compte.entreprise) || '';
-
-// Le dépôt : un pourcentage du total, arrondi au cent (comme le serveur pour la soumission)
-const arrondiDepot = (total, pct) => Math.floor((2 * total * pct + 100) / 200);
 
 // ─── Demande de paiement ───────────────────────────────────────────────────
 export async function demandePaiement({ personne, apres = null }) {
@@ -285,31 +282,59 @@ export async function demandePaiement({ personne, apres = null }) {
       const detailForfait = el('p', { class: 'aide-champ num', hidden: true });
       const partie = pctDepot ? segment('dp-partie', [['total', 'Total'], ['depot', `Dépôt (${pctDepot} %)`]], 'total', 'Montant demandé') : null;
       if (partie) partie.hidden = true;
+      // Son propre prix : le montant tapé part tel quel ; un toucher ajoute les taxes si ses prix sont avant taxes
+      const ajoutTaxes = taxesFo === 'en_sus' ? el('button', { type: 'button', class: 'bt q', hidden: true, on: { click: () => {
+        const c = lireMontant(montant.value);
+        if (!c) { montrerErreur(err, messageMontant(montant.value)); montant.focus(); return; }
+        const t = montantAvecTaxes(c, 'en_sus');
+        montant.value = argent(t.total_cents).replace(/\s*\$$/, '');
+        detailForfait.textContent = `${argent(c)} + TPS ${argent(t.tps_cents)} + TVQ ${argent(t.tvq_cents)} = ${argent(t.total_cents)}`;
+        detailForfait.hidden = false;
+        ajoutTaxes.hidden = true;
+        montant.focus();
+        nouvelleDemande();
+        majApercu();
+      } } }, icone('ajout'), 'Ajouter la TPS et la TVQ') : null;
+      if (ajoutTaxes) montant.addEventListener('input', () => {
+        if (choix.forfait) return;
+        detailForfait.hidden = true;
+        ajoutTaxes.hidden = !lireMontant(montant.value);
+      });
+      let rempli = null;                                       // ce que le forfait a écrit : quitté pour un service sur mesure, il ne reste pas
       const remplir = () => {
         const f = choix.forfait;
         if (partie) partie.hidden = !f;
         detailForfait.hidden = !f;
-        if (!f) return;
+        if (ajoutTaxes) ajoutTaxes.hidden = true;
+        if (!f) {
+          if (rempli && montant.value === rempli[0]) montant.value = '';
+          if (rempli && description.value === rempli[1]) description.value = '';
+          rempli = null;
+          nouvelleDemande();
+          majApercu();
+          return;
+        }
         const base = f.prix_cents + choix.heures * (f.heure_sup_cents || 0);
-        const t = montantAvecTaxes(base, taxesFo);
+        const t = montantAvecTaxes(base, (fo && fo.taxes) || 'aucune');
         const depot = partie && valeurSeg(corps, 'dp-partie') === 'depot';
-        const cents = depot ? arrondiDepot(t.total_cents, pctDepot) : t.total_cents;
+        const cents = depot ? depotAuto(t, fo) : t.total_cents;
         const quoi = [f.categorie, f.nom].filter(Boolean).join(', ') + (choix.heures ? ` + ${choix.heures} h` : '');
         montant.value = argent(cents).replace(/\s*\$$/, '');
         description.value = (depot ? `Dépôt de ${pctDepot} % : ${quoi}` : quoi).slice(0, 80);
+        rempli = [montant.value, description.value];
         detailForfait.textContent = (taxesFo === 'en_sus'
           ? `${argent(base)} + TPS ${argent(t.tps_cents)} + TVQ ${argent(t.tvq_cents)} = ${argent(t.total_cents)}`
-          : `Total ${argent(t.total_cents)}`) + (depot ? `, dépôt de ${pctDepot} % : ${argent(cents)}` : '');
+          : `Total ${argent(t.total_cents)}`) + (depot ? `, dépôt de ${depotTexte(fo)} : ${argent(cents)}` : '');
         nouvelleDemande();
         majApercu();
       };
-      const selecteur = selecteurForfait({ forfaits: fo && fo.forfaits, surChoix: c => { choix = c; remplir(); } });
+      const selecteur = selecteurForfait({ forfaits: fo && fo.forfaits, surChoix: (c, choisi) => { choix = c; remplir(); if (choisi && !c.forfait) description.focus(); } });
       if (partie) partie.addEventListener('change', remplir);
 
       corps.append(
-        ...(selecteur ? [selecteur.noeud, partie, detailForfait] : []).filter(Boolean),
-        champ('dp-montant', 'Montant', el('div', { class: 'montant-entree' }, montant, el('span', { 'aria-hidden': 'true' }, '$'))),
-        champ('dp-desc', 'Description (facultatif)', description),
+        ...(selecteur ? [selecteur.noeud, partie] : []).filter(Boolean),
+        champ('dp-montant', 'Montant', el('div', { class: 'montant-entree' }, montant, el('span', { 'aria-hidden': 'true' }, '$')), el('div', null, detailForfait, ajoutTaxes)),
+        champ('dp-desc', 'Titre (facultatif)', description),
         langue,
         choixCanal,
         champCourriel,

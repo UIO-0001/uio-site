@@ -2539,8 +2539,8 @@ details.reg-avance > .reg { margin-top: 12px; }
 .so-resume .so-total dd { font-weight: 700; }
 .so-resume .so-detail dd { margin: 0; font-weight: 400; font-size: 13px; color: var(--t2); text-align: right; width: 100%; }
 .so-resume .so-depot-l { margin-top: 6px; padding-top: 8px; border-top: 1px solid var(--surf-3); }
-.so-resume .so-depot-l dt { font-size: 14px; color: var(--t2); white-space: nowrap; }
-.so-resume .so-depot-l dd { width: auto; font-size: 14px; font-weight: 600; color: var(--encre); }
+.so-resume .so-depot-l dt { font-size: 14px; color: var(--t2); }
+.so-resume .so-depot-l dd { width: auto; white-space: nowrap; font-size: 14px; font-weight: 600; color: var(--encre); }
 .so-plus { border-top: 1px solid var(--trait); }
 .so-plus > summary { list-style: none; cursor: pointer; min-height: 48px; display: flex; align-items: center; color: var(--lien); font-weight: 600; font-size: 15px; }
 .so-plus > summary::-webkit-details-marker { display: none; }

@@ -4,6 +4,7 @@
 // estReponse) pour les compter dans le statut et dans « À traiter ». travauxDe dit à l'horaire de la démo
 // (demo-employes.js) quels travaux sont confirmés, et ce que les autres attendent.
 import { totaux } from './soumission.js';
+import { depotAuto } from './forfaits.js';
 
 // Ce que demo.js prête : personnes, maintenant, iso, nouvelId, parametres, commerce, t ; l'agenda (libre, reserver,
 // liberer) ; les paiements (paiements, paiement, virements, demander, noter, payer, annulerPaiement) ; statut (d'une
@@ -92,7 +93,7 @@ function ecrireFil(so) {
 export function initialiser(contexte) {
   C = contexte;
   LISTE = [];
-  REG = { forfaits: FORFAITS_DEPART.map(f => ({ ...f })), depot_pourcent: 30, taxes: 'en_sus', delai_depot_h: 24, source: 'fiche' };
+  REG = { forfaits: FORFAITS_DEPART.map(f => ({ ...f })), depot_pourcent: 30, depot_base: 'avant_taxes', taxes: 'en_sus', delai_depot_h: 24, source: 'fiche' };
   CONTRATS = [['ct_demo0001', 'Contrat de déménagement.pdf', 'Déménagement'], ['ct_demo0002', 'Contrat de désencombrement.pdf', 'Désencombrement']]
     .map(([id, nom, categorie]) => ({ id, nom, categorie, taille: 888, quand: C.t(-20, '09:00'), base64: '' }));
   const de = nom => C.personnes().find(p => p.nom === nom);
@@ -100,7 +101,7 @@ export function initialiser(contexte) {
   const contrat = vueContrat(CONTRATS[0]);
   if (amelie) {
     // Acceptée, dépôt payé par carte : son travail est à l'horaire (le parcours complet, déjà fait)
-    const so = fabriquer(amelie, { quand: C.t(-5, '15:30'), vue: C.t(-5, '19:10'), decide: C.t(-4, '08:50'), etat: 'acceptee', lignes: LIGNES_DEM, depot: 37942, nom: 'Amélie Côté',
+    const so = fabriquer(amelie, { quand: C.t(-5, '15:30'), vue: C.t(-5, '19:10'), decide: C.t(-4, '08:50'), etat: 'acceptee', lignes: LIGNES_DEM, depot: 33000, nom: 'Amélie Côté',
       travail: { date: C.t(1).slice(0, 10), heure: '07:30', duree: 480 }, forfait: FORFAITS_DEPART[1].id, contrat });
     so.dp = C.demander(amelie, so.depot_cents, C.t(-4, '08:50'), C.t(-4, '09:02')).id;
     so.evenement = C.reserver(so, '3 déménageurs');
@@ -108,11 +109,11 @@ export function initialiser(contexte) {
   }
   if (genevieve) {
     // Acceptée, dépôt demandé, pas encore payé : son travail attend sous l'horaire
-    const so = fabriquer(genevieve, { quand: C.t(-10, '15:40'), vue: C.t(-9, '12:25'), decide: C.t(-2, '20:15'), etat: 'acceptee', lignes: LIGNES_GRAND, depot: 61224, nom: 'Geneviève Poirier',
+    const so = fabriquer(genevieve, { quand: C.t(-10, '15:40'), vue: C.t(-9, '12:25'), decide: C.t(-2, '20:15'), etat: 'acceptee', lignes: LIGNES_GRAND, depot: 53250, nom: 'Geneviève Poirier',
       travail: { date: C.t(5).slice(0, 10), heure: '10:00', duree: 420 }, forfait: FORFAITS_DEPART[2].id, contrat });
     so.dp = C.demander(genevieve, so.depot_cents, C.t(-2, '20:15')).id;
   }
-  if (simon) fabriquer(simon, { quand: C.t(-12, '14:20'), vue: C.t(-11, '18:02'), etat: 'vue', lignes: LIGNES_PET, depot: 19143, travail: { date: C.t(13).slice(0, 10), heure: '09:00', duree: 180 } });
+  if (simon) fabriquer(simon, { quand: C.t(-12, '14:20'), vue: C.t(-11, '18:02'), etat: 'vue', lignes: LIGNES_PET, depot: 16650, travail: { date: C.t(13).slice(0, 10), heure: '09:00', duree: 180 } });
 }
 
 // ─── Le dépôt et le travail, comme soumissions.py et reservations.py ──────
@@ -320,7 +321,7 @@ function lireCorps(c, p) {
   const taxes = ['aucune', 'en_sus', 'incluses'].includes(c.taxes) ? c.taxes : 'aucune';
   const t = totaux(lignes.map(l => ({ ...l, total_cents: Math.round(l.prix_cents * l.quantite) })), taxes);
   if (t.total_cents < 100) return erreur(400, 'Le total doit être d’au moins 1,00 $.', 'refus');
-  const depot = c.depot_cents === undefined || c.depot_cents === null ? Math.floor((2 * t.total_cents * REG.depot_pourcent + 100) / 200) : (Number(c.depot_cents) || 0);
+  const depot = c.depot_cents === undefined || c.depot_cents === null ? depotAuto(t, REG) : (Number(c.depot_cents) || 0);
   if (depot && (depot < 100 || depot > t.total_cents)) return erreur(400, 'Le dépôt doit être d’au moins 1,00 $ et ne peut dépasser le total.', 'refus');
   if (!/^\d{4}-\d{2}-\d{2}$/.test(c.validite || '') || Date.parse(c.validite + 'T23:59:59-05:00') < C.maintenant()) return erreur(400, 'Choisissez une date de validité à venir.', 'refus');
   const envoi = ['courriel', 'messages', 'lien'].includes(c.envoi) ? c.envoi : 'lien';
@@ -359,7 +360,7 @@ function reglages(methode, chemin, c, q) {
     REG = {
       forfaits: fs.map(f => ({ id: /^fo_[0-9a-f]{8}$/.test(f.id || '') ? f.id : C.nouvelId('fo_').slice(0, 11), categorie: String(f.categorie).trim().slice(0, 40), nom: String(f.nom).trim().slice(0, 60),
         prix_cents: f.prix_cents, inclus: String(f.inclus || '').trim().slice(0, 80), heure_sup_cents: Math.max(0, Number(f.heure_sup_cents) || 0), duree_min: Math.min(720, Math.max(15, Number(f.duree_min) || 60)) })),
-      depot_pourcent: pct, taxes: ['aucune', 'en_sus', 'incluses'].includes(c.taxes) ? c.taxes : REG.taxes, delai_depot_h: delai, source: 'app',
+      depot_pourcent: pct, depot_base: ['total', 'avant_taxes'].includes(c.depot_base) ? c.depot_base : REG.depot_base, taxes: ['aucune', 'en_sus', 'incluses'].includes(c.taxes) ? c.taxes : REG.taxes, delai_depot_h: delai, source: 'app',
     };
     return vueReglages();
   }
