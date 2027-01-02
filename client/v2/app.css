@@ -2470,7 +2470,10 @@ details.reg-avance > .reg { margin-top: 12px; }
 .fo-pct-l span { font-weight: 600; color: var(--t2); }
 .fo-duo { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 @media (max-width: 360px) { .fo-duo { grid-template-columns: 1fr; } }
-.fo-contrat { display: flex; align-items: center; gap: 10px; }
+.fo-ct { display: grid; gap: 8px; }
+.fo-ct > .etat-champ:empty { min-height: 0; margin-top: -8px; }
+.fo-service + .fo-service { padding-top: 14px; border-top: 1px solid var(--trait); }
+.fo-service > .aide-champ { margin: 0 0 8px; }
 .fo-nom-f { overflow-wrap: anywhere; }
 .fo-bts { display: flex; flex-wrap: wrap; gap: 8px; }
 .mode-test { display: inline-flex; margin-top: 4px; }

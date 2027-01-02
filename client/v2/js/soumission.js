@@ -13,7 +13,7 @@ import {
 import { lire, envoyer } from './api.js';
 import { invalider } from './donnees.js';
 import { etat } from './etat.js';
-import { chargerForfaits, selecteurForfait, montantAvecTaxes, arrondi, descriptionForfait, dureeTexte } from './forfaits.js';
+import { chargerForfaits, contratsDe, contratDuService, AUTRES_SERVICES, selecteurForfait, montantAvecTaxes, arrondi, descriptionForfait, dureeTexte } from './forfaits.js';
 import { travailTexte, conflitsTexte, lireLibre, confirmerTravail, changerDate, annulerTravail } from './travail.js';
 
 const LIGNES_MAX = 20;
@@ -124,7 +124,7 @@ function faits(s) {
     f.push(`${ouvre ? 'Dépôt à l’acceptation' : dp === 'attente' ? 'Dépôt en cours de paiement' : dp ? 'Dépôt demandé' : 'Dépôt à recevoir'} : ${argent(s.depot_cents)}`);
     if (s.limite) f.push(`Sans dépôt, le travail s’annule le ${jourSemaine(s.limite, true)}`);
   }
-  if (s.contrat && s.contrat.nom && (ouvre || acceptee)) f.push(`Contrat joint : ${s.contrat.nom}`);
+  if (s.contrat && s.contrat.nom && (ouvre || acceptee)) f.push(`Contrat joint : ${s.contrat.categorie || s.contrat.nom}`);
   if (ouvre && (s.relances || []).length) f.push(`Relancée le ${s.relances.map(x => jourMois(x)).join(' et le ')}`);
   return f.map(x => el('p', { class: 'paie-d' }, x));
 }
@@ -307,11 +307,30 @@ async function nouvelleSoumission({ personne, donnees, apres, travail = null }) 
         el('div', { class: 'so-quand' }, tDate, tHeure),
         lie, avert);
       const champDuree = champ('so-t-duree', 'Durée prévue', tDuree);
-      // Le contrat du commerce, joint au lien (coché s'il existe)
-      const contrat = fo && fo.contrat;
-      const joindre = contrat ? el('input', { type: 'checkbox', role: 'switch', id: 'so-contrat', checked: true }) : null;
-      const blocContrat = contrat ? el('label', { class: 'inter', for: 'so-contrat' },
-        el('span', null, el('b', null, 'Joindre le contrat'), el('small', null, `${contrat.nom}. Le client l’accepte avant d’accepter la soumission.`)), joindre) : null;
+      // Un seul contrat : joint, sauf si le patron décoche. Un par service : celui du forfait, et le patron voit lequel part.
+      const contrats = contratsDe(fo), parService = contrats.some(c => c.categorie);
+      const joindre = contrats.length && !parService ? el('input', { type: 'checkbox', role: 'switch', id: 'so-contrat', checked: true }) : null;
+      const blocContrat = joindre ? el('label', { class: 'inter', for: 'so-contrat' },
+        el('span', null, el('b', null, 'Joindre le contrat'), el('small', null, `${contrats[0].nom}. Le client l’accepte avant d’accepter la soumission.`)), joindre) : null;
+      const A_CHOISIR = '?';
+      const choixContrat = parService ? el('select', { class: 'entree', id: 'so-contrat', 'aria-describedby': 'so-contrat-aide' },
+        el('option', { value: A_CHOISIR, selected: true }, 'Choisir'),
+        contrats.map(c => el('option', { value: c.id }, c.categorie || AUTRES_SERVICES)),
+        el('option', { value: '' }, 'Aucun contrat')) : null;
+      const aideContrat = el('p', { class: 'aide-champ', id: 'so-contrat-aide', 'aria-live': 'polite' });
+      const champContrat = choixContrat ? champ('so-contrat', 'Contrat joint', choixContrat, aideContrat) : null;
+      const direContrat = (service = '') => {
+        const c = contrats.find(x => x.id === choixContrat.value);
+        aideContrat.textContent = c ? c.nom : choixContrat.value === A_CHOISIR ? 'Choisissez un forfait, ou le contrat du service.'
+          : service ? `Aucun contrat pour « ${service} » dans Paramètres, Soumissions.` : 'La soumission part sans contrat.';
+      };
+      const suivreContrat = f0 => {
+        if (!choixContrat || !f0) return;                // prix sur mesure : le contrat déjà choisi reste
+        const c = contratDuService(contrats, f0.categorie);
+        choixContrat.value = c ? c.id : '';
+        direContrat(f0.categorie);
+      };
+      const contratChoisi = () => (choixContrat ? (choixContrat.value === A_CHOISIR ? '' : choixContrat.value) : joindre && joindre.checked ? contrats[0].id : '');
       // Des taxes sans numéros de TPS et de TVQ : le seul rappel de la feuille
       const aideNumeros = !reg.no_tps || !reg.no_tvq
         ? el('p', { class: 'aide-champ', hidden: true }, 'Ajoutez vos numéros de TPS et de TVQ dans ', el('a', { href: '#parametres/taxes', on: { click: () => { sessionStorage.setItem('fusion.cible', 'pa-no-tps'); f.fermer(); } } }, 'Paramètres'), '.')
@@ -367,7 +386,7 @@ async function nouvelleSoumission({ personne, donnees, apres, travail = null }) 
           forfait: forfaitChoisi ? forfaitChoisi.id : undefined,
           travail_date: tDate.value || undefined, travail_heure: tDate.value ? tHeure.value : undefined,
           duree: tDate.value ? Number(tDuree.value) : undefined, evenement: evenement || undefined,
-          joindre_contrat: joindre ? joindre.checked : false,
+          contrat: contratChoisi(), joindre_contrat: !!contratChoisi(),
         };
       };
       let fautif = null;                                 // le champ en cause : le curseur y va
@@ -389,6 +408,7 @@ async function nouvelleSoumission({ personne, donnees, apres, travail = null }) 
         if (!validite.value) return dire(validite, 'Choisissez la date de validité.');
         if (tDate.value && !tHeure.value) return dire(tHeure, 'Choisissez l’heure du travail.');
         if (tHeure.value && !tDate.value) return dire(tDate, 'Choisissez le jour du travail.');
+        if (choixContrat && choixContrat.value === A_CHOISIR) return dire(choixContrat, 'Choisissez le contrat à joindre.');
         if (valeurSeg(corps, 'so-envoi') === 'courriel' && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(courriel.value.trim())) return dire(courriel, 'Écrivez le courriel du client.');
         return '';
       };
@@ -423,7 +443,7 @@ async function nouvelleSoumission({ personne, donnees, apres, travail = null }) 
         if (valeurSeg(corps, 'so-envoi') !== 'courriel') return;
         const probleme = verifier();
         if (probleme && probleme !== 'Écrivez le courriel du client.') {
-          sujet.textContent = 'Complétez les lignes pour voir le courriel.';
+          sujet.textContent = fautif === choixContrat && choixContrat ? 'Choisissez le contrat pour voir le courriel.' : 'Complétez les lignes pour voir le courriel.';
           dessinerCourriel(null);
           return;
         }
@@ -499,6 +519,7 @@ async function nouvelleSoumission({ personne, donnees, apres, travail = null }) 
         if (choisi) {
           forfaitChoisi = forfait;
           dureeMain = false;
+          suivreContrat(forfait);
           const principale = lignes.find(l => !l.optionnel) || ajouterLigne();
           if (!forfait) { plus.open = true; principale.description.focus(); return; }      // « Prix sur mesure » : les lignes restent, à modifier
           principale.description.value = descriptionForfait(forfait);
@@ -590,6 +611,7 @@ async function nouvelleSoumission({ personne, donnees, apres, travail = null }) 
         selecteur && selecteur.noeud,
         selecteur ? null : blocLignes,
         blocTravail,
+        champContrat,
         el('div', { class: 'so-resume', 'aria-live': 'polite' }, grille),
         choixEnvoi, champCourriel,
         plus, zoneBouton].filter(Boolean));
@@ -601,6 +623,7 @@ async function nouvelleSoumission({ personne, donnees, apres, travail = null }) 
       depot.addEventListener('blur', () => { const c = lireDepot(); if (c) depot.value = argent(c).replace(/ \$$/, ''); });
       depot.addEventListener('input', () => { depotAuto = false; });
       if (joindre) joindre.addEventListener('change', majApercu);
+      if (choixContrat) { choixContrat.addEventListener('change', () => { direContrat(); majApercu(); }); if (!fDepart) direContrat(); }
       dessinerTotaux();
       majEnvoi();
       verifierAgenda();

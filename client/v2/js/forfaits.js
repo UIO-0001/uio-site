@@ -47,12 +47,19 @@ export const descriptionForfait = f => [f.nom, f.inclus].filter(Boolean).join(',
 
 export const tailleTexte = o => (o >= 1024 * 1024 ? `${(o / (1024 * 1024)).toFixed(1).replace('.', ',')} Mo` : `${Math.max(1, Math.round(o / 1024))} Ko`);
 
-// Ouvre le contrat du commerce (PDF) dans un nouvel onglet : la fenêtre s'ouvre tout de suite (sinon le
+// Les contrats : un par service (la catégorie des forfaits) et un pour les autres services (categorie vide)
+export const AUTRES_SERVICES = 'Autres services';
+const cleService = t => String(t || '').normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().trim().replace(/\s+/g, ' ');
+export const contratsDe = r => (r && (r.contrats || (r.contrat ? [{ ...r.contrat, categorie: '' }] : []))) || [];
+const contratExact = (contrats, categorie) => contrats.find(c => cleService(c.categorie) === cleService(categorie)) || null;
+export const contratDuService = (contrats, categorie) => contratExact(contrats, categorie) || contratExact(contrats, '');
+
+// Ouvre un contrat du commerce (PDF) dans un nouvel onglet : la fenêtre s'ouvre tout de suite (sinon le
 // navigateur la bloque après l'attente), puis reçoit le fichier.
-export async function ouvrirContrat() {
+async function ouvrirContrat(c) {
   const fenetre = window.open('', '_blank');
   try {
-    const blob = await lireFichier('/portal/espace/contrat');
+    const blob = await lireFichier('/portal/espace/contrat?id=' + encodeURIComponent(c.id));
     const url = URL.createObjectURL(blob);
     if (fenetre) fenetre.location.href = url; else window.location.assign(url);
     setTimeout(() => URL.revokeObjectURL(url), 60000);
@@ -86,7 +93,7 @@ async function sauver(r, changement, etatC) {
       forfaits: r.forfaits, depot_pourcent: r.depot_pourcent, taxes: r.taxes,
       ...(r.delai_depot_h !== undefined ? { delai_depot_h: r.delai_depot_h } : {}), ...changement, cle: hex(8),
     });
-    retenir({ ...r, ...n, contrat: n.contrat !== undefined ? n.contrat : r.contrat });
+    retenir({ ...r, ...n, contrats: contratsDe(n.contrats ? n : r) });
     if (etatC) { etatC.className = 'etat-champ ok'; etatC.textContent = 'Enregistré.'; }
     return cache.r;
   } catch (e) {
@@ -146,7 +153,7 @@ function dessiner(corps, r) {
       el('p', { class: 'aide-champ', id: 'pr-depot-pct-aide' }, 'Du total de la soumission, taxes comprises. 0 : aucun dépôt.'), etatP)),
     blocDelai,
     el('div', { class: 'reg-l' }, seg, etatT),
-    blocContrat(r, refaire));
+    blocContrats(r, refaire));
 }
 
 // Ajouter ou modifier un forfait (une feuille) ; « Retirer » dans la même feuille
@@ -213,7 +220,7 @@ function editer(r0, f, refaire) {
   });
 }
 
-// ─── Le contrat (PDF) : un par commerce, joint aux soumissions envoyées ensuite ───
+// ─── Les contrats (PDF), joints aux soumissions envoyées ensuite ───
 function lireDataUrl(fichier) {
   return new Promise((ok, non) => {
     const l = new FileReader();
@@ -227,11 +234,33 @@ async function commencePdf(fichier) {
   return String.fromCharCode(...debut) === '%PDF-';
 }
 
-function blocContrat(r, refaire) {
-  const c = r.contrat;
+const AIDE_CONTRAT = 'Il est joint au lien de la soumission : le client doit le lire et l’accepter avant d’accepter la soumission. 3 Mo au plus.';
+
+// Un seul service : un seul contrat. Plusieurs : chacun le sien, et le forfait choisi décide lequel part.
+function blocContrats(r, refaire) {
+  const contrats = contratsDe(r), services = [];
+  for (const x of [...parCategorie(r.forfaits).map(([cat]) => cat), ...contrats.map(c => c.categorie)]) {
+    if (x && !services.some(y => cleService(y) === cleService(x))) services.push(x);
+  }
+  if (services.length < 2 && !contrats.some(c => c.categorie)) {
+    return el('div', { class: 'reg-l' }, el('span', { class: 'lb' }, 'Contrat (PDF)'),
+      contratExact(contrats, '') ? null : el('p', { class: 'aide-champ' }, 'Aucun contrat. ' + AIDE_CONTRAT),
+      ligneContrat(r, '', refaire));
+  }
+  return el('div', { class: 'reg-l' }, el('span', { class: 'lb' }, 'Contrats (PDF)'),
+    el('p', { class: 'aide-champ' }, 'Le contrat suit le service du forfait choisi. ' + AIDE_CONTRAT),
+    el('div', { class: 'fo-liste' }, [...services, ''].map(cat => el('div', { class: 'fo-cat fo-service' }, el('h3', { class: 'lb' }, cat || AUTRES_SERVICES),
+      contratExact(contrats, cat) ? null : el('p', { class: 'aide-champ' }, cat ? 'Aucun contrat.' : 'Aucun contrat. Il sert aux services qui n’ont pas le leur.'),
+      ligneContrat(r, cat, refaire)))));
+}
+
+function ligneContrat(r, categorie, refaire) {
+  const contrats = contratsDe(r), c = contratExact(contrats, categorie);
+  const pour = categorie ? ` : ${categorie}` : '';
+  const garder = contrat => retenir({ ...((cache && cache.r) || r), contrats: [...contratsDe((cache && cache.r) || r).filter(x => cleService(x.categorie) !== cleService(categorie)), ...(contrat ? [{ ...contrat, categorie }] : [])] });
   const etatC = el('p', { class: 'etat-champ', 'aria-live': 'polite' });
-  const entree = el('input', { type: 'file', accept: 'application/pdf,.pdf', class: 'sr', id: 'pr-contrat-f', tabindex: '-1', 'aria-hidden': 'true' });
-  const choisir = el('button', { type: 'button', class: 'bt', on: { click: () => entree.click() } }, icone('export'), c ? 'Remplacer' : 'Téléverser le contrat');
+  const entree = el('input', { type: 'file', accept: 'application/pdf,.pdf', class: 'sr', tabindex: '-1', 'aria-hidden': 'true' });
+  const choisir = el('button', { type: 'button', class: 'bt', 'aria-label': `${c ? 'Remplacer' : 'Téléverser'} le contrat${pour}`, on: { click: () => entree.click() } }, icone('export'), c ? 'Remplacer' : 'Téléverser');
   entree.addEventListener('change', async () => {
     const fichier = entree.files && entree.files[0];
     entree.value = '';
@@ -245,9 +274,8 @@ function blocContrat(r, refaire) {
     try {
       const url = await lireDataUrl(fichier);
       const pdf = url.replace(/^data:[^;,]*;base64,/, 'data:application/pdf;base64,');
-      const n = await envoyer('/portal/espace/contrat', { nom: fichier.name.slice(0, 120), pdf, cle: hex(8) }, { delai: 120000 });
-      const contrat = n.contrat || { nom: fichier.name, taille: fichier.size, quand: new Date().toISOString() };
-      refaire(retenir({ ...r, contrat }));
+      const n = await envoyer('/portal/espace/contrat', { nom: fichier.name.slice(0, 120), pdf, categorie, cle: hex(8) }, { delai: 120000 });
+      refaire(garder(n.contrat));
       annoncer('Contrat enregistré. Il sera joint aux prochaines soumissions.');
     } catch (e) {
       etatC.className = 'etat-champ err';
@@ -256,23 +284,22 @@ function blocContrat(r, refaire) {
     }
   });
   const retirer = async () => {
-    const oui = await confirmer({ titre: 'Retirer le contrat', texte: 'Les prochaines soumissions partiront sans contrat. Celles déjà envoyées gardent le leur.', oui: 'Retirer le contrat', non: 'Garder le contrat', danger: true });
+    const reste = categorie && contratExact(contrats, '');
+    const oui = await confirmer({ titre: 'Retirer le contrat' + pour, texte: (reste ? `Les prochaines soumissions partiront avec le contrat « ${AUTRES_SERVICES} ».` : 'Les prochaines soumissions partiront sans ce contrat.') + ' Celles déjà envoyées gardent le leur.', oui: 'Retirer le contrat', non: 'Garder le contrat', danger: true });
     if (!oui) return;
     try {
-      await envoyer('/portal/espace/contrat/retirer', { cle: hex(8) });
-      refaire(retenir({ ...r, contrat: null }));
+      await envoyer('/portal/espace/contrat/retirer', { categorie, cle: hex(8) });
+      refaire(garder(null));
       annoncer('Contrat retiré.', { discret: true });
     } catch (e) { annoncer(e.message, { erreur: true }); }
   };
-  return el('div', { class: 'reg-l' },
-    el('span', { class: 'lb' }, 'Contrat (PDF)'),
-    c ? el('div', { class: 'fo-contrat' }, el('div', { class: 'fo-c' }, el('b', { class: 'fo-nom-f' }, c.nom || 'contrat.pdf'),
-      el('small', null, [c.taille ? tailleTexte(c.taille) : '', c.quand ? `ajouté le ${jourMois(c.quand)}` : ''].filter(Boolean).join(', '))))
-      : el('p', { class: 'aide-champ' }, 'Aucun contrat. Il est joint au lien de la soumission : le client doit le lire et l’accepter avant d’accepter la soumission. 3 Mo au plus.'),
+  return el('div', { class: 'fo-ct' },
+    c ? el('div', { class: 'fo-c' }, el('b', { class: 'fo-nom-f' }, c.nom || 'contrat.pdf'),
+      el('small', null, [c.taille ? tailleTexte(c.taille) : '', c.quand ? `ajouté le ${jourMois(c.quand)}` : ''].filter(Boolean).join(', '))) : null,
     el('div', { class: 'fo-bts' },
-      c ? el('button', { type: 'button', class: 'bt', on: { click: ouvrirContrat } }, icone('formulaire'), 'Voir') : null,
+      c ? el('button', { type: 'button', class: 'bt', 'aria-label': 'Voir le contrat' + pour, on: { click: () => ouvrirContrat(c) } }, icone('formulaire'), 'Voir') : null,
       choisir,
-      c ? el('button', { type: 'button', class: 'bt danger', on: { click: retirer } }, 'Retirer') : null),
+      c ? el('button', { type: 'button', class: 'bt danger', 'aria-label': 'Retirer le contrat' + pour, on: { click: retirer } }, 'Retirer') : null),
     entree, etatC);
 }
 
